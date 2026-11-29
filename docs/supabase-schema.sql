@@ -2,14 +2,14 @@
 
 -- 닉네임 비교용 정규화: 공백·특수문자 제거 + 소문자
 create or replace function public.normalize_nick(n text) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select lower(regexp_replace(normalize(n, NFC), '[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]', '', 'g'))
 $$;
 
 -- 유저 프로필 (닉네임 중복 금지)
 create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
-  nickname text not null check (char_length(nickname) between 1 and 8),
+  nickname text not null check (nickname ~ '^[가-힣a-zA-Z0-9]{2,8}$'), -- 한글·영문·숫자 2~8자 (띄어쓰기·특수문자 금지)
   nickname_key text generated always as (public.normalize_nick(nickname)) stored,
   nickname_changed_at timestamptz not null default now(),
   is_adult_confirmed boolean not null default false, -- 만 14세 이상 확인
@@ -22,7 +22,7 @@ create table public.reserved_nicknames (nickname_key text primary key);
 insert into public.reserved_nicknames values ('운영자'), ('관리자'), ('gm'), ('admin'), ('루루'), ('미나'), ('세라'), ('순자'), ('순자할머니');
 
 create or replace function public.check_nickname() returns trigger
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 begin
   if exists (select 1 from public.reserved_nicknames r where r.nickname_key = new.nickname_key) then
     raise exception '사용할 수 없는 닉네임이에요';
@@ -40,7 +40,7 @@ create trigger profiles_nick before insert or update on public.profiles
 
 -- 닉네임 사용 가능 여부 (가입 화면 실시간 체크용)
 create or replace function public.nickname_available(n text) returns boolean
-language sql stable security definer as $$
+language sql stable security definer set search_path = public as $$
   select not exists (select 1 from public.profiles where nickname_key = public.normalize_nick(n))
      and not exists (select 1 from public.reserved_nicknames where nickname_key = public.normalize_nick(n))
 $$;
