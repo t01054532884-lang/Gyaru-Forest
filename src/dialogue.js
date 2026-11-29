@@ -314,7 +314,7 @@ export function oreCart(game, msg) {
   let total = 0;
   for (const [id, o] of Object.entries(ORES)) {
     const n = s.inv[id] || 0;
-    if (!n) continue;
+    if (!n || o.sell == null) continue; // 매입가 없는 건 못 팜
     total += n * o.sell;
     opts.push({
       label: `${o.emoji} ${o.name} ${n}개 팔기 · ${n * o.sell}💰`,
@@ -325,7 +325,7 @@ export function oreCart(game, msg) {
     game.ui.dialog('🛒 광물 수레', msg || '수레가 텅 비었어요. 곡괭이로 바위를 캐서 광물을 모아 와요! ⛏️', [{ label: '알겠어!', fn: () => game.endTalk() }]);
     return;
   }
-  if (opts.length > 1) opts.unshift({ label: `✨ 전부 팔기 · ${total}💰`, fn: () => sellOre(game, Object.keys(ORES)) });
+  if (opts.length > 1) opts.unshift({ label: `✨ 전부 팔기 · ${total}💰`, fn: () => sellOre(game, Object.keys(ORES).filter((id) => ORES[id].sell != null)) });
   opts.push({ label: '안 팔래', fn: () => game.endTalk() });
   game.ui.dialog('🛒 광물 수레', msg || `광물을 수레에 실으면 바로 돈으로 바꿔줘요 (지금 ${s.coins}💰)`, opts);
 }

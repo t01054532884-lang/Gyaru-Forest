@@ -190,6 +190,7 @@ export function buildWorld(scene) {
   for (let i = 0; i < 6; i++) pole.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.25, 12), ['#ff4d6d', '#ffffff', '#4aa3ff'][i % 3], 0, 0.6 + i * 0.25, 0));
   pole.add(mesh(new THREE.SphereGeometry(0.14, 12, 10), '#ffd54a', 0, 2.15, 0));
   hair.add(pole);
+  colliders.push({ x: -6.5 - 1.95, z: 17 - 1.6, r: 0.25 }); // 사인폴 (건물이 180° 돌아가 있음)
   updaters.push((t) => (pole.rotation.y = t * 3));
   // 태닝샵: 지붕 위 해
   const tan = shopBuilding(0, 19, '#fff1d6', '#ff9a3c', '태닝샵 썬샤인', '#ff9a3c', '#ffffff');

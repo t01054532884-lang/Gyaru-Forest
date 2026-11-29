@@ -860,7 +860,8 @@ function pickCloseDir() {
   const base = n && cur.npcs.includes(n) && n.group.position.distanceTo(p) < 4.5
     ? Math.atan2(p.x - n.group.position.x, p.z - n.group.position.z)
     : Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
-  const free = (a) => {
+  // 1) 바닥 충돌원(건물·나무·기둥)이 카메라 가는 길에 없는지
+  const clearFloor = (a) => {
     const dx = Math.sin(a), dz = Math.cos(a);
     for (let d = 0.8; d <= 5.2; d += 0.4) {
       const x = p.x + dx * d, z = p.z + dz * d;
@@ -868,14 +869,30 @@ function pickCloseDir() {
     }
     return true;
   };
-  let ang = base;
-  search: for (let k = 0; k <= 9; k++) {
-    for (const a of k ? [base + k * 0.35, base - k * 0.35] : [base]) {
-      if (free(a)) { ang = a; break search; }
+  // 2) 실제 물체(간판·지붕·사인폴 등)가 얼굴 ↔ 카메라 사이를 가리지 않는지 (NPC는 클로즈업 때 숨기므로 제외)
+  const head = new THREE.Vector3(p.x, p.y + 1.17 * S, p.z);
+  const clearView = (a) => {
+    const to = new THREE.Vector3(Math.sin(a) * 4.8, 0.4, Math.cos(a) * 4.8);
+    closeRay.set(head, to.clone().normalize());
+    closeRay.far = to.length();
+    for (const h of closeRay.intersectObjects(cur.root.children, true)) {
+      if (!h.object.isMesh) continue;
+      let o = h.object, skip = false;
+      while (o) {
+        if (!o.visible || cur.npcs.some((nn) => nn.group === o)) { skip = true; break; }
+        o = o.parent;
+      }
+      if (!skip) return false;
     }
-  }
+    return true;
+  };
+  const cands = [];
+  for (let k = 0; k <= 9; k++) cands.push(...(k ? [base + k * 0.35, base - k * 0.35] : [base]));
+  const ang = cands.find((a) => clearFloor(a) && clearView(a)) ?? cands.find(clearView) ?? cands.find(clearFloor) ?? base;
   closeDir.set(Math.sin(ang), 0, Math.cos(ang));
 }
+const closeRay = new THREE.Raycaster();
+closeRay.camera = camera;
 
 // ── 길 안내 (버튼 + 3D 화살표) ─────────────────────
 let guideT = 0, guideObj = null;
@@ -981,4 +998,5 @@ addEventListener('beforeunload', () => game.save());
 if (import.meta.env.DEV) {
   window.__game = game;
   game.renderer = renderer; // 성능 점검용 (renderer.info)
+  game.camera = camera;
 }

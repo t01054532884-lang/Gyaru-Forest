@@ -1,5 +1,5 @@
 // 맵 확장으로 늘어난 아이템 (과일·광물·바베큐).
-// 숫자는 기획팀 docs/plan/04-새-맵-경제.md 의 임시값 (제작자 확정 전) — 바뀌면 여기만 고치면 된다.
+// 숫자는 기획팀 docs/plan/04-새-맵-경제.md 값 (2026-11-30 제작자 확정) — 바뀌면 여기만 고치면 된다.
 
 // 농장 과일나무: 묘목을 사서 심고 START_DAYS일 뒤부터 매일 1개 (나무에 최대 FRUIT_MAX개까지 쌓임)
 export const FRUITS = {
@@ -13,16 +13,18 @@ export const FRUIT_MAX = 3; // (개발 임시) 며칠 안 와도 3개까지는 �
 export const FIELD_COLS = 6, FIELD_ROWS = 6, FIELD_FREE_ROWS = 2;
 export const FIELD_EXPAND = [500, 1200]; // 2줄(12칸)씩
 
-// 광산 광물: hp = 곡괭이질 횟수, w = 바위가 그 광물일 확률 가중치
+// 광산 광물·원석: hp = 곡괭이질 횟수, w = 바위가 그 광물일 확률 가중치
+//   sell = NPC 매입가 (광산 수레·상인이 사 주는 값). null이면 팔 수 없음
+//   gem = 원석 (나중에 갸루 액세서리 재료로 씀 — 기획팀 값 나오면 sell만 고치면 됨)
 // (기획은 1~10층으로 나뉘지만 층 시스템 전까지는 한 층에 섞어서 나옴)
 export const ORES = {
   ore_stone: { name: '돌', emoji: '🪨', sell: 2, hp: 1, w: 40, color: '#bdb6c9' },
   ore_copper: { name: '구리 광석', emoji: '🥉', sell: 10, hp: 2, w: 24, color: '#e08a4a' },
   ore_silver: { name: '은 광석', emoji: '🥈', sell: 20, hp: 3, w: 12, color: '#e8eef8' },
   ore_gold: { name: '금 광석', emoji: '🥇', sell: 35, hp: 4, w: 7, color: '#ffd54a' },
-  ore_pink: { name: '분홍 수정', emoji: '💗', sell: 30, hp: 3, w: 8, color: '#ff8fd8', glow: true },
-  ore_cubic: { name: '하늘 큐빅', emoji: '💎', sell: 50, hp: 4, w: 6, color: '#8fe8ff', glow: true },
-  ore_ruby: { name: '루비', emoji: '❤️', sell: 120, hp: 5, w: 3, color: '#ff2d55', glow: true },
+  ore_pink: { name: '분홍 수정', emoji: '💗', sell: 30, hp: 3, w: 8, color: '#ff8fd8', glow: true, gem: true },
+  ore_cubic: { name: '하늘 큐빅', emoji: '💎', sell: 50, hp: 4, w: 6, color: '#8fe8ff', glow: true, gem: true },
+  ore_ruby: { name: '루비', emoji: '❤️', sell: 120, hp: 5, w: 3, color: '#ff2d55', glow: true, gem: true },
 };
 
 // 힐링캠프 바베큐: 가방 속 작물·과일 → 구운 요리 (기력 시스템 전까지는 먹으면 하트만)

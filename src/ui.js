@@ -382,7 +382,7 @@ export class UI {
       for (const [id, o] of Object.entries(ORES)) {
         const n = s.inv[id] || 0;
         if (!n) continue;
-        entries.push({ icon: o.emoji, count: n, color: o.color, info: `${o.name} ${n}개 · 광산 수레에서 개당 ${o.sell}💰에 팔 수 있어요` });
+        entries.push({ icon: o.emoji, count: n, color: o.color, info: `${o.name} ${n}개 · ${o.sell != null ? `광산 수레에서 개당 ${o.sell}💰` : '팔 수 없어요'}${o.gem ? ' · 액세서리 재료(준비 중)' : ''}` });
       }
     }
 
