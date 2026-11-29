@@ -10,6 +10,7 @@ import { getObjective, stepText, TUT_DONE } from './tutorial.js';
 import { DEFAULT_MAKEUP, usedCosmetics } from './face.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
+import { startOnline, registerNickname } from './multiplayer.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
@@ -78,7 +79,38 @@ const player = createAvatar({ ...state.look });
 player.position.set(...state.pos);
 cur.clamp(player.position);
 scene.add(player);
-const net = new OfflineNet();
+// 채팅창(multiplayer.js가 만듦) 접기·펴기: 넓은 화면은 펴진 채로, 좁은 화면은 💬 알약으로 접어 둠
+function setupChatBox() {
+  const box = document.getElementById('chat');
+  if (!box) return;
+  document.body.classList.add('has-chat');
+  const setOpen = (open) => {
+    box.classList.toggle('collapsed', !open);
+    document.body.classList.toggle('chat-open', open);
+  };
+  setOpen(innerWidth >= 1100);
+  box.querySelector('.chat-head').addEventListener('click', () => setOpen(box.classList.contains('collapsed')));
+  const input = box.querySelector('#chat-input');
+  input.addEventListener('focus', () => setOpen(true)); // Enter로 입력 시작하면 자동으로 펴짐
+}
+
+// 처음엔 혼자 하기. 서버 설정(config.js)이 있고 닉네임이 등록돼 있으면 goOnline()이 OnlineNet으로 바꿈
+let net = new OfflineNet();
+let onlineStarted = false;
+function goOnline() {
+  if (onlineStarted) return;
+  onlineStarted = true;
+  // 다른 유저 아바타는 메인 씬에 올림 (맵을 옮기면 OnlineNet이 그 맵 방으로 다시 연결하고 목록을 비움)
+  startOnline(scene, game)
+    .then((n) => {
+      net = n;
+      setupChatBox();
+    })
+    .catch((e) => {
+      console.warn('온라인 연결 실패, 혼자 하기로 계속', e);
+      onlineStarted = false;
+    });
+}
 
 // 길 안내 3D 화살표 (목적지 위에서 통통)
 const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: '#ff4fa0' }));
@@ -94,7 +126,7 @@ const game = {
   player,
   farm,
   npcs,
-  net,
+  get net() { return net; },
   houseDoor: world.houseDoor,
   mode: 'start', // play | dialog | closet | makeup | bag | help | fade | start | worldmap | tp | camp
   talkingTo: null,
@@ -253,6 +285,7 @@ const game = {
       state.wear.bottom = game.addItem('skirt', fo.bottom).uid;
       state.wear.shoes = game.addItem('boots', fo.shoes).uid;
       state.tut = 1;
+      goOnline(); // 첫 캐릭터 완성 → 광장 서버 연결
       game.toast('🎒 기본 옷 3벌이 가방에 들어갔어요!');
       setTimeout(() => game.toast('➡️ 아래 화살표 버튼을 눌러 순자 할머니께 가봐요'), 1200);
     }
@@ -1030,6 +1063,7 @@ function tick() {
   updateCamera(dt);
   minimap.update(player.position, player.rotation.y);
   net.sendPlayerState({ mapId: cur.id, pos: player.position, rot: player.rotation.y, outfit: game.outfit(), name: state.name });
+  net.update?.(dt, t); // 다른 유저 부드럽게 따라가기·말풍선
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
@@ -1039,16 +1073,29 @@ tick();
 if (state.started && state.tut >= 1) {
   game.mode = 'play';
   game.toast(`💖 ${state.name}, 다시 왔구나! ${state.day}일째`);
+  goOnline();
 } else if (state.started) {
   game.openCloset('first'); // 첫 꾸미기 도중에 나갔던 경우
 } else {
-  game.ui.showStart((name) => {
-    state.name = name;
+  // 새 유저: 닉네임을 먼저 서버에 등록 (중복·금지어면 시작 화면에서 이유 보여 주고 다시)
+  const onStart = async (name) => {
+    game.toast('✨ 닉네임 확인 중…');
+    const r = await registerNickname(name);
+    if (r.error) {
+      game.ui.showStart(onStart);
+      const inp = document.getElementById('start-name');
+      inp.value = name;
+      inp.classList.add('bad');
+      document.getElementById('start-err').textContent = '⚠️ ' + r.error;
+      return;
+    }
+    state.name = r.nick;
     state.started = true;
     game.refreshNameTag();
     game.openCloset('first');
     game.toast('👗 먼저 피부톤·머리색이랑 기본 옷 색을 골라요!');
-  });
+  };
+  game.ui.showStart(onStart);
 }
 addEventListener('beforeunload', () => game.save());
 if (import.meta.env.DEV) {

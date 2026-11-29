@@ -2,6 +2,7 @@ import { CROPS } from './farm.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
 import { MAKEUP_CATS, DEFAULT_MAKEUP, BARE_MAKEUP, usedCosmetics } from './face.js';
 import { FRUITS, ORES, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY } from './items.js';
+import { ENABLED as ONLINE } from './multiplayer.js';
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
 export function nameError(v) {
@@ -283,6 +284,12 @@ export class UI {
         }
       };
       inp.oninput = check;
+      if (ONLINE) {
+        // 온라인이면 시작 화면에서 서버에 등록한 닉네임이 기준 → 여기선 못 바꿈
+        inp.readOnly = true;
+        inp.title = '서버에 등록된 닉네임이에요';
+        inp.classList.add('locked');
+      }
       nameRow.appendChild(inp);
       nameRow.parentNode.appendChild(err);
       setTimeout(check);
