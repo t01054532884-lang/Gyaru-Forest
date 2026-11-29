@@ -10,6 +10,6 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "vars": {
     "SUPABASE_URL": "https://eahxqdqdrnjwegoxaaos.supabase.co",
-    "SUPABASE_ANON_KEY": "SET_ME"
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhaHhxZHFkcm5qd2Vnb3hhYW9zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjIwMDAsImV4cCI6MjExMTUzODAwMH0.QJcSwggs2Q0dGCSGH0g6xOkTpAtwC7E8d-SlT9f7ZEY"
   }
 }
