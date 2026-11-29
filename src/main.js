@@ -14,7 +14,7 @@ import { startOnline, registerNickname } from './multiplayer.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
-import { GRILL, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, GRILL_ENERGY, BURNT_ENERGY } from './items.js';
+import { GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -224,6 +224,7 @@ const game = {
   updateHeld() {
     if (player.userData.swing > 0) return;
     if (game.mode === 'camp') return setHeld(player, null);
+    if (game.mode === 'fish') return setHeld(player, { type: 'rod' });
     if (cur.id === 'mine') return setHeld(player, { type: 'pick' });
     setHeld(player, state.started ? { type: 'seed', color: SEED_COLOR[state.selectedSeed] } : null);
   },
@@ -419,7 +420,7 @@ const game = {
   standUp() {
     if (game.mode !== 'camp') return;
     if (grilling && !grilling.done) {
-      state.inv[grilling.id] = (state.inv[grilling.id] || 0) + 1; // 다 안 구웠으면 재료 돌려줌
+      for (const it of grilling.used) state.inv[it] = (state.inv[it] || 0) + 1; // 다 안 구웠으면 재료 돌려줌
     }
     if (grilling) cur.setGrill?.(null);
     grilling = null;
@@ -437,45 +438,125 @@ const game = {
     game.updateHeld();
     game.changed();
   },
+  // 레시피에 필요한 재료가 다 있나 ('fish' = 생선 아무거나)
+  hasNeed(r) {
+    return Object.entries(r.need).every(([k, n]) => (k === 'fish' ? FISH_IDS.reduce((a, id) => a + (state.inv[id] || 0), 0) : state.inv[k] || 0) >= n);
+  },
   openGrill() {
     if (game.mode !== 'camp' || grilling) return;
     const opts = [];
-    for (const [id, g] of Object.entries(GRILL)) {
-      const n = state.inv[id] || 0;
-      if (!n) continue;
-      const src = CROPS[id] || FRUITS[id] || EGGS[id];
-      opts.push({ label: `${src.emoji} ${src.name} → ${g.name} (${n}개)`, fn: () => game.startGrill(id) });
+    const nm = (k) => (k === 'fish' ? '생선' : (CROPS[k] || FRUITS[k] || EGGS[k] || CAMP_SHOP[k])?.name || k);
+    for (const [id, r] of Object.entries(RECIPES)) {
+      if (!game.hasNeed(r)) continue;
+      const parts = Object.keys(r.need).map(nm).join('+');
+      const eff = r.buff ? ` · ${BUFFS[r.buff].icon}${BUFFS[r.buff].name}` : '';
+      opts.push({ label: `${r.emoji} ${r.name} (${parts}) 💗${r.energy === 'full' ? '가득' : '+' + r.energy}${eff}`, fn: () => game.startGrill(id) });
     }
     opts.push({ label: '그만둘래', fn: () => game.ui.closeDialog() });
-    game.ui.dialog('🔥 바베큐', opts.length > 1 ? '뭘 구워 먹을까? 꼬치에 꽂아서 노릇노릇~' : '구울 재료가 없어요! 밭에서 딸기·당근을 키우거나 농장 과일나무에서 과일을 따 와요 🍎', opts);
+    game.ui.dialog('🔥 바베큐', opts.length > 1
+      ? '뭘 구워 먹을까? 15초 동안 노릇노릇~ 너무 오래 두면 타요!'
+      : '구울 재료가 없어요! 소라네 매점에서 마시멜로·소시지를 사거나, 작물·달걀·생선을 가져와요 🍡', opts, { grid: opts.length > 6 });
   },
   startGrill(id) {
     game.ui.closeDialog();
-    if (!(state.inv[id] > 0)) return;
-    state.inv[id]--;
-    const src = CROPS[id] || FRUITS[id] || EGGS[id];
-    grilling = { id, t: 0, done: false, color: SEED_COLOR[id] || src.color || '#ffffff' };
-    cur.setGrill?.(grilling.color, 0);
+    const r = RECIPES[id];
+    if (!r || !game.hasNeed(r)) return;
+    const used = [];
+    for (const [k, n] of Object.entries(r.need)) {
+      for (let c = 0; c < n; c++) {
+        // 생선은 싼 것부터 씀
+        const item = k === 'fish' ? FISH_IDS.slice().sort((a, b) => FISH[a].sell - FISH[b].sell).find((f) => state.inv[f] > 0) : k;
+        state.inv[item]--;
+        used.push(item);
+      }
+    }
+    const first = used[0];
+    const color = SEED_COLOR[first] || (CROPS[first] || FRUITS[first] || EGGS[first] || CAMP_SHOP[first] || FISH[first])?.color || '#ffffff';
+    grilling = { id, used, t: 0, done: false, color };
+    cur.setGrill?.(color, 0);
     game.ui.campUpdate(grilling);
     game.changed();
   },
   eatGrill() {
     if (!grilling?.done) return;
-    const g = GRILL[grilling.id];
+    const r = RECIPES[grilling.id];
     const head = player.position.clone().setY(1.9 * S);
     if (grilling.burnt) {
       const got = game.gainEnergy(BURNT_ENERGY);
       fx('till', head);
-      game.toast(`😵 새까맣게 탄 ${g.name}… 그래도 냠! 💗+${got}`);
+      game.toast(`😵 새까맣게 탄 ${r.name}… 그래도 냠! 💗+${got}`);
     } else {
-      const got = game.gainEnergy(GRILL_ENERGY[grilling.id] || 10);
+      const got = game.gainEnergy(r.energy === 'full' ? ENERGY.max : r.energy);
       fx('harvest', head);
       setTimeout(() => fx('harvest', head), 250);
-      game.toast(`${g.emoji} ${g.name} 냠냠! 💗+${got}`);
+      game.toast(`${r.emoji} ${r.name} 냠냠! 💗+${got}`);
+      if (r.buff) {
+        // 특별 효과는 하루 1개 (새로 먹으면 바뀜)
+        state.buff = { id: r.buff, day: state.day };
+        const b = BUFFS[r.buff];
+        setTimeout(() => game.toast(`${b.icon} 오늘의 효과: ${b.name} — ${b.desc}`), 700);
+      }
     }
     grilling = null;
     cur.setGrill?.(null);
     game.ui.campUpdate(null);
+    game.changed();
+  },
+  // 오늘 걸린 특별 효과 id (없으면 null)
+  buff() {
+    return state.buff && state.buff.day === state.day ? state.buff.id : null;
+  },
+  // ── 🎣 낚시 (힐링캠프 호숫가) ──
+  startFishing() {
+    if (game.mode !== 'play' || !cur.fishSpot) return;
+    if (!game.useEnergy(FISHING.energy)) return;
+    game.mode = 'fish';
+    moveTarget = null;
+    pendingAct = null;
+    player.position.copy(cur.fishSpot);
+    player.rotation.y = cur.fishFace;
+    setHeld(player, { type: 'rod' });
+    fishing = { phase: 'wait', t: FISHING.waitMin + Math.random() * (FISHING.waitMax - FISHING.waitMin) };
+    cur.setBobber('wait');
+    game.ui.showFish(true, '🎣 찌를 지켜봐요… 쑥 잠기면 당겨요!');
+    game.ui.updateEnergy();
+  },
+  pullFish() {
+    if (game.mode !== 'fish' || !fishing) return;
+    if (fishing.phase === 'wait') {
+      game.toast('💦 너무 빨랐어요! 물고기가 도망갔어요');
+      return game.stopFishing();
+    }
+    // 입질 중에 당김 → 낚음 (달달 효과면 희귀 물고기 ×1.5)
+    const sweet = game.buff() === 'sweet';
+    const ids = Object.keys(FISH);
+    const w = ids.map((id) => FISH[id].w * (sweet && FISH[id].rare ? 1.5 : 1));
+    let x = Math.random() * w.reduce((a, b) => a + b, 0), got = ids[0];
+    for (let k = 0; k < ids.length; k++) { x -= w[k]; if (x < 0) { got = ids[k]; break; } }
+    state.inv[got] = (state.inv[got] || 0) + 1;
+    const F = FISH[got];
+    fx(got === 'can' ? 'water' : 'harvest', cur.fishSpot.clone().setY(1.4));
+    game.toast(got === 'can' ? `${F.emoji} 앗… ${F.name}이에요 ㅋㅋ` : `${F.emoji} ${F.name}를 낚았어요!${F.rare ? ' 대박 💖' : ''}`);
+    game.stopFishing();
+    game.changed();
+  },
+  stopFishing() {
+    fishing = null;
+    cur.setBobber?.('off');
+    game.ui.showFish(false);
+    if (game.mode === 'fish') game.mode = 'play';
+    game.updateHeld();
+  },
+  // ── ⭐ 별보기: 별똥별이 지나갈 때 누르면 별조각 ──
+  catchStar() {
+    if (!cur.starShowing) return;
+    if (!cur.starShowing()) {
+      return game.toast(state.time >= STAR.fromHour * 60 ? '⭐ 하늘을 보고 있어요… 별똥별이 지나가면 바로 눌러요!' : `🌙 ${STAR.fromHour}시가 넘으면 별똥별이 떨어져요`);
+    }
+    cur.star.caught = true;
+    state.inv.star_piece = (state.inv.star_piece || 0) + 1;
+    fx('sparkle', player.position.clone().setY(1.6), 16);
+    game.toast(`🌠 소원 빌었어요! ${STAR.emoji} ${STAR.name} +1 (${state.inv.star_piece}개)`);
     game.changed();
   },
   // ── 💗 기력 ──
@@ -523,7 +604,8 @@ game.ui.updateHUD();
 
 let tp = null; // 텔레포트 카운트다운 {id, left}
 let campSeat = null; // 앉아 있는 통나무
-let grilling = null; // 굽는 중 {id, t, done}
+let grilling = null; // 굽는 중 {id(레시피), used(쓴 재료), t, done, burnt}
+let fishing = null; // 낚시 중 {phase: wait|bite, t}
 
 // ── 맵 바꾸기 ─────────────────────────────────
 function switchMap(id, pos, rot, quiet) {
@@ -576,6 +658,7 @@ function newDay(passedOut, where) {
 
 function sleep(passedOut = false, where = 'home') {
   if (game.mode === 'camp') game.standUp();
+  if (game.mode === 'fish') game.stopFishing();
   game.cancelTeleport(true);
   game.closeWorldMap();
   game.ui.closeDialog();
@@ -662,6 +745,12 @@ addEventListener('keydown', (e) => {
     else if (game.mode === 'worldmap') game.closeWorldMap();
     else if (game.mode === 'tp') game.cancelTeleport();
     else if (game.mode === 'camp') game.standUp();
+    else if (game.mode === 'fish') game.stopFishing();
+    return;
+  }
+  if (game.mode === 'fish' && (e.code === 'KeyE' || e.code === 'Space')) {
+    e.preventDefault();
+    game.pullFish();
     return;
   }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && (game.mode === 'play' || game.mode === 'bag')) {
@@ -792,7 +881,7 @@ function updatePlayer(dt) {
   if (moving) {
     dir.normalize();
     const pos = player.position;
-    pos.addScaledVector(dir, SPEED * dt);
+    pos.addScaledVector(dir, SPEED * (game.buff() === 'master' ? 1.15 : 1) * dt); // 👑 캠프 마스터: 걷기 +15%
     const cols = cur.colliders;
     for (let pass = 0; pass < 2; pass++) {
       for (const c of cols) if (c.r > 0) pushOut(pos, c.x, c.z, c.r);
@@ -1053,6 +1142,19 @@ function tick() {
         game.mode = 'play';
         fx('sparkle', player.position.clone().setY(0.6), 20);
       });
+    }
+  }
+  if (game.mode === 'fish' && fishing) {
+    updateTime(dt);
+    fishing.t -= dt;
+    if (fishing.phase === 'wait' && fishing.t <= 0) {
+      fishing.phase = 'bite';
+      fishing.t = FISHING.window;
+      cur.setBobber('bite');
+      game.ui.showFish(true, '❗ 입질! 지금 당겨요!', true);
+    } else if (fishing.phase === 'bite' && fishing.t <= 0) {
+      game.toast('🐟 놓쳤어요… 다시 던져 봐요');
+      game.stopFishing();
     }
   }
   if (game.mode === 'camp') {

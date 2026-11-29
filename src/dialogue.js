@@ -1,6 +1,6 @@
 import { CROPS } from './farm.js';
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './avatar.js';
-import { FRUITS, ORES, EGGS } from './items.js';
+import { FRUITS, ORES, EGGS, FISH, CAMP_SHOP } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TUT_DONE = 8;
@@ -11,7 +11,7 @@ export const QUESTS = {
 };
 
 export function talkTo(npc, game) {
-  ({ lulu, mina, sunja, sera, rena, haru, yuri, koko })[npc.def.id](npc, game);
+  ({ lulu, mina, sunja, sera, rena, haru, yuri, koko, sora })[npc.def.id](npc, game);
 }
 
 // ── 루루: 씨앗 가게 ────────────────────────────
@@ -308,6 +308,67 @@ function yuri(npc, game) {
 }
 
 // ── 광산 광물 수레: 캔 광물 팔기 (가격은 임시값, 기획팀 확인 필요) ──
+// ── 소라: 힐링캠프 매점 (바베큐 재료 팔고, 생선 사 줌) ──
+const SORA_CHAT = [
+  '딸기에 마시멜로 꽂아서 구우면 딸기 스모어! 그거 먹으면 희귀한 물고기가 잘 잡혀 🍬',
+  '파프리카·감자·당근 다 꽂으면 채소 꼬치! 광산에서 원석이 잘 나온대 ✨',
+  '생선·소시지·옥수수·파프리카 다 모아서 구우면 바베큐 플래터… 그건 진짜 전설이야 👑',
+  '찌가 쑥 잠길 때 바로 당겨야 돼. 너무 빨리 당기면 도망가!',
+  '밤 9시 넘으면 언덕에서 별똥별이 떨어져. 소원 빌면 별조각을 줘 ⭐',
+];
+function sora(npc, game, msg) {
+  game.ui.dialog(npc.def.name, msg || pick(['어서 와~ 캠핑엔 역시 바베큐지! 🔥', '오 낚시 좀 했어? 보여줘 보여줘~', '불멍하기 딱 좋은 밤이다 🌙']), [
+    { label: '🛒 재료 살래', fn: () => soraShop(npc, game) },
+    { label: '🐟 생선 팔래', fn: () => soraSell(npc, game) },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(SORA_CHAT), [{ label: '꿀팁 고마워 💕', fn: () => sora(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+function soraShop(npc, game, msg) {
+  const s = game.state;
+  const opts = [];
+  for (const [id, it] of Object.entries(CAMP_SHOP)) {
+    for (const qty of [1, 5]) {
+      const cost = it.price * qty;
+      opts.push({
+        label: `${it.emoji} ${it.name} ×${qty} · ${cost}💰`,
+        disabled: s.coins < cost,
+        fn: () => {
+          s.coins -= cost;
+          s.inv[id] = (s.inv[id] || 0) + qty;
+          game.changed();
+          soraShop(npc, game, `${it.name} ${qty}개! 모닥불에 구워 먹어~ 🔥`);
+        },
+      });
+    }
+  }
+  opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
+  game.ui.dialog(npc.def.name, msg || `바베큐 재료 골라~ (지금 ${s.coins}💰)`, opts, { grid: true });
+}
+function soraSell(npc, game, msg) {
+  const s = game.state;
+  const opts = [];
+  let total = 0;
+  for (const [id, f] of Object.entries(FISH)) {
+    const n = s.inv[id] || 0;
+    if (!n) continue;
+    total += n * f.sell;
+    opts.push({
+      label: `${f.emoji} ${f.name} ${n}개 팔기 · ${n * f.sell}💰`,
+      fn: () => {
+        s.coins += n * f.sell;
+        s.inv[id] = 0;
+        game.fx('coin', game.player.position);
+        game.changed();
+        soraSell(npc, game, `${f.name} ${n}개, ${n * f.sell}💰! 오늘 매운탕 각이다 ㅋㅋ`);
+      },
+    });
+  }
+  if (!opts.length) return game.ui.dialog(npc.def.name, msg || '팔 생선이 없네~ 호숫가에서 낚아 와! 🎣', [{ label: '↩ 돌아가기', fn: () => sora(npc, game) }]);
+  opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
+  game.ui.dialog(npc.def.name, msg || `오 다 합치면 ${total}💰야! (생선 구이 재료로 남겨도 돼~)`, opts);
+}
+
 // ── 코코: 광산 보석상 (1층 입구) ─────────────────
 function koko(npc, game) {
   game.ui.dialog(npc.def.name, pick(['어머 손님~ 오늘은 뭘 캐 왔어? 💎', '반짝이는 건 다 좋아! 보여줘 보여줘~', '깊이 내려갈수록 예쁜 돌이 나온다구 ✨']), [

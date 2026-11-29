@@ -1,7 +1,7 @@
 import { CROPS } from './farm.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
 import { MAKEUP_CATS, DEFAULT_MAKEUP, BARE_MAKEUP, usedCosmetics } from './face.js';
-import { FRUITS, ORES, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY } from './items.js';
+import { FRUITS, ORES, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
@@ -57,6 +57,11 @@ export class UI {
     $('hud-name').textContent = s.name ? `${s.name}의 섬` : '갸루의 숲';
     $('hud-coins').textContent = s.coins.toLocaleString();
     this.updateEnergy();
+    const b = this.game.buff?.();
+    $('hud-buff').textContent = b ? `${BUFFS[b].icon} ${BUFFS[b].name}` : '';
+    $('hud-buff').title = b ? BUFFS[b].desc : '';
+    $('hud-buff').classList.toggle('hidden', !b);
+    document.body.classList.toggle('has-buff', !!b); // 퀘스트 카드를 한 줄 아래로
     this.lastClock = '';
     this.updateClock();
     this.renderHotbar();
@@ -88,10 +93,10 @@ export class UI {
     const s = this.game.state;
     const el = $('hotbar');
     el.innerHTML = '';
-    // 기본 3종은 늘 보이고, 새 씨앗은 가진 것만. 폰은 씨앗 칸 최대 4개(고른 씨앗은 꼭 보임)
+    // 기본 3종은 늘 보이고, 새 씨앗은 가진 것만. 폰은 씨앗 칸 최대 3개(고른 씨앗은 꼭 보임, 나머지는 가방 씨앗 탭)
     const ids = Object.keys(CROPS);
     let show = ids.filter((id, k) => k < 3 || (s.inv['seed_' + id] || 0) > 0 || s.selectedSeed === id);
-    const max = innerWidth < 760 ? 4 : 6;
+    const max = innerWidth < 760 ? 3 : 6; // 폰은 3칸이어야 가방 칸이 행동 버튼에 안 가려짐
     if (show.length > max) {
       const owned = show.filter((id) => id === s.selectedSeed || (s.inv['seed_' + id] || 0) > 0);
       show = [...new Set([s.selectedSeed, ...owned, ...show])].slice(0, max).sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
@@ -398,12 +403,14 @@ export class UI {
         });
       }
     } else if (this.bagTab === 'crops') {
-      for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS, ...EGGS })) {
+      const STARS = { star_piece: { name: STAR.name, emoji: STAR.emoji } };
+      for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS, ...EGGS, ...CAMP_SHOP, ...FISH, ...STARS })) {
         const n = s.inv[id] || 0;
         if (!n) continue;
         const bbq = GRILL[id] ? ` · 캠프에서 구우면 💗+${GRILL_ENERGY[id]}` : '';
         const eat = FOOD[id] ? { label: `😋 ${c.name} 먹기 💗+${FOOD[id]}`, fn: () => g.eat(id) } : null;
-        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개 · 루루에게 개당 ${c.sell}💰${FOOD[id] ? ` · 먹으면 💗+${FOOD[id]}` : ' · 못 먹어요'}${bbq}`, eat });
+        const where = FISH[id] ? '소라에게' : CAMP_SHOP[id] || STARS[id] ? null : '루루에게';
+        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개${where ? ` · ${where} 개당 ${c.sell}💰` : STARS[id] ? ' · 모으면 특별한 걸로 바꿀 수 있어요 (준비 중)' : ''}${FOOD[id] ? ` · 먹으면 💗+${FOOD[id]}` : ' · 못 먹어요'}${bbq}`, eat });
       }
     } else {
       for (const [id, o] of Object.entries(ORES)) {
@@ -582,12 +589,24 @@ export class UI {
     $('camp-grill').classList.toggle('hidden', !!g);
     $('camp-eat').classList.toggle('hidden', !g?.done);
     bar.classList.toggle('hidden', !g || g.done);
+    const R = g && RECIPES[g.id];
     if (!g) st.textContent = '🔥 타닥타닥… 불멍 중. 재료가 있으면 구워 먹어요';
     else if (!g.done) {
-      st.textContent = `🍢 ${GRILL[g.id].name} 굽는 중…`;
+      st.textContent = `🍢 ${R.name} 굽는 중…`;
       $('camp-prog').style.width = `${Math.min(100, (g.t / GRILL_SEC) * 100).toFixed(0)}%`;
-    } else if (g.burnt) st.textContent = `😵 앗, 새까맣게 타 버렸어요… (${GRILL[g.id].name})`;
-    else st.textContent = `${GRILL[g.id].emoji} ${GRILL[g.id].name} 완성! 타기 전에 먹어요`;
+    } else if (g.burnt) st.textContent = `😵 앗, 새까맣게 타 버렸어요… (${R.name})`;
+    else st.textContent = `${R.emoji} ${R.name} 완성! 타기 전에 먹어요`;
+  }
+
+  // 🎣 낚시 패널 (bite=true면 [당기기]가 반짝)
+  showFish(show, text, bite) {
+    $('fish-panel').classList.toggle('hidden', !show);
+    document.body.classList.toggle('fish-open', !!show);
+    if (!show) return;
+    $('fish-status').textContent = text;
+    $('fish-pull').classList.toggle('bite', !!bite);
+    $('fish-pull').onclick = () => this.game.pullFish();
+    $('fish-stop').onclick = () => this.game.stopFishing();
   }
 
   showHelp(show) {

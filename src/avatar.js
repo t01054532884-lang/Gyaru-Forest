@@ -306,6 +306,11 @@ export function setHeld(g, held) {
     const sp = add(new THREE.CylinderGeometry(0.012, 0.018, 0.16, 6), '#9ad8ff', 0, -0.05, 0.17);
     sp.rotation.x = Math.PI / 2.6;
     add(new THREE.TorusGeometry(0.04, 0.01, 6, 12), '#ff7fbf', 0, -0.02, -0.01).rotation.y = Math.PI / 2;
+  } else if (held.type === 'rod') {
+    // 낚싯대: 길게 앞으로 + 핑크 릴
+    const pole = add(new THREE.CylinderGeometry(0.008, 0.016, 1.2, 6), '#c98a5e', 0, 0.12, 0.5);
+    pole.rotation.x = Math.PI / 2 - 0.5;
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), '#ff7fbf', 0.04, -0.02, 0.08).rotation.z = Math.PI / 2;
   } else if (held.type === 'pick') {
     // 곡괭이: 나무 자루 + 휘어진 쇠 머리 + 핑크 손잡이
     const stick = add(new THREE.CylinderGeometry(0.016, 0.016, 0.52, 6), '#c98a5e', 0, -0.02, 0.2);

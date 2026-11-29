@@ -91,6 +91,20 @@ export const KOKO = {
   },
 };
 
+// 캠프 매점 (힐링캠프에만 있음)
+export const SORA = {
+  id: 'sora',
+  name: '소라',
+  role: '캠프 매점',
+  home: [-5.6, 0, 7.6],
+  wander: 0.9,
+  look: {
+    skin: '#b9784c', hair: '#3a2a33', hairStyle: 'long', faceShape: 'oval',
+    top: { id: 'tee', color: '#2f8f6a' }, bottom: { id: 'skirt', color: '#c98a5e' }, shoes: { id: 'boots', color: '#3a2a33' }, acc: { id: 'sunglasses' },
+    makeup: { lens: '#7a4a2a', liner: 'cat', lashes: 'volume', blush: 'slant', blushColor: '#ff8a7a', lip: 'matte', lipColor: '#c9603f', sticker: 'star' },
+  },
+};
+
 export function createNPC(def, scene) {
   const group = createAvatar(def.look);
   group.position.set(...def.home);

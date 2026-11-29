@@ -9,6 +9,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6ff; user-select: none; -webkit-user-select: none; }
+input, textarea { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 canvas { display: block; touch-action: none; }
 button { font-family: inherit; color: inherit; cursor: pointer; }
 .hidden { display: none !important; }
@@ -411,4 +412,28 @@ input.locked { background: #f7f0f4; color: #9a6b8a; }
   body.has-chat #guide-btn { bottom: 130px; }
   body.chat-open #guide-btn { display: none; }
   body.camp-open #chat { bottom: 150px; }
+}
+
+/* 오늘의 특별 효과 (바베큐) */
+.buff { font-size: 13px; margin-top: 2px; color: #8a4dff; }
+/* 🎣 낚시 패널 */
+#fish-panel {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(400px, calc(100vw - 20px));
+  background: rgba(30, 50, 90, 0.82); color: #fff; border: 3px solid #9ad8ff; border-radius: 22px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+#fish-status { text-align: center; font-size: 16px; }
+.fish-actions { display: flex; gap: 8px; }
+.fish-actions .big { flex: 3; }
+.fish-actions .big small { font-size: 11px; opacity: 0.8; margin-left: 4px; }
+.fish-actions .soft { flex: 1; color: var(--ink); }
+#fish-pull.bite { animation: bite 0.25s infinite alternate; background: linear-gradient(135deg, #ffd54a, #ff7a3c); box-shadow: 0 5px 0 #c9603f; }
+@keyframes bite { to { transform: scale(1.06); } }
+body.fish-open #hotbar, body.fish-open #action-btn, body.fish-open #guide-btn { display: none; }
+@media (min-width: 761px) { body.has-chat #fish-panel { left: auto; right: 16px; transform: none; } }
+body.has-buff #quest { top: 166px; }
+@media (max-width: 760px) {
+  body.has-buff #quest { top: 152px; }
+  body.has-buff #toasts { top: 206px; }
+  .fish-actions .big small { display: none; }
 }

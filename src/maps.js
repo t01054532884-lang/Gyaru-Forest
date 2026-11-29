@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { Farm } from './farm.js';
-import { createNPC, KOKO } from './npcs.js';
-import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY, CHICKEN } from './items.js';
+import { createNPC, KOKO, SORA } from './npcs.js';
+import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY, CHICKEN, STAR } from './items.js';
 
 export const MAP_INFO = {
   plaza: { name: '광장 섬', emoji: '⛲', desc: '이웃들과 샵이 모인 우리 섬' },
@@ -707,6 +707,7 @@ export function mineMap(state) {
   }
 
   // 그 층에서 나오는 광물 가중치 (돌은 전부, 구리 1~4, 은 4~7, 금 7~10, 큐빅 4~, 루비 8~ 드물게)
+  const sparkleBuff = () => state.buff && state.buff.id === 'sparkle' && state.buff.day === state.day;
   const weightsFor = (f) => {
     const w = { ore_stone: 40 };
     if (f <= 4) w.ore_copper = 26;
@@ -714,6 +715,7 @@ export function mineMap(state) {
     if (f >= 7) w.ore_gold = 16;
     if (f >= 4) w.ore_cubic = 6;
     if (f >= 8) w.ore_ruby = 2;
+    if (sparkleBuff()) for (const g of ['ore_cubic', 'ore_ruby']) if (w[g]) w[g] *= 1.5;
     return w;
   };
   // 층·날짜로 정해지는 배치: 각 바위의 광물, 분홍 수정(반짝이는 바위, 층마다 0~1개), 사다리 숨은 바위
@@ -728,7 +730,7 @@ export function mineMap(state) {
       return ids[0];
     });
     const n = types.length;
-    if (r() < 0.65) types[Math.floor(r() * n)] = 'ore_pink';
+    if (r() < (sparkleBuff() ? 0.95 : 0.65)) types[Math.floor(r() * n)] = 'ore_pink';
     let ladderAt = -1;
     if (f < FLOORS) {
       do ladderAt = Math.floor(r() * n); while (types[ladderAt] === 'ore_pink' && n > 1);
@@ -913,7 +915,7 @@ export function mineMap(state) {
 }
 
 // ── 힐링캠프: 밤하늘 · 모닥불 · 통나무 의자 ─────────────
-export function campMap() {
+export function campMap(state) {
   const m = baseMap('camp');
   const R = m.root;
   const rand = rng(31337);
@@ -1058,6 +1060,149 @@ export function campMap() {
   m.tentWake = new THREE.Vector3(-5.2, 0, -2.6);
   addTarget(m, { type: 'tent', pos: new THREE.Vector3(-5.6, 0, -3.3), r: 1.6, obj: tent, label: () => '💤 텐트에서 자기', act: (g) => g.askSleep('camp') });
 
+  // 🎣 호숫가 (동쪽) + 나무 부두
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(3.4, 32), new THREE.MeshToonMaterial({ color: '#3d6fa8', transparent: true, opacity: 0.92 }));
+  lake.rotation.x = -Math.PI / 2;
+  lake.position.set(9.6, 0.03, 3);
+  R.add(lake);
+  for (let k = 0; k < 18; k++) {
+    const a = (k / 18) * Math.PI * 2;
+    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a)) - Math.PI) < 0.35) continue; // 부두 자리는 비움
+    R.add(mesh(new THREE.DodecahedronGeometry(0.3), '#8f8597', 9.6 + Math.cos(a) * 3.55, 0.1, 3 + Math.sin(a) * 3.55));
+  }
+  const moonGlow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: '#fff6d0', transparent: true, opacity: 0.35 }));
+  moonGlow.rotation.x = -Math.PI / 2;
+  moonGlow.position.set(10.6, 0.04, 1.6);
+  R.add(moonGlow);
+  m.colliders.push({ x: 9.6, z: 3, r: 3.3 });
+  for (let k = 0; k < 5; k++) R.add(mesh(new THREE.BoxGeometry(0.4, 0.08, 1.2), '#a0703f', 5.0 + k * 0.42, 0.06, 3, { receive: true }));
+  for (const z of [2.45, 3.55]) R.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6), '#7a5236', 6.9, 0.2, z));
+  const fishSign = signBoard('낚시터', '#3d6fa8', '#ffffff', 1.4);
+  fishSign.position.set(4.6, 0, 1.6);
+  fishSign.rotation.y = Math.PI / 2;
+  R.add(fishSign);
+  m.fishSpot = new THREE.Vector3(6.3, 0, 3);
+  m.fishFace = Math.PI / 2; // 동쪽(호수)을 봄
+  // 찌 (낚시할 때만)
+  const bobber = new THREE.Group();
+  bobber.add(mesh(new THREE.SphereGeometry(0.09, 10, 8), '#ff4d4d', 0, 0.05, 0));
+  bobber.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), '#ffffff', 0, -0.02, 0));
+  bobber.position.set(8.6, 0.05, 3);
+  bobber.visible = false;
+  R.add(bobber);
+  const ripples = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.22, 20), new THREE.MeshBasicMaterial({ color: '#bfe9ff', transparent: true, opacity: 0 }));
+  ripples.rotation.x = -Math.PI / 2;
+  ripples.position.set(8.6, 0.045, 3);
+  R.add(ripples);
+  // state: 'off' | 'wait' | 'bite'
+  m.setBobber = (st) => {
+    bobber.visible = st !== 'off';
+    bobber.userData.st = st;
+  };
+  m.updaters.push((t) => {
+    const st = bobber.userData.st;
+    if (!bobber.visible) { ripples.material.opacity = 0; return; }
+    if (st === 'bite') {
+      bobber.position.y = 0.02 - Math.abs(Math.sin(t * 22)) * 0.12; // 쑥쑥 잠김
+      ripples.scale.setScalar(1 + ((t * 3) % 1) * 2.5);
+      ripples.material.opacity = 0.8 * (1 - ((t * 3) % 1));
+    } else {
+      bobber.position.y = 0.05 + Math.sin(t * 2.4) * 0.02;
+      ripples.material.opacity = 0;
+    }
+  });
+  addTarget(m, { type: 'fish', pos: m.fishSpot, r: 1.3, label: () => '🎣 낚시하기 (💗1)', act: (g) => g.startFishing() });
+
+  // 🏪 소라 매점 (남서쪽)
+  const stall = new THREE.Group();
+  stall.position.set(-6.8, 0, 6.2);
+  stall.rotation.y = Math.PI / 4;
+  stall.add(mesh(new THREE.BoxGeometry(2.2, 0.9, 0.9), '#e8c79a', 0, 0.45, 0, { receive: true }));
+  stall.add(mesh(new THREE.BoxGeometry(2.3, 0.07, 1.0), '#ff9a3c', 0, 0.92, 0));
+  for (const [x, z] of [[-1.05, -0.4], [1.05, -0.4], [-1.05, 0.4], [1.05, 0.4]]) stall.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 6), '#a0703f', x, 1.05, z));
+  for (let i = 0; i < 5; i++) {
+    const s = mesh(new THREE.BoxGeometry(0.46, 0.05, 1.3), i % 2 ? '#ffffff' : '#2f8f6a', -0.92 + i * 0.46, 2.15, 0.1);
+    s.rotation.x = 0.25;
+    stall.add(s);
+  }
+  for (let i = 0; i < 4; i++) stall.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 10), ['#fff6f0', '#c9603f', '#ffd54a', '#ff9ec4'][i], -0.7 + i * 0.45, 1.06, 0));
+  const shopSign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42), new THREE.MeshBasicMaterial({ map: signTexture('소라네 매점', '#2f8f6a', '#ffffff'), side: THREE.DoubleSide }));
+  shopSign.position.set(0, 1.85, 0.75);
+  shopSign.rotation.x = -0.2;
+  stall.add(shopSign);
+  const shopLight = new THREE.PointLight('#ffcf7a', 6, 8, 1.4);
+  shopLight.position.set(0, 1.8, 0.6);
+  stall.add(shopLight);
+  R.add(stall);
+  m.colliders.push({ x: -6.8, z: 6.2, r: 1.2 });
+  const sora = createNPC(SORA, R);
+  m.npcs = [sora];
+
+  // 🛏️ 해먹 (북동쪽, 앉아서 쉬기 — 기력 조금씩)
+  const ham = new THREE.Group();
+  ham.position.set(8, 0, -5);
+  for (const x of [-1.5, 1.5]) ham.add(mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.8, 8), '#7a5236', x, 0.9, 0));
+  const net = mesh(new THREE.SphereGeometry(1.4, 16, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), '#ff9ec4', 0, 1.65, 0);
+  net.scale.set(1.05, 0.7, 0.42);
+  ham.add(net);
+  ham.add(mesh(new THREE.BoxGeometry(0.5, 0.12, 0.3), '#ffffff', -0.5, 0.78, 0)); // 베개
+  R.add(ham);
+  m.colliders.push({ x: 6.5, z: -5, r: 0.25 }, { x: 9.5, z: -5, r: 0.25 });
+  const hamSeat = { pos: new THREE.Vector3(8, 0, -4.6), ang: Math.atan2(8, -4.6), i: m.seats.length, hammock: true };
+  m.seats.push(hamSeat);
+  addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => '🛏️ 해먹에서 쉬기', act: (game) => game.sitAt(hamSeat.i) });
+
+  // ⭐ 별보기 언덕 (북쪽) + 별똥별
+  const hill = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 0.25, 28), mat('#7fb87a'));
+  hill.position.set(-1, 0.06, -10.5);
+  hill.receiveShadow = true;
+  R.add(hill);
+  for (let k = 0; k < 14; k++) {
+    const a = rand() * Math.PI * 2, r = 0.6 + rand() * 2;
+    R.add(mesh(new THREE.SphereGeometry(0.06, 6, 5), ['#fff6d0', '#c9a0ff', '#ffffff'][k % 3], -1 + Math.cos(a) * r, 0.24, -10.5 + Math.sin(a) * r, { cast: false }));
+  }
+  const starSign = signBoard('별보기 언덕', '#3a3570', '#fff6d0', 1.6);
+  starSign.position.set(1.6, 0, -8.4);
+  R.add(starSign);
+  m.hill = new THREE.Vector3(-1, 0, -10.5);
+  // 별똥별: 하늘을 가로지르는 빛줄기 (21시 이후 몇 초~십몇 초마다)
+  const streak = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.22, 4.5, 8), new THREE.MeshBasicMaterial({ color: '#fff6d0', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  streak.visible = false;
+  R.add(streak);
+  const sh = { next: 3, life: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), caught: false };
+  m.star = sh;
+  m.updaters.push((t, dt) => {
+    const night = state.time >= STAR.fromHour * 60;
+    if (sh.life > 0) {
+      sh.life -= dt;
+      const f = 1 - sh.life / STAR.show;
+      streak.position.lerpVectors(sh.from, sh.to, f);
+      streak.material.opacity = sh.caught ? 0 : Math.sin(f * Math.PI);
+      if (sh.life <= 0) streak.visible = false;
+      return;
+    }
+    if (!night) return;
+    sh.next -= dt;
+    if (sh.next > 0) return;
+    sh.next = STAR.everyMin + Math.random() * (STAR.everyMax - STAR.everyMin);
+    sh.life = STAR.show;
+    sh.caught = false;
+    // 위에서 내려다보는 카메라에도 보이게 언덕 위 낮은 하늘을 가로지름
+    // (카메라 위 가장자리가 대략 "높이 4m·언덕 2m 뒤"라서 그 아래로 지나가야 화면에 보임)
+    const dirx = Math.random() < 0.5 ? 1 : -1;
+    sh.from.set(m.hill.x - 7 * dirx, 4.2, m.hill.z - 2.2 - Math.random());
+    sh.to.set(m.hill.x + 6 * dirx, 2.4, m.hill.z + 0.3);
+    const d = sh.to.clone().sub(sh.from).normalize();
+    streak.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d);
+    streak.visible = true;
+  });
+  m.starShowing = () => sh.life > 0 && !sh.caught;
+  addTarget(m, {
+    type: 'stargaze', pos: m.hill, r: 3.2, obj: hill,
+    label: () => (m.starShowing() ? '🌠 별똥별! 지금 눌러요' : state.time >= STAR.fromHour * 60 ? '⭐ 별보기 (별똥별을 기다려요)' : `⭐ 별보기 언덕 (${STAR.fromHour}시부터 별똥별)`),
+    act: (game) => game.catchStar(),
+  });
+
   // 줄전구 (텐트 → 나무)
   const bulbs = [];
   for (let k = 0; k <= 10; k++) {
@@ -1103,7 +1248,7 @@ export function campMap() {
       circle(ctx, P(0, 0), 9 * sc, '#6fa86a');
       for (const s of m.seats) circle(ctx, P(s.pos.x, s.pos.z), 0.6 * sc, '#c98a5e');
     },
-    icons: [[0, 0, '🔥'], [-6.5, -4.5, '⛺']],
+    icons: [[0, 0, '🔥'], [-6.5, -4.5, '⛺'], [9.6, 3, '🎣'], [-6.8, 6.2, '🏪'], [8, -5, '🛏️'], [-1, -10.5, '⭐']],
   };
   return m;
 }

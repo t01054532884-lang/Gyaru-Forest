@@ -66,3 +66,53 @@ GRILL.egg = { name: '달걀 구이', emoji: '🍳' };
 GRILL.egg_big = { name: '큰 달걀 구이', emoji: '🍳' };
 GRILL_ENERGY.egg = 15;
 GRILL_ENERGY.egg_big = 15;
+
+// ── 🏕️ 힐링캠프 (기획 04 4번) ───────────────────────────
+// 🎣 낚시: 던지기 기력 1, 찌가 흔들릴 때 당기기. w = 확률(%)
+export const FISH = {
+  fish_minnow: { name: '피라미', emoji: '🐟', sell: 15, w: 45, color: '#c9d6e0' },
+  fish_carp: { name: '붕어', emoji: '🐟', sell: 25, w: 30, color: '#d9b36a' },
+  fish_trout: { name: '무지개송어', emoji: '🐠', sell: 45, w: 15, color: '#ff9ec4', rare: true },
+  fish_gold: { name: '황금 금붕어', emoji: '🐡', sell: 80, w: 3, color: '#ffd54a', rare: true },
+  can: { name: '빈 깡통', emoji: '🥫', sell: 1, w: 7, color: '#b0b0c0' },
+};
+export const FISHING = { energy: 1, waitMin: 4, waitMax: 11, window: 1.3 }; // 초
+// 소라 매점에서 파는 바베큐 재료 (날것으로도 먹을 수 있음)
+export const CAMP_SHOP = {
+  marshmallow: { name: '마시멜로', emoji: '🍡', price: 10, color: '#fff6f0' },
+  sausage: { name: '소시지', emoji: '🌭', price: 20, color: '#c9603f' },
+};
+FOOD.marshmallow = 3;
+// 별보기 (21시 이후 언덕에서 별똥별 누르기)
+export const STAR = { name: '별조각', emoji: '⭐', fromHour: 21, everyMin: 7, everyMax: 14, show: 2.4 };
+// 생선 아무거나 1개 = 재료 'fish'
+export const FISH_IDS = Object.keys(FISH).filter((id) => id !== 'can');
+
+// 🔥 바베큐 레시피: need = 재료와 개수. 기력은 💗 회복량(full = 가득), buff = 그날 하루 특별 효과 (하루 1개, 새로 먹으면 바뀜)
+export const RECIPES = {
+  marsh: { name: '마시멜로 구이', emoji: '🍡', need: { marshmallow: 1 }, energy: 10 },
+  sausage: { name: '소시지 구이', emoji: '🌭', need: { sausage: 1 }, energy: 20 },
+  egg: { name: '달걀 구이', emoji: '🍳', need: { egg: 1 }, energy: 15 },
+  egg_big: { name: '큰 달걀 구이', emoji: '🍳', need: { egg_big: 1 }, energy: 15 },
+  potato: { name: '감자 버터구이', emoji: '🥔', need: { potato: 1 }, energy: 20 },
+  corn: { name: '옥수수 구이', emoji: '🌽', need: { corn: 1 }, energy: 25 },
+  fish: { name: '생선 구이', emoji: '🐟', need: { fish: 1 }, energy: 30 },
+  smore: { name: '딸기 스모어', emoji: '🍓', need: { strawberry: 1, marshmallow: 1 }, energy: 35, buff: 'sweet' },
+  skewer: { name: '채소 꼬치', emoji: '🌈', need: { paprika: 1, potato: 1, carrot: 1 }, energy: 60, buff: 'sparkle' },
+  platter: { name: '바베큐 플래터', emoji: '👑', need: { fish: 1, sausage: 1, corn: 1, paprika: 1 }, energy: 'full', buff: 'master' },
+  // 정식 재료 전 임시 메뉴 (기획팀: 남겨도 됨)
+  carrot: { name: '당근 구이', emoji: '🥕', need: { carrot: 1 }, energy: 12 },
+  strawberry: { name: '딸기 구이', emoji: '🍓', need: { strawberry: 1 }, energy: 18 },
+  apple: { name: '구운 사과', emoji: '🍎', need: { apple: 1 }, energy: 22 },
+  peach: { name: '구운 복숭아', emoji: '🍑', need: { peach: 1 }, energy: 25 },
+};
+export const BUFFS = {
+  sweet: { name: '달달', icon: '🍬', desc: '낚시 희귀 물고기 확률 ×1.5' },
+  sparkle: { name: '반짝 컨디션', icon: '✨', desc: '광산 원석 나올 확률 ×1.5' },
+  master: { name: '캠프 마스터', icon: '👑', desc: '걷기 속도 +15%' },
+};
+// 재료 하나짜리 요리 안내 (가방 정보용)
+for (const r of Object.values(RECIPES)) {
+  const ks = Object.keys(r.need);
+  if (ks.length === 1 && ks[0] !== 'fish') { GRILL[ks[0]] = { name: r.name, emoji: r.emoji }; GRILL_ENERGY[ks[0]] = r.energy; }
+}
