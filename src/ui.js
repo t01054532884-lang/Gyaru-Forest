@@ -16,7 +16,7 @@ export function nameError(v) {
   return '';
 }
 // 서버 reserved_nicknames(docs/supabase-schema.sql)와 같게 유지 + 뷰티 거리 NPC
-const RESERVED_NICKS = ['운영자', '관리자', 'gm', 'admin', '루루', '미나', '세라', '순자', '순자할머니', '레나', '하루', '유리', '유리원장'];
+const RESERVED_NICKS = ['운영자', '관리자', '운영팀', '관리자팀', '갸루의숲', 'gm', 'admin', '루루', '미나', '세라', '순자', '순자할머니', '레나', '하루', '유리', '유리원장', '코코', '소라'];
 
 const $ = (id) => document.getElementById(id);
 
