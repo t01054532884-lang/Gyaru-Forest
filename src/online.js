@@ -59,8 +59,8 @@ export class OnlineNet {
   on(evt, cb) {
     (this.handlers[evt] ||= []).push(cb);
   }
-  emit(evt, data) {
-    for (const cb of this.handlers[evt] || []) cb(data);
+  emit(evt, data, extra) {
+    for (const cb of this.handlers[evt] || []) cb(data, extra);
   }
 
   // opts: { token, invite, map, ch }
@@ -80,6 +80,12 @@ export class OnlineNet {
     this.ws = ws;
     ws.onopen = () => {
       this.retry = 0;
+      // 30분마다 새 로그인 토큰을 서버에 알려 줌 (귓속말·친구 확인에 쓰임)
+      clearInterval(this.authT);
+      this.authT = setInterval(async () => {
+        const t = this.opts.getToken ? await this.opts.getToken() : null;
+        if (t) this.send({ type: 'auth', token: t });
+      }, 30 * 60 * 1000);
       this.lastSent = { x: 1e9, z: 1e9, rot: 0, t: 0, outfitKey: '' }; // 들어가자마자 내 모습 보내기
       this.emit('status', { online: true, room: this.room });
     };
@@ -141,7 +147,9 @@ export class OnlineNet {
       const p = m.uid === this.me ? null : this.peers.get(m.uid);
       if (p) this.showBubble(p, m.text);
     } else if (m.type === 'chat-blocked') {
-      this.emit('chat-blocked', m.reason);
+      this.emit('chat-blocked', m.reason, m.chat);
+    } else if (m.type === 'global' || m.type === 'whisper' || m.type === 'whisper-fail' || m.type === 'presence') {
+      this.emit(m.type, m);
     }
   }
 
@@ -240,10 +248,26 @@ export class OnlineNet {
     Object.assign(L, { x: s.pos.x, z: s.pos.z, rot: s.rot, t: now, outfitKey, moving: moved });
   }
 
-  sendChat(text) {
+  send(obj) {
     if (!this.ws || this.ws.readyState !== 1) return false;
-    this.ws.send(JSON.stringify({ type: 'chat', text }));
+    this.ws.send(JSON.stringify(obj));
     return true;
+  }
+  // 맵 채팅 (이 맵·채널 사람만)
+  sendChat(text) {
+    return this.send({ type: 'chat', text });
+  }
+  // 전체 채팅 (모든 맵, 10초에 1번)
+  sendGlobal(text) {
+    return this.send({ type: 'global', text });
+  }
+  // 귓속말 (상대 닉네임). 결과는 'whisper' 또는 'whisper-fail' 이벤트
+  sendWhisper(toNick, text) {
+    return this.send({ type: 'whisper', to: toNick, text });
+  }
+  // 친구 접속 상태 요청 → 'presence' 이벤트 {list:[{uid,nick,online,map}]}
+  requestPresence() {
+    return this.send({ type: 'presence' });
   }
 
   update(dt, t) {

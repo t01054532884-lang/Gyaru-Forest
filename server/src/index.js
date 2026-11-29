@@ -1,5 +1,6 @@
 // 갸루의 숲 광장 서버 (Cloudflare Worker + Durable Objects)
 // 맵·채널마다 방(Room) 하나. 방이 위치·맵 채팅을 같은 방 사람에게만 뿌린다.
+// 'hub' 방(중계소) 하나가 누가 어느 방에 있는지 알고, 귓속말·전체 채팅·친구 접속 표시를 이어 준다.
 // 접속: wss://<worker>/ws?map=plaza&ch=1&token=<Supabase 로그인 토큰>&invite=<초대 코드>
 import { DurableObject } from 'cloudflare:workers';
 import { checkChat } from './filter.js';
@@ -8,7 +9,9 @@ const MAPS = new Set(['plaza', 'farm', 'mine', 'camp']);
 const CHANNELS = 5;
 const MAX_PER_ROOM = 30;
 const CHAT_MAX = 40;
-const CHAT_GAP_MS = 1500;
+const CHAT_GAP_MS = 1500; // 맵 채팅·귓속말
+const GLOBAL_GAP_MS = 10000; // 전체 채팅은 10초에 1번
+const SPLIT_WINDOW_MS = 60000; // 60초 안에 나눠 보낸 메시지는 이어 붙여 다시 검사
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -16,10 +19,12 @@ const json = (obj, status = 200) =>
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' },
   });
 
+const sbHeaders = (env, token) => ({ apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
+
 // Supabase에 토큰을 물어봐서 진짜 로그인한 사람인지 + 닉네임 확인
 async function whoIs(env, token) {
   if (!token) return null;
-  const h = { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` };
+  const h = sbHeaders(env, token);
   const u = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: h });
   if (!u.ok) return null;
   const user = await u.json();
@@ -27,6 +32,13 @@ async function whoIs(env, token) {
   if (!p.ok) return null;
   const [row] = await p.json();
   return row ? { uid: user.id, nick: row.nickname } : { uid: user.id, nick: null };
+}
+
+// 보내는 사람 토큰으로 Supabase 함수 호출 (권한 확인은 DB가 한다)
+async function rpc(env, token, fn, body = {}) {
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: sbHeaders(env, token), body: JSON.stringify(body) });
+  if (!r.ok) return { error: 'server' };
+  return r.json();
 }
 
 export default {
@@ -64,27 +76,36 @@ export default {
       const map = url.searchParams.get('map');
       const ch = Number(url.searchParams.get('ch') || 1);
       if (!MAPS.has(map) || !(ch >= 1 && ch <= CHANNELS)) return json({ error: 'map/ch' }, 400);
-      const me = await whoIs(env, url.searchParams.get('token'));
+      const token = url.searchParams.get('token');
+      const me = await whoIs(env, token);
       if (!me) return json({ error: '로그인이 필요해요' }, 401);
       if (!me.nick) return json({ error: '닉네임을 먼저 정해요' }, 403);
+      const room = `${map}:${ch}`;
       const headers = new Headers(req.headers);
       headers.set('X-Uid', me.uid);
       headers.set('X-Nick', encodeURIComponent(me.nick));
-      const stub = env.ROOMS.get(env.ROOMS.idFromName(`${map}:${ch}`));
-      return stub.fetch(new Request(req.url, { headers }));
+      headers.set('X-Room', room);
+      headers.set('X-Token', token);
+      return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(new Request(req.url, { headers }));
     }
     return json({ error: 'not found' }, 404);
   },
 };
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-60, Math.min(60, v)) : 0);
+const cleanText = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+const mapOf = (room) => (room || '').split(':')[0];
 
 export class Room extends DurableObject {
+  hub() {
+    return this.env.ROOMS.get(this.env.ROOMS.idFromName('hub'));
+  }
+
   count() {
     return this.ctx.getWebSockets().length;
   }
 
-  // 진단 기록 (최근 300개만)
+  // ── 진단 기록 (diag:log 방에서만 씀) ──
   async addLog(entry) {
     const list = (await this.ctx.storage.get('logs')) || [];
     list.push(entry);
@@ -92,6 +113,57 @@ export class Room extends DurableObject {
   }
   async getLogs() {
     return (await this.ctx.storage.get('logs')) || [];
+  }
+
+  // ── 중계소(hub 방에서만 씀): 누가 어느 방에 있는지 ──
+  async hubJoin(uid, nick, room) {
+    await this.ctx.storage.put(`u:${uid}`, { nick, room, at: Date.now() });
+    const rooms = (await this.ctx.storage.get('rooms')) || {};
+    rooms[room] = (rooms[room] || 0) + 1;
+    await this.ctx.storage.put('rooms', rooms);
+  }
+  async hubLeave(uid, room) {
+    const cur = await this.ctx.storage.get(`u:${uid}`);
+    if (cur && cur.room === room) await this.ctx.storage.delete(`u:${uid}`);
+    const rooms = (await this.ctx.storage.get('rooms')) || {};
+    if (rooms[room]) {
+      rooms[room]--;
+      if (rooms[room] <= 0) delete rooms[room];
+      await this.ctx.storage.put('rooms', rooms);
+    }
+  }
+  async hubWhere(uids) {
+    const out = {};
+    for (const uid of uids.slice(0, 120)) {
+      const v = await this.ctx.storage.get(`u:${uid}`);
+      if (v) out[uid] = v;
+    }
+    return out;
+  }
+  async hubGlobal(msg) {
+    const rooms = Object.keys((await this.ctx.storage.get('rooms')) || {});
+    await Promise.all(rooms.map((r) => this.env.ROOMS.get(this.env.ROOMS.idFromName(r)).pushAll(msg).catch(() => {})));
+  }
+  async hubWhisper(toUid, msg) {
+    const v = await this.ctx.storage.get(`u:${toUid}`);
+    if (!v) return false;
+    return this.env.ROOMS.get(this.env.ROOMS.idFromName(v.room)).pushTo(toUid, msg);
+  }
+
+  // ── 다른 방에서 보내 주는 메시지 ──
+  pushAll(msg) {
+    this.broadcast(msg);
+  }
+  pushTo(uid, msg) {
+    for (const w of this.ctx.getWebSockets()) {
+      if (w.deserializeAttachment()?.uid === uid) {
+        try {
+          w.send(JSON.stringify(msg));
+          return true;
+        } catch {}
+      }
+    }
+    return false;
   }
 
   broadcast(obj, except) {
@@ -106,12 +178,12 @@ export class Room extends DurableObject {
     }
   }
 
-  peers(except) {
+  async peers(except) {
     const out = [];
     for (const w of this.ctx.getWebSockets()) {
       if (w === except) continue;
       const a = w.deserializeAttachment();
-      if (a) out.push({ uid: a.uid, nick: a.nick, x: a.x, z: a.z, rot: a.rot, outfit: a.outfit });
+      if (a) out.push({ uid: a.uid, nick: a.nick, x: a.x, z: a.z, rot: a.rot, outfit: (await this.ctx.storage.get(`o:${a.uid}`)) || null });
     }
     return out;
   }
@@ -119,6 +191,7 @@ export class Room extends DurableObject {
   async fetch(req) {
     const uid = req.headers.get('X-Uid');
     const nick = decodeURIComponent(req.headers.get('X-Nick') || '');
+    const room = req.headers.get('X-Room');
     // 같은 계정이 이미 이 방에 있으면 예전 연결을 끊는다
     for (const w of this.ctx.getWebSockets()) {
       if (w.deserializeAttachment()?.uid === uid) {
@@ -132,11 +205,38 @@ export class Room extends DurableObject {
 
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    const me = { uid, nick, x: 0, z: 4.5, rot: 0, outfit: null, win: 0, cnt: 0, lastChat: 0 };
+    // 연결에 붙는 정보는 2KB 제한이라 작게. 옷·토큰은 방 저장소에 따로.
+    const me = { uid, nick, room, x: 0, z: 4.5, rot: 0, win: 0, cnt: 0, lastChat: 0, lastGlobal: 0, recent: [] };
     server.serializeAttachment(me);
-    server.send(JSON.stringify({ type: 'welcome', uid, peers: this.peers(server) }));
+    await this.ctx.storage.put(`t:${uid}`, req.headers.get('X-Token'));
+    server.send(JSON.stringify({ type: 'welcome', uid, peers: await this.peers(server) }));
     this.broadcast({ type: 'join', peer: { uid, nick, x: me.x, z: me.z, rot: 0, outfit: null } }, server);
+    await this.hub().hubJoin(uid, nick, room);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // 글자 검사 + 60초 안에 나눠 보낸 메시지 이어 붙여 다시 검사. 막히면 이유, 통과면 null
+  async screen(ws, a, text, kind) {
+    const now = Date.now();
+    a.recent = (a.recent || []).filter((r) => now - r.t < SPLIT_WINDOW_MS).slice(-3);
+    let bad = checkChat(text);
+    if (!bad && a.recent.length) {
+      const joined = a.recent.map((r) => r.s).join(' ') + ' ' + text;
+      if (checkChat(joined) === 'private') bad = 'private';
+    }
+    if (bad) {
+      // 막힌 기록: 내용은 안 남기고 종류·시각만 (하루 3번 넘으면 관리자 검토 대상)
+      const day = new Date(now).toISOString().slice(0, 10);
+      const key = `pii:${day}:${a.uid}`;
+      const n = ((await this.ctx.storage.get(key)) || 0) + 1;
+      await this.ctx.storage.put(key, n);
+      if (n > 3) await this.ctx.storage.put(`review:${day}:${a.uid}`, { nick: a.nick, kind: bad, n, chat: kind });
+      ws.serializeAttachment(a);
+      ws.send(JSON.stringify({ type: 'chat-blocked', reason: bad, chat: kind }));
+      return bad;
+    }
+    a.recent.push({ t: now, s: text });
+    return null;
   }
 
   async webSocketMessage(ws, raw) {
@@ -162,40 +262,83 @@ export class Room extends DurableObject {
       a.rot = typeof m.rot === 'number' ? m.rot : 0;
       const out = { type: 'state', uid: a.uid, x: a.x, z: a.z, rot: a.rot, moving: !!m.moving };
       if (m.outfit && typeof m.outfit === 'object' && JSON.stringify(m.outfit).length < 3000) {
-        a.outfit = m.outfit;
+        await this.ctx.storage.put(`o:${a.uid}`, m.outfit);
         out.outfit = m.outfit;
       }
       ws.serializeAttachment(a);
       this.broadcast(out, ws);
+    } else if (m.type === 'auth' && typeof m.token === 'string' && m.token.length < 4000) {
+      // 클라이언트가 30분마다 새 토큰을 보내 줌 (귓속말·친구 확인에 씀)
+      await this.ctx.storage.put(`t:${a.uid}`, m.token);
     } else if (m.type === 'chat') {
-      const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+      // 맵 채팅: 이 방 사람에게만
+      const text = cleanText(m.text);
       if (!text) return;
-      if (now - a.lastChat < CHAT_GAP_MS) {
-        ws.send(JSON.stringify({ type: 'chat-blocked', reason: 'fast' }));
-        return;
-      }
-      const bad = checkChat(text);
-      if (bad) {
-        ws.send(JSON.stringify({ type: 'chat-blocked', reason: bad }));
-        return;
-      }
+      if (now - a.lastChat < CHAT_GAP_MS) return ws.send(JSON.stringify({ type: 'chat-blocked', reason: 'fast', chat: 'map' }));
+      if (await this.screen(ws, a, text, 'map')) return;
       a.lastChat = now;
       ws.serializeAttachment(a);
       const msg = { type: 'chat', uid: a.uid, nick: a.nick, text, at: now };
       this.broadcast(msg);
-      // 관리자 검토용 7일 보관 (방 저장소)
-      const key = `chat:${now}:${a.uid}`;
-      await this.ctx.storage.put(key, msg);
-      const old = await this.ctx.storage.list({ prefix: 'chat:', end: `chat:${now - 7 * 864e5}` });
-      if (old.size) await this.ctx.storage.delete([...old.keys()]);
+      await this.keepLog(msg);
+    } else if (m.type === 'global') {
+      // 전체 채팅: 모든 맵·채널
+      const text = cleanText(m.text);
+      if (!text) return;
+      if (now - a.lastGlobal < GLOBAL_GAP_MS) return ws.send(JSON.stringify({ type: 'chat-blocked', reason: 'fast-global', chat: 'global' }));
+      if (await this.screen(ws, a, text, 'global')) return;
+      a.lastGlobal = now;
+      ws.serializeAttachment(a);
+      const msg = { type: 'global', uid: a.uid, nick: a.nick, map: mapOf(a.room), text, at: now };
+      await this.hub().hubGlobal(msg);
+      await this.keepLog(msg);
+    } else if (m.type === 'whisper') {
+      // 귓속말: 상대 설정(친구만/모두/안 받음)·차단은 DB 함수가 판단
+      const text = cleanText(m.text);
+      if (!text || typeof m.to !== 'string') return;
+      if (now - a.lastChat < CHAT_GAP_MS) return ws.send(JSON.stringify({ type: 'chat-blocked', reason: 'fast', chat: 'whisper' }));
+      if (await this.screen(ws, a, text, 'whisper')) return;
+      a.lastChat = now;
+      ws.serializeAttachment(a);
+      const token = await this.ctx.storage.get(`t:${a.uid}`);
+      const t = await rpc(this.env, token, 'whisper_target', { target_nick: m.to.slice(0, 20) });
+      if (!t || t.error) return ws.send(JSON.stringify({ type: 'whisper-fail', to: m.to, reason: t?.error || 'server' }));
+      const msg = { type: 'whisper', from: a.uid, fromNick: a.nick, to: t.uid, toNick: t.nick, text, at: now };
+      const ok = await this.hub().hubWhisper(t.uid, msg);
+      ws.send(JSON.stringify(ok ? { ...msg, mine: true } : { type: 'whisper-fail', to: t.nick, reason: 'offline' }));
+    } else if (m.type === 'presence') {
+      // 친구 접속 상태: 친구 목록은 DB, 지금 어디 있는지는 중계소
+      const token = await this.ctx.storage.get(`t:${a.uid}`);
+      const friends = await rpc(this.env, token, 'my_friends');
+      if (!Array.isArray(friends)) return ws.send(JSON.stringify({ type: 'presence', list: [], error: 'server' }));
+      const where = await this.hub().hubWhere(friends.map((f) => f.uid));
+      const list = friends.map((f) => {
+        const w = f.presence !== 'hidden' && where[f.uid];
+        return { uid: f.uid, nick: f.nickname, online: !!w, map: w && f.presence === 'map' ? mapOf(w.room) : null };
+      });
+      ws.send(JSON.stringify({ type: 'presence', list }));
     } else if (m.type === 'ping') {
       ws.send('{"type":"pong"}');
     }
   }
 
+  // 관리자 검토용 7일 보관 (방 저장소)
+  async keepLog(msg) {
+    const now = msg.at;
+    await this.ctx.storage.put(`chat:${now}:${msg.uid}`, msg);
+    const old = await this.ctx.storage.list({ prefix: 'chat:', end: `chat:${now - 7 * 864e5}` });
+    if (old.size) await this.ctx.storage.delete([...old.keys()]);
+  }
+
   async webSocketClose(ws) {
     const a = ws.deserializeAttachment();
-    if (a) this.broadcast({ type: 'leave', uid: a.uid }, ws);
+    if (!a) return;
+    // 같은 계정이 새로 접속해서 옛 연결이 닫힌 거면 정리하지 않음
+    const again = this.ctx.getWebSockets().some((w) => w !== ws && w.deserializeAttachment()?.uid === a.uid);
+    if (again) return;
+    this.broadcast({ type: 'leave', uid: a.uid }, ws);
+    await this.ctx.storage.delete(`t:${a.uid}`);
+    if (a.room) await this.hub().hubLeave(a.uid, a.room);
   }
 
   async webSocketError(ws) {
