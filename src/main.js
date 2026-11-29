@@ -15,6 +15,7 @@ import { SettingsUI, graphicsLevel } from './settings.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
+import { PICKS } from './items.js';
 import { GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
@@ -166,7 +167,7 @@ const game = {
   openMakeup() {
     game.mode = 'makeup';
     moveTarget = null;
-    pickCloseDir(3);
+    pickCloseDir(5.5); // 얼굴 카메라는 화면 크기에 따라 3~5m 뒤까지 감
     game.makeupDraft = { ...DEFAULT_MAKEUP, ...state.makeup };
     if (player.userData.tag) player.userData.tag.visible = false;
     game.ui.showMakeup(true);
@@ -227,11 +228,11 @@ const game = {
     if (player.userData.swing > 0) return;
     if (game.mode === 'camp') return setHeld(player, null);
     if (game.mode === 'fish') return setHeld(player, { type: 'rod' });
-    if (cur.id === 'mine') return setHeld(player, { type: 'pick' });
+    if (cur.id === 'mine') return setHeld(player, { type: 'pick', color: PICKS[state.pick || 0].color });
     setHeld(player, state.started ? { type: 'seed', color: SEED_COLOR[state.selectedSeed] } : null);
   },
   flashTool(type) {
-    setHeld(player, { type });
+    setHeld(player, type === 'pick' ? { type, color: PICKS[state.pick || 0].color } : { type });
     player.userData.swing = 0.6;
     clearTimeout(game._toolT);
     game._toolT = setTimeout(() => game.updateHeld(), 650);
@@ -257,7 +258,7 @@ const game = {
     game.mode = 'closet';
     if (player.userData.tag) player.userData.tag.visible = false;
     moveTarget = null;
-    pickCloseDir(kind === 'face' ? 3 : 9); // 전신 보기는 세로 화면에서 멀리까지 물러남
+    pickCloseDir(kind === 'face' ? 5.5 : 10); // 전신 보기는 세로 화면에서 멀리까지 물러남
     game.lookDraft = { ...DEFAULT_LOOK, ...state.look };
     game.ui.showCloset(true, kind);
     game.refreshAvatar();

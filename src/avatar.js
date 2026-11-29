@@ -91,6 +91,11 @@ export const CLOTHES = {
   heart: { kind: 'acc', name: '하트핀', quest: '순자 할머니 딸기 퀘스트', icon: '💗', color: '#ff3d7f' },
   flower: { kind: 'acc', name: '꽃왕관', quest: '순자 할머니 튤립 퀘스트', icon: '🌸', color: '#6cc070' },
   tiara: { kind: 'acc', name: '티아라', price: 500, icon: '👑', color: '#ffd54a' },
+  // 원석 공방 소품 (돈으로 못 삼, 미나 데코 공방에서 제작)
+  gem_earring: { kind: 'acc', name: '수정 하트 귀걸이', craft: true, icon: '💗', color: '#ff8fd8' },
+  gem_nail: { kind: 'acc', name: '큐빅 네일', craft: true, icon: '💅', color: '#8fe8ff' },
+  gem_strap: { kind: 'acc', name: '반짝 폰 스트랩', craft: true, icon: '📱', color: '#ff7fbf' },
+  ruby_tiara: { kind: 'acc', name: '루비 티아라', craft: true, icon: '👑', color: '#ff2d55' },
 };
 
 // 몸(꾸미기 탭에서 바꾸는 것)만. 옷은 가방 아이템으로 입는다.
@@ -266,6 +271,36 @@ export function buildAvatar(g, outfit) {
       add(new THREE.ConeGeometry(0.025, 0.1 - Math.abs(i) * 0.015, 6), '#ffd54a', i * 0.06, 0.37 - Math.abs(i) * 0.008, 0.13 - Math.abs(i) * 0.02, head).rotation.x = 0.2;
     }
     add(new THREE.OctahedronGeometry(0.035), '#ff7fbf', 0, 0.36, 0.15, head);
+  } else if (acc === 'gem_earring') {
+    // 임시 모양: 양쪽 귀에 분홍 하트 수정
+    for (const s of [-1, 1]) {
+      add(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 4), '#f4f8ff', 0.225 * s, -0.08, 0.13, head); // 긴 머리에 안 가리게 턱선 앞쪽
+      const h = new THREE.Mesh(heartGeometry(0.07, 0.03), new THREE.MeshBasicMaterial({ color: '#ff8fd8' }));
+      h.position.set(0.225 * s, -0.14, 0.14);
+      head.add(h);
+    }
+  } else if (acc === 'gem_nail') {
+    // 임시 모양: 양손 끝에 하늘 큐빅
+    for (const a of arms) {
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), new THREE.MeshBasicMaterial({ color: '#8fe8ff' }));
+      c.position.set(0, -0.29, 0.02);
+      a.add(c);
+    }
+  } else if (acc === 'gem_strap') {
+    // 임시 모양: 허리춤에 핑크 폰 + 큐빅 스트랩
+    add(new THREE.BoxGeometry(0.09, 0.15, 0.02), '#ff7fbf', 0.2, 0.52, 0.09);
+    add(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 4), '#ffffff', 0.23, 0.42, 0.09);
+    const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.025), new THREE.MeshBasicMaterial({ color: '#8fe8ff' }));
+    c.position.set(0.23, 0.37, 0.09);
+    body.add(c);
+  } else if (acc === 'ruby_tiara') {
+    add(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 14), '#e8eef8', 0, 0.3, 0, head);
+    for (let i = -2; i <= 2; i++) {
+      add(new THREE.ConeGeometry(0.025, 0.11 - Math.abs(i) * 0.015, 6), '#e8eef8', i * 0.06, 0.37 - Math.abs(i) * 0.008, 0.13 - Math.abs(i) * 0.02, head).rotation.x = 0.2;
+    }
+    const r = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), new THREE.MeshBasicMaterial({ color: '#ff2d55' }));
+    r.position.set(0, 0.37, 0.15);
+    head.add(r);
   }
 
   g.userData.legs = legs;
@@ -316,9 +351,10 @@ export function setHeld(g, held) {
     const stick = add(new THREE.CylinderGeometry(0.016, 0.016, 0.52, 6), '#c98a5e', 0, -0.02, 0.2);
     stick.rotation.x = Math.PI / 2;
     add(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 8), '#ff7fbf', 0, -0.02, 0.0).rotation.x = Math.PI / 2;
-    const headA = add(new THREE.ConeGeometry(0.025, 0.2, 6), '#c8cfe0', 0, 0.08, 0.44);
+    const pc = held.color || '#c8cfe0'; // 업그레이드하면 구리색·은색
+    const headA = add(new THREE.ConeGeometry(0.025, 0.2, 6), pc, 0, 0.08, 0.44);
     headA.rotation.x = -0.25;
-    const headB = add(new THREE.ConeGeometry(0.025, 0.2, 6), '#c8cfe0', 0, -0.12, 0.44);
+    const headB = add(new THREE.ConeGeometry(0.025, 0.2, 6), pc, 0, -0.12, 0.44);
     headB.rotation.x = Math.PI + 0.25;
     add(new THREE.BoxGeometry(0.05, 0.06, 0.06), '#9aa3b8', 0, -0.02, 0.44);
   }

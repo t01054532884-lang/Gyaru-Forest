@@ -833,7 +833,7 @@ export function mineMap(state) {
       game.flashTool('pick');
       rk.shake = 0.35;
       game.fx('till', rk.g.position.clone().setY(0.4));
-      const hp = (hpOf(f)[rk.i] ?? ORES[rk.type].hp) - 1;
+      const hp = (hpOf(f)[rk.i] ?? Math.max(1, ORES[rk.type].hp - (game.state.pick || 0))) - 1; // ⛏️ 업그레이드한 만큼 덜 쳐도 됨
       hpOf(f)[rk.i] = hp;
       if (hp > 0) return;
       brokenOf(f).push(rk.i);

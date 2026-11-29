@@ -1,6 +1,6 @@
 import { CROPS } from './farm.js';
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './avatar.js';
-import { FRUITS, ORES, EGGS, FISH, CAMP_SHOP } from './items.js';
+import { FRUITS, ORES, EGGS, FISH, CAMP_SHOP, PICKS, CRAFTS } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TUT_DONE = 8;
@@ -120,9 +120,51 @@ function mina(npc, game) {
   }
   game.ui.dialog(npc.def.name, pick(MINA_HI), [
     { label: '🛍️ 쇼핑할래', fn: () => shopMenu(npc, game) },
+    { label: '💅 데코 공방', fn: () => workshop(npc, game) },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(MINA_CHAT), [{ label: '인정 💯', fn: () => mina(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
+}
+
+// 💅 데코 공방: 광산 원석 + 공방비 → 돈으로 못 사는 소품. 만든 소품은 미나가 다시 사 주기도 함
+function workshop(npc, game, msg) {
+  const s = game.state;
+  const opts = [];
+  for (const [id, c] of Object.entries(CRAFTS)) {
+    const cl = CLOTHES[id];
+    const owned = s.items.some((i) => i.id === id);
+    opts.push({
+      label: owned ? `✔ ${cl.icon} ${cl.name} (가방에 있음)` : `${cl.icon} ${cl.name} · ${needText(c.need)} + ${c.fee}💰`,
+      disabled: owned || !hasAll(s, c.need) || s.coins < c.fee,
+      fn: () => {
+        for (const [k, n] of Object.entries(c.need)) s.inv[k] -= n;
+        s.coins -= c.fee;
+        game.addItem(id, cl.color);
+        game.fx('sparkle', game.player.position.clone().setY(1.2));
+        game.changed();
+        workshop(npc, game, `${cl.name} 완성! 광산 원석으로만 만들 수 있는 거야 ✨ 가방(🎒)에서 착용해봐`);
+      },
+    });
+  }
+  const sellable = s.items.filter((i) => CRAFTS[i.id] && s.wear.acc !== i.uid);
+  if (sellable.length) opts.push({ label: '💰 만든 소품 팔기', fn: () => craftSell(npc, game) });
+  opts.push({ label: '↩ 돌아가기', fn: () => mina(npc, game) });
+  game.ui.dialog(npc.def.name, msg || `광산에서 캔 원석으로 반짝이 소품 만들어 줄게 💅 (지금 ${s.coins}💰)`, opts);
+}
+function craftSell(npc, game) {
+  const s = game.state;
+  const opts = s.items.filter((i) => CRAFTS[i.id] && s.wear.acc !== i.uid).map((it) => ({
+    label: `${CLOTHES[it.id].icon} ${CLOTHES[it.id].name} 팔기 · ${CRAFTS[it.id].sellBack}💰`,
+    fn: () => {
+      s.items = s.items.filter((x) => x.uid !== it.uid);
+      s.coins += CRAFTS[it.id].sellBack;
+      game.fx('coin', game.player.position);
+      game.changed();
+      workshop(npc, game, `${CLOTHES[it.id].name} 잘 받았어! ${CRAFTS[it.id].sellBack}💰 줄게 💸`);
+    },
+  }));
+  opts.push({ label: '↩ 돌아가기', fn: () => workshop(npc, game) });
+  game.ui.dialog(npc.def.name, '어떤 걸 팔래? (착용 중인 건 못 팔아)', opts);
 }
 
 function shopMenu(npc, game, msg) {
@@ -373,10 +415,38 @@ function soraSell(npc, game, msg) {
 function koko(npc, game) {
   game.ui.dialog(npc.def.name, pick(['어머 손님~ 오늘은 뭘 캐 왔어? 💎', '반짝이는 건 다 좋아! 보여줘 보여줘~', '깊이 내려갈수록 예쁜 돌이 나온다구 ✨']), [
     { label: '💎 광물 팔기', fn: () => oreCart(game, null, npc.def.name) },
+    { label: '⛏️ 곡괭이 강화', fn: () => pickUpgrade(npc, game) },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(KOKO_CHAT), [{ label: '오호~ 💡', fn: () => koko(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
 }
+// 곡괭이 강화: 광석 15개 + 돈
+const needText = (need) => Object.entries(need).map(([id, n]) => `${ORES[id].emoji}${ORES[id].name} ${n}`).join(' + ');
+const hasAll = (s, need) => Object.entries(need).every(([id, n]) => (s.inv[id] || 0) >= n);
+function pickUpgrade(npc, game) {
+  const s = game.state;
+  const lv = s.pick || 0;
+  const next = PICKS[lv + 1];
+  if (!next) return game.ui.dialog(npc.def.name, `벌써 ${PICKS[lv].name}이잖아! 이보다 좋은 건 아직 없어 ✨`, [{ label: '↩ 돌아가기', fn: () => koko(npc, game) }]);
+  const ok = hasAll(s, next.need) && s.coins >= next.fee;
+  game.ui.dialog(npc.def.name, `지금은 ${PICKS[lv].name}! ${next.name}로 바꾸면 바위를 한 번 덜 쳐도 돼.\n재료: ${needText(next.need)} + ${next.fee}💰 (지금 ${s.coins}💰)`, [
+    {
+      label: `⛏️ ${next.name}로 강화`,
+      disabled: !ok,
+      fn: () => {
+        for (const [id, n] of Object.entries(next.need)) s.inv[id] -= n;
+        s.coins -= next.fee;
+        s.pick = lv + 1;
+        game.updateHeld();
+        game.fx('sparkle', game.player.position.clone().setY(1.2));
+        game.changed();
+        game.ui.dialog(npc.def.name, `짠! ${next.name} 완성 ✨ 이제 바위가 훨씬 잘 깨질 거야~`, [{ label: '고마워 코코! 💎', fn: () => game.endTalk() }]);
+      },
+    },
+    { label: '↩ 돌아가기', fn: () => koko(npc, game) },
+  ]);
+}
+
 const KOKO_CHAT = [
   '바위 하나 밑엔 꼭 사다리가 숨어 있어. 다 캐다 보면 나와!',
   '분홍빛으로 반짝이는 바위엔 분홍 수정이 들었어 💗',
