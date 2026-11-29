@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
   <head>
+    <script src="/diag.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>갸루의 숲 💖</title>
@@ -92,6 +93,7 @@
         </ul>
         <button id="help-close" class="big">알겠어!</button>
         <button id="help-reset" class="link">처음부터 다시하기</button>
+        <p class="hint">설정은 왼쪽 아래 ⚙️ 또는 Esc</p>
       </div>
     </div>
 
@@ -124,6 +126,17 @@
       <div class="fish-actions">
         <button id="fish-pull" class="big">🎣 당기기 <small>E / 스페이스</small></button>
         <button id="fish-stop" class="soft">그만</button>
+      </div>
+    </div>
+
+    <button id="btn-settings" title="설정 (Esc)">⚙️</button>
+    <div id="settings" class="hidden">
+      <div class="st-card">
+        <div class="st-head"><button id="settings-back" class="st-back">‹</button><span>⚙️ 설정</span><b id="settings-title"></b><button id="settings-close">✕</button></div>
+        <div class="st-wrap">
+          <nav id="settings-nav"></nav>
+          <div id="settings-body"></div>
+        </div>
       </div>
     </div>
 

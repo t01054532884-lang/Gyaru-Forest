@@ -1,0 +1,236 @@
+// ⚙️ 설정 메뉴 (기획 06): 화면 왼쪽 아래 모서리 버튼 · Esc로 열기 · 바꾸면 바로 저장
+// 채팅 표시·소리·그래픽은 이 기기(브라우저)에만 저장. 안전(귓속말·친구·차단·이의 신청)은 서버 연결 후 user_settings 표로.
+import { ENABLED as ONLINE } from './multiplayer.js';
+import { signOut } from './auth.js';
+
+const KEY = 'garu-settings';
+const $ = (id) => document.getElementById(id);
+
+// 폰은 그래픽 기본 '가볍게'
+const DEFAULTS = {
+  bubbles: true, // 머리 위 말풍선 (online.js가 읽음)
+  globalInMap: true, // 전체 채팅을 맵 탭에도 보기 (전체 채팅 생기면)
+  chatSize: 'mid', // sm | mid | lg
+  bgm: 70,
+  sfx: 80,
+  graphics: null, // low | mid | high (null = 기기에 맞게 자동)
+};
+
+export function loadSettings() {
+  let s = {};
+  try {
+    s = JSON.parse(localStorage.getItem(KEY)) || {};
+  } catch {
+    /* 깨진 값은 무시 */
+  }
+  return { ...DEFAULTS, ...s };
+}
+export const settings = loadSettings();
+export const autoGraphics = () => (innerWidth < 760 || matchMedia('(pointer: coarse)').matches ? 'low' : 'mid');
+export const graphicsLevel = () => settings.graphics || autoGraphics();
+
+const MENU = [
+  { group: '🛡️ 안전', items: [
+    { id: 'whisper', label: '💌 귓속말 받기', locked: true },
+    { id: 'friends', label: '💗 친구·공개', locked: true },
+    { id: 'block', label: '🚫 차단 목록', locked: true },
+    { id: 'appeal', label: '🛡️ 제재·이의 신청', locked: true },
+  ] },
+  { group: '💬 채팅·화면', items: [
+    { id: 'chat', label: '💬 채팅 표시' },
+    { id: 'sound', label: '🔊 소리' },
+    { id: 'graphics', label: '🖥️ 그래픽' },
+  ] },
+  { group: '👤 계정', items: [
+    { id: 'account', label: '👤 내 계정' },
+    { id: 'terms', label: '📄 약관·문의' },
+  ] },
+];
+const LOCK_TEXT = {
+  whisper: '귓속말을 누구에게 받을지 고르는 곳이에요 (모두 · 친구만 · 아무도).',
+  friends: '친구 신청 받기, 친구에게 내 접속·맵 보이기, 내 섬 구경 허락, 친구 접속 알림을 고르는 곳이에요.',
+  block: '차단한 사람 목록과 [차단 풀기]가 나오는 곳이에요.',
+  appeal: '받은 제재와 이의 신청 결과를 보는 곳이에요.',
+};
+
+export class SettingsUI {
+  // game: 상태·토스트·리셋, apply: 그래픽 바꾸기 콜백
+  constructor(game, { applyGraphics }) {
+    this.game = game;
+    this.applyGraphics = applyGraphics;
+    this.cur = 'chat';
+    $('btn-settings').onclick = () => this.open();
+    $('settings-close').onclick = () => this.close();
+    $('settings-back').onclick = () => this.showList();
+    applyChatSize();
+  }
+
+  get isOpen() {
+    return !$('settings').classList.contains('hidden');
+  }
+
+  open() {
+    const g = this.game;
+    if (g.mode !== 'play') return;
+    g.mode = 'settings';
+    $('settings').classList.remove('hidden');
+    document.body.classList.add('settings-open');
+    this.render();
+    this.showList();
+    if (innerWidth >= 760) this.pick(this.cur);
+  }
+
+  close() {
+    $('settings').classList.add('hidden');
+    document.body.classList.remove('settings-open');
+    if (this.game.mode === 'settings') this.game.mode = 'play';
+  }
+
+  // 폰: 목록 ↔ 상세
+  showList() {
+    $('settings').classList.remove('detail');
+  }
+
+  save(msg = '저장했어요 💗') {
+    localStorage.setItem(KEY, JSON.stringify(settings));
+    this.game.toast(msg);
+  }
+
+  render() {
+    const nav = $('settings-nav');
+    nav.innerHTML = '';
+    for (const sec of MENU) {
+      const h = document.createElement('div');
+      h.className = 'st-group';
+      h.textContent = sec.group;
+      nav.appendChild(h);
+      for (const it of sec.items) {
+        const b = document.createElement('button');
+        b.className = 'st-item' + (it.id === this.cur ? ' on' : '') + (it.locked ? ' locked' : '');
+        b.innerHTML = `<span>${it.label}</span><small>${it.locked ? '🔒' : this.summary(it.id)} ›</small>`;
+        b.onclick = () => this.pick(it.id);
+        nav.appendChild(b);
+      }
+    }
+  }
+
+  summary(id) {
+    if (id === 'graphics') return { low: '가볍게', mid: '보통', high: '예쁘게' }[graphicsLevel()];
+    if (id === 'chat') return { sm: '작게', mid: '보통', lg: '크게' }[settings.chatSize];
+    return '';
+  }
+
+  pick(id) {
+    this.cur = id;
+    this.render();
+    $('settings').classList.add('detail');
+    const body = $('settings-body');
+    const item = MENU.flatMap((s) => s.items).find((i) => i.id === id);
+    $('settings-title').textContent = item.label;
+    body.innerHTML = '';
+    if (item.locked) {
+      body.innerHTML = `<div class="st-lock">🔒 서버 연결 후 열려요</div><p class="st-hint">${LOCK_TEXT[id]}</p>`;
+      return;
+    }
+    const row = (label, el, hint) => {
+      const r = document.createElement('div');
+      r.className = 'st-row';
+      r.innerHTML = `<div class="st-label">${label}${hint ? `<small>${hint}</small>` : ''}</div>`;
+      r.appendChild(el);
+      body.appendChild(r);
+    };
+    const choice = (key, opts, after) => {
+      const w = document.createElement('div');
+      w.className = 'st-choice';
+      for (const [v, name] of opts) {
+        const b = document.createElement('button');
+        b.textContent = name;
+        b.className = settings[key] === v || (key === 'graphics' && settings.graphics == null && v === 'auto') ? 'on' : '';
+        b.onclick = () => {
+          settings[key] = v === 'auto' ? null : v;
+          this.save();
+          after?.();
+          this.pick(id);
+        };
+        w.appendChild(b);
+      }
+      return w;
+    };
+    const slider = (key) => {
+      const w = document.createElement('div');
+      w.className = 'st-slider';
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = 0;
+      inp.max = 100;
+      inp.value = settings[key];
+      const v = document.createElement('b');
+      v.textContent = settings[key];
+      inp.oninput = () => (v.textContent = inp.value);
+      inp.onchange = () => {
+        settings[key] = +inp.value;
+        this.save();
+      };
+      w.append(inp, v);
+      return w;
+    };
+    const p = (html, cls = 'st-hint') => {
+      const d = document.createElement('p');
+      d.className = cls;
+      d.innerHTML = html;
+      body.appendChild(d);
+    };
+
+    if (id === 'chat') {
+      row('💬 채팅 글자 크기', choice('chatSize', [['sm', '작게'], ['mid', '보통'], ['lg', '크게']], applyChatSize));
+      row('💬 머리 위 말풍선', choice('bubbles', [[true, '켜기'], [false, '끄기']]), '다른 사람 머리 위에 채팅이 보여요');
+      row('💬 전체 채팅을 맵 탭에도 보기', choice('globalInMap', [[true, '켜기'], [false, '끄기']]), '전체 채팅이 열리면 적용돼요');
+    } else if (id === 'sound') {
+      row('🎵 배경음', slider('bgm'));
+      row('🔔 효과음', slider('sfx'));
+      p('🎶 음악·효과음은 곧 추가돼요. 지금 맞춰 두면 그대로 적용돼요.');
+    } else if (id === 'graphics') {
+      row('🖥️ 그래픽', choice('graphics', [['auto', `자동 (${{ low: '가볍게', mid: '보통' }[autoGraphics()]})`], ['low', '가볍게'], ['mid', '보통'], ['high', '예쁘게']], () => this.applyGraphics(graphicsLevel())));
+      p('가볍게: 그림자 끄고 해상도 낮춤 (폰·배터리 절약) · 예쁘게: 그림자·해상도 최고');
+    } else if (id === 'account') {
+      const s = this.game.state;
+      p(`<b>닉네임</b> ${esc(s.name || '-')}${this.game.net?.online ? ' <small>(서버에 등록된 닉네임 · 바꾸기는 곧 열려요)</small>' : ''}`, 'st-info');
+      p(`<b>접속</b> ${ONLINE ? (this.game.net?.online ? '🟢 온라인 (광장 서버)' : '🟠 서버에 연결 중이거나 혼자 하기') : '⚪ 혼자 하기 (이 기기에만 저장)'}`, 'st-info');
+      p('<b>로그인</b> 게스트 (카카오 로그인은 곧 열려요)', 'st-info');
+      const acts = document.createElement('div');
+      acts.className = 'st-actions';
+      if (ONLINE) {
+        const out = document.createElement('button');
+        out.className = 'soft';
+        out.textContent = '로그아웃';
+        out.onclick = () => {
+          if (!confirm('로그아웃할까요?\n지금은 게스트 계정이라, 로그아웃하면 이 닉네임으로 다시 들어올 수 없어요. (이 기기의 섬 저장은 남아요)')) return;
+          signOut();
+          location.reload();
+        };
+        acts.appendChild(out);
+      }
+      const reset = document.createElement('button');
+      reset.className = 'soft danger';
+      reset.textContent = '처음부터 다시하기';
+      reset.onclick = () => {
+        if (!confirm('정말 처음부터 다시 시작할까요?\n이 기기에 저장된 섬·옷·돈이 모두 지워지고 되돌릴 수 없어요.')) return;
+        if (!confirm('한 번 더 확인할게요. 정말 지울까요?')) return;
+        this.game.reset();
+      };
+      acts.appendChild(reset);
+      body.appendChild(acts);
+    } else if (id === 'terms') {
+      p('📄 이용약관 · 개인정보 처리방침 · 운영 문의 메일은 곧 열려요.');
+    }
+  }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+export function applyChatSize() {
+  document.body.classList.remove('chat-sm', 'chat-lg');
+  if (settings.chatSize !== 'mid') document.body.classList.add('chat-' + settings.chatSize);
+}

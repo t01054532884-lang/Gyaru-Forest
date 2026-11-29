@@ -437,3 +437,65 @@ body.has-buff #quest { top: 166px; }
   body.has-buff #toasts { top: 206px; }
   .fish-actions .big small { display: none; }
 }
+
+/* ⚙️ 설정 버튼: 화면 맨 왼쪽 아래 모서리 (채팅창은 그 오른쪽) */
+#btn-settings {
+  position: fixed; left: 14px; bottom: 14px; width: 50px; height: 50px; border-radius: 50%; z-index: 6;
+  border: 3px solid var(--pink2); background: linear-gradient(#fff, #ffe6f2); font-size: 22px; padding: 0;
+  box-shadow: 0 3px 0 rgba(255, 79, 160, 0.3);
+}
+#btn-settings:active { transform: translateY(2px); box-shadow: none; }
+body.closet-open #btn-settings, body.makeup-open #btn-settings, body.camp-open #btn-settings, body.fish-open #btn-settings { display: none; }
+#settings { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(60, 30, 60, 0.35); backdrop-filter: blur(2px); }
+.st-card { width: min(720px, calc(100vw - 24px)); height: min(500px, calc(100vh - 40px)); background: #fff7fb; border: 4px solid var(--pink2); border-radius: 24px; display: flex; flex-direction: column; overflow: hidden; }
+.st-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #fff0f7; font-size: 19px; color: var(--pink); }
+.st-head b { font-weight: normal; font-size: 15px; color: var(--ink); opacity: 0.8; }
+#settings-close { margin-left: auto; border: none; background: #ffe6f2; border-radius: 50%; width: 34px; height: 34px; font-size: 16px; }
+.st-back { display: none; border: none; background: none; font-size: 26px; color: var(--pink); padding: 0 6px 0 0; }
+.st-wrap { flex: 1; display: flex; min-height: 0; }
+#settings-nav { width: 220px; border-right: 2px dashed #f3c2da; overflow-y: auto; padding: 8px; }
+.st-group { font-size: 13px; opacity: 0.7; margin: 10px 6px 4px; }
+.st-item { width: 100%; display: flex; justify-content: space-between; align-items: center; border: none; background: none; text-align: left; padding: 8px 10px; border-radius: 12px; font-size: 15px; }
+.st-item small { opacity: 0.6; font-size: 12px; }
+.st-item.on { background: var(--pink); color: #fff; }
+.st-item.on small { opacity: 0.9; }
+.st-item.locked span { opacity: 0.55; }
+#settings-body { flex: 1; overflow-y: auto; padding: 14px 18px; }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed #f3c2da; flex-wrap: wrap; }
+.st-label { font-size: 15px; display: flex; flex-direction: column; }
+.st-label small { font-size: 12px; opacity: 0.6; }
+.st-choice { display: flex; gap: 6px; flex-wrap: wrap; }
+.st-choice button { border: 2px solid #f3c2da; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.st-choice button.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+.st-slider { display: flex; align-items: center; gap: 8px; }
+.st-slider input { accent-color: var(--pink); width: 160px; }
+.st-slider b { min-width: 28px; color: var(--pink); }
+.st-hint { font-size: 13px; opacity: 0.75; line-height: 1.5; }
+.st-info { font-size: 15px; margin: 8px 0; }
+.st-info small { opacity: 0.6; font-size: 12px; }
+.st-lock { font-size: 18px; color: #9a6b8a; background: #f7f0f4; border: 2px dashed #e0c8d8; border-radius: 14px; padding: 18px; text-align: center; }
+.st-actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.st-actions .soft { padding: 10px 16px; }
+.soft.danger { border-color: #e0306e; color: #e0306e; }
+/* 채팅 글자 크기 */
+body.chat-sm #chat-log { font-size: 11px; }
+body.chat-lg #chat-log { font-size: 16px; }
+/* 채팅창은 ⚙️ 오른쪽 (원래 left 76px 자리 그대로) */
+@media (max-width: 760px) {
+  /* 폰: ⚙️는 핫바 위 왼쪽 모서리, 💬 알약은 그 오른쪽 */
+  #btn-settings { left: 10px; bottom: 82px; width: 48px; height: 48px; }
+  #chat { left: 66px; }
+  #chat:not(.collapsed) { left: 10px; bottom: 136px; }
+  body.has-chat #guide-btn { bottom: 136px; left: 66px; }
+  body:not(.has-chat) #guide-btn { left: 66px; }
+  .st-card { height: calc(100vh - 24px); }
+  #settings-nav { width: 100%; border: none; }
+  #settings-body { display: none; }
+  #settings.detail #settings-nav { display: none; }
+  #settings.detail #settings-body { display: block; }
+  #settings.detail .st-back { display: block; }
+  .st-head b { display: none; }
+  #settings.detail .st-head b { display: inline; }
+  #settings.detail .st-head span { display: none; }
+  .st-slider input { width: 120px; }
+}

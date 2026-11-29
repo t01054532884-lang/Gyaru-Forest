@@ -11,6 +11,7 @@ import { DEFAULT_MAKEUP, usedCosmetics } from './face.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
 import { startOnline, registerNickname } from './multiplayer.js';
+import { SettingsUI, graphicsLevel } from './settings.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
@@ -26,7 +27,8 @@ const TP_SEC = 5; // 텔레포트 카운트다운
 
 // ── 렌더러 / 씬 ────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const MOBILE_GPU = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); // 휴대폰은 메모리 아끼게 화질 조금 낮춤
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE_GPU ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -41,7 +43,7 @@ const hemi = new THREE.HemisphereLight('#fff0f8', '#9ad19a', 1.1);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffffff', 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(MOBILE_GPU ? 1024 : 2048, MOBILE_GPU ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 });
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
@@ -590,6 +592,21 @@ const game = {
   fx,
 };
 game.ui = new UI(game);
+// 🖥️ 그래픽: 가볍게(그림자 끔·해상도 1) / 보통 / 예쁘게
+function applyGraphics(level) {
+  const pr = { low: 1, mid: Math.min(devicePixelRatio, 1.5), high: Math.min(devicePixelRatio, 2) }[level];
+  renderer.setPixelRatio(pr);
+  renderer.setSize(innerWidth, innerHeight);
+  sun.castShadow = level !== 'low';
+  const size = level === 'high' ? 2048 : 1024;
+  if (sun.shadow.mapSize.x !== size) {
+    sun.shadow.mapSize.set(size, size);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  }
+}
+applyGraphics(graphicsLevel());
+game.settings = new SettingsUI(game, { applyGraphics });
 const minimap = new Minimap(() => game.openWorldMap());
 const travel = new TravelUI({
   onPick: (id) => game.startTeleport(id),
@@ -737,7 +754,10 @@ let moveTarget = null;
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
   if (e.code === 'Escape') {
-    if (game.mode === 'dialog') game.endTalk();
+    // 열린 창이 있으면 닫고, 없으면 ⚙️ 설정 열기 (기획 06)
+    if (game.mode === 'settings') game.settings.close();
+    else if (game.mode === 'play') game.settings.open();
+    else if (game.mode === 'dialog') game.endTalk();
     else if (game.mode === 'closet' && game.ui.closetKind !== 'first') game.closeCloset(false);
     else if (game.mode === 'help') game.ui.showHelp(false);
     else if (game.mode === 'bag') game.toggleBag(false);
