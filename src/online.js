@@ -1,0 +1,264 @@
+// 2단계 온라인 연결: OfflineNet과 같은 모양(sendPlayerState·sendChat·on) + 다른 유저 그리기.
+// 서버: server/ (Cloudflare Durable Objects). 맵·채널마다 방 하나라 같은 맵 사람만 보인다.
+import * as THREE from 'three';
+import { createAvatar, buildAvatar, animateAvatar } from './avatar.js';
+import { textSprite, angleLerp } from './util.js';
+
+import { PLAZA_SERVER } from './config.js';
+export const SERVER = PLAZA_SERVER;
+
+function bubbleSprite(text) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.font = '40px "Jua", "Malgun Gothic", sans-serif';
+  const w = Math.min(500, ctx.measureText(text).width + 50);
+  const x = (512 - w) / 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.96)';
+  ctx.strokeStyle = '#ff7fbf';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(x, 8, w, 84, 30);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(240, 90);
+  ctx.lineTo(256, 118);
+  ctx.lineTo(272, 90);
+  ctx.fill();
+  ctx.fillStyle = '#6b3a5a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 52);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(2.2, 0.55, 1);
+  sp.renderOrder = 20;
+  return sp;
+}
+
+function disposeSprite(sp) {
+  sp.material.map?.dispose();
+  sp.material.dispose();
+}
+
+export class OnlineNet {
+  constructor(scene) {
+    this.scene = scene;
+    this.online = true;
+    this.peers = new Map(); // uid → {group, target, rot, moving, outfitKey, bubble, bubbleT}
+    this.handlers = {};
+    this.ws = null;
+    this.room = null;
+    this.lastSent = { x: 1e9, z: 1e9, rot: 0, t: 0, outfitKey: '' };
+    this.retry = 0;
+  }
+
+  on(evt, cb) {
+    (this.handlers[evt] ||= []).push(cb);
+  }
+  emit(evt, data) {
+    for (const cb of this.handlers[evt] || []) cb(data);
+  }
+
+  // opts: { token, invite, map, ch }
+  connect(opts) {
+    this.opts = { ch: 1, ...opts };
+    this.open();
+  }
+
+  async open() {
+    const { invite, map, ch } = this.opts;
+    const token = this.opts.getToken ? await this.opts.getToken() : this.opts.token;
+    if (!token) return this.emit('status', { online: false, reason: '로그인이 필요해요' });
+    this.close(false);
+    this.room = `${map}:${ch}`;
+    const url = `${SERVER.replace(/^http/, 'ws')}/ws?map=${map}&ch=${ch}&token=${encodeURIComponent(token)}&invite=${encodeURIComponent(invite || '')}`;
+    const ws = new WebSocket(url);
+    this.ws = ws;
+    ws.onopen = () => {
+      this.retry = 0;
+      this.lastSent = { x: 1e9, z: 1e9, rot: 0, t: 0, outfitKey: '' }; // 들어가자마자 내 모습 보내기
+      this.emit('status', { online: true, room: this.room });
+    };
+    ws.onmessage = (e) => this.onMessage(JSON.parse(e.data));
+    ws.onclose = (e) => {
+      if (this.ws !== ws) return;
+      this.clearPeers();
+      this.emit('status', { online: false, code: e.code, reason: e.reason });
+      if (e.code === 4000) return; // 다른 곳에서 접속 → 다시 붙지 않음
+      const wait = Math.min(15000, 1000 * 2 ** this.retry++);
+      this.reconnectT = setTimeout(() => this.open(), wait);
+    };
+  }
+
+  close(clear = true) {
+    clearTimeout(this.reconnectT);
+    if (this.ws) {
+      const ws = this.ws;
+      this.ws = null;
+      try {
+        ws.close();
+      } catch {}
+    }
+    if (clear) this.clearPeers();
+  }
+
+  // 맵을 옮기면 그 맵 방으로 다시 연결
+  setMap(map) {
+    if (!this.opts || this.opts.map === map) return;
+    this.opts.map = map;
+    this.clearPeers();
+    this.open();
+  }
+
+  onMessage(m) {
+    if (m.type === 'welcome') {
+      this.me = m.uid;
+      this.clearPeers();
+      for (const p of m.peers) this.addPeer(p);
+      this.emit('peers', this.peerList());
+    } else if (m.type === 'join') {
+      this.addPeer(m.peer);
+      this.emit('peers', this.peerList());
+      this.emit('system', `${m.peer.nick} 님이 들어왔어요`);
+    } else if (m.type === 'leave') {
+      const p = this.peers.get(m.uid);
+      if (p) this.emit('system', `${p.nick} 님이 나갔어요`);
+      this.removePeer(m.uid);
+      this.emit('peers', this.peerList());
+    } else if (m.type === 'state') {
+      const p = this.peers.get(m.uid);
+      if (!p) return;
+      p.target.set(m.x, 0, m.z);
+      p.rot = m.rot;
+      p.moving = m.moving;
+      if (m.outfit) this.setOutfit(p, m.outfit);
+    } else if (m.type === 'chat') {
+      this.emit('chat', m);
+      const p = m.uid === this.me ? null : this.peers.get(m.uid);
+      if (p) this.showBubble(p, m.text);
+    } else if (m.type === 'chat-blocked') {
+      this.emit('chat-blocked', m.reason);
+    }
+  }
+
+  addPeer(p) {
+    if (this.peers.has(p.uid)) this.removePeer(p.uid);
+    const group = createAvatar(p.outfit || {});
+    group.position.set(p.x || 0, 0, p.z || 0);
+    group.rotation.y = p.rot || 0;
+    const tag = textSprite(p.nick, '', { scale: 0.8 });
+    tag.position.y = 2.0;
+    group.add(tag);
+    this.scene.add(group);
+    this.peers.set(p.uid, {
+      uid: p.uid,
+      nick: p.nick,
+      group,
+      tag,
+      target: new THREE.Vector3(p.x || 0, 0, p.z || 0),
+      rot: p.rot || 0,
+      moving: false,
+      outfitKey: JSON.stringify(p.outfit || {}),
+      bubble: null,
+      bubbleT: 0,
+    });
+  }
+
+  setOutfit(p, outfit) {
+    const key = JSON.stringify(outfit);
+    if (key === p.outfitKey) return;
+    p.outfitKey = key;
+    buildAvatar(p.group, outfit);
+  }
+
+  showBubble(p, text) {
+    if (p.bubble) {
+      p.group.remove(p.bubble);
+      disposeSprite(p.bubble);
+    }
+    p.bubble = bubbleSprite(text);
+    p.bubble.position.y = 2.55;
+    p.group.add(p.bubble);
+    p.bubbleT = 5;
+  }
+
+  removePeer(uid) {
+    const p = this.peers.get(uid);
+    if (!p) return;
+    this.scene.remove(p.group);
+    p.group.traverse((o) => {
+      if (o.isMesh) o.geometry.dispose();
+      if (o.isSprite) disposeSprite(o);
+    });
+    p.userData?.faceTex?.dispose?.();
+    p.group.userData.faceTex?.dispose();
+    p.group.userData.faceMat?.dispose();
+    this.peers.delete(uid);
+  }
+
+  clearPeers() {
+    for (const uid of [...this.peers.keys()]) this.removePeer(uid);
+  }
+
+  peerList() {
+    return [...this.peers.values()].map((p) => ({ uid: p.uid, nick: p.nick }));
+  }
+
+  // 매 프레임: 내 상태는 움직였을 때만(최대 초당 8번) 보내고, 남들은 부드럽게 따라가게
+  sendPlayerState(s) {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    if (this.opts && s.mapId && s.mapId !== this.opts.map) {
+      this.setMap(s.mapId);
+      return;
+    }
+    const now = performance.now();
+    const L = this.lastSent;
+    const outfitKey = JSON.stringify(s.outfit);
+    const moved = Math.hypot(s.pos.x - L.x, s.pos.z - L.z) > 0.05 || Math.abs(s.rot - L.rot) > 0.1;
+    const changedOutfit = outfitKey !== L.outfitKey;
+    if (!moved && !changedOutfit) {
+      // 멈췄다는 걸 한 번 알려줌
+      if (L.moving && now - L.t > 200) {
+        this.ws.send(JSON.stringify({ type: 'state', x: s.pos.x, z: s.pos.z, rot: s.rot, moving: false }));
+        L.moving = false;
+        L.t = now;
+      }
+      return;
+    }
+    if (now - L.t < 125) return;
+    const msg = { type: 'state', x: +s.pos.x.toFixed(2), z: +s.pos.z.toFixed(2), rot: +s.rot.toFixed(2), moving: moved };
+    if (changedOutfit) msg.outfit = s.outfit;
+    this.ws.send(JSON.stringify(msg));
+    Object.assign(L, { x: s.pos.x, z: s.pos.z, rot: s.rot, t: now, outfitKey, moving: moved });
+  }
+
+  sendChat(text) {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    this.ws.send(JSON.stringify({ type: 'chat', text }));
+    return true;
+  }
+
+  update(dt, t) {
+    const k = 1 - Math.exp(-dt * 10);
+    for (const p of this.peers.values()) {
+      const pos = p.group.position;
+      const d = pos.distanceTo(p.target);
+      if (d > 6) pos.copy(p.target); // 너무 멀면 순간이동
+      else pos.lerp(p.target, k);
+      p.group.rotation.y = angleLerp(p.group.rotation.y, p.rot, k);
+      animateAvatar(p.group, t, p.moving && d > 0.03, dt);
+      if (p.bubble) {
+        p.bubbleT -= dt;
+        if (p.bubbleT <= 0) {
+          p.group.remove(p.bubble);
+          disposeSprite(p.bubble);
+          p.bubble = null;
+        }
+      }
+    }
+  }
+}

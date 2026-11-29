@@ -1,0 +1,82 @@
+// 서버 계정 (Supabase). 지금은 테스트용 게스트 로그인, 나중에 카카오 로그인으로 바꾼다.
+// anon(public) 키는 원래 공개용 키라 코드에 들어가도 된다. 실제 보호는 서버 RLS·권한이 한다.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+export const SB_URL = SUPABASE_URL;
+export const SB_KEY = SUPABASE_ANON_KEY;
+export const ONLINE = !!SB_KEY;
+
+const LS = 'garu-auth-v1';
+const base = () => ({ apikey: SB_KEY, 'Content-Type': 'application/json' });
+
+function store(s) {
+  if (s) localStorage.setItem(LS, JSON.stringify(s));
+  else localStorage.removeItem(LS);
+  return s;
+}
+
+function toSession(r) {
+  return {
+    access_token: r.access_token,
+    refresh_token: r.refresh_token,
+    expires_at: r.expires_at || Math.floor(Date.now() / 1000) + (r.expires_in || 3600),
+    uid: r.user?.id,
+  };
+}
+
+// 저장된 로그인 꺼내기 (만료 가까우면 새로 받기)
+export async function getSession() {
+  let s;
+  try {
+    s = JSON.parse(localStorage.getItem(LS));
+  } catch {
+    s = null;
+  }
+  if (!s) return null;
+  if (s.expires_at - 60 > Date.now() / 1000) return s;
+  const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: base(),
+    body: JSON.stringify({ refresh_token: s.refresh_token }),
+  });
+  if (!r.ok) return store(null);
+  return store(toSession(await r.json()));
+}
+
+// 게스트로 가입 (Supabase 익명 로그인)
+export async function signInGuest() {
+  const r = await fetch(`${SB_URL}/auth/v1/signup`, { method: 'POST', headers: base(), body: JSON.stringify({ data: {} }) });
+  if (!r.ok) throw new Error('서버 로그인에 실패했어요. 잠시 뒤 다시 해 주세요');
+  return store(toSession(await r.json()));
+}
+
+const auth = (s) => ({ ...base(), Authorization: `Bearer ${s.access_token}` });
+
+export async function nicknameAvailable(n) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/nickname_available`, { method: 'POST', headers: base(), body: JSON.stringify({ n }) });
+  return r.ok ? r.json() : true;
+}
+
+export async function myProfile(s) {
+  const r = await fetch(`${SB_URL}/rest/v1/profiles?id=eq.${s.uid}&select=nickname`, { headers: auth(s) });
+  if (!r.ok) return null;
+  const [p] = await r.json();
+  return p || null;
+}
+
+// 닉네임 등록. 실패하면 이유 문자열을 돌려준다.
+export async function createProfile(s, nickname) {
+  const r = await fetch(`${SB_URL}/rest/v1/profiles`, {
+    method: 'POST',
+    headers: { ...auth(s), Prefer: 'return=minimal' },
+    body: JSON.stringify({ id: s.uid, nickname, is_adult_confirmed: true }),
+  });
+  if (r.ok) return null;
+  const e = await r.json().catch(() => ({}));
+  if (e.code === '23505') return '이미 있는 닉네임이에요';
+  if (e.code === '23514') return '한글·영문·숫자 2~8자만 쓸 수 있어요';
+  return e.message || '닉네임 등록에 실패했어요';
+}
+
+export function signOut() {
+  store(null);
+}

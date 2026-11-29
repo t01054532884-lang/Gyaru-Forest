@@ -1,0 +1,15 @@
+{
+  // 갸루의 숲 광장 서버. 배포: npx wrangler deploy (server 폴더에서)
+  // 비밀 값: npx wrangler secret put INVITE_CODE  (테스터 초대 코드, 저장소에 쓰지 않음)
+  "name": "gyaru-forest-plaza",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": {
+    "SUPABASE_URL": "https://eahxqdqdrnjwegoxaaos.supabase.co",
+    "SUPABASE_ANON_KEY": "SET_ME"
+  }
+}
