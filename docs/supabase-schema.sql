@@ -19,7 +19,7 @@ create unique index profiles_nickname_key_uq on public.profiles (nickname_key);
 
 -- 쓸 수 없는 이름
 create table public.reserved_nicknames (nickname_key text primary key);
-insert into public.reserved_nicknames values ('운영자'), ('관리자'), ('gm'), ('admin'), ('루루'), ('미나'), ('세라'), ('순자'), ('순자할머니'), ('레나'), ('하루'), ('유리'), ('유리원장'), ('운영팀'), ('관리자팀'), ('갸루의숲');
+insert into public.reserved_nicknames values ('운영자'), ('관리자'), ('gm'), ('admin'), ('루루'), ('미나'), ('세라'), ('순자'), ('순자할머니'), ('레나'), ('하루'), ('유리'), ('유리원장'), ('운영팀'), ('관리자팀'), ('갸루의숲'), ('코코'), ('소라');
 
 create or replace function public.check_nickname() returns trigger
 language plpgsql security definer set search_path = public as $$
