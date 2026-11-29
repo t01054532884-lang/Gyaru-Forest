@@ -68,6 +68,7 @@ export class Social {
         if (this.log.length > 20) this.log.shift();
         if (this.blocked.has(data.uid)) return;
       }
+      if (evt === 'global' && this.blocked.has(data?.uid)) return; // 차단한 사람 전체 채팅도 숨김
       if (evt === 'status' && data?.room) this.log = []; // 맵(방)이 바뀌면 새로
       emit(evt, data);
     };
@@ -133,6 +134,15 @@ export class Social {
     };
     sec('⭐ 나');
     list.appendChild(this.row({ nick: g.state.name, outfit: g.outfit() }, true));
+    const F = g.friends;
+    const fr = shown.filter((p) => F?.isFriend(p.uid));
+    const rest = shown.filter((p) => !F?.isFriend(p.uid));
+    if (fr.length) {
+      sec(`💗 친구 ${fr.length}`);
+      for (const p of fr) list.appendChild(this.row(p));
+    }
+    shown.length = 0;
+    shown.push(...rest);
     sec(`🌸 같은 맵 ${shown.length}`);
     if (!shown.length) {
       const e = document.createElement('div');
@@ -150,8 +160,14 @@ export class Social {
     const r = document.createElement('div');
     r.className = 'pp-row' + (me ? ' me' : '');
     r.innerHTML = `<span class="pp-ava" style="--hair:${o.hair || '#ffe38a'};--top:${o.top?.color || '#ff7fbf'};--skin:${o.skin || '#f6c7a8'}"><i></i><b></b></span>
-      <span class="pp-nick">${esc(p.nick)}${me ? ' <small>(나)</small>' : ''}</span>`;
+      <span class="pp-nick">${esc(p.nick)}${me ? ' <small>(나)</small>' : this.game.friends?.isFriend(p.uid) ? ' <small>💗친구</small>' : this.game.friends?.pending(p.uid) ? ' <small>⏳신청중</small>' : ''}</span>`;
     if (!me) {
+      const wh = document.createElement('button');
+      wh.className = 'pp-btn';
+      wh.title = '귓속말';
+      wh.textContent = '💌';
+      wh.onclick = (e) => { e.stopPropagation(); this.close(); this.game.chat?.whisperTo(p.nick); };
+      r.appendChild(wh);
       const where = document.createElement('button');
       where.className = 'pp-btn';
       where.title = '어디 있지?';
@@ -184,7 +200,10 @@ export class Social {
       <div class="pp-card">
         <div class="pp-card-head"><span class="pp-ava big" style="--hair:${o.hair || '#ffe38a'};--top:${o.top?.color || '#ff7fbf'};--skin:${o.skin || '#f6c7a8'}"><i></i><b></b></span><b>${esc(p.nick)}</b></div>
         <div class="pp-wear">${wear.length ? wear.join('<br>') : '꾸민 모습 정보가 아직 없어요'}</div>
-        <div class="pp-soon">👋 친구 신청 · 💌 귓속말은 곧 열려요</div>
+        <div class="pp-actions">
+          ${this.game.friends?.isFriend(p.uid) ? '<button class="soft" disabled>💗 친구</button>' : this.game.friends?.pending(p.uid) ? '<button class="soft" disabled>⏳ 신청중</button>' : '<button class="soft" data-a="friend">👋 친구 신청</button>'}
+          <button class="soft" data-a="whisper">💌 귓속말</button>
+        </div>
         <div class="pp-actions">
           <button class="soft" data-a="ping">📍 어디 있지?</button>
           <button class="soft" data-a="block">🚫 차단</button>
@@ -193,6 +212,8 @@ export class Social {
         <button class="link" data-a="close">닫기</button>
       </div>`, {
       ping: () => { this.hideModal(); this.ping(p.uid); },
+      friend: async () => { this.hideModal(); await this.game.friends?.request(p.uid, p.nick); this.render(); },
+      whisper: () => { this.hideModal(); this.close(); this.game.chat?.whisperTo(p.nick); },
       block: () => this.block(p),
       report: () => this.reportForm(p),
       close: () => this.hideModal(),

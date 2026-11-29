@@ -115,3 +115,25 @@ export async function myBlocks(s) {
   const r = await fetch(`${SB_URL}/rest/v1/blocks?blocker=eq.${s.uid}&select=blocked,created_at&order=created_at.desc`, { headers: auth(s) });
   return r.ok ? r.json() : [];
 }
+
+// ── 친구·설정용 공통 호출 (개발팀 추가) ── docs/server-api.md
+// Supabase 함수 호출: POST /rest/v1/rpc/<fn>. 실패하면 Error
+export async function rpc(s, fn, body = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: auth(s), body: JSON.stringify(body) });
+  const txt = await r.text();
+  const data = txt ? JSON.parse(txt) : null;
+  if (!r.ok) throw new Error(data?.message || '서버 요청에 실패했어요');
+  return data;
+}
+// 표 읽기·쓰기: rest(s, 'user_settings?select=*') / rest(s, 'user_settings?user_id=eq.x', {method:'PATCH', body})
+export async function rest(s, path, { method = 'GET', body } = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    method,
+    headers: { ...auth(s), ...(method === 'GET' ? {} : { Prefer: 'return=representation' }) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const txt = await r.text();
+  const data = txt ? JSON.parse(txt) : null;
+  if (!r.ok) throw new Error(data?.message || '서버 요청에 실패했어요');
+  return data;
+}

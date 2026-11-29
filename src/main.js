@@ -13,6 +13,7 @@ import { OfflineNet } from './net.js';
 import { startOnline, registerNickname } from './multiplayer.js';
 import { SettingsUI, graphicsLevel } from './settings.js';
 import { Social } from './social.js';
+import { Friends } from './friends.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
@@ -110,6 +111,7 @@ function goOnline() {
       net = n;
       setupChatBox();
       game.social.attach(n); // 👥 접속자 목록·신고·차단
+      game.friends.attach(n); // 💗 친구
     })
     .catch((e) => {
       console.warn('온라인 연결 실패, 혼자 하기로 계속', e);
@@ -611,6 +613,7 @@ function applyGraphics(level) {
 applyGraphics(graphicsLevel());
 game.settings = new SettingsUI(game, { applyGraphics });
 game.social = new Social(game);
+game.friends = new Friends(game);
 const minimap = new Minimap(() => game.openWorldMap());
 const travel = new TravelUI({
   onPick: (id) => game.startTeleport(id),
@@ -761,6 +764,7 @@ addEventListener('keydown', (e) => {
     // 열린 창이 있으면 닫고, 없으면 ⚙️ 설정 열기 (기획 06)
     if (!document.getElementById('pp-modal').classList.contains('hidden')) game.social.hideModal();
     else if (game.social.isOpen) game.social.close();
+    else if (game.friends.isOpen) game.friends.close();
     else if (game.mode === 'settings') game.settings.close();
     else if (game.mode === 'play') game.settings.open();
     else if (game.mode === 'dialog') game.endTalk();
@@ -786,7 +790,15 @@ addEventListener('keydown', (e) => {
   // Tab: 같은 맵 사람 목록 켜기/끄기 (기획 02, 입력칸에선 위에서 이미 무시)
   if (e.code === 'Tab') {
     e.preventDefault();
-    if (game.mode === 'play') game.social.toggle();
+    if (game.mode === 'play') {
+      game.friends.close();
+      game.social.toggle();
+    }
+    return;
+  }
+  // F: 💗 친구 창 (기획 03)
+  if (e.code === 'KeyF' && game.mode === 'play' && game.friends.ready) {
+    game.friends.toggle();
     return;
   }
   if (e.code === 'KeyM' && (game.mode === 'play' || game.mode === 'worldmap')) {

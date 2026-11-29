@@ -1,7 +1,7 @@
 // ⚙️ 설정 메뉴 (기획 06): 화면 왼쪽 아래 모서리 버튼 · Esc로 열기 · 바꾸면 바로 저장
 // 채팅 표시·소리·그래픽은 이 기기(브라우저)에만 저장. 안전(귓속말·친구·차단·이의 신청)은 서버 연결 후 user_settings 표로.
 import { ENABLED as ONLINE } from './multiplayer.js';
-import { signOut } from './auth.js';
+import { signOut, getSession, rest } from './auth.js';
 
 const KEY = 'garu-settings';
 const $ = (id) => document.getElementById(id);
@@ -31,8 +31,8 @@ export const graphicsLevel = () => settings.graphics || autoGraphics();
 
 const MENU = [
   { group: '🛡️ 안전', items: [
-    { id: 'whisper', label: '💌 귓속말 받기', locked: true },
-    { id: 'friends', label: '💗 친구·공개', locked: true },
+    { id: 'whisper', label: '💌 귓속말 받기', needsOnline: true },
+    { id: 'friends', label: '💗 친구·공개', needsOnline: true },
     { id: 'block', label: '🚫 차단 목록', needsOnline: true },
     { id: 'appeal', label: '🛡️ 제재·이의 신청', locked: true },
   ] },
@@ -78,6 +78,7 @@ export class SettingsUI {
     this.render();
     this.showList();
     if (innerWidth >= 760) this.pick(this.cur);
+    if (this.game.social?.ready && !this.server) this.loadServer().then(() => this.render()).catch(() => {});
   }
 
   close() {
@@ -115,7 +116,31 @@ export class SettingsUI {
     }
   }
 
+  // 서버에 저장되는 설정 (user_settings 표, 본인 줄만). 한 번 읽고 기억
+  async loadServer() {
+    if (this.server) return this.server;
+    const s = await getSession();
+    if (!s) return null;
+    const [row] = (await rest(s, 'user_settings?select=*')) || [];
+    this.server = row || { whisper_policy: 'friends', friend_requests_on: true, presence_policy: 'map', island_visit: 'friends', friend_login_toast: true };
+    this.uid = s.uid;
+    return this.server;
+  }
+
+  async saveServer(key, val) {
+    try {
+      const s = await getSession();
+      await rest(s, `user_settings?user_id=eq.${s.uid}`, { method: 'PATCH', body: { [key]: val } });
+      this.server[key] = val;
+      this.game.toast('저장했어요 💗');
+    } catch (e) {
+      this.game.toast('⚠️ ' + e.message);
+    }
+  }
+
   summary(id) {
+    if (id === 'whisper' && this.server) return { everyone: '모두', friends: '친구만', nobody: '안 받기' }[this.server.whisper_policy] || '';
+    if (id === 'friends' && this.server) return { map: '맵까지', online_only: '접속만', hidden: '안 보이기' }[this.server.presence_policy] || '';
     if (id === 'block') return this.game.social?.ready ? `${this.game.social.blockedList().length}명` : '';
     if (id === 'graphics') return { low: '가볍게', mid: '보통', high: '예쁘게' }[graphicsLevel()];
     if (id === 'chat') return { sm: '작게', mid: '보통', lg: '크게' }[settings.chatSize];
@@ -183,7 +208,39 @@ export class SettingsUI {
       body.appendChild(d);
     };
 
-    if (id === 'block') {
+    if (id === 'whisper' || id === 'friends') {
+      if (!this.server) {
+        p('불러오는 중…');
+        this.loadServer().then(() => this.cur === id && this.pick(id)).catch((e) => this.game.toast('⚠️ ' + e.message));
+        return;
+      }
+      const sv = this.server;
+      const schoice = (key, opts) => {
+        const w = document.createElement('div');
+        w.className = 'st-choice';
+        for (const [v, name] of opts) {
+          const b = document.createElement('button');
+          b.textContent = name;
+          b.className = sv[key] === v ? 'on' : '';
+          b.onclick = async () => {
+            await this.saveServer(key, v);
+            this.render();
+            this.pick(id);
+          };
+          w.appendChild(b);
+        }
+        return w;
+      };
+      if (id === 'whisper') {
+        row('💌 귓속말 받기', schoice('whisper_policy', [['everyone', '모두'], ['friends', '친구만'], ['nobody', '아무도 안 받기']]), '기본은 친구만');
+        p('💡 막힌 사람에게는 "지금은 귓속말을 받을 수 없는 상대예요"만 보여요 (설정이 들키지 않음)');
+      } else {
+        row('👋 친구 신청 받기', schoice('friend_requests_on', [[true, '켜기'], [false, '끄기']]));
+        row('📍 친구에게 내 접속 보이기', schoice('presence_policy', [['map', '맵까지'], ['online_only', '접속만'], ['hidden', '안 보이기']]), '안 보이기면 오프라인처럼 보여요');
+        row('🏝️ 내 섬 구경 허락', schoice('island_visit', [['friends', '친구'], ['nobody', '아무도 안 됨']]));
+        row('🔔 친구 접속 알림', schoice('friend_login_toast', [[true, '켜기'], [false, '끄기']]));
+      }
+    } else if (id === 'block') {
       const list = this.game.social.blockedList();
       p(`🚫 차단한 사람 ${list.length}명 · 차단하면 캐릭터·말풍선·채팅이 안 보여요`);
       for (const b of list) {
