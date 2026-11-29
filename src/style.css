@@ -22,7 +22,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 
 /* HUD */
-#hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; }
+#hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; } /* 상태 카드가 오른쪽 기둥(미니맵 등) 높이로 늘어나지 않게 */
 #hud > * { pointer-events: auto; }
 .stats { padding: 10px 16px; min-width: 170px; }
 #hud-name { font-size: 18px; color: var(--pink); }

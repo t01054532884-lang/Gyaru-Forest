@@ -49,6 +49,14 @@ export class UI {
     $('guide-btn').onclick = () => game.followGuide();
     $('bag-close').onclick = () => game.toggleBag(false);
     $('dialog-text').onclick = () => this.finishTyping();
+    // 퀘스트 카드는 상태 카드(이름·날짜·돈·기력·효과) 바로 아래에 붙임 — 줄 수·글꼴·화면 크기가 바뀌어도 안 겹치게
+    const stats = document.querySelector('#hud .stats');
+    const placeQuest = () => {
+      const b = stats.getBoundingClientRect();
+      if (b.height) $('quest').style.top = `${Math.round(b.bottom + 8)}px`;
+    };
+    new ResizeObserver(placeQuest).observe(stats);
+    addEventListener('resize', placeQuest);
   }
 
   // ── HUD ───────────────────────────────────
