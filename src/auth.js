@@ -80,3 +80,38 @@ export async function createProfile(s, nickname) {
 export function signOut() {
   store(null);
 }
+
+// ── 신고·차단 (개발팀 추가, 관리자팀 허락) ── 표에 바로 쓰기. RLS: 본인 것만.
+// 신고: reports에 한 줄 (chat_context = 그 맵 최근 채팅 20줄). 성공하면 null, 실패하면 이유
+export async function reportUser(s, target, reason, chatContext) {
+  const r = await fetch(`${SB_URL}/rest/v1/reports`, {
+    method: 'POST',
+    headers: { ...auth(s), Prefer: 'return=minimal' },
+    body: JSON.stringify({ reporter: s.uid, target, reason, chat_context: chatContext }),
+  });
+  if (r.ok) return null;
+  const e = await r.json().catch(() => ({}));
+  return e.message || '신고를 보내지 못했어요';
+}
+
+export async function blockUser(s, blocked) {
+  const r = await fetch(`${SB_URL}/rest/v1/blocks`, {
+    method: 'POST',
+    headers: { ...auth(s), Prefer: 'return=minimal,resolution=ignore-duplicates' },
+    body: JSON.stringify({ blocker: s.uid, blocked }),
+  });
+  if (r.ok) return null;
+  const e = await r.json().catch(() => ({}));
+  return e.message || '차단하지 못했어요';
+}
+
+export async function unblockUser(s, blocked) {
+  const r = await fetch(`${SB_URL}/rest/v1/blocks?blocker=eq.${s.uid}&blocked=eq.${blocked}`, { method: 'DELETE', headers: auth(s) });
+  return r.ok ? null : '차단을 풀지 못했어요';
+}
+
+// 내가 차단한 사람 uid 목록 (+ 차단한 날)
+export async function myBlocks(s) {
+  const r = await fetch(`${SB_URL}/rest/v1/blocks?blocker=eq.${s.uid}&select=blocked,created_at&order=created_at.desc`, { headers: auth(s) });
+  return r.ok ? r.json() : [];
+}

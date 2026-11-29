@@ -123,11 +123,11 @@ export const PICKS = [
   { name: '구리 곡괭이', color: '#e08a4a', need: { ore_copper: 15 }, fee: 300 },
   { name: '은 곡괭이', color: '#f4f8ff', need: { ore_silver: 15 }, fee: 800 },
 ];
-// 💅 미나 데코 공방 (기획 04 3번): 광산 원석으로만 만드는 소품. 공방비는 확정값, sellBack(미나 매입가)은 임시값(150~700, 기획팀 값 대기)
+// 💅 미나 데코 공방 (기획 04 3번): 광산 원석으로만 만드는 소품. 공방비는 확정값, sellBack(미나 매입가)도 기획팀 확정값
 // 그림은 아직 임시 모양 (Higgsfield 승인 후 교체)
 export const CRAFTS = {
-  gem_earring: { need: { ore_pink: 3, ore_silver: 2 }, fee: 150, sellBack: 250 },
-  gem_nail: { need: { ore_cubic: 2, ore_pink: 2 }, fee: 200, sellBack: 350 },
+  gem_earring: { need: { ore_pink: 3, ore_silver: 2 }, fee: 150, sellBack: 200 },
+  gem_nail: { need: { ore_cubic: 2, ore_pink: 2 }, fee: 200, sellBack: 250 },
   gem_strap: { need: { ore_cubic: 1, ore_copper: 5 }, fee: 120, sellBack: 150 },
   ruby_tiara: { need: { ore_ruby: 2, ore_gold: 5 }, fee: 600, sellBack: 700 },
 };

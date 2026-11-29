@@ -33,7 +33,7 @@ const MENU = [
   { group: '🛡️ 안전', items: [
     { id: 'whisper', label: '💌 귓속말 받기', locked: true },
     { id: 'friends', label: '💗 친구·공개', locked: true },
-    { id: 'block', label: '🚫 차단 목록', locked: true },
+    { id: 'block', label: '🚫 차단 목록', needsOnline: true },
     { id: 'appeal', label: '🛡️ 제재·이의 신청', locked: true },
   ] },
   { group: '💬 채팅·화면', items: [
@@ -106,8 +106,9 @@ export class SettingsUI {
       nav.appendChild(h);
       for (const it of sec.items) {
         const b = document.createElement('button');
-        b.className = 'st-item' + (it.id === this.cur ? ' on' : '') + (it.locked ? ' locked' : '');
-        b.innerHTML = `<span>${it.label}</span><small>${it.locked ? '🔒' : this.summary(it.id)} ›</small>`;
+        const lock = it.locked || (it.needsOnline && !this.game.social?.ready);
+        b.className = 'st-item' + (it.id === this.cur ? ' on' : '') + (lock ? ' locked' : '');
+        b.innerHTML = `<span>${it.label}</span><small>${lock ? '🔒' : this.summary(it.id)} ›</small>`;
         b.onclick = () => this.pick(it.id);
         nav.appendChild(b);
       }
@@ -115,6 +116,7 @@ export class SettingsUI {
   }
 
   summary(id) {
+    if (id === 'block') return this.game.social?.ready ? `${this.game.social.blockedList().length}명` : '';
     if (id === 'graphics') return { low: '가볍게', mid: '보통', high: '예쁘게' }[graphicsLevel()];
     if (id === 'chat') return { sm: '작게', mid: '보통', lg: '크게' }[settings.chatSize];
     return '';
@@ -128,7 +130,7 @@ export class SettingsUI {
     const item = MENU.flatMap((s) => s.items).find((i) => i.id === id);
     $('settings-title').textContent = item.label;
     body.innerHTML = '';
-    if (item.locked) {
+    if (item.locked || (item.needsOnline && !this.game.social?.ready)) {
       body.innerHTML = `<div class="st-lock">🔒 서버 연결 후 열려요</div><p class="st-hint">${LOCK_TEXT[id]}</p>`;
       return;
     }
@@ -181,7 +183,21 @@ export class SettingsUI {
       body.appendChild(d);
     };
 
-    if (id === 'chat') {
+    if (id === 'block') {
+      const list = this.game.social.blockedList();
+      p(`🚫 차단한 사람 ${list.length}명 · 차단하면 캐릭터·말풍선·채팅이 안 보여요`);
+      for (const b of list) {
+        const btn = document.createElement('button');
+        btn.className = 'soft';
+        btn.textContent = '풀기';
+        btn.onclick = async () => {
+          await this.game.social.unblock(b.uid);
+          this.pick('block');
+        };
+        row(`${esc(b.nick)}`, btn, b.at ? new Date(b.at).toLocaleDateString('ko-KR') + ' 차단' : '');
+      }
+      p('💡 차단을 풀어도 친구는 다시 맺어지지 않아요.');
+    } else if (id === 'chat') {
       row('💬 채팅 글자 크기', choice('chatSize', [['sm', '작게'], ['mid', '보통'], ['lg', '크게']], applyChatSize));
       row('💬 머리 위 말풍선', choice('bubbles', [[true, '켜기'], [false, '끄기']]), '다른 사람 머리 위에 채팅이 보여요');
       row('💬 전체 채팅을 맵 탭에도 보기', choice('globalInMap', [[true, '켜기'], [false, '끄기']]), '전체 채팅이 열리면 적용돼요');
