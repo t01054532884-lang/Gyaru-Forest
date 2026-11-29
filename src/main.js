@@ -349,6 +349,23 @@ const game = {
       { label: '더 놀래', fn: () => game.endTalk() },
     ]);
   },
+  // 광산 층 이동 (사다리·밧줄·엘리베이터)
+  goMineFloor(f) {
+    if (cur.id !== 'mine' || !cur.setFloor) return;
+    game.mode = 'fade';
+    moveTarget = null;
+    pendingAct = null;
+    game.ui.fade(() => {
+      cur.setFloor(f);
+      player.position.copy(cur.spawn);
+      player.rotation.y = cur.spawnRot;
+      camera.position.set(player.position.x, 11, player.position.z + 13);
+      lookCur.copy(player.position);
+      minimap.setMap(cur);
+      game.changed();
+      game.toast(f === 1 ? '⛏️ 광산 입구(1층)' : `⛏️ 광산 ${f}층${f === 10 ? ' · 가장 깊은 곳!' : ''}`);
+    }, () => (game.mode = 'play'));
+  },
   openOreCart() {
     game.mode = 'dialog';
     moveTarget = null;
@@ -513,6 +530,7 @@ function switchMap(id, pos, rot, quiet) {
   cur.root.visible = false;
   for (const f of cur.farms) f.setCursor(-1);
   cur = MAPS[id];
+  cur.onEnter?.();
   cur.root.visible = true;
   state.mapId = id;
   player.position.copy(pos || cur.spawn);

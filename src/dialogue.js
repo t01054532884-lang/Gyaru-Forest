@@ -11,7 +11,7 @@ export const QUESTS = {
 };
 
 export function talkTo(npc, game) {
-  ({ lulu, mina, sunja, sera, rena, haru, yuri })[npc.def.id](npc, game);
+  ({ lulu, mina, sunja, sera, rena, haru, yuri, koko })[npc.def.id](npc, game);
 }
 
 // ── 루루: 씨앗 가게 ────────────────────────────
@@ -308,7 +308,23 @@ function yuri(npc, game) {
 }
 
 // ── 광산 광물 수레: 캔 광물 팔기 (가격은 임시값, 기획팀 확인 필요) ──
-export function oreCart(game, msg) {
+// ── 코코: 광산 보석상 (1층 입구) ─────────────────
+function koko(npc, game) {
+  game.ui.dialog(npc.def.name, pick(['어머 손님~ 오늘은 뭘 캐 왔어? 💎', '반짝이는 건 다 좋아! 보여줘 보여줘~', '깊이 내려갈수록 예쁜 돌이 나온다구 ✨']), [
+    { label: '💎 광물 팔기', fn: () => oreCart(game, null, npc.def.name) },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(KOKO_CHAT), [{ label: '오호~ 💡', fn: () => koko(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+const KOKO_CHAT = [
+  '바위 하나 밑엔 꼭 사다리가 숨어 있어. 다 캐다 보면 나와!',
+  '분홍빛으로 반짝이는 바위엔 분홍 수정이 들었어 💗',
+  '5층·10층까지 한 번 내려가 보면 엘리베이터로 바로 갈 수 있어~',
+  '루비는 8층부터 아주 가끔 나와. 찾으면 나한테 꼭 보여줘 ❤️',
+  '곡괭이질은 기운을 많이 써. 지치면 뭘 좀 먹고 와!',
+];
+
+export function oreCart(game, msg, speaker = '🛒 광물 수레') {
   const s = game.state;
   const opts = [];
   let total = 0;
@@ -318,19 +334,19 @@ export function oreCart(game, msg) {
     total += n * o.sell;
     opts.push({
       label: `${o.emoji} ${o.name} ${n}개 팔기 · ${n * o.sell}💰`,
-      fn: () => sellOre(game, [id]),
+      fn: () => sellOre(game, [id], speaker),
     });
   }
   if (!opts.length) {
-    game.ui.dialog('🛒 광물 수레', msg || '수레가 텅 비었어요. 곡괭이로 바위를 캐서 광물을 모아 와요! ⛏️', [{ label: '알겠어!', fn: () => game.endTalk() }]);
+    game.ui.dialog(speaker, msg || '팔 광물이 없네~ 곡괭이로 바위를 캐서 가져와! ⛏️', [{ label: '알겠어!', fn: () => game.endTalk() }]);
     return;
   }
-  if (opts.length > 1) opts.unshift({ label: `✨ 전부 팔기 · ${total}💰`, fn: () => sellOre(game, Object.keys(ORES).filter((id) => ORES[id].sell != null)) });
+  if (opts.length > 1) opts.unshift({ label: `✨ 전부 팔기 · ${total}💰`, fn: () => sellOre(game, Object.keys(ORES).filter((id) => ORES[id].sell != null), speaker) });
   opts.push({ label: '안 팔래', fn: () => game.endTalk() });
-  game.ui.dialog('🛒 광물 수레', msg || `광물을 수레에 실으면 바로 돈으로 바꿔줘요 (지금 ${s.coins}💰)`, opts);
+  game.ui.dialog(speaker, msg || `뭘 팔래? 좋은 값 쳐줄게~ (지금 ${s.coins}💰)`, opts);
 }
 
-function sellOre(game, ids) {
+function sellOre(game, ids, speaker) {
   const s = game.state;
   let got = 0, cnt = 0;
   for (const id of ids) {
@@ -342,5 +358,5 @@ function sellOre(game, ids) {
   s.coins += got;
   game.fx('coin', game.player.position);
   game.changed();
-  oreCart(game, `광물 ${cnt}개 → ${got}💰 챙겼어요! 💸`);
+  oreCart(game, `광물 ${cnt}개, ${got}💰 줄게! 고마워 💎`, speaker);
 }

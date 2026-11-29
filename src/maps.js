@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { Farm } from './farm.js';
+import { createNPC, KOKO } from './npcs.js';
 import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY } from './items.js';
 
 export const MAP_INFO = {
@@ -394,7 +395,10 @@ export function mineMap(state) {
   const R = m.root;
   const hold = state.maps.mine;
   const rand = rng(777);
-  ground(m, 80, 80, '#7a6b80');
+  const floorMesh = ground(m, 80, 80, '#7a6b80');
+  floorMesh.material = new THREE.MeshToonMaterial({ color: '#7a6b80' }); // 층마다 색이 달라서 따로
+  const entry = new THREE.Group(); // 입구(1층)에만 있는 것: 나무 틀·레일·수레
+  R.add(entry);
   m.clamp = rectClamp(-13.5, 13.5, -10.5, 9.5);
   m.spawn = new THREE.Vector3(0, 0, 8.3);
   m.sky = { bg: '#2b2333', fog: [16, 50], sun: 0.95, hemi: 0.95, sunColor: '#e6d8ff' };
@@ -423,7 +427,7 @@ export function mineMap(state) {
   const ms = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshBasicMaterial({ map: signTexture('반짝 광산 ✦', '#9b6bff', '#ffffff'), side: THREE.DoubleSide }));
   ms.position.set(0, 2.4, -0.2);
   frame.add(ms);
-  R.add(frame);
+  entry.add(frame);
 
   // 크리스탈 + 은은한 빛
   const crystal = (x, z, color) => {
@@ -466,8 +470,8 @@ export function mineMap(state) {
   m.updaters.push((t) => lamps.forEach((l, i) => (l.intensity = 10 + Math.sin(t * 3 + i * 2) * 0.8)));
 
   // 레일 + 광물 수레 (판매)
-  for (let z = 4; z <= 11; z += 0.6) R.add(mesh(new THREE.BoxGeometry(1.4, 0.06, 0.18), '#8a6a4a', 4.2, 0.03, z, { cast: false }));
-  for (const x of [3.7, 4.7]) R.add(mesh(new THREE.BoxGeometry(0.07, 0.08, 7.2), '#b8b8c8', x, 0.08, 7.5, { cast: false }));
+  for (let z = 4; z <= 11; z += 0.6) entry.add(mesh(new THREE.BoxGeometry(1.4, 0.06, 0.18), '#8a6a4a', 4.2, 0.03, z, { cast: false }));
+  for (const x of [3.7, 4.7]) entry.add(mesh(new THREE.BoxGeometry(0.07, 0.08, 7.2), '#b8b8c8', x, 0.08, 7.5, { cast: false }));
   const cart = new THREE.Group();
   cart.position.set(4.2, 0, 7.2);
   cart.add(mesh(new THREE.BoxGeometry(1.3, 0.7, 1.6), '#ff7fbf', 0, 0.6, 0));
@@ -478,35 +482,93 @@ export function mineMap(state) {
     cart.add(w);
   }
   for (const c of ['#ffd54a', '#e8eef8', '#ff6fd0']) cart.add(mesh(new THREE.OctahedronGeometry(0.16), c, (rand() - 0.5) * 0.6, 1.05, (rand() - 0.5) * 0.8));
-  R.add(cart);
-  m.colliders.push({ x: 4.2, z: 7.2, r: 0.95 });
-  addTarget(m, { type: 'cart', pos: cart.position, r: 1.9, obj: cart, label: () => '🛒 광물 팔기', act: (g) => g.openOreCart() });
+  entry.add(cart);
+  const cartCol = { x: 4.2, z: 7.2, r: 0.95 };
+  m.colliders.push(cartCol);
 
-  // 캘 수 있는 바위
-  const spots = [];
-  for (let k = 0; spots.length < 16 && k < 400; k++) {
-    const x = -11.5 + rand() * 23, z = -9 + rand() * 14.5;
-    if (Math.hypot(x, z - 8.5) < 3.5 || Math.hypot(x - 4.2, z - 7.2) < 2.5) continue;
-    if (spots.some(([a, b]) => Math.hypot(a - x, b - z) < 2.4)) continue;
-    if (m.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.2)) continue;
-    spots.push([x, z]);
+  // ── 층 시스템 (기획 04 3번): 1~10층, 층마다 바위 12개(매일 아침 다시 생김) ──
+  // 바위 하나 밑에 사다리(→ 다음 층), 2층부터는 입구로 올라가는 밧줄, 1·5·10층에 엘리베이터
+  const FLOORS = 10, PER_FLOOR = 12;
+  if (!hold.broken || Array.isArray(hold.broken)) { hold.broken = {}; hold.hp = {}; } // 예전(한 층) 저장 정리
+  hold.floor ||= 1;
+  hold.elev ||= [1];
+
+  // 밧줄(2층~) · 엘리베이터(1·5·10층)
+  const rope = new THREE.Group();
+  rope.position.set(-1.6, 0, 9.4);
+  rope.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 4, 6), '#c98a5e', 0, 2, 0));
+  for (let k = 0; k < 5; k++) rope.add(mesh(new THREE.TorusGeometry(0.09, 0.03, 6, 10), '#a0703f', 0, 0.5 + k * 0.7, 0));
+  const ropeSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ map: signTexture('⬆ 입구로', '#a0703f', '#ffffff'), side: THREE.DoubleSide }));
+  ropeSign.position.set(0, 2.3, 0.15);
+  rope.add(ropeSign);
+  R.add(rope);
+  const elev = new THREE.Group();
+  elev.position.set(-5.2, 0, 8.4);
+  elev.add(mesh(new THREE.BoxGeometry(1.8, 2.6, 1.6), '#c9a0ff', 0, 1.3, 0, { receive: true }));
+  elev.add(mesh(new THREE.BoxGeometry(1.2, 2.0, 0.08), '#ffe38a', 0, 1.0, 0.82));
+  elev.add(mesh(new THREE.BoxGeometry(0.06, 2.0, 0.1), '#9b6bff', 0, 1.0, 0.85));
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff7fbf' }));
+  lamp.position.set(0, 2.45, 0.82);
+  elev.add(lamp);
+  const elevSign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: signTexture('엘리베이터', '#9b6bff', '#ffffff'), side: THREE.DoubleSide }));
+  elevSign.position.set(0, 2.95, 0.6);
+  elev.add(elevSign);
+  R.add(elev);
+  const elevCol = { x: -5.2, z: 8.4, r: 1.05 };
+  m.colliders.push(elevCol);
+  m.updaters.push((t) => lamp.material.color.setHSL(0.9, 1, 0.6 + Math.sin(t * 4) * 0.15));
+
+  // 광산 상인 코코 (1층 입구, 광물·원석 매입)
+  const koko = createNPC(KOKO, R);
+
+  // 층별 바위 자리 (층마다 모양이 다르게, 미리 계산)
+  const staticCols = m.colliders.slice();
+  const floorSpots = [];
+  for (let f = 1; f <= FLOORS; f++) {
+    const fr = rng(5000 + f * 97);
+    const spots = [];
+    for (let k = 0; spots.length < PER_FLOOR && k < 600; k++) {
+      const x = -11.5 + fr() * 23, z = -9 + fr() * 14.5;
+      if (Math.hypot(x, z - 8.5) < 3.5 || Math.hypot(x - 4.2, z - 7.2) < 2.5 || Math.hypot(x - 6.3, z - 6.2) < 2) continue;
+      if (spots.some(([a, b]) => Math.hypot(a - x, b - z) < 2.4)) continue;
+      if (staticCols.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.2)) continue;
+      spots.push([x, z]);
+    }
+    floorSpots.push(spots);
   }
-  const oreIds = Object.keys(ORES);
-  const totalW = oreIds.reduce((a, id) => a + ORES[id].w, 0);
-  const rockType = (i) => {
-    let r = rng(state.day * 7919 + i * 131 + 17)() * totalW;
-    for (const id of oreIds) { r -= ORES[id].w; if (r < 0) return id; }
-    return oreIds[0];
+
+  // 그 층에서 나오는 광물 가중치 (돌은 전부, 구리 1~4, 은 4~7, 금 7~10, 큐빅 4~, 루비 8~ 드물게)
+  const weightsFor = (f) => {
+    const w = { ore_stone: 40 };
+    if (f <= 4) w.ore_copper = 26;
+    if (f >= 4 && f <= 7) w.ore_silver = 18;
+    if (f >= 7) w.ore_gold = 16;
+    if (f >= 4) w.ore_cubic = 6;
+    if (f >= 8) w.ore_ruby = 2;
+    return w;
   };
-  const resetDay = () => {
-    hold.day = state.day;
-    hold.broken = [];
-    hold.hp = {};
+  // 층·날짜로 정해지는 배치: 각 바위의 광물, 분홍 수정(반짝이는 바위, 층마다 0~1개), 사다리 숨은 바위
+  const layout = (f) => {
+    const r = rng(state.day * 7919 + f * 131 + 17);
+    const w = weightsFor(f);
+    const ids = Object.keys(w);
+    const tot = ids.reduce((a, id) => a + w[id], 0);
+    const types = floorSpots[f - 1].map(() => {
+      let x = r() * tot;
+      for (const id of ids) { x -= w[id]; if (x < 0) return id; }
+      return ids[0];
+    });
+    const n = types.length;
+    if (r() < 0.65) types[Math.floor(r() * n)] = 'ore_pink';
+    let ladderAt = -1;
+    if (f < FLOORS) {
+      do ladderAt = Math.floor(r() * n); while (types[ladderAt] === 'ore_pink' && n > 1);
+    }
+    return { types, ladder: ladderAt };
   };
-  if (hold.day !== state.day || !Array.isArray(hold.broken)) resetDay();
-  const rocks = spots.map(([x, z], i) => {
+
+  const rocks = Array.from({ length: PER_FLOOR }, (_, i) => {
     const g = new THREE.Group();
-    g.position.set(x, 0, z);
     const body = mesh(new THREE.DodecahedronGeometry(0.62), '#9a8fa3', 0, 0.42, 0);
     body.scale.set(1, 0.8, 1);
     body.rotation.set(rand(), rand(), rand());
@@ -514,16 +576,37 @@ export function mineMap(state) {
     const specks = new THREE.Group();
     g.add(specks);
     R.add(g);
-    const col = { x, z, r: 0.62 };
+    const col = { x: 0, z: 0, r: 0 };
     m.colliders.push(col);
     return { g, body, specks, col, shake: 0, i };
   });
+  // 사다리 (부순 바위 자리에 구멍과 함께 나타남)
+  const ladder = new THREE.Group();
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), new THREE.MeshBasicMaterial({ color: '#1a1420' }));
+  hole.rotation.x = -Math.PI / 2;
+  hole.position.y = 0.02;
+  ladder.add(hole);
+  for (const x of [-0.3, 0.3]) ladder.add(mesh(new THREE.BoxGeometry(0.08, 0.08, 1.4), '#c98a5e', x, 0.13, 0));
+  for (let k = 0; k < 5; k++) ladder.add(mesh(new THREE.BoxGeometry(0.6, 0.06, 0.08), '#e8c79a', 0, 0.15, -0.55 + k * 0.28));
+  ladder.visible = false;
+  R.add(ladder);
+
+  let lay = null; // 지금 층 배치
+  const brokenOf = (f) => (hold.broken[f] ||= []);
+  const hpOf = (f) => (hold.hp[f] ||= {});
   const dress = (rk) => {
-    const id = rockType(rk.i);
+    const f = hold.floor;
+    const spot = floorSpots[f - 1][rk.i];
+    if (!spot) { rk.g.visible = false; rk.col.r = 0; return; }
+    rk.g.position.set(spot[0], 0, spot[1]);
+    rk.col.x = spot[0];
+    rk.col.z = spot[1];
+    const id = lay.types[rk.i];
     rk.type = id;
+    rk.specks.traverse((o) => o.isMesh && o.geometry.dispose());
     rk.specks.clear();
     const cm = ORES[id].glow ? new THREE.MeshBasicMaterial({ color: ORES[id].color }) : mat(ORES[id].color);
-    const n = id === 'ore_stone' ? 3 : 6;
+    const n = id === 'ore_stone' ? 3 : id === 'ore_pink' ? 9 : 6;
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + rk.i;
       const sp = new THREE.Mesh(new THREE.OctahedronGeometry(id === 'ore_stone' ? 0.1 : 0.13), cm);
@@ -531,36 +614,98 @@ export function mineMap(state) {
       sp.rotation.set(k, k * 2, 0);
       rk.specks.add(sp);
     }
-    const broken = hold.broken.includes(rk.i);
+    rk.body.material = mat(id === 'ore_pink' ? '#ffd1ec' : '#9a8fa3'); // 반짝이는 바위는 분홍빛
+    const broken = brokenOf(f).includes(rk.i);
     rk.g.visible = !broken;
     rk.col.r = broken ? 0 : 0.62;
   };
-  rocks.forEach(dress);
+  const showLadder = () => {
+    const i = lay.ladder;
+    ladder.visible = i >= 0 && brokenOf(hold.floor).includes(i);
+    if (ladder.visible) ladder.position.copy(rocks[i].g.position);
+  };
+  // 층 바꾸기: 배치·조명·입구 물건·상인·이름
+  m.setFloor = (f) => {
+    hold.floor = THREE.MathUtils.clamp(f, 1, FLOORS);
+    f = hold.floor;
+    if (!hold.elev.includes(f) && (f === 5 || f === 10)) hold.elev.push(f);
+    lay = layout(f);
+    rocks.forEach(dress);
+    showLadder();
+    entry.visible = f === 1;
+    cartCol.r = f === 1 ? 0.95 : 0;
+    rope.visible = f > 1;
+    elev.visible = hold.elev.length > 1 && (f === 1 || f === 5 || f === 10);
+    elevCol.r = elev.visible ? 1.05 : 0;
+    koko.group.visible = f === 1;
+    m.npcs = f === 1 ? [koko] : [];
+    // 깊을수록 어둡고 보랏빛
+    const d = (f - 1) / (FLOORS - 1);
+    floorMesh.material.color.set('#7a6b80').lerp(new THREE.Color('#4a3a5c'), d);
+    m.sky.bg = '#' + new THREE.Color('#2b2333').lerp(new THREE.Color('#140f22'), d).getHexString();
+    m.sky.fog = [16 - d * 4, 50 - d * 14];
+    m.sky.sun = 0.95 - d * 0.25;
+    m.name = `광산 ${f}층`;
+  };
+  m.onEnter = () => m.setFloor(1); // 월드맵으로 오면 항상 입구(1층)
+  m.setFloor(hold.floor);
+
+  // 행동 대상: 바위 · 사다리 · 밧줄 · 엘리베이터
   rocks.forEach((rk) => addTarget(m, {
     type: 'rock', pos: rk.g.position, r: 1.55, obj: rk.g,
-    active: () => !hold.broken.includes(rk.i),
-    label: () => '⛏️ 바위 캐기',
+    active: () => rk.g.visible && !brokenOf(hold.floor).includes(rk.i),
+    label: () => (rk.type === 'ore_pink' ? '✨ 반짝이는 바위 캐기' : '⛏️ 바위 캐기'),
     act: (game) => {
-      if (hold.broken.includes(rk.i)) return;
+      const f = hold.floor;
+      if (brokenOf(f).includes(rk.i)) return;
       if (!game.useEnergy(ENERGY.mine)) return; // 💗 곡괭이질 1번 = 기력 2
       game.flashTool('pick');
       rk.shake = 0.35;
       game.fx('till', rk.g.position.clone().setY(0.4));
-      const hp = (hold.hp[rk.i] ?? ORES[rk.type].hp) - 1;
-      hold.hp[rk.i] = hp;
+      const hp = (hpOf(f)[rk.i] ?? ORES[rk.type].hp) - 1;
+      hpOf(f)[rk.i] = hp;
       if (hp > 0) return;
-      hold.broken.push(rk.i);
+      brokenOf(f).push(rk.i);
       setTimeout(() => {
         rk.g.visible = false;
         rk.col.r = 0;
+        showLadder();
       }, 180);
       const O = ORES[rk.type];
       game.state.inv[rk.type] = (game.state.inv[rk.type] || 0) + 1;
       game.fx('sparkle', rk.g.position.clone().setY(0.6));
-      game.toast(`${O.emoji} ${O.name} 획득!${ORES[rk.type].sell >= 50 ? ' 대박 레어템 💖' : ''}`);
+      game.toast(`${O.emoji} ${O.name} 획득!${O.sell >= 50 ? ' 대박 레어템 💖' : ''}`);
+      if (rk.i === lay.ladder) setTimeout(() => game.toast(`🪜 사다리 발견! ${f + 1}층으로 내려갈 수 있어요`), 500);
       game.changed();
     },
   }));
+  addTarget(m, {
+    type: 'ladder', pos: ladder.position, r: 1.4, obj: ladder,
+    active: () => ladder.visible,
+    label: () => `🪜 ${hold.floor + 1}층으로 내려가기`,
+    act: (game) => game.goMineFloor(hold.floor + 1),
+  });
+  addTarget(m, {
+    type: 'rope', pos: rope.position, r: 1.5, obj: rope,
+    active: () => rope.visible,
+    label: () => '⬆ 입구(1층)로 올라가기',
+    act: (game) => game.goMineFloor(1),
+  });
+  addTarget(m, {
+    type: 'elevator', pos: new THREE.Vector3(-5.2, 0, 9.4), r: 1.6, obj: elev,
+    active: () => elev.visible,
+    label: () => '🛗 엘리베이터',
+    act: (game) => {
+      game.mode = 'dialog';
+      const opts = [...hold.elev].sort((a, b) => a - b).map((f) => ({
+        label: f === hold.floor ? `${f}층 (지금 여기)` : `${f}층으로`,
+        disabled: f === hold.floor,
+        fn: () => { game.endTalk(); game.goMineFloor(f); },
+      }));
+      opts.push({ label: '안 탈래', fn: () => game.endTalk() });
+      game.ui.dialog('🛗 엘리베이터', '한 번 가 본 5층·10층은 엘리베이터로 바로 갈 수 있어요', opts);
+    },
+  });
   m.updaters.push((t, dt) => {
     for (const rk of rocks) {
       if (rk.shake <= 0) continue;
@@ -570,21 +715,30 @@ export function mineMap(state) {
     }
   });
   m.newDay = () => {
-    resetDay();
-    rocks.forEach(dress);
+    hold.broken = {};
+    hold.hp = {};
+    m.setFloor(hold.floor);
   };
 
   m.mini = {
     x0: -15, x1: 15, z0: -12, z1: 11,
-    draw(ctx, P, sc) {
+    draw(ctx, P) {
       ctx.fillStyle = '#43394b';
       ctx.fillRect(0, 0, 999, 999);
-      rect(ctx, P, -13.8, -10.8, 13.8, 10.4, '#7a6b80');
-      ctx.fillStyle = '#c9bfd3';
-      for (const [x, z] of spots) circle(ctx, P(x, z), 0.55 * sc, '#c9bfd3');
+      rect(ctx, P, -13.8, -10.8, 13.8, 10.4, '#' + floorMesh.material.color.getHexString());
     },
-    icons: [[4.2, 7.2, '🛒'], [-12, -8.5, '💎'], [12, -8, '💎'], [0, 10.8, '🚪']],
-    dots: () => rocks.filter((r) => r.g.visible).map((r) => [r.g.position.x, r.g.position.z, ORES[r.type].color]),
+    get icons() {
+      const ic = [[-12, -8.5, '💎'], [12, -8, '💎']];
+      if (hold.floor === 1) ic.push([6.3, 6.2, '💰'], [0, 10.8, '🚪']);
+      else ic.push([-1.6, 9.4, '⬆️']);
+      if (elev.visible) ic.push([-5.2, 8.4, '🛗']);
+      return ic;
+    },
+    dots: () => {
+      const d = rocks.filter((r) => r.g.visible).map((r) => [r.g.position.x, r.g.position.z, ORES[r.type].color]);
+      if (ladder.visible) d.push([ladder.position.x, ladder.position.z, '#3a2a33']);
+      return d;
+    },
   };
   return m;
 }

@@ -77,16 +77,32 @@ export const NPC_DEFS = [
   },
 ];
 
+// 광산 상인 (광산 1층 입구에만 있음, 광장 NPC 목록과 따로)
+export const KOKO = {
+  id: 'koko',
+  name: '코코',
+  role: '광산 보석상',
+  home: [6.3, 0, 6.2],
+  wander: 0.8,
+  look: {
+    skin: '#e0a47a', hair: '#9b6bff', hairStyle: 'bob', faceShape: 'vline',
+    top: { id: 'jersey', color: '#2b2230' }, bottom: { id: 'pleats', color: '#c9a0ff' }, shoes: { id: 'boots', color: '#ffd54a' }, acc: { id: 'tiara' },
+    makeup: { lens: '#8fe8ff', shadow: 'deep', shadowColor: '#c9a0ff', liner: 'gyaru', lashes: 'doll', blush: 'nose', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on', sticker: 'star' },
+  },
+};
+
+export function createNPC(def, scene) {
+  const group = createAvatar(def.look);
+  group.position.set(...def.home);
+  const tag = textSprite(def.name, def.role, { scale: 0.8 });
+  tag.position.y = 2.0;
+  group.add(tag);
+  scene.add(group);
+  return { def, group, target: null, idle: Math.random() * 3 };
+}
+
 export function createNPCs(scene) {
-  return NPC_DEFS.map((def) => {
-    const group = createAvatar(def.look);
-    group.position.set(...def.home);
-    const tag = textSprite(def.name, def.role, { scale: 0.8 });
-    tag.position.y = 2.0;
-    group.add(tag);
-    scene.add(group);
-    return { def, group, target: null, idle: Math.random() * 3 };
-  });
+  return NPC_DEFS.map((def) => createNPC(def, scene));
 }
 
 const tmp = new THREE.Vector3();
