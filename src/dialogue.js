@@ -1,0 +1,307 @@
+import { CROPS } from './farm.js';
+import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './avatar.js';
+
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const TUT_DONE = 8;
+
+export const QUESTS = {
+  q1: { item: 'strawberry', count: 3, coins: 150, reward: 'heart', title: '할머니께 딸기 3개' },
+  q2: { item: 'tulip', count: 5, coins: 300, reward: 'flower', title: '할머니께 튤립 5송이' },
+};
+
+export function talkTo(npc, game) {
+  ({ lulu, mina, sunja, sera, rena, haru, yuri })[npc.def.id](npc, game);
+}
+
+// ── 루루: 씨앗 가게 ────────────────────────────
+const LULU_HI = [
+  '꺄~ 왔어? 오늘도 완전 귀엽잖아 💖',
+  '헐 대박, 마침 신상 씨앗 들어왔는데!',
+  '오늘 날씨 미쳤다 ☀️ 농사하기 딱 좋은 날이야~',
+];
+const LULU_CHAT = [
+  '딸기는 3일이나 걸리는데 비싸게 팔려! 기다림의 미학이랄까? ㅋㅋ',
+  '당근은 2일이면 쑥쑥! 돈 급할 땐 당근이 최고야 🥕',
+  '튤립 키워서 할머니 갖다드려봐~ 할머니 꽃 완전 좋아하셔 🌷',
+  '물은 하루에 한 번이면 충분해! 대신 매일 줘야 돼~',
+  '미나 언니네 가게 가봤어? 거기 티아라 진짜 예쁘다니까 👑',
+];
+
+function lulu(npc, game) {
+  const s = game.state;
+  if (s.tut === 5) {
+    game.ui.dialog(
+      npc.def.name,
+      '오~ 네가 새로 이사 온 애구나! 난 루루야 💖\n씨앗은 여기서 사고, 다 키운 작물은 나한테 팔면 돼!\n첫 만남 기념으로 튤립씨 2개 줄게~',
+      [{ label: '고마워 루루! 🌷', fn: () => { s.inv.seed_tulip = (s.inv.seed_tulip || 0) + 2; game.endTalk(); game.toast('🎁 튤립씨 2개를 받았어요'); game.tutAdvance(); } }]
+    );
+    return;
+  }
+  game.ui.dialog(npc.def.name, pick(LULU_HI), [
+    { label: '🌱 씨앗 살래', fn: () => seedShop(npc, game) },
+    { label: '🧺 작물 팔래', fn: () => sellMenu(npc, game) },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(LULU_CHAT), [{ label: 'ㅋㅋ 그치그치', fn: () => lulu(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+
+function seedShop(npc, game, msg) {
+  const s = game.state;
+  const opts = [];
+  for (const [id, c] of Object.entries(CROPS)) {
+    for (const qty of [1, 5]) {
+      const cost = c.seed * qty;
+      opts.push({
+        label: `${c.emoji} ${c.name}씨 ×${qty} · ${cost}💰`,
+        disabled: s.coins < cost,
+        fn: () => {
+          s.coins -= cost;
+          s.inv['seed_' + id] = (s.inv['seed_' + id] || 0) + qty;
+          game.changed();
+          seedShop(npc, game, `${c.name}씨 ${qty}개 겟! 잘 키워줘~ 🌱`);
+        },
+      });
+    }
+  }
+  opts.push({ label: '↩ 돌아가기', fn: () => lulu(npc, game) });
+  game.ui.dialog(npc.def.name, msg || `뭐 줄까? (지금 ${s.coins}💰 있어)\n딸기 3일 · 당근 2일 · 튤립 2일이면 다 자라!`, opts, { grid: true });
+}
+
+function sellMenu(npc, game, msg) {
+  const s = game.state;
+  const opts = [];
+  let total = 0;
+  for (const [id, c] of Object.entries(CROPS)) {
+    const n = s.inv[id] || 0;
+    if (!n) continue;
+    total += n * c.sell;
+    opts.push({
+      label: `${c.emoji} ${c.name} ${n}개 팔기 · ${n * c.sell}💰`,
+      fn: () => {
+        s.coins += n * c.sell;
+        s.inv[id] = 0;
+        game.changed();
+        game.fx('coin', game.player.position);
+        sellMenu(npc, game, `${c.name} ${n}개, ${n * c.sell}💰 줄게! 완전 대박 💸`);
+      },
+    });
+  }
+  if (!opts.length) {
+    game.ui.dialog(npc.def.name, msg || '팔 게 없잖아~ 밭에서 키워서 가져와! 🧺', [{ label: '↩ 돌아가기', fn: () => lulu(npc, game) }]);
+    return;
+  }
+  opts.push({ label: '↩ 돌아가기', fn: () => lulu(npc, game) });
+  game.ui.dialog(npc.def.name, msg || `오 뭐 가져왔어? 전부 팔면 ${total}💰야!\n(할머니 부탁 작물은 남겨두는 거 잊지 마~)`, opts);
+}
+
+// ── 미나: 꾸미기샵 ────────────────────────────
+const MINA_HI = [
+  '언니 왔어? 오늘 메이크업 미쳤다 ✨',
+  '어머 그 옷 뭐야~ 완전 내 스타일인데?',
+  '꾸미는 게 인생이지 💅 뭐 보여줄까?',
+];
+const MINA_CHAT = [
+  '트윈테일은 진짜 국룰이야. 한 번 해보면 못 벗어나 🎀',
+  '태닝 피부에 금발 롱웨이브… 이게 바로 갸루 정석이지 😎',
+  '돈 모아서 티아라 사면 섬에서 제일 반짝일걸? 👑',
+  '산 옷은 가방(🎒)에 들어가! 가방에서 눌러서 갈아입으면 돼~',
+];
+
+function mina(npc, game) {
+  const s = game.state;
+  if (s.tut === 6) {
+    game.ui.dialog(
+      npc.def.name,
+      '헐 언니 기본 옷 너무 귀엽다~ 난 미나야 💅\n옷이랑 액세서리는 우리 가게에서 사면 되고, 산 건 전부 가방(🎒)에 들어가.\n가방 열어서 누르면 바로 갈아입을 수 있어!\n아 그리고 동쪽 립스틱 간판 있는 데가 세라 언니네 메이크업샵이야. 화장은 거기서 받아~',
+      [{ label: '응 꼭 올게! 💕', fn: () => { game.endTalk(); game.tutAdvance(); } }]
+    );
+    return;
+  }
+  game.ui.dialog(npc.def.name, pick(MINA_HI), [
+    { label: '🛍️ 쇼핑할래', fn: () => shopMenu(npc, game) },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(MINA_CHAT), [{ label: '인정 💯', fn: () => mina(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+
+function shopMenu(npc, game, msg) {
+  const s = game.state;
+  game.ui.dialog(npc.def.name, msg || `뭐 보러 왔어? (지금 ${s.coins}💰)\n하트핀이랑 꽃왕관은 순자 할머니가 주신대!`, [
+    { label: '👚 상의', fn: () => kindMenu(npc, game, 'top') },
+    { label: '👗 하의', fn: () => kindMenu(npc, game, 'bottom') },
+    { label: '👢 신발', fn: () => kindMenu(npc, game, 'shoes') },
+    { label: '🎀 액세서리', fn: () => kindMenu(npc, game, 'acc') },
+    { label: '↩ 돌아가기', fn: () => mina(npc, game) },
+  ], { grid: true });
+}
+
+function kindMenu(npc, game, kind) {
+  const s = game.state;
+  const opts = [];
+  for (const [id, c] of Object.entries(CLOTHES)) {
+    if (c.kind !== kind || !c.price) continue;
+    const ownedAcc = kind === 'acc' && s.items.some((i) => i.id === id);
+    opts.push({
+      label: ownedAcc ? `✔ ${c.icon} ${c.name} (가방에 있음)` : `${c.icon} ${c.name} · ${c.price}💰`,
+      disabled: ownedAcc || s.coins < c.price,
+      fn: () => {
+        if (kind === 'acc') buy(npc, game, id, c.color);
+        else colorMenu(npc, game, id);
+      },
+    });
+  }
+  opts.push({ label: '↩ 돌아가기', fn: () => shopMenu(npc, game) });
+  game.ui.dialog(npc.def.name, `${KIND_NAME[kind]} 골라골라~ (지금 ${s.coins}💰)`, opts, { grid: true });
+}
+
+function colorMenu(npc, game, id) {
+  const c = CLOTHES[id];
+  const opts = CLOTH_COLORS.map((col) => ({ label: COLOR_NAMES[col], swatch: col, fn: () => buy(npc, game, id, col) }));
+  opts.push({ label: '↩ 다른 거 볼래', fn: () => kindMenu(npc, game, c.kind) });
+  game.ui.dialog(npc.def.name, `${c.name}, 무슨 색으로 할래? (${c.price}💰)`, opts, { grid: true });
+}
+
+function buy(npc, game, id, color) {
+  const s = game.state;
+  const c = CLOTHES[id];
+  if (s.coins < c.price) return shopMenu(npc, game, '앗 돈이 모자라~ 작물 팔고 와! 🥲');
+  s.coins -= c.price;
+  game.addItem(id, color);
+  game.fx('harvest', game.player.position);
+  game.changed();
+  shopMenu(npc, game, `${c.name} 득템! 가방(🎒)에서 눌러서 바로 입어봐 💕`);
+}
+
+// ── 순자 할머니: 튜토리얼 + 퀘스트 ─────────────
+const SUNJA_TIPS = [
+  '땅을 갈고 → 씨를 심고 → 매일 물을 주면 된단다. 물 안 준 날은 안 자라.',
+  '밤 2시 넘게 돌아다니면 기절해서 집에서 깬다~ 일찍 자거라.',
+  '작물 다 자라면 반짝반짝 빛이 나지. 그때 수확하면 돼.',
+  '루루네서 씨앗 사고, 다 키우면 루루한테 팔면 된단다.',
+];
+
+function questDialog(npc, game, qid) {
+  const s = game.state;
+  const q = QUESTS[qid];
+  const c = CROPS[q.item];
+  const have = s.inv[q.item] || 0;
+  if (have >= q.count) {
+    game.ui.dialog(npc.def.name, `오호, ${c.name} ${have}개나 있구나!`, [
+      {
+        label: `${c.emoji} ${q.count}개 드릴게요`,
+        fn: () => {
+          s.inv[q.item] -= q.count;
+          s.coins += q.coins;
+          game.addItem(q.reward, CLOTHES[q.reward].color);
+          s.quests[qid] = 'done';
+          game.changed();
+          game.fx('harvest', game.player.position);
+          const rewardName = CLOTHES[q.reward].name;
+          game.ui.dialog(
+            npc.def.name,
+            `아이고 고맙다 우리 강아지! 용돈 ${q.coins}💰이랑… 이 ${rewardName}도 가져가렴. 너한테 더 잘 어울리겠구나 💕`,
+            [{ label: '감사합니다 할머니!', fn: () => { game.endTalk(); game.toast(`🎁 ${rewardName} 획득! 가방(🎒)에서 착용`); } }]
+          );
+        },
+      },
+      { label: '나중에요', fn: () => game.endTalk() },
+    ]);
+  } else {
+    game.ui.dialog(npc.def.name, `${c.name} ${q.count}개 부탁한다~ 지금 ${have}개 있구나. ${c.name}는 ${c.days}일 걸리니 매일 물 주는 거 잊지 말고!`, [
+      { label: '💬 농사 팁', fn: () => game.ui.dialog(npc.def.name, pick(SUNJA_TIPS), [{ label: '네~', fn: () => sunja(npc, game) }]) },
+      { label: '네 할머니!', fn: () => game.endTalk() },
+    ]);
+  }
+}
+
+function sunja(npc, game) {
+  const s = game.state;
+  const q = s.quests;
+  if (s.tut === 1) {
+    game.ui.dialog(
+      npc.def.name,
+      '어서 오렴! 새로 이사 온 아이구나 😊\n이 섬에선 농사짓고, 예쁘게 꾸미고, 이웃들이랑 수다 떨며 산단다.\n할미가 딸기씨 3개랑 당근씨 3개를 주마. 저기 울타리 쳐진 밭에서 땅부터 갈아보렴!',
+      [{
+        label: '고마워요 할머니! 🌱',
+        fn: () => {
+          s.inv.seed_strawberry = (s.inv.seed_strawberry || 0) + 3;
+          s.inv.seed_carrot = (s.inv.seed_carrot || 0) + 3;
+          game.endTalk();
+          game.toast('🎁 딸기씨 3개, 당근씨 3개를 받았어요');
+          game.tutAdvance();
+        },
+      }]
+    );
+    return;
+  }
+  if (s.tut < TUT_DONE) {
+    game.ui.dialog(npc.def.name, `잘하고 있구나~ 지금은 "${game.objectiveText()}" 차례란다. 아래 화살표 버튼을 누르면 길을 알려줄 게야.`, [{ label: '네~', fn: () => game.endTalk() }]);
+    return;
+  }
+  if (!q.q1) {
+    game.ui.dialog(npc.def.name, '섬 생활에 좀 익숙해졌니? 할미가 딸기가 먹고 싶은데… 3개만 가져다주겠니?', [
+      { label: '네 할머니! 🍓', fn: () => { q.q1 = 'active'; game.changed(); game.endTalk(); game.toast('📜 퀘스트: 할머니께 딸기 3개'); } },
+      { label: '💬 농사 팁', fn: () => game.ui.dialog(npc.def.name, pick(SUNJA_TIPS), [{ label: '알겠어요!', fn: () => sunja(npc, game) }]) },
+    ]);
+  } else if (q.q1 === 'active') {
+    questDialog(npc, game, 'q1');
+  } else if (!q.q2) {
+    game.ui.dialog(npc.def.name, '딸기 참 달았다~ 이번엔 할미 방에 꽃 좀 꽂고 싶은데, 튤립 5송이 구해줄 수 있니?', [
+      { label: '맡겨주세요 🌷', fn: () => { q.q2 = 'active'; game.changed(); game.endTalk(); game.toast('📜 퀘스트: 할머니께 튤립 5송이'); } },
+      { label: '다음에요', fn: () => game.endTalk() },
+    ]);
+  } else if (q.q2 === 'active') {
+    questDialog(npc, game, 'q2');
+  } else {
+    game.ui.dialog(npc.def.name, pick(['우리 섬에 너 같은 아이가 와서 할미는 참 좋다~', ...SUNJA_TIPS]), [{ label: '헤헤 💕', fn: () => game.endTalk() }]);
+  }
+}
+
+// ── 세라: 메이크업샵 ──────────────────────────
+const SERA_HI = [
+  '어서 와~ 오늘은 어떤 얼굴로 변신해볼까? 💄',
+  '피부 결 완전 좋다~ 화장 잘 먹겠는데?',
+  '렌즈 하나만 바꿔도 분위기 확 달라지는 거 알지? 👁️',
+];
+const SERA_CHAT = [
+  '갸루 메이크업의 핵심은 아이라인 꼬리랑 코블러셔야. 과감하게!',
+  '글리터는 애교살에 콕콕. 그게 반짝임의 비결이지 ✨',
+  '속눈썹은 인형 속눈썹 추천! 아래 속눈썹까지 붙여주거든~',
+  '마음에 안 들면 클렌징은 공짜야. 부담 없이 이것저것 해봐!',
+];
+
+function sera(npc, game) {
+  game.ui.dialog(npc.def.name, pick(SERA_HI), [
+    { label: '💄 메이크업 받을래', fn: () => game.ui.dialog(npc.def.name, '거울 앞에 앉아봐~ 마음껏 발라보고, 마지막에 쓴 화장품 개수만큼만 계산하면 돼! 지우는 건 공짜 😉', [{ label: '좋아! 💕', fn: () => { game.endTalk(); game.openMakeup(); } }]) },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(SERA_CHAT), [{ label: '꿀팁 고마워 💕', fn: () => sera(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+
+// ── 뷰티 거리: 헤어살롱 · 태닝샵 · 뷰티클리닉 ──
+// 처음 만든 몸(얼굴형·피부·머리)은 여기서 돈 내고만 바꿀 수 있다.
+function beautyShop(npc, game, kind, hi, chat, priceText) {
+  game.ui.dialog(npc.def.name, hi, [
+    { label: '✨ 시술 받을래', fn: () => game.ui.dialog(npc.def.name, priceText, [{ label: '좋아요!', fn: () => { game.endTalk(); game.openCloset(kind); } }, { label: '다음에요', fn: () => game.endTalk() }]) },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(chat), [{ label: 'ㅋㅋ 그렇구나', fn: () => beautyShop(npc, game, kind, hi, chat, priceText) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+
+function rena(npc, game) {
+  beautyShop(npc, game, 'hair', pick(['어서 와~ 오늘은 머리 좀 해볼까? 💇', '머릿결 좋다~ 염색 잘 먹겠는데?']),
+    ['금발 롱웨이브는 갸루 기본 중의 기본이지!', '트윈테일엔 핑크 머리가 찰떡이야 🎀', '스타일이랑 색 같이 바꾸면 완전 다른 사람 돼~'],
+    `염색은 ${BODY_PRICES.hair}💰, 헤어스타일은 스타일마다 가격이 달라. 거울 보면서 골라보고 마음에 들면 결제해!`);
+}
+
+function haru(npc, game) {
+  beautyShop(npc, game, 'skin', pick(['헤이~ 오늘 태닝 각이야? ☀️', '구릿빛 피부 해볼래? 완전 힙해~']),
+    ['태닝 피부엔 흰 머리랑 화이트 렌즈 조합이 미쳤어', '하얀 피부도 예뻐! 원래 톤으로 돌아가는 것도 해줄 수 있어', '선글라스는 미나네서 팔더라~ 😎'],
+    `피부톤 바꾸는 건 ${BODY_PRICES.skin}💰이야. 밝게도, 까맣게도 다 돼!`);
+}
+
+function yuri(npc, game) {
+  beautyShop(npc, game, 'face', pick(['어서 오세요, 뷰티클리닉입니다 😊', '오늘 상담 받으러 오셨어요?']),
+    ['V라인은 요즘 제일 인기 많아요.', '동글한 얼굴형도 귀여워서 다시 돌아오는 분들 많답니다.', '얼굴형이 바뀌면 화장 느낌도 달라져요. 세라네 들러보세요!'],
+    `얼굴형 시술은 ${BODY_PRICES.faceShape}💰이에요. 거울로 미리 보시고 결정하세요~`);
+}

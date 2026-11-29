@@ -1,0 +1,494 @@
+import { CROPS } from './farm.js';
+import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
+import { MAKEUP_CATS, DEFAULT_MAKEUP, BARE_MAKEUP, usedCosmetics } from './face.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function formatTime(min) {
+  const h24 = Math.floor(min / 60) % 24;
+  const m = Math.floor((min % 60) / 10) * 10;
+  const ampm = h24 < 12 ? '오전' : '오후';
+  const h = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${ampm} ${h}:${String(m).padStart(2, '0')}`;
+}
+
+const BAG_SLOTS = 24;
+
+export class UI {
+  constructor(game) {
+    this.game = game;
+    this.lastClock = '';
+    this.lastAction = null;
+    this.lastGuide = '';
+    this.typer = null;
+    this.bagTab = 'clothes';
+    this.firstOutfit = null; // 첫 꾸미기에서 고르는 기본 옷 색
+    $('btn-help').onclick = () => game.mode === 'play' && this.showHelp(true);
+    $('help-close').onclick = () => this.showHelp(false);
+    $('help-reset').onclick = () => {
+      if (confirm('정말 처음부터 다시 시작할까요? 저장된 섬이 사라져요.')) game.reset();
+    };
+    $('action-btn').onclick = () => game.interact();
+    $('guide-btn').onclick = () => game.followGuide();
+    $('bag-close').onclick = () => game.toggleBag(false);
+    $('dialog-text').onclick = () => this.finishTyping();
+  }
+
+  // ── HUD ───────────────────────────────────
+  updateHUD() {
+    const s = this.game.state;
+    $('hud-name').textContent = s.name ? `${s.name}의 섬` : '갸루의 숲';
+    $('hud-coins').textContent = s.coins.toLocaleString();
+    this.lastClock = '';
+    this.updateClock();
+    this.renderHotbar();
+    this.renderQuest();
+    if (this.game.mode === 'bag') this.renderBag();
+  }
+
+  updateClock() {
+    const s = this.game.state;
+    const txt = `${s.day}일째 · ${formatTime(s.time)}`;
+    if (txt !== this.lastClock) {
+      $('hud-clock').textContent = txt;
+      $('hud-clock').classList.toggle('late', s.time >= 24 * 60);
+      this.lastClock = txt;
+    }
+  }
+
+  // 핫바: 1~3 씨앗 칸 + 가방 버튼 (가방 속 내용은 가방을 열어야 보임)
+  renderHotbar() {
+    const s = this.game.state;
+    const el = $('hotbar');
+    el.innerHTML = '';
+    let i = 1;
+    for (const [id, c] of Object.entries(CROPS)) {
+      const b = document.createElement('button');
+      const n = s.inv['seed_' + id] || 0;
+      b.className = 'slot' + (s.selectedSeed === id ? ' selected' : '') + (n ? '' : ' empty');
+      b.innerHTML = `<span class="key">${i++}</span><span class="emo">${c.emoji}</span><span class="lbl">${c.name}씨</span><span class="cnt">${n}</span>`;
+      b.onclick = () => this.game.selectSeed(id);
+      el.appendChild(b);
+    }
+    const bag = document.createElement('button');
+    bag.className = 'slot bag-btn';
+    bag.innerHTML = '<span class="key">B</span><span class="emo">🎒</span><span class="lbl">가방</span>';
+    bag.onclick = () => this.game.toggleBag(true);
+    el.appendChild(bag);
+  }
+
+  renderQuest() {
+    const obj = this.game.objective();
+    const el = $('quest');
+    el.innerHTML = obj ? `📜 ${obj.text}` : '';
+    el.classList.toggle('hidden', !obj);
+  }
+
+  // 길 안내 버튼: 화면 기준 방향 화살표 + 거리
+  updateGuide(obj, playerPos) {
+    const btn = $('guide-btn');
+    let show = false;
+    if (obj && obj.pos) {
+      const dx = obj.pos.x - playerPos.x, dz = obj.pos.z - playerPos.z;
+      const d = Math.hypot(dx, dz);
+      show = d > obj.arriveDist;
+      if (show) {
+        const deg = (Math.atan2(dx, -dz) * 180) / Math.PI; // 카메라가 -z를 보므로 화면 위 = -z
+        $('guide-arrow').style.transform = `rotate(${deg.toFixed(0)}deg)`;
+        const txt = `${obj.place}까지 ${Math.round(d)}m`;
+        if (txt !== this.lastGuide) {
+          $('guide-text').textContent = txt;
+          this.lastGuide = txt;
+        }
+      }
+    }
+    btn.classList.toggle('hidden', !show);
+  }
+
+  setAction(label) {
+    if (label === this.lastAction) return;
+    this.lastAction = label;
+    const b = $('action-btn');
+    b.classList.toggle('hidden', !label);
+    b.innerHTML = label ? `${label}<small>E / 스페이스</small>` : '';
+  }
+
+  toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    $('toasts').appendChild(t);
+    setTimeout(() => t.classList.add('out'), 2600);
+    setTimeout(() => t.remove(), 3100);
+  }
+
+  // ── 대화창 ─────────────────────────────────
+  dialog(speaker, text, options, { grid = false } = {}) {
+    const box = $('dialog');
+    box.classList.remove('hidden');
+    document.body.classList.add('dialog-open');
+    $('dialog-speaker').textContent = speaker;
+    const tEl = $('dialog-text');
+    clearInterval(this.typer);
+    let i = 0;
+    tEl.textContent = '';
+    this.fullText = text;
+    this.typer = setInterval(() => {
+      i += 2;
+      tEl.textContent = text.slice(0, i);
+      if (i >= text.length) clearInterval(this.typer);
+    }, 22);
+    const oEl = $('dialog-options');
+    oEl.className = grid ? 'grid' : '';
+    oEl.innerHTML = '';
+    for (const o of options) {
+      const b = document.createElement('button');
+      b.textContent = o.label;
+      b.disabled = !!o.disabled;
+      if (o.swatch) {
+        b.classList.add('sw-opt');
+        b.style.setProperty('--sw', o.swatch);
+      }
+      b.onclick = () => {
+        this.finishTyping();
+        o.fn();
+      };
+      oEl.appendChild(b);
+    }
+  }
+
+  finishTyping() {
+    clearInterval(this.typer);
+    if (this.fullText != null) $('dialog-text').textContent = this.fullText;
+  }
+
+  closeDialog() {
+    clearInterval(this.typer);
+    $('dialog').classList.add('hidden');
+    document.body.classList.remove('dialog-open');
+  }
+
+  // ── 몸 꾸미기: 처음 만들기(first) / 헤어살롱(hair) / 태닝샵(skin) / 뷰티클리닉(face) ──
+  showCloset(show, kind = 'first') {
+    this.closetKind = kind;
+    if (show) this.firstOutfit = kind === 'first' ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' } : null;
+    if (!show) this.firstOutfit = null;
+    $('closet').classList.toggle('hidden', !show);
+    document.body.classList.toggle('closet-open', show);
+    const titles = {
+      first: ['👗 내 캐릭터 만들기', '한 번 정하면 샵에서만 바꿀 수 있어요'],
+      hair: ['💇 헤어살롱 레나', '염색 · 헤어스타일'],
+      skin: ['☀️ 태닝샵 썬샤인', '피부톤'],
+      face: ['💉 뷰티클리닉', '얼굴형'],
+    }[kind];
+    document.querySelector('#closet .closet-head').innerHTML = `${titles[0]} <span id="closet-sub">${titles[1]}</span>`;
+    $('closet-cancel').classList.toggle('hidden', kind === 'first');
+    $('closet-cancel').onclick = () => this.game.closeCloset(false);
+    $('closet-done').onclick = () => this.game.closeCloset(true);
+    if (show) this.renderCloset();
+  }
+
+  renderCloset() {
+    const g = this.game;
+    const s = g.state;
+    const kind = this.closetKind;
+    const L = g.lookDraft;
+    const fo = this.firstOutfit;
+    const body = $('closet-body');
+    const scroll = body.scrollTop;
+    body.innerHTML = '';
+
+    const section = (title) => {
+      const sec = document.createElement('div');
+      sec.className = 'sec';
+      sec.innerHTML = `<div class="sec-title">${title}</div>`;
+      const row = document.createElement('div');
+      row.className = 'row';
+      sec.appendChild(row);
+      body.appendChild(sec);
+      return row;
+    };
+    const rerender = () => {
+      g.refreshAvatar();
+      this.renderCloset();
+    };
+    const swatches = (title, colors, get, set) => {
+      const row = section(title);
+      for (const c of colors) {
+        const b = document.createElement('button');
+        b.className = 'sw' + (get() === c ? ' on' : '');
+        b.style.background = c;
+        b.title = COLOR_NAMES[c] || c;
+        b.onclick = () => { set(c); rerender(); };
+        row.appendChild(b);
+      }
+    };
+    const chips = (title, table, key, priceOf) => {
+      const row = section(title);
+      for (const [id, v] of Object.entries(table)) {
+        const b = document.createElement('button');
+        b.className = 'chip' + (L[key] === id ? ' on' : '');
+        const cur = s.look[key] === id && kind !== 'first';
+        b.textContent = v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
+        b.onclick = () => { L[key] = id; rerender(); };
+        row.appendChild(b);
+      }
+    };
+
+    if (kind === 'first') {
+      const nameRow = section('이름');
+      const inp = document.createElement('input');
+      inp.maxLength = 8;
+      inp.value = s.name;
+      inp.placeholder = '닉네임 (8자)';
+      inp.oninput = () => {
+        s.name = inp.value.trim();
+        g.refreshNameTag();
+      };
+      nameRow.appendChild(inp);
+      chips('얼굴형', FACE_SHAPES, 'faceShape');
+      swatches('피부톤', SKIN, () => L.skin, (c) => (L.skin = c));
+      swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
+      chips('헤어스타일', HAIR_STYLES, 'hairStyle');
+      const note = document.createElement('div');
+      note.className = 'first-note';
+      note.innerHTML = '🎁 <b>기본 옷 선물!</b> 색을 고르면 완성할 때 가방에 넣어줄게요';
+      body.appendChild(note);
+      swatches('👕 기본 티셔츠', CLOTH_COLORS, () => fo.top, (c) => (fo.top = c));
+      swatches('👗 기본 치마', CLOTH_COLORS, () => fo.bottom, (c) => (fo.bottom = c));
+      swatches('👢 기본 부츠', CLOTH_COLORS, () => fo.shoes, (c) => (fo.shoes = c));
+      const warn = document.createElement('p');
+      warn.className = 'hint';
+      warn.textContent = '⚠️ 얼굴형·피부톤·머리는 완성 후엔 뷰티클리닉·태닝샵·헤어살롱에서 돈 내고 바꿔야 해요';
+      body.appendChild(warn);
+    } else if (kind === 'hair') {
+      swatches(`머리색 (염색 ${BODY_PRICES.hair}💰)`, HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
+      chips('헤어스타일', HAIR_STYLES, 'hairStyle', (id) => HAIR_STYLES[id].price);
+    } else if (kind === 'skin') {
+      swatches(`피부톤 (${BODY_PRICES.skin}💰)`, SKIN, () => L.skin, (c) => (L.skin = c));
+    } else if (kind === 'face') {
+      chips(`얼굴형 (${BODY_PRICES.faceShape}💰)`, FACE_SHAPES, 'faceShape');
+    }
+    body.scrollTop = scroll;
+
+    // 영수증 (샵일 때만)
+    const rc = $('closet-receipt');
+    const done = $('closet-done');
+    if (kind === 'first') {
+      rc.classList.add('hidden');
+      done.textContent = '완성! 섬으로 ✨';
+      done.disabled = false;
+      return;
+    }
+    const ch = bodyChanges(s.look, L);
+    const total = ch.reduce((a, c) => a + c.price, 0);
+    const short = total > s.coins;
+    rc.classList.remove('hidden');
+    rc.innerHTML = ch.length
+      ? ch.map((c) => `<div class="line"><span>${c.label}</span><span>${c.price}💰</span></div>`).join('') +
+        `<div class="total"><span>합계</span><b>${total}💰</b></div>` +
+        (short ? `<div class="short">보유 ${s.coins}💰 · ${total - s.coins}💰 모자라요</div>` : '')
+      : '거울 보면서 골라보세요. 바꾼 것만 계산해요 💕';
+    done.textContent = total ? `${total}💰 결제` : '그대로 할래';
+    done.disabled = short;
+  }
+
+  // ── 가방 (마인크래프트식 칸) ─────────────────
+  showBag(show) {
+    $('bag').classList.toggle('hidden', !show);
+    if (show) this.renderBag();
+  }
+
+  renderBag() {
+    const g = this.game;
+    const s = g.state;
+    $('bag-coins').textContent = `💰 ${s.coins.toLocaleString()}`;
+    const tabs = $('bag-tabs');
+    tabs.innerHTML = '';
+    for (const [id, label] of [['clothes', '👗 옷·소품'], ['seeds', '🌱 씨앗'], ['crops', '🧺 작물']]) {
+      const b = document.createElement('button');
+      b.className = 'tab' + (this.bagTab === id ? ' on' : '');
+      b.textContent = label;
+      b.onclick = () => { this.bagTab = id; this.renderBag(); };
+      tabs.appendChild(b);
+    }
+
+    const entries = [];
+    if (this.bagTab === 'clothes') {
+      const order = { top: 0, bottom: 1, shoes: 2, acc: 3 };
+      const items = [...s.items].sort((a, b) => order[CLOTHES[a.id].kind] - order[CLOTHES[b.id].kind]);
+      for (const it of items) {
+        const c = CLOTHES[it.id];
+        const worn = s.wear[c.kind] === it.uid;
+        entries.push({
+          icon: c.icon,
+          color: it.color,
+          badge: worn ? '착용' : '',
+          on: worn,
+          info: `${c.name} · ${KIND_NAME[c.kind]}${c.kind !== 'acc' ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (c.kind === 'acc' ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
+          fn: () => g.equip(it.uid),
+        });
+      }
+    } else if (this.bagTab === 'seeds') {
+      for (const [id, c] of Object.entries(CROPS)) {
+        const n = s.inv['seed_' + id] || 0;
+        if (!n) continue;
+        entries.push({
+          icon: c.emoji,
+          count: n,
+          on: s.selectedSeed === id,
+          info: `${c.name}씨 ${n}개 · ${c.days}일이면 수확 — 누르면 손에 들기`,
+          fn: () => { g.selectSeed(id); this.renderBag(); },
+        });
+      }
+    } else {
+      for (const [id, c] of Object.entries(CROPS)) {
+        const n = s.inv[id] || 0;
+        if (!n) continue;
+        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개 · 루루에게 개당 ${c.sell}💰에 팔 수 있어요` });
+      }
+    }
+
+    const grid = $('bag-grid');
+    grid.innerHTML = '';
+    const info = $('bag-info');
+    info.textContent = entries.length ? '칸에 마우스를 올리거나 눌러보세요' : '비어 있어요';
+    for (let i = 0; i < Math.max(BAG_SLOTS, entries.length); i++) {
+      const e = entries[i];
+      const cell = document.createElement('button');
+      cell.className = 'cell' + (e ? '' : ' blank') + (e?.on ? ' on' : '');
+      if (e) {
+        cell.innerHTML =
+          `<span class="emo">${e.icon}</span>` +
+          (e.color ? `<span class="dot" style="background:${e.color}"></span>` : '') +
+          (e.count ? `<span class="cnt">${e.count}</span>` : '') +
+          (e.badge ? `<span class="badge">${e.badge}</span>` : '');
+        if (e.color) cell.style.background = `linear-gradient(160deg, #ffffff 35%, ${e.color})`;
+        cell.onmouseenter = () => (info.textContent = e.info);
+        cell.onclick = () => {
+          info.textContent = e.info;
+          e.fn?.();
+        };
+      } else cell.disabled = true;
+      grid.appendChild(cell);
+    }
+  }
+
+  // ── 메이크업 (세라 샵) ──────────────────────
+  showMakeup(show) {
+    $('makeup').classList.toggle('hidden', !show);
+    document.body.classList.toggle('makeup-open', show);
+    if (!show) return;
+    this.mkTab = this.mkTab || 'lens';
+    $('mk-cancel').onclick = () => this.game.closeMakeup(false);
+    $('mk-pay').onclick = () => this.game.closeMakeup(true);
+    $('mk-clean').onclick = () => {
+      Object.assign(this.game.makeupDraft, BARE_MAKEUP);
+      this.game.refreshAvatar();
+      this.renderMakeup();
+      this.toast('🧼 클렌징 완료! 지우는 건 무료예요');
+    };
+    this.renderMakeup();
+  }
+
+  renderMakeup() {
+    const g = this.game;
+    const draft = g.makeupDraft;
+    const base = { ...DEFAULT_MAKEUP, ...g.state.makeup };
+    const used = usedCosmetics(base, draft);
+    const usedIds = new Set(used.map((u) => u.cat.id));
+
+    const tabs = $('mk-tabs');
+    tabs.innerHTML = '';
+    for (const cat of MAKEUP_CATS) {
+      const b = document.createElement('button');
+      b.className = 'mk-tab' + (this.mkTab === cat.id ? ' on' : '') + (usedIds.has(cat.id) ? ' used' : '');
+      b.innerHTML = `<span class="ic">${cat.icon}</span>${cat.name}`;
+      b.onclick = () => { this.mkTab = cat.id; this.renderMakeup(); };
+      tabs.appendChild(b);
+    }
+
+    const cat = MAKEUP_CATS.find((c) => c.id === this.mkTab);
+    const body = $('mk-body');
+    body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (지우기는 무료)</div>`;
+    const set = (key, val) => {
+      draft[key] = val;
+      g.refreshAvatar();
+      this.renderMakeup();
+    };
+    for (const f of cat.fields) {
+      const sec = document.createElement('div');
+      sec.className = 'sec';
+      sec.innerHTML = `<div class="sec-title">${f.type === 'style' ? '스타일' : '색'}</div>`;
+      const row = document.createElement('div');
+      row.className = 'row';
+      if (f.type === 'style') {
+        for (const [v, name] of Object.entries(f.options)) {
+          const b = document.createElement('button');
+          b.className = 'chip' + (draft[f.key] === v ? ' on' : '');
+          b.textContent = name;
+          b.onclick = () => set(f.key, v);
+          row.appendChild(b);
+        }
+      } else {
+        for (const o of f.options) {
+          const b = document.createElement('button');
+          b.className = 'sw' + (draft[f.key] === o.c ? ' on' : '');
+          b.style.background = o.c;
+          b.title = o.n;
+          b.onclick = () => set(f.key, o.c);
+          row.appendChild(b);
+        }
+        const nm = document.createElement('span');
+        nm.className = 'hint';
+        nm.textContent = f.options.find((o) => o.c === draft[f.key])?.n || '';
+        row.appendChild(nm);
+      }
+      sec.appendChild(row);
+      body.appendChild(sec);
+    }
+
+    // 영수증: 쓴 화장품 개수만큼 계산
+    const total = used.reduce((a, u) => a + u.cat.price, 0);
+    const short = total > g.state.coins;
+    $('mk-receipt').innerHTML = used.length
+      ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${u.label}</span><span>${u.cat.price}💰</span></div>`).join('') +
+        `<div class="total"><span>쓴 화장품 ${used.length}개</span><b>${total}💰</b></div>` +
+        (short ? `<div class="short">보유 ${g.state.coins}💰 · ${total - g.state.coins}💰 모자라요</div>` : '')
+      : '아직 바른 화장품이 없어요. 마음껏 발라보세요 💕';
+    const pay = $('mk-pay');
+    pay.disabled = short;
+    pay.textContent = total ? `${total}💰 결제` : '완료';
+  }
+
+  // ── 시작 / 도움말 / 페이드 ─────────────────
+  showStart(onStart) {
+    const el = $('start');
+    el.classList.remove('hidden');
+    const inp = $('start-name');
+    inp.focus();
+    const go = () => {
+      el.classList.add('hidden');
+      onStart(inp.value.trim() || '갸루');
+    };
+    $('start-go').onclick = go;
+    inp.onkeydown = (e) => e.key === 'Enter' && go();
+  }
+
+  showHelp(show) {
+    $('help').classList.toggle('hidden', !show);
+    this.game.mode = show ? 'help' : 'play';
+  }
+
+  fade(mid, done) {
+    const f = $('fade');
+    f.classList.add('on');
+    setTimeout(() => {
+      mid();
+      setTimeout(() => {
+        f.classList.remove('on');
+        setTimeout(done, 600);
+      }, 500);
+    }, 650);
+  }
+}

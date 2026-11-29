@@ -1,0 +1,335 @@
+import * as THREE from 'three';
+import { mat, heartGeometry } from './util.js';
+import { drawFace, DEFAULT_MAKEUP, FW, FH } from './face.js';
+
+export const SKIN = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#b9784c', '#8a5533'];
+export const HAIR_COLORS = ['#ffe38a', '#fff3c4', '#ffb3d9', '#ff7fbf', '#c9a0ff', '#9ad8ff', '#b0703f', '#3a2a33', '#ffffff'];
+export const COLOR_NAMES = {
+  '#ff7fbf': '핑크',
+  '#ffb3d9': '연핑크',
+  '#ffffff': '화이트',
+  '#2b2230': '블랙',
+  '#c9a0ff': '라벤더',
+  '#9ad8ff': '하늘',
+  '#b6f0c2': '민트',
+  '#ffe38a': '레몬',
+  '#ff4d6d': '체리',
+  '#e8d5b5': '베이지',
+};
+export const CLOTH_COLORS = Object.keys(COLOR_NAMES);
+
+// price: 처음 만들 땐 무료, 이후 헤어살롱에서 바꿀 때 가격
+export const HAIR_STYLES = {
+  long: { name: '롱 웨이브', price: 60 },
+  bob: { name: '단발 보브', price: 80 },
+  twin: { name: '트윈테일', price: 120 },
+  bun: { name: '똥머리', price: 150 },
+};
+
+// 얼굴형 (처음 만들 때 고르고, 이후엔 뷰티클리닉에서만 변경)
+export const FACE_SHAPES = {
+  round: { name: '동글', sx: 1, sy: 1, chin: 0, jaw: 0 },
+  oval: { name: '계란형', sx: 0.95, sy: 1.07, chin: 0.22, jaw: 0 },
+  vline: { name: 'V라인', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0 },
+  square: { name: '각진', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55 },
+  long: { name: '긴 얼굴', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0 },
+};
+
+// 샵에서 몸을 바꿀 때 가격
+export const BODY_PRICES = { hair: 100, skin: 150, faceShape: 300 };
+
+// 샵에서 바꾼 항목과 가격 (영수증용)
+export function bodyChanges(base, draft) {
+  const out = [];
+  if (base.faceShape !== draft.faceShape) out.push({ label: `💉 얼굴형 → ${FACE_SHAPES[draft.faceShape].name}`, price: BODY_PRICES.faceShape });
+  if (base.skin !== draft.skin) out.push({ label: '☀️ 피부톤 변경', price: BODY_PRICES.skin });
+  if (base.hair !== draft.hair) out.push({ label: '🎨 염색', price: BODY_PRICES.hair });
+  if (base.hairStyle !== draft.hairStyle) out.push({ label: `💇 ${HAIR_STYLES[draft.hairStyle].name}`, price: HAIR_STYLES[draft.hairStyle].price });
+  return out;
+}
+
+// 캐릭터 전체 크기 (옷·화장 디테일이 보이게 크게)
+export const AVATAR_SCALE = 1.35;
+
+// 턱선 만들기: 머리(구) 아래쪽을 얼굴형에 맞게 깎는다. 얼굴 텍스처도 같은 식으로 깎아서 딱 붙게.
+function shapeHead(geo, shapeId, R) {
+  const sh = FACE_SHAPES[shapeId] || FACE_SHAPES.round;
+  if (!sh.chin && !sh.jaw) return geo;
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const ny = y / R;
+    if (sh.chin && ny < -0.2) {
+      const t = Math.min(1, (-ny - 0.2) / 0.8);
+      x *= 1 - sh.chin * t;
+      z *= 1 - sh.chin * 0.3 * t;
+      y -= sh.chin * 0.12 * R * t; // 턱 끝이 살짝 내려오게
+    }
+    if (sh.jaw && ny < -0.45) {
+      y = -0.45 * R + (y + 0.45 * R) * (1 - sh.jaw);
+      x *= 1 + 0.06 * sh.jaw;
+    }
+    p.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 옷·액세서리 아이템 템플릿. 가방에는 {uid, id, color}로 들어간다.
+export const KIND_NAME = { top: '상의', bottom: '하의', shoes: '신발', acc: '액세서리' };
+export const CLOTHES = {
+  tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
+  heart_tee: { kind: 'top', name: '하트 티', price: 80, icon: '👚' },
+  jersey: { kind: 'top', name: '라인 저지', price: 100, icon: '🎽' },
+  skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },
+  pleats: { kind: 'bottom', name: '플리츠 미니', price: 80, icon: '👗' },
+  tutu: { kind: 'bottom', name: '프릴 튜튜', price: 120, icon: '🩰' },
+  boots: { kind: 'shoes', name: '기본 부츠', price: 0, icon: '👢' },
+  platform: { kind: 'shoes', name: '통굽 부츠', price: 90, icon: '👢' },
+  ribbon: { kind: 'acc', name: '리본', price: 60, icon: '🎀', color: '#ff4fa0' },
+  sunglasses: { kind: 'acc', name: '머리 위 선글라스', price: 150, icon: '🕶️', color: '#2b2230' },
+  heart: { kind: 'acc', name: '하트핀', quest: '순자 할머니 딸기 퀘스트', icon: '💗', color: '#ff3d7f' },
+  flower: { kind: 'acc', name: '꽃왕관', quest: '순자 할머니 튤립 퀘스트', icon: '🌸', color: '#6cc070' },
+  tiara: { kind: 'acc', name: '티아라', price: 500, icon: '👑', color: '#ffd54a' },
+};
+
+// 몸(꾸미기 탭에서 바꾸는 것)만. 옷은 가방 아이템으로 입는다.
+export const DEFAULT_LOOK = { skin: '#f6c7a8', hair: '#ffe38a', hairStyle: 'long', faceShape: 'round' };
+
+const FALLBACK = { top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#ffffff' }, shoes: { id: 'boots', color: '#ffffff' } };
+
+export function createAvatar(outfit) {
+  const g = new THREE.Group();
+  const body = new THREE.Group();
+  g.add(body);
+  g.userData.body = body;
+  g.userData.swing = 0;
+  g.scale.setScalar(AVATAR_SCALE);
+  const fc = document.createElement('canvas');
+  fc.width = FW;
+  fc.height = FH;
+  const tex = new THREE.CanvasTexture(fc);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  g.userData.faceCanvas = fc;
+  g.userData.faceTex = tex;
+  g.userData.faceMat = new THREE.MeshToonMaterial({ map: tex, transparent: true, depthWrite: false });
+  buildAvatar(g, outfit);
+  return g;
+}
+
+// outfit = { skin, hair, hairStyle, top:{id,color}, bottom:{id,color}, shoes:{id,color}, acc:{id}|null }
+export function buildAvatar(g, outfit) {
+  const body = g.userData.body;
+  body.traverse((o) => o.isMesh && o.geometry.dispose());
+  body.clear();
+  const L = { ...DEFAULT_LOOK, ...outfit };
+  const top = L.top || FALLBACK.top;
+  const bottom = L.bottom || FALLBACK.bottom;
+  const shoes = L.shoes || FALLBACK.shoes;
+
+  const add = (geo, color, x, y, z, parent = body) => {
+    const m = new THREE.Mesh(geo, mat(color));
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  // 다리 + 신발
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(0.085 * s, 0.42, 0);
+    body.add(leg);
+    add(new THREE.CylinderGeometry(0.06, 0.055, 0.32, 10), L.skin, 0, -0.17, 0, leg);
+    if (shoes.id === 'platform') {
+      add(new THREE.BoxGeometry(0.14, 0.22, 0.18), shoes.color, 0, -0.28, 0.01, leg);
+      add(new THREE.BoxGeometry(0.17, 0.08, 0.24), '#fff6ea', 0, -0.38, 0.02, leg);
+    } else {
+      add(new THREE.BoxGeometry(0.15, 0.13, 0.22), shoes.color, 0, -0.35, 0.02, leg);
+    }
+    legs.push(leg);
+  }
+
+  // 하의
+  if (bottom.id === 'pleats') {
+    add(new THREE.CylinderGeometry(0.17, 0.33, 0.2, 9), bottom.color, 0, 0.5, 0);
+  } else if (bottom.id === 'tutu') {
+    add(new THREE.CylinderGeometry(0.17, 0.3, 0.14, 16), bottom.color, 0, 0.54, 0);
+    add(new THREE.CylinderGeometry(0.22, 0.38, 0.1, 16), '#ffffff', 0, 0.45, 0);
+  } else {
+    add(new THREE.CylinderGeometry(0.17, 0.3, 0.26, 18), bottom.color, 0, 0.47, 0);
+  }
+
+  // 상의
+  add(new THREE.CylinderGeometry(0.14, 0.17, 0.32, 16), top.color, 0, 0.73, 0);
+  if (top.id === 'heart_tee') {
+    const h = new THREE.Mesh(heartGeometry(0.13, 0.04), mat(top.color === '#ffffff' ? '#ff4fa0' : '#ffffff'));
+    h.position.set(0, 0.76, 0.16);
+    body.add(h);
+  } else if (top.id === 'jersey') {
+    add(new THREE.CylinderGeometry(0.157, 0.162, 0.05, 16), '#ffffff', 0, 0.72, 0);
+    add(new THREE.TorusGeometry(0.075, 0.018, 6, 16), '#ffffff', 0, 0.885, 0).rotation.x = Math.PI / 2;
+  }
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), L.skin, 0, 0.92, 0);
+
+  // 팔 (arms[0] = 오른손, 물건을 든다)
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(0.19 * s, 0.85, 0);
+    arm.rotation.z = 0.18 * s;
+    body.add(arm);
+    add(new THREE.CapsuleGeometry(0.045, 0.22, 4, 8), L.skin, 0, -0.15, 0, arm);
+    add(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10), top.color, 0, -0.02, 0, arm);
+    arms.push(arm);
+  }
+  const hand = new THREE.Group();
+  hand.position.set(0, -0.3, 0.02);
+  arms[0].add(hand);
+
+  // 머리
+  const head = new THREE.Group();
+  head.position.set(0, 1.17, 0);
+  body.add(head);
+  const fs = FACE_SHAPES[L.faceShape] || FACE_SHAPES.round;
+  head.scale.set(fs.sx, fs.sy, fs.sx);
+  add(shapeHead(new THREE.SphereGeometry(0.3, 32, 24), L.faceShape, 0.3), L.skin, 0, 0, 0, head);
+  // 얼굴: 메이크업이 그려진 캔버스 텍스처를 머리 앞에 씌움
+  const fc = g.userData.faceCanvas;
+  drawFace(fc, { ...DEFAULT_MAKEUP, ...(L.makeup || {}) });
+  g.userData.faceTex.needsUpdate = true;
+  const face = new THREE.Mesh(
+    shapeHead(new THREE.SphereGeometry(0.303, 40, 28, Math.PI / 2 - 0.8, 1.6, Math.PI * 0.3, Math.PI * 0.45), L.faceShape, 0.303),
+    g.userData.faceMat
+  );
+  face.renderOrder = 2;
+  head.add(face);
+
+  // 머리카락
+  const cap = add(new THREE.SphereGeometry(0.32, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), L.hair, 0, 0, 0, head);
+  cap.rotation.x = -0.5;
+  for (const [x, y, z] of [[-0.13, 0.16, 0.235], [0, 0.18, 0.235], [0.13, 0.16, 0.235]]) {
+    add(new THREE.SphereGeometry(0.09, 12, 10), L.hair, x, y, z, head).scale.set(1, 0.55, 0.5);
+  }
+  if (L.hairStyle === 'long') {
+    add(new THREE.CapsuleGeometry(0.27, 0.45, 6, 14), L.hair, 0, -0.3, -0.12, head).scale.set(1, 1, 0.55);
+    for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.07, 0.4, 4, 8), L.hair, 0.27 * s, -0.28, 0.02, head).rotation.z = 0.08 * s;
+  } else if (L.hairStyle === 'twin') {
+    add(new THREE.SphereGeometry(0.3, 18, 14), L.hair, 0, -0.03, -0.07, head);
+    for (const s of [-1, 1]) {
+      add(new THREE.SphereGeometry(0.06, 10, 8), '#ff4fa0', 0.3 * s, 0.1, -0.05, head);
+      add(new THREE.CapsuleGeometry(0.1, 0.42, 6, 10), L.hair, 0.38 * s, -0.24, -0.05, head).rotation.z = 0.15 * s;
+    }
+  } else if (L.hairStyle === 'bob') {
+    add(new THREE.SphereGeometry(0.33, 20, 16), L.hair, 0, 0, -0.12, head).scale.set(1.05, 0.92, 1);
+    for (const sd of [-1, 1]) add(new THREE.CapsuleGeometry(0.06, 0.16, 4, 8), L.hair, 0.27 * sd, -0.12, 0.04, head);
+  } else if (L.hairStyle === 'bun') {
+    add(new THREE.SphereGeometry(0.3, 18, 14), L.hair, 0, -0.02, -0.08, head);
+    add(new THREE.SphereGeometry(0.16, 14, 12), L.hair, 0, 0.33, -0.08, head);
+    add(new THREE.TorusGeometry(0.12, 0.025, 8, 16), '#ff4fa0', 0, 0.25, -0.08, head).rotation.x = Math.PI / 2;
+  }
+
+  // 액세서리
+  const acc = L.acc?.id;
+  if (acc === 'ribbon') {
+    const r = new THREE.Group();
+    r.position.set(0.16, 0.27, 0.02);
+    r.rotation.z = -0.4;
+    head.add(r);
+    for (const s of [-1, 1]) add(new THREE.ConeGeometry(0.075, 0.15, 4), '#ff4fa0', 0.075 * s, 0, 0, r).rotation.z = (Math.PI / 2) * s;
+    add(new THREE.SphereGeometry(0.038, 8, 6), '#ff7fbf', 0, 0, 0, r);
+  } else if (acc === 'sunglasses') {
+    const gl = new THREE.Group();
+    gl.position.set(0, 0.25, 0.13);
+    gl.rotation.x = -0.75;
+    head.add(gl);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.12, 0.075, 0.02), '#2b2230', 0.08 * s, 0, 0, gl);
+    add(new THREE.BoxGeometry(0.05, 0.015, 0.015), '#ffd54a', 0, 0.02, 0, gl);
+  } else if (acc === 'heart') {
+    const h = new THREE.Mesh(heartGeometry(0.15, 0.08), mat('#ff3d7f'));
+    h.position.set(-0.26, 0.13, 0.13);
+    h.rotation.y = -0.8;
+    head.add(h);
+  } else if (acc === 'flower') {
+    add(new THREE.TorusGeometry(0.27, 0.022, 6, 24), '#6cc070', 0, 0.17, -0.02, head).rotation.x = Math.PI / 2 - 0.3;
+    const fc = ['#ff9ec4', '#ffffff', '#ffe38a', '#c9a0ff'];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const x = Math.cos(a) * 0.27, zz = Math.sin(a) * 0.27;
+      add(new THREE.SphereGeometry(0.05, 8, 6), fc[i % fc.length], x, 0.18 - zz * Math.sin(0.3), zz * Math.cos(0.3) - 0.02, head);
+    }
+  } else if (acc === 'tiara') {
+    add(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 14), '#ffd54a', 0, 0.3, 0, head);
+    for (let i = -2; i <= 2; i++) {
+      add(new THREE.ConeGeometry(0.025, 0.1 - Math.abs(i) * 0.015, 6), '#ffd54a', i * 0.06, 0.37 - Math.abs(i) * 0.008, 0.13 - Math.abs(i) * 0.02, head).rotation.x = 0.2;
+    }
+    add(new THREE.OctahedronGeometry(0.035), '#ff7fbf', 0, 0.36, 0.15, head);
+  }
+
+  g.userData.legs = legs;
+  g.userData.arms = arms;
+  g.userData.head = head;
+  g.userData.hand = hand;
+  setHeld(g, g.userData.held || null);
+}
+
+// 손에 드는 물건: {type:'seed', color} | {type:'hoe'} | {type:'can'} | null
+export function setHeld(g, held) {
+  g.userData.held = held;
+  const hand = g.userData.hand;
+  if (!hand) return;
+  hand.traverse((o) => o.isMesh && o.geometry.dispose());
+  hand.clear();
+  // 들고 있으면 팔을 옆으로 살짝 벌려서 뒤에서 봐도 보이게
+  g.userData.arms[0].rotation.z = held ? -0.55 : -0.18;
+  hand.scale.setScalar(1.7);
+  if (!held) return;
+  const add = (geo, color, x, y, z) => {
+    const m = new THREE.Mesh(geo, mat(color));
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    hand.add(m);
+    return m;
+  };
+  if (held.type === 'seed') {
+    add(new THREE.SphereGeometry(0.075, 12, 10), '#f3e2c4', 0, -0.06, 0.02).scale.set(1, 1.15, 0.9);
+    add(new THREE.CylinderGeometry(0.03, 0.045, 0.04, 10), '#c98a5e', 0, 0.02, 0.02);
+    add(new THREE.SphereGeometry(0.03, 8, 6), held.color, 0, -0.06, 0.085);
+  } else if (held.type === 'hoe') {
+    const stick = add(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 6), '#c98a5e', 0, -0.02, 0.18);
+    stick.rotation.x = Math.PI / 2;
+    add(new THREE.BoxGeometry(0.1, 0.12, 0.025), '#c8cfe0', 0, -0.07, 0.42);
+  } else if (held.type === 'can') {
+    add(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 12), '#9ad8ff', 0, -0.08, 0.06);
+    const sp = add(new THREE.CylinderGeometry(0.012, 0.018, 0.16, 6), '#9ad8ff', 0, -0.05, 0.17);
+    sp.rotation.x = Math.PI / 2.6;
+    add(new THREE.TorusGeometry(0.04, 0.01, 6, 12), '#ff7fbf', 0, -0.02, -0.01).rotation.y = Math.PI / 2;
+  }
+}
+
+export function animateAvatar(g, t, moving, dt = 0.016) {
+  const { legs, arms, body } = g.userData;
+  const k = 1 - Math.exp(-dt * 12);
+  const holdBase = g.userData.held ? -0.3 : 0;
+  const p = Math.sin(t * 11);
+  if (moving) {
+    legs[0].rotation.x = p * 0.6;
+    legs[1].rotation.x = -p * 0.6;
+    arms[1].rotation.x = p * 0.5;
+    arms[0].rotation.x = holdBase + (g.userData.held ? p * 0.12 : -p * 0.5);
+    body.position.y = Math.abs(Math.cos(t * 11)) * 0.04;
+  } else {
+    for (const l of legs) l.rotation.x += (0 - l.rotation.x) * k;
+    arms[1].rotation.x += (0 - arms[1].rotation.x) * k;
+    arms[0].rotation.x += (holdBase - arms[0].rotation.x) * k;
+    body.position.y = Math.sin(t * 2.2) * 0.01;
+  }
+  // 도구 휘두르기 (밭 갈기·물 주기)
+  if (g.userData.swing > 0) {
+    g.userData.swing = Math.max(0, g.userData.swing - dt);
+    const f = 1 - g.userData.swing / 0.6;
+    arms[0].rotation.x = -0.4 - Math.sin(f * Math.PI * 2) * 0.8;
+  }
+}
