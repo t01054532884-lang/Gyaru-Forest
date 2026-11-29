@@ -176,6 +176,10 @@ export class OnlineNet {
   }
 
   showBubble(p, text) {
+    // ⚙️ 설정에서 말풍선을 끈 경우 (garu-settings.bubbles === false)
+    try {
+      if (JSON.parse(localStorage.getItem('garu-settings') || '{}').bubbles === false) return;
+    } catch {}
     if (p.bubble) {
       p.group.remove(p.bubble);
       disposeSprite(p.bubble);

@@ -297,7 +297,10 @@ export class UI {
           g.refreshNameTag();
         }
       };
-      inp.oninput = check;
+      let composing = false; // 한글 조합 중엔 검사 안 함 (아이폰 입력 끊김 방지)
+      inp.addEventListener('compositionstart', () => (composing = true));
+      inp.addEventListener('compositionend', () => { composing = false; check(); });
+      inp.oninput = (e) => { if (!composing && !e.isComposing) check(); };
       if (ONLINE) {
         // 온라인이면 시작 화면에서 서버에 등록한 닉네임이 기준 → 여기선 못 바꿈
         inp.readOnly = true;
@@ -557,7 +560,11 @@ export class UI {
       btn.disabled = !!e;
       return e;
     };
-    inp.oninput = () => { touched = true; check(); };
+    // 한글 조합 중(ㅌ→테)에는 검사로 칸 모양을 바꾸지 않는다. 아이폰은 조합 중에 칸이 바뀌면 글자가 지워짐
+    let composing = false;
+    inp.addEventListener('compositionstart', () => (composing = true));
+    inp.addEventListener('compositionend', () => { composing = false; touched = true; check(); });
+    inp.oninput = (e) => { if (composing || e.isComposing) return; touched = true; check(); };
     check();
     const go = () => {
       touched = true;
