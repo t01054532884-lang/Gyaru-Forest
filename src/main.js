@@ -64,17 +64,28 @@ const plazaRoot = new THREE.Group();
 const world = buildWorld(plazaRoot);
 const farm = new Farm(plazaRoot, world.farmOrigin, state);
 const npcs = createNPCs(plazaRoot);
-const MAPS = {
-  plaza: plazaMap(plazaRoot, world, farm, npcs),
-  farm: farmMap(state),
-  mine: mineMap(state),
-  camp: campMap(state),
-};
-for (const m of Object.values(MAPS)) {
+// 로딩 시간 줄이기: 처음엔 광장 + 지금 있는 맵만 만들고, 나머지는 처음 갈 때(텔레포트 페이드 중) 만든다.
+// 안 만든 맵에서 지난 날은 state.maps[id].pendingDays에 세어 두었다가 만들 때 그만큼 newDay를 돌린다
+// (밭은 물 준 날만 자라고, 과일·달걀은 하루씩 쌓이고, 광산은 다시 생김 → 여러 번 돌려도 맞음)
+const BUILDERS = { farm: () => farmMap(state), mine: () => mineMap(state), camp: () => campMap(state) };
+const MAPS = { plaza: plazaMap(plazaRoot, world, farm, npcs) };
+plazaRoot.visible = false;
+scene.add(plazaRoot);
+function getMap(id) {
+  if (MAPS[id]) return MAPS[id];
+  if (!BUILDERS[id]) return MAPS.plaza;
+  const m = (MAPS[id] = BUILDERS[id]());
   m.root.visible = false;
   scene.add(m.root);
+  const hold = state.maps[id];
+  for (let d = 0; d < (hold.pendingDays || 0); d++) {
+    for (const f of m.farms) f.newDay();
+    m.newDay(state);
+  }
+  hold.pendingDays = 0;
+  return m;
 }
-let cur = MAPS[state.mapId] || MAPS.plaza;
+let cur = getMap(state.mapId);
 cur.root.visible = true;
 state.mapId = cur.id;
 const curNpcs = () => cur.npcs;
@@ -395,7 +406,7 @@ const game = {
     travel.close();
     if (id === cur.id) return (game.mode = 'play');
     game.mode = 'tp';
-    tp = { id, left: TP_SEC, sparkT: 0 };
+    tp = { id, left: TP_SEC, until: performance.now() + TP_SEC * 1000, sparkT: 0 }; // 실제 시계로 5초 (느린 폰에서도 5초)
     travel.showCountdown(id);
     travel.setCount(TP_SEC);
   },
@@ -635,7 +646,7 @@ let fishing = null; // 낚시 중 {phase: wait|bite, t}
 function switchMap(id, pos, rot, quiet) {
   cur.root.visible = false;
   for (const f of cur.farms) f.setCursor(-1);
-  cur = MAPS[id];
+  cur = getMap(id);
   cur.onEnter?.();
   cur.root.visible = true;
   state.mapId = id;
@@ -668,8 +679,9 @@ function newDay(passedOut, where) {
     for (const f of m.farms) grew += f.newDay();
     m.newDay(state);
   }
+  for (const id of Object.keys(BUILDERS)) if (!MAPS[id]) state.maps[id].pendingDays = (state.maps[id].pendingDays || 0) + 1;
   if (where === 'camp' && !passedOut) {
-    switchMap('camp', MAPS.camp.tentWake, Math.PI * 0.75, true);
+    switchMap('camp', getMap('camp').tentWake, Math.PI * 0.75, true);
   } else {
     switchMap('plaza', world.houseDoor.clone().add(new THREE.Vector3(0, 0, 0.6)), 0, true);
   }
@@ -830,7 +842,59 @@ function goAct(act, pos, reach) {
   waypoints = [];
   pendingAct = act;
 }
+// 📱 폰 조작: 화면 아무 데나 손가락을 대고 끌면 그 방향으로 걷기(떠다니는 조이스틱).
+// 살짝 톡 치면 예전처럼 그곳으로 이동·대화·밭일. 마우스는 누르는 즉시 예전 방식.
+const joy = { id: null, x: 0, y: 0, dx: 0, dy: 0, active: false };
+const joyEl = document.createElement('div');
+joyEl.id = 'joy';
+joyEl.innerHTML = '<i></i>';
+joyEl.className = 'hidden';
+document.body.appendChild(joyEl);
+const JOY_START = 14, JOY_MAX = 55; // px
 renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (game.mode !== 'play') return;
+  if (e.pointerType === 'mouse') return tapAt(e);
+  if (joy.id !== null) return;
+  joy.id = e.pointerId;
+  joy.x = e.clientX;
+  joy.y = e.clientY;
+  joy.dx = joy.dy = 0;
+  joy.active = false;
+  try {
+    renderer.domElement.setPointerCapture(e.pointerId); // 손가락이 버튼 위로 가도 계속 조이스틱
+  } catch {
+    /* 일부 브라우저·가짜 포인터는 못 잡음 — 그래도 동작함 */
+  }
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== joy.id) return;
+  joy.dx = e.clientX - joy.x;
+  joy.dy = e.clientY - joy.y;
+  const d = Math.hypot(joy.dx, joy.dy);
+  if (!joy.active && d > JOY_START && game.mode === 'play') {
+    joy.active = true;
+    moveTarget = null;
+    pendingAct = null;
+    joyEl.classList.remove('hidden');
+    joyEl.style.left = joy.x + 'px';
+    joyEl.style.top = joy.y + 'px';
+  }
+  if (joy.active) {
+    const k = Math.min(1, JOY_MAX / Math.max(d, 1));
+    joyEl.firstChild.style.transform = `translate(${joy.dx * k}px, ${joy.dy * k}px)`;
+  }
+});
+const joyEnd = (e) => {
+  if (e.pointerId !== joy.id) return;
+  const wasJoy = joy.active;
+  joy.id = null;
+  joy.active = false;
+  joyEl.classList.add('hidden');
+  if (!wasJoy && e.type === 'pointerup') tapAt(e);
+};
+renderer.domElement.addEventListener('pointerup', joyEnd);
+renderer.domElement.addEventListener('pointercancel', joyEnd);
+function tapAt(e) {
   if (game.mode !== 'play') return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
@@ -863,7 +927,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (t) return goAct({ t }, t.pos, t.r + 0.4);
   moveTarget = new THREE.Vector3(p.x, 0, p.z);
   pendingAct = null;
-});
+}
 let pendingAct = null; // 도착하면 할 일 {npc} | {t}
 let waypoints = []; // 자동 이동 경유지 (밭은 울타리 문으로 돌아 들어감)
 const FARM_GATE = new THREE.Vector3(6.8, 0, -6.0);
@@ -892,6 +956,10 @@ function updatePlayer(dt) {
   if (keys.has('KeyS') || keys.has('ArrowDown')) dir.z += 1;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) dir.x -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) dir.x += 1;
+  if (joy.active && Math.hypot(joy.dx, joy.dy) > JOY_START) {
+    dir.x += joy.dx;
+    dir.z += joy.dy;
+  }
   if (dir.lengthSq() > 0) {
     moveTarget = null;
     pendingAct = null;
@@ -1169,7 +1237,7 @@ function tick() {
     if (game.mode !== 'fade') game.ui.updateGuide(null, player.position);
   }
   if (game.mode === 'tp' && tp) {
-    tp.left -= dt;
+    tp.left = (tp.until - performance.now()) / 1000;
     tp.sparkT -= dt;
     if (tp.sparkT <= 0) {
       tp.sparkT = 0.12;

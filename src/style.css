@@ -578,3 +578,9 @@ body.chat-lg #chat-log { font-size: 16px; }
   #btn-friends { padding: 5px 9px; font-size: 13px; }
   .chat-tab { padding: 2px 5px; font-size: 12px; }
 }
+
+/* 📱 떠다니는 조이스틱 (손가락을 끈 자리에 나타남) */
+#joy { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; pointer-events: none; z-index: 4;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.25), rgba(255, 127, 191, 0.18)); border: 3px solid rgba(255, 255, 255, 0.7); }
+#joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: rgba(255, 79, 160, 0.75); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
