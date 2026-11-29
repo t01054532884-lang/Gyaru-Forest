@@ -346,3 +346,17 @@ body.dialog-open #camp-panel { display: none; }
   #closet { top: auto; left: 12px; right: 12px; width: auto; height: 48vh; bottom: 12px; }
   #makeup { top: auto; left: 12px; right: 12px; width: auto; height: 50vh; bottom: 12px; }
 }
+
+/* 💗 기력 */
+.energy { font-size: 15px; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+.ebar { display: inline-block; width: 64px; height: 8px; background: #ffe0ee; border-radius: 99px; overflow: hidden; }
+.ebar b { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff7fbf, #ff4fa0); transition: width 0.3s; }
+.ebar b.low { background: #b0a0b8; }
+#quest { top: 146px; }
+.eat-btn { margin-top: 6px; border: 2px solid var(--pink); background: #fff0f7; color: var(--pink); border-radius: 999px; padding: 5px 14px; font-size: 14px; }
+@media (max-width: 760px) {
+  #quest { top: 136px; }
+  #toasts { top: 190px; }
+  .energy { font-size: 13px; }
+  .ebar { width: 44px; }
+}

@@ -16,6 +16,7 @@ export function newGame() {
     wear: { top: null, bottom: null, shoes: null, acc: null }, // 입은 아이템 uid
     hairUnlocked: ['long'],
     coins: 100,
+    energy: 100, // 💗 기력 (최대 100)
     day: 1,
     time: 6 * 60,
     inv: { seed_strawberry: 0, seed_carrot: 0, seed_tulip: 0 },

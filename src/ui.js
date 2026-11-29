@@ -1,7 +1,7 @@
 import { CROPS } from './farm.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
 import { MAKEUP_CATS, DEFAULT_MAKEUP, BARE_MAKEUP, usedCosmetics } from './face.js';
-import { FRUITS, ORES, GRILL, GRILL_SEC } from './items.js';
+import { FRUITS, ORES, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY } from './items.js';
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
 export function nameError(v) {
@@ -55,11 +55,21 @@ export class UI {
     const s = this.game.state;
     $('hud-name').textContent = s.name ? `${s.name}의 섬` : '갸루의 숲';
     $('hud-coins').textContent = s.coins.toLocaleString();
+    this.updateEnergy();
     this.lastClock = '';
     this.updateClock();
     this.renderHotbar();
     this.renderQuest();
     if (this.game.mode === 'bag') this.renderBag();
+  }
+
+  updateEnergy() {
+    const e = Math.round(this.game.state.energy);
+    if (e === this.lastEnergy) return;
+    this.lastEnergy = e;
+    $('hud-energy').textContent = `${e}/${ENERGY.max}`;
+    $('hud-ebar').style.width = `${(e / ENERGY.max) * 100}%`;
+    $('hud-ebar').classList.toggle('low', e < 20);
   }
 
   updateClock() {
@@ -375,8 +385,9 @@ export class UI {
       for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS })) {
         const n = s.inv[id] || 0;
         if (!n) continue;
-        const bbq = GRILL[id] ? ` · 힐링캠프에서 ${GRILL[id].name}로 구워 먹기` : '';
-        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개 · 루루에게 개당 ${c.sell}💰${bbq}` });
+        const bbq = GRILL[id] ? ` · 캠프에서 구우면 💗+${GRILL_ENERGY[id]}` : '';
+        const eat = FOOD[id] ? { label: `😋 ${c.name} 먹기 💗+${FOOD[id]}`, fn: () => g.eat(id) } : null;
+        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개 · 루루에게 개당 ${c.sell}💰${FOOD[id] ? ` · 먹으면 💗+${FOOD[id]}` : ' · 못 먹어요'}${bbq}`, eat });
       }
     } else {
       for (const [id, o] of Object.entries(ORES)) {
@@ -404,6 +415,15 @@ export class UI {
         cell.onmouseenter = () => (info.textContent = e.info);
         cell.onclick = () => {
           info.textContent = e.info;
+          if (e.eat) {
+            // 먹을 수 있는 칸: 정보 아래 [먹기] 버튼 (실수로 먹지 않게 한 번 더 누름)
+            const b = document.createElement('button');
+            b.className = 'eat-btn';
+            b.textContent = e.eat.label;
+            b.onclick = () => e.eat.fn();
+            info.appendChild(document.createElement('br'));
+            info.appendChild(b);
+          }
           e.fn?.();
         };
       } else cell.disabled = true;

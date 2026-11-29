@@ -37,3 +37,19 @@ export const GRILL = {
 };
 export const GRILL_SEC = 15; // 실제 15초 굽기
 export const BURN_SEC = 12; // 다 구운 뒤 이만큼 더 두면 탐
+
+// 💗 기력 (제작자 확정, 기획 04 1번). 체력(HP)은 없음. 밭일은 기력 안 씀.
+export const ENERGY = {
+  max: 100,
+  mine: 2, // 곡괭이질 1번
+  // 잠든 시각(게임 분)별 아침 회복량: 22시 전 +70 · 22~24시 +60 · 24~02시 +45 · 쓰러짐 +30
+  sleep: [[22 * 60, 70], [24 * 60, 60], [26 * 60 + 1, 45]],
+  passOut: 30,
+  morningMin: 40, // 아침 기력이 이보다 낮으면 여기까지 올려 줌
+  restPer10Min: 2, // 캠프 의자에 앉아 쉬면 게임 10분에 +2
+};
+// 날것으로 먹을 수 있는 것 (튤립은 못 먹음)
+export const FOOD = { carrot: 5, strawberry: 10, apple: 12, peach: 15 };
+// 바베큐 회복량 (기획팀 임시 메뉴 값), 탄 음식은 +5
+export const GRILL_ENERGY = { carrot: 12, strawberry: 18, apple: 22, peach: 25 };
+export const BURNT_ENERGY = 5;

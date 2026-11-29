@@ -13,7 +13,7 @@ import { OfflineNet } from './net.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
-import { GRILL, GRILL_SEC, BURN_SEC, FRUITS } from './items.js';
+import { GRILL, GRILL_SEC, BURN_SEC, FRUITS, ENERGY, FOOD, GRILL_ENERGY, BURNT_ENERGY } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -50,6 +50,7 @@ scene.add(faceLight, faceLight.target);
 
 let state = loadGame() || newGame();
 state.maps ||= {};
+if (typeof state.energy !== 'number') state.energy = ENERGY.max;
 for (const k of ['farm', 'mine', 'camp']) state.maps[k] ||= {};
 
 // ── 맵: 광장 섬(기존) + 농장 · 광산 · 힐링캠프 ──────────
@@ -413,16 +414,47 @@ const game = {
     const g = GRILL[grilling.id];
     const head = player.position.clone().setY(1.9 * S);
     if (grilling.burnt) {
+      const got = game.gainEnergy(BURNT_ENERGY);
       fx('till', head);
-      game.toast(`😵 새까맣게 탄 ${g.name}… 그래도 냠! 다음엔 빨리 먹어요`);
+      game.toast(`😵 새까맣게 탄 ${g.name}… 그래도 냠! 💗+${got}`);
     } else {
+      const got = game.gainEnergy(GRILL_ENERGY[grilling.id] || 10);
       fx('harvest', head);
       setTimeout(() => fx('harvest', head), 250);
-      game.toast(`${g.emoji} ${g.name} 냠냠! 마음이 따뜻해졌어요 💕`);
+      game.toast(`${g.emoji} ${g.name} 냠냠! 💗+${got}`);
     }
     grilling = null;
     cur.setGrill?.(null);
     game.ui.campUpdate(null);
+    game.changed();
+  },
+  // ── 💗 기력 ──
+  // 쓸 수 있으면 깎고 true, 모자라면 안내하고 false
+  useEnergy(n) {
+    if (state.energy < n) {
+      game.toast('😮‍💨 기운이 없어요… 뭘 좀 먹어요 (가방 → 작물 → 먹기)');
+      return false;
+    }
+    state.energy = Math.max(0, state.energy - n);
+    game.ui.updateEnergy();
+    return true;
+  },
+  gainEnergy(n) {
+    const before = state.energy;
+    state.energy = Math.min(ENERGY.max, state.energy + n);
+    game.ui.updateEnergy();
+    return Math.round(state.energy - before);
+  },
+  // 가방에서 날것 먹기
+  eat(id) {
+    if (!FOOD[id] || !(state.inv[id] > 0)) return;
+    if (state.energy >= ENERGY.max) return game.toast('💗 기력이 이미 가득해요!');
+    state.inv[id]--;
+    const got = game.gainEnergy(FOOD[id]);
+    const src = CROPS[id] || FRUITS[id];
+    fx('harvest', player.position.clone().setY(1.9 * S));
+    game.toast(`${src.emoji} ${src.name} 냠! 💗+${got}`);
+    game.changed();
   },
   fx,
 };
@@ -467,6 +499,11 @@ function switchMap(id, pos, rot, quiet) {
 
 // ── 하루 / 잠 ───────────────────────────────
 function newDay(passedOut, where) {
+  // 💗 잠 회복: 잠든 시각이 이를수록 많이, 아침 최소 보장
+  const slept = state.time;
+  const add = passedOut ? ENERGY.passOut : (ENERGY.sleep.find(([until]) => slept < until) || ENERGY.sleep[ENERGY.sleep.length - 1])[1];
+  const eBefore = Math.round(state.energy);
+  state.energy = Math.max(ENERGY.morningMin, Math.min(ENERGY.max, state.energy + add));
   state.day++;
   state.time = DAY_START;
   let grew = 0;
@@ -481,7 +518,8 @@ function newDay(passedOut, where) {
   }
   game.changed();
   game.toast(passedOut ? '😵 너무 늦게까지 놀았어요… 집에서 눈을 떴어요' : `☀️ ${state.day}일째 아침! 굿모닝~`);
-  if (grew) setTimeout(() => game.toast(`🌱 물 준 작물 ${grew}칸이 자랐어요`), 900);
+  setTimeout(() => game.toast(`💗 기력 ${eBefore} → ${Math.round(state.energy)}${passedOut ? ' (쓰러져서 조금만 찼어요)' : ''}`), 600);
+  if (grew) setTimeout(() => game.toast(`🌱 물 준 작물 ${grew}칸이 자랐어요`), 1200);
   game.tutEvent('sleep');
 }
 
@@ -965,6 +1003,11 @@ function tick() {
   }
   if (game.mode === 'camp') {
     updateTime(dt);
+    // 앉아서 쉬면 기력이 아주 조금 참 (게임 10분에 +2)
+    if (state.energy < ENERGY.max) {
+      state.energy = Math.min(ENERGY.max, state.energy + (dt * GAME_MIN_PER_SEC / 10) * ENERGY.restPer10Min);
+      game.ui.updateEnergy();
+    }
     if (grilling && !grilling.burnt) {
       grilling.t += dt;
       if (grilling.t >= GRILL_SEC) grilling.done = true;

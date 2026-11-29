@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { Farm } from './farm.js';
-import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES } from './items.js';
+import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY } from './items.js';
 
 export const MAP_INFO = {
   plaza: { name: '광장 섬', emoji: '⛲', desc: '이웃들과 샵이 모인 우리 섬' },
@@ -542,6 +542,7 @@ export function mineMap(state) {
     label: () => '⛏️ 바위 캐기',
     act: (game) => {
       if (hold.broken.includes(rk.i)) return;
+      if (!game.useEnergy(ENERGY.mine)) return; // 💗 곡괭이질 1번 = 기력 2
       game.flashTool('pick');
       rk.shake = 0.35;
       game.fx('till', rk.g.position.clone().setY(0.4));
