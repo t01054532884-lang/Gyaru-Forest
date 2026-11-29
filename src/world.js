@@ -397,6 +397,7 @@ export function buildWorld(scene) {
   }
 
   return {
+    paths,
     groundMeshes,
     colliders,
     farmOrigin,

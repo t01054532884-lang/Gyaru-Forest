@@ -306,6 +306,16 @@ export function setHeld(g, held) {
     const sp = add(new THREE.CylinderGeometry(0.012, 0.018, 0.16, 6), '#9ad8ff', 0, -0.05, 0.17);
     sp.rotation.x = Math.PI / 2.6;
     add(new THREE.TorusGeometry(0.04, 0.01, 6, 12), '#ff7fbf', 0, -0.02, -0.01).rotation.y = Math.PI / 2;
+  } else if (held.type === 'pick') {
+    // 곡괭이: 나무 자루 + 휘어진 쇠 머리 + 핑크 손잡이
+    const stick = add(new THREE.CylinderGeometry(0.016, 0.016, 0.52, 6), '#c98a5e', 0, -0.02, 0.2);
+    stick.rotation.x = Math.PI / 2;
+    add(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 8), '#ff7fbf', 0, -0.02, 0.0).rotation.x = Math.PI / 2;
+    const headA = add(new THREE.ConeGeometry(0.025, 0.2, 6), '#c8cfe0', 0, 0.08, 0.44);
+    headA.rotation.x = -0.25;
+    const headB = add(new THREE.ConeGeometry(0.025, 0.2, 6), '#c8cfe0', 0, -0.12, 0.44);
+    headB.rotation.x = Math.PI + 0.25;
+    add(new THREE.BoxGeometry(0.05, 0.06, 0.06), '#9aa3b8', 0, -0.02, 0.44);
   }
 }
 

@@ -11,17 +11,21 @@ export const COLS = 6, ROWS = 4, SPACING = 1.1;
 const sparkleMat = new THREE.MeshBasicMaterial({ color: '#fff27a' });
 
 export class Farm {
-  constructor(scene, origin, state) {
+  // holder: plots를 저장할 객체 (광장 밭은 state, 농장 맵 밭은 state.maps.farm)
+  constructor(scene, origin, state, { cols = COLS, rows = ROWS, holder = state } = {}) {
     this.state = state;
+    this.holder = holder;
+    this.cols = cols;
+    this.rows = rows;
     this.origin = origin;
     this.group = new THREE.Group();
     scene.add(this.group);
-    if (!Array.isArray(state.plots) || state.plots.length !== COLS * ROWS) {
-      state.plots = Array.from({ length: COLS * ROWS }, () => ({ tilled: false, crop: null }));
+    if (!Array.isArray(holder.plots) || holder.plots.length !== cols * rows) {
+      holder.plots = Array.from({ length: cols * rows }, () => ({ tilled: false, crop: null }));
     }
     this.plotGroups = [];
     this.sparkles = new Map();
-    for (let i = 0; i < COLS * ROWS; i++) {
+    for (let i = 0; i < cols * rows; i++) {
       const pg = new THREE.Group();
       pg.position.copy(this.plotCenter(i));
       this.group.add(pg);
@@ -37,16 +41,16 @@ export class Farm {
   }
 
   plotCenter(i) {
-    const c = i % COLS, r = Math.floor(i / COLS);
+    const c = i % this.cols, r = Math.floor(i / this.cols);
     return new THREE.Vector3(this.origin.x + c * SPACING, 0, this.origin.z + r * SPACING);
   }
 
   plotAt(p) {
     const fc = (p.x - this.origin.x) / SPACING, fr = (p.z - this.origin.z) / SPACING;
     const c = Math.round(fc), r = Math.round(fr);
-    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
+    if (c < 0 || c >= this.cols || r < 0 || r >= this.rows) return -1;
     if (Math.abs(fc - c) > 0.5 || Math.abs(fr - r) > 0.5) return -1;
-    return r * COLS + c;
+    return r * this.cols + c;
   }
 
   setCursor(i) {
@@ -63,7 +67,7 @@ export class Farm {
     pg.traverse((o) => o.isMesh && o.geometry.dispose());
     pg.clear();
     this.sparkles.delete(i);
-    const p = this.state.plots[i];
+    const p = this.holder.plots[i];
     const add = (geo, color, x, y, z) => {
       const m = new THREE.Mesh(geo, mat(color));
       m.position.set(x, y, z);
@@ -133,7 +137,7 @@ export class Farm {
   }
 
   actionLabel(i) {
-    const p = this.state.plots[i];
+    const p = this.holder.plots[i];
     if (!p.tilled) return '밭 갈기';
     if (!p.crop) return '씨 심기';
     if (p.crop.age >= CROPS[p.crop.id].days) return '수확하기';
@@ -144,7 +148,7 @@ export class Farm {
   // 반환: 이펙트 종류 (없으면 null)
   act(i, game) {
     const s = this.state;
-    const p = s.plots[i];
+    const p = this.holder.plots[i];
     if (!p.tilled) {
       p.tilled = true;
       this.refresh(i);
@@ -181,7 +185,7 @@ export class Farm {
 
   newDay() {
     let grew = 0;
-    this.state.plots.forEach((p, i) => {
+    this.holder.plots.forEach((p, i) => {
       if (p.crop) {
         if (p.crop.watered) {
           p.crop.age = Math.min(p.crop.age + 1, CROPS[p.crop.id].days);

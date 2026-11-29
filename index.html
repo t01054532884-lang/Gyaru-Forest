@@ -19,6 +19,7 @@
       </div>
       <div class="top-right">
         <button id="btn-help" class="pill round">?</button>
+        <button id="minimap-btn" title="누르면 월드맵 (M)"><canvas id="minimap" width="240" height="240"></canvas><span id="minimap-name"></span></button>
       </div>
     </div>
     <div id="quest" class="card hidden"></div>
@@ -66,7 +67,8 @@
       <div class="start-card">
         <div class="logo">갸루의 숲<span>💖</span></div>
         <p>농사짓고, 꾸미고, 수다 떠는<br />나만의 반짝반짝 섬 라이프</p>
-        <input id="start-name" maxlength="8" placeholder="닉네임을 입력해줘 (8자)" />
+        <input id="start-name" maxlength="8" placeholder="닉네임 (한글·영문·숫자 2~8자)" autocomplete="off" />
+        <div id="start-err" class="name-err"></div>
         <button id="start-go" class="big">섬으로 출발 ✨</button>
       </div>
     </div>
@@ -78,12 +80,38 @@
           <li><b>WASD / 방향키</b> 이동 · <b>클릭/탭</b> 그곳으로 이동</li>
           <li><b>E / 스페이스</b> 또는 오른쪽 아래 버튼: 대화 · 농사 · 잠자기</li>
           <li><b>1 2 3</b> 씨앗을 손에 들기 · <b>B</b> 가방 열기 · <b>마우스 휠</b> 줌</li>
+          <li>오른쪽 위 <b>미니맵</b>(또는 <b>M</b>)을 누르면 월드맵 → 농장·광산·힐링캠프로 이동</li>
+          <li>광산: 바위 앞에서 곡괭이질 · 힐링캠프: 통나무에 앉아 불멍·바베큐</li>
           <li>아래 <b>화살표 버튼</b>을 누르면 다음 목적지로 자동 이동</li>
           <li>밭에서: 땅 갈기 → 씨 심기 → 매일 물 주기 → 수확</li>
-          <li>집 문 앞에서 잠자면 다음 날. 새벽 2시엔 기절해요!</li>
+          <li>집 문 앞(또는 캠프 텐트)에서 잠자면 다음 날. 새벽 2시엔 기절해요!</li>
         </ul>
         <button id="help-close" class="big">알겠어!</button>
         <button id="help-reset" class="link">처음부터 다시하기</button>
+      </div>
+    </div>
+
+    <div id="worldmap" class="overlay hidden">
+      <div class="start-card wm">
+        <h3>🗺️ 월드맵</h3>
+        <p class="hint">가고 싶은 곳을 골라요 · 5초 뒤 반짝! 텔레포트</p>
+        <div id="wm-list"></div>
+        <button id="wm-close" class="soft">닫기</button>
+      </div>
+    </div>
+    <div id="tp-banner" class="hidden">
+      <span id="tp-text"></span>
+      <b id="tp-count">5</b>
+      <button id="tp-cancel" class="soft">취소</button>
+    </div>
+
+    <div id="camp-panel" class="hidden">
+      <div id="camp-status"></div>
+      <div id="camp-bar" class="hidden"><i id="camp-prog"></i></div>
+      <div class="camp-actions">
+        <button id="camp-grill" class="big">🍢 바베큐</button>
+        <button id="camp-eat" class="big hidden">😋 먹기</button>
+        <button id="camp-up" class="soft">🙋 일어나기</button>
       </div>
     </div>
 

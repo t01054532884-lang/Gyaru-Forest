@@ -1,5 +1,6 @@
 import { CROPS } from './farm.js';
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './avatar.js';
+import { FRUITS, ORES } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TUT_DONE = 8;
@@ -71,7 +72,7 @@ function sellMenu(npc, game, msg) {
   const s = game.state;
   const opts = [];
   let total = 0;
-  for (const [id, c] of Object.entries(CROPS)) {
+  for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS })) {
     const n = s.inv[id] || 0;
     if (!n) continue;
     total += n * c.sell;
@@ -304,4 +305,42 @@ function yuri(npc, game) {
   beautyShop(npc, game, 'face', pick(['어서 오세요, 뷰티클리닉입니다 😊', '오늘 상담 받으러 오셨어요?']),
     ['V라인은 요즘 제일 인기 많아요.', '동글한 얼굴형도 귀여워서 다시 돌아오는 분들 많답니다.', '얼굴형이 바뀌면 화장 느낌도 달라져요. 세라네 들러보세요!'],
     `얼굴형 시술은 ${BODY_PRICES.faceShape}💰이에요. 거울로 미리 보시고 결정하세요~`);
+}
+
+// ── 광산 광물 수레: 캔 광물 팔기 (가격은 임시값, 기획팀 확인 필요) ──
+export function oreCart(game, msg) {
+  const s = game.state;
+  const opts = [];
+  let total = 0;
+  for (const [id, o] of Object.entries(ORES)) {
+    const n = s.inv[id] || 0;
+    if (!n) continue;
+    total += n * o.sell;
+    opts.push({
+      label: `${o.emoji} ${o.name} ${n}개 팔기 · ${n * o.sell}💰`,
+      fn: () => sellOre(game, [id]),
+    });
+  }
+  if (!opts.length) {
+    game.ui.dialog('🛒 광물 수레', msg || '수레가 텅 비었어요. 곡괭이로 바위를 캐서 광물을 모아 와요! ⛏️', [{ label: '알겠어!', fn: () => game.endTalk() }]);
+    return;
+  }
+  if (opts.length > 1) opts.unshift({ label: `✨ 전부 팔기 · ${total}💰`, fn: () => sellOre(game, Object.keys(ORES)) });
+  opts.push({ label: '안 팔래', fn: () => game.endTalk() });
+  game.ui.dialog('🛒 광물 수레', msg || `광물을 수레에 실으면 바로 돈으로 바꿔줘요 (지금 ${s.coins}💰)`, opts);
+}
+
+function sellOre(game, ids) {
+  const s = game.state;
+  let got = 0, cnt = 0;
+  for (const id of ids) {
+    const n = s.inv[id] || 0;
+    got += n * ORES[id].sell;
+    cnt += n;
+    s.inv[id] = 0;
+  }
+  s.coins += got;
+  game.fx('coin', game.player.position);
+  game.changed();
+  oreCart(game, `광물 ${cnt}개 → ${got}💰 챙겼어요! 💸`);
 }

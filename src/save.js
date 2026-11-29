@@ -22,7 +22,9 @@ export function newGame() {
     selectedSeed: 'strawberry',
     plots: null,
     quests: {},
-    pos: [0, 0, 4.5],
+    pos: [0, 0, 4.5], // 지금 맵 안의 위치
+    mapId: 'plaza', // 지금 있는 맵: plaza | farm | mine | camp
+    maps: { farm: {}, mine: {}, camp: {} }, // 맵마다 따로 저장 (농장 밭·과일나무, 광산 바위)
   };
 }
 

@@ -1,6 +1,19 @@
 import { CROPS } from './farm.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
 import { MAKEUP_CATS, DEFAULT_MAKEUP, BARE_MAKEUP, usedCosmetics } from './face.js';
+import { FRUITS, ORES, GRILL, GRILL_SEC } from './items.js';
+
+// 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
+export function nameError(v) {
+  if (!v) return '닉네임을 입력해줘 (2~8자)';
+  if (/\s/.test(v)) return '띄어쓰기는 쓸 수 없어요';
+  if (/[ㄱ-ㅎㅏ-ㅣ]/.test(v)) return 'ㄱ·ㅏ 같은 낱자 말고 완성된 글자로 써줘';
+  if (/[^가-힣a-zA-Z0-9]/.test(v)) return '한글·영문·숫자만 쓸 수 있어요 (특수문자·이모지 X)';
+  const n = [...v].length;
+  if (n < 2) return '2자 이상으로 써줘';
+  if (n > 8) return '8자까지만 돼요';
+  return '';
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -172,6 +185,7 @@ export class UI {
   showCloset(show, kind = 'first') {
     this.closetKind = kind;
     if (show) this.firstOutfit = kind === 'first' ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' } : null;
+    this.nameDraft = null;
     if (!show) this.firstOutfit = null;
     $('closet').classList.toggle('hidden', !show);
     document.body.classList.toggle('closet-open', show);
@@ -239,13 +253,26 @@ export class UI {
       const nameRow = section('이름');
       const inp = document.createElement('input');
       inp.maxLength = 8;
-      inp.value = s.name;
-      inp.placeholder = '닉네임 (8자)';
-      inp.oninput = () => {
-        s.name = inp.value.trim();
-        g.refreshNameTag();
+      inp.value = this.nameDraft ?? s.name;
+      inp.placeholder = '한글·영문·숫자 2~8자';
+      const err = document.createElement('div');
+      err.className = 'name-err';
+      const check = () => {
+        const v = inp.value;
+        this.nameDraft = v;
+        const e = nameError(v);
+        err.textContent = e ? '⚠️ ' + e : '';
+        inp.classList.toggle('bad', !!e);
+        $('closet-done').disabled = !!e;
+        if (!e && v !== s.name) {
+          s.name = v;
+          g.refreshNameTag();
+        }
       };
+      inp.oninput = check;
       nameRow.appendChild(inp);
+      nameRow.parentNode.appendChild(err);
+      setTimeout(check);
       chips('얼굴형', FACE_SHAPES, 'faceShape');
       swatches('피부톤', SKIN, () => L.skin, (c) => (L.skin = c));
       swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
@@ -277,7 +304,7 @@ export class UI {
     if (kind === 'first') {
       rc.classList.add('hidden');
       done.textContent = '완성! 섬으로 ✨';
-      done.disabled = false;
+      done.disabled = !!this.nameError();
       return;
     }
     const ch = bodyChanges(s.look, L);
@@ -305,7 +332,7 @@ export class UI {
     $('bag-coins').textContent = `💰 ${s.coins.toLocaleString()}`;
     const tabs = $('bag-tabs');
     tabs.innerHTML = '';
-    for (const [id, label] of [['clothes', '👗 옷·소품'], ['seeds', '🌱 씨앗'], ['crops', '🧺 작물']]) {
+    for (const [id, label] of [['clothes', '👗 옷·소품'], ['seeds', '🌱 씨앗'], ['crops', '🧺 작물'], ['ores', '💎 광물']]) {
       const b = document.createElement('button');
       b.className = 'tab' + (this.bagTab === id ? ' on' : '');
       b.textContent = label;
@@ -341,11 +368,18 @@ export class UI {
           fn: () => { g.selectSeed(id); this.renderBag(); },
         });
       }
-    } else {
-      for (const [id, c] of Object.entries(CROPS)) {
+    } else if (this.bagTab === 'crops') {
+      for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS })) {
         const n = s.inv[id] || 0;
         if (!n) continue;
-        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개 · 루루에게 개당 ${c.sell}💰에 팔 수 있어요` });
+        const bbq = GRILL[id] ? ` · 힐링캠프에서 ${GRILL[id].name}로 구워 먹기` : '';
+        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개 · 루루에게 개당 ${c.sell}💰${bbq}` });
+      }
+    } else {
+      for (const [id, o] of Object.entries(ORES)) {
+        const n = s.inv[id] || 0;
+        if (!n) continue;
+        entries.push({ icon: o.emoji, count: n, color: o.color, info: `${o.name} ${n}개 · 광산 수레에서 개당 ${o.sell}💰에 팔 수 있어요` });
       }
     }
 
@@ -466,13 +500,54 @@ export class UI {
     const el = $('start');
     el.classList.remove('hidden');
     const inp = $('start-name');
+    const err = $('start-err');
+    const btn = $('start-go');
     inp.focus();
-    const go = () => {
-      el.classList.add('hidden');
-      onStart(inp.value.trim() || '갸루');
+    let touched = false;
+    const check = () => {
+      const e = nameError(inp.value);
+      err.textContent = touched && e ? '⚠️ ' + e : '';
+      inp.classList.toggle('bad', touched && !!e);
+      btn.disabled = !!e;
+      return e;
     };
-    $('start-go').onclick = go;
-    inp.onkeydown = (e) => e.key === 'Enter' && go();
+    inp.oninput = () => { touched = true; check(); };
+    check();
+    const go = () => {
+      touched = true;
+      if (check()) return inp.focus();
+      el.classList.add('hidden');
+      onStart(inp.value);
+    };
+    btn.onclick = go;
+    inp.onkeydown = (e) => e.key === 'Enter' && !e.isComposing && go();
+  }
+
+  // 캐릭터 만들기 이름 칸 검사
+  nameError() {
+    return this.closetKind === 'first' ? nameError(this.nameDraft ?? this.game.state.name) : '';
+  }
+
+  // ── 힐링캠프 (앉아서 불멍 · 바베큐) ─────────
+  showCamp(show) {
+    $('camp-panel').classList.toggle('hidden', !show);
+    if (!show) return;
+    $('camp-grill').onclick = () => this.game.openGrill();
+    $('camp-eat').onclick = () => this.game.eatGrill();
+    $('camp-up').onclick = () => this.game.standUp();
+  }
+
+  campUpdate(g) {
+    const st = $('camp-status');
+    const bar = $('camp-bar');
+    $('camp-grill').classList.toggle('hidden', !!g);
+    $('camp-eat').classList.toggle('hidden', !g?.done);
+    bar.classList.toggle('hidden', !g || g.done);
+    if (!g) st.textContent = '🔥 타닥타닥… 불멍 중. 재료가 있으면 구워 먹어요';
+    else if (!g.done) {
+      st.textContent = `🍢 ${GRILL[g.id].name} 굽는 중…`;
+      $('camp-prog').style.width = `${Math.min(100, (g.t / GRILL_SEC) * 100).toFixed(0)}%`;
+    } else st.textContent = `${GRILL[g.id].emoji} ${GRILL[g.id].name} 완성! 노릇노릇 맛있겠다`;
   }
 
   showHelp(show) {

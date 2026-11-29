@@ -1,0 +1,132 @@
+// 미니맵(오른쪽 위) + 월드맵 창 + 텔레포트 카운트다운
+import { MAP_INFO, MAP_ORDER } from './maps.js';
+
+const $ = (id) => document.getElementById(id);
+const SIZE = 240; // 캔버스 내부 해상도 (CSS로 줄여서 선명하게)
+
+export class Minimap {
+  constructor(onClick) {
+    this.canvas = $('minimap');
+    this.ctx = this.canvas.getContext('2d');
+    this.bg = document.createElement('canvas');
+    this.bg.width = this.bg.height = SIZE;
+    this.frame = 0;
+    $('minimap-btn').onclick = onClick;
+  }
+
+  setMap(map) {
+    this.map = map;
+    const mm = map.mini;
+    const w = mm.x1 - mm.x0, d = mm.z1 - mm.z0;
+    this.sc = SIZE / Math.max(w, d);
+    const ox = (SIZE - w * this.sc) / 2, oz = (SIZE - d * this.sc) / 2;
+    this.P = (x, z) => [ox + (x - mm.x0) * this.sc, oz + (z - mm.z0) * this.sc];
+    const ctx = this.bg.getContext('2d');
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    mm.draw(ctx, this.P, this.sc);
+    ctx.font = '26px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const [x, z, e] of mm.icons) {
+      const [px, py] = this.P(x, z);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.arc(px, py, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText(e, px, py + 1);
+    }
+    $('minimap-name').textContent = `${map.emoji} ${map.name}`;
+    this.frame = 0;
+  }
+
+  update(pos, rotY) {
+    if (this.frame++ % 4) return; // 4프레임에 한 번만 다시 그림
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    ctx.drawImage(this.bg, 0, 0);
+    if (this.map.mini.dots) {
+      for (const [x, z, c] of this.map.mini.dots()) {
+        const [px, py] = this.P(x, z);
+        ctx.fillStyle = c;
+        ctx.strokeStyle = '#3a2a33';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    // 내 위치: 바라보는 방향 삼각형 + 핑크 점
+    const [px, py] = this.P(pos.x, pos.z);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-rotY + Math.PI);
+    ctx.fillStyle = 'rgba(255,79,160,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(0, -26);
+    ctx.lineTo(-11, -6);
+    ctx.lineTo(11, -6);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#ff4fa0';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(px, py, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+// 월드맵 창 + 5초 카운트다운
+export class TravelUI {
+  constructor({ onPick, onClose, onCancel }) {
+    $('wm-close').onclick = onClose;
+    $('tp-cancel').onclick = onCancel;
+    this.onPick = onPick;
+  }
+
+  open(curId) {
+    const list = $('wm-list');
+    list.innerHTML = '';
+    for (const id of MAP_ORDER) {
+      const info = MAP_INFO[id];
+      const b = document.createElement('button');
+      b.className = 'wm-card' + (id === curId ? ' here' : '');
+      b.innerHTML = `<span class="wm-emo">${info.emoji}</span><span class="wm-txt"><b>${info.name}</b><small>${info.desc}</small></span>${id === curId ? '<span class="wm-here">지금 여기</span>' : '<span class="wm-go">이동 ✨</span>'}`;
+      b.disabled = id === curId;
+      b.onclick = () => this.onPick(id);
+      list.appendChild(b);
+    }
+    $('worldmap').classList.remove('hidden');
+  }
+
+  close() {
+    $('worldmap').classList.add('hidden');
+  }
+
+  showCountdown(id) {
+    const nm = MAP_INFO[id].name;
+    const c = nm.charCodeAt(nm.length - 1) - 0xac00;
+    const ro = c >= 0 && c < 11172 && c % 28 !== 0 && c % 28 !== 8 ? '으로' : '로'; // 받침 있으면 '으로'
+    $('tp-text').textContent = `${MAP_INFO[id].emoji} ${nm}${ro} 텔레포트까지`;
+    $('tp-banner').classList.remove('hidden');
+    document.body.classList.add('tp-on');
+    this.last = null;
+  }
+
+  setCount(n) {
+    if (n === this.last) return;
+    this.last = n;
+    const el = $('tp-count');
+    el.textContent = n;
+    el.classList.remove('pop');
+    void el.offsetWidth; // 숫자 바뀔 때마다 통통 애니메이션 다시
+    el.classList.add('pop');
+  }
+
+  hideCountdown() {
+    $('tp-banner').classList.add('hidden');
+    document.body.classList.remove('tp-on');
+  }
+}

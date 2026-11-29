@@ -25,6 +25,8 @@ export function getObjective(game) {
     if (npc) pos = npc.group.position;
     else if (where === 'farm') pos = game.farm.plotCenter(0).clone().add(new THREE.Vector3(2.75, 0, 1.65));
     else if (where === 'door') pos = game.houseDoor;
+    // 다른 맵에 있으면 길 안내 화살표 대신 "광장에서" 표시
+    if (game.mapId && game.mapId !== 'plaza') return { text: `${text} (광장 섬에서)`, where, npc, pos: null, place: PLACE_NAME[where], arriveDist: 0 };
     return { text, where, npc, pos, place: PLACE_NAME[where], arriveDist: where === 'farm' ? 3.2 : 2.6 };
   };
   if (s.tut < 1) return null;

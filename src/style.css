@@ -258,3 +258,78 @@ body.makeup-open #hud, body.makeup-open #hotbar, body.makeup-open #quest, body.m
   #mk-receipt { max-height: 70px; }
   #dialog-options.grid { grid-template-columns: 1fr; }
 }
+
+/* 닉네임 검사 */
+.name-err { min-height: 18px; font-size: 13px; color: #e0306e; text-align: center; }
+#closet .name-err { text-align: left; margin: -4px 0 8px; }
+input.bad { border-color: #e0306e !important; background: #fff3f6; }
+.big:disabled { cursor: not-allowed; }
+
+/* 미니맵 (오른쪽 위, 도움말 아래) */
+.top-right { flex-direction: column; align-items: flex-end; }
+#minimap-btn {
+  position: relative; padding: 0; width: 132px; height: 132px; border-radius: 22px; overflow: hidden;
+  border: 3px solid var(--pink2); background: #fff; box-shadow: 0 4px 0 rgba(255, 79, 160, 0.3);
+}
+#minimap-btn:active { transform: translateY(2px); box-shadow: none; }
+#minimap { width: 100%; height: 100%; display: block; }
+#minimap-name {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0 3px; font-size: 12px; text-align: center;
+  background: rgba(255, 255, 255, 0.85); color: var(--pink);
+}
+body.closet-open #minimap-btn, body.makeup-open #minimap-btn, body.camp-open #minimap-btn { display: none; }
+
+/* 월드맵 */
+.wm { gap: 10px; }
+.wm h3 { margin: 0; color: var(--pink); font-size: 24px; }
+.wm .hint { font-size: 14px; opacity: 0.75; }
+#wm-list { display: flex; flex-direction: column; gap: 8px; }
+.wm-card {
+  display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 14px;
+  background: #fff0f7; border: 3px solid var(--pink2); border-radius: 18px;
+}
+.wm-card:hover:not(:disabled) { background: #ffe0f0; transform: translateY(-2px); }
+.wm-card:disabled { opacity: 0.6; cursor: default; background: #f7f0f4; border-style: dashed; }
+.wm-emo { font-size: 32px; }
+.wm-txt { flex: 1; display: flex; flex-direction: column; }
+.wm-txt b { font-size: 18px; color: var(--pink); }
+.wm-txt small { font-size: 13px; opacity: 0.75; }
+.wm-go { background: var(--pink); color: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.wm-here { font-size: 12px; opacity: 0.8; }
+
+/* 텔레포트 카운트다운 */
+#tp-banner {
+  position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 20px;
+  background: linear-gradient(135deg, #fff, #ffe6f7); border: 3px solid var(--pink); border-radius: 999px;
+  box-shadow: 0 0 0 6px rgba(255, 127, 191, 0.25), 0 0 30px rgba(255, 230, 120, 0.7); font-size: 17px; white-space: nowrap;
+}
+#tp-count { font-size: 34px; color: var(--pink); min-width: 28px; text-align: center; }
+#tp-count.pop { animation: tpPop 0.35s ease-out; }
+#tp-cancel { padding: 8px 14px; }
+body.tp-on #hotbar, body.tp-on #action-btn, body.tp-on #guide-btn { display: none; }
+@keyframes tpPop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+
+/* 힐링캠프 패널 */
+#camp-panel {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(440px, calc(100vw - 20px));
+  background: rgba(40, 30, 70, 0.78); color: #fff; border: 3px solid #ffb38a; border-radius: 22px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px; backdrop-filter: blur(3px);
+}
+#camp-status { font-size: 15px; text-align: center; }
+#camp-bar { height: 10px; background: rgba(255, 255, 255, 0.2); border-radius: 99px; overflow: hidden; }
+#camp-prog { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd54a, #ff7a3c); transition: width 0.1s; }
+.camp-actions { display: flex; gap: 8px; }
+.camp-actions .big { flex: 2; }
+.camp-actions .soft { flex: 1; color: var(--ink); }
+body.camp-open #hotbar, body.camp-open #action-btn, body.camp-open #guide-btn, body.camp-open #quest { display: none; }
+body.dialog-open #camp-panel { display: none; }
+
+@media (max-width: 760px) {
+  #minimap-btn { width: 96px; height: 96px; border-radius: 18px; }
+  #minimap-name { font-size: 10px; }
+  #tp-banner { bottom: 90px; font-size: 13px; gap: 8px; padding: 8px 8px 8px 14px; }
+  #tp-count { font-size: 26px; }
+  .wm-card { padding: 8px 10px; }
+  .wm-emo { font-size: 26px; }
+}

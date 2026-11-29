@@ -4,13 +4,16 @@ import { buildWorld } from './world.js';
 import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges } from './avatar.js';
 import { Farm, CROPS } from './farm.js';
 import { createNPCs, updateNPCs } from './npcs.js';
-import { talkTo } from './dialogue.js';
+import { talkTo, oreCart } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, TUT_DONE } from './tutorial.js';
 import { DEFAULT_MAKEUP, usedCosmetics } from './face.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
+import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
+import { Minimap, TravelUI } from './minimap.js';
+import { GRILL, GRILL_SEC, FRUITS } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -18,7 +21,7 @@ const DAY_END = 26 * 60;
 const SPEED = 4.2;
 const PLAYER_R = 0.4;
 const S = AVATAR_SCALE; // 캐릭터 크기 배율
-const WORLD_LIMIT = 32;
+const TP_SEC = 5; // 텔레포트 카운트다운
 
 // ── 렌더러 / 씬 ────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -45,14 +48,35 @@ scene.add(sun, sun.target);
 const faceLight = new THREE.DirectionalLight('#fff4f8', 0);
 scene.add(faceLight, faceLight.target);
 
-const world = buildWorld(scene);
 let state = loadGame() || newGame();
-const farm = new Farm(scene, world.farmOrigin, state);
+state.maps ||= {};
+for (const k of ['farm', 'mine', 'camp']) state.maps[k] ||= {};
+
+// ── 맵: 광장 섬(기존) + 농장 · 광산 · 힐링캠프 ──────────
+const plazaRoot = new THREE.Group();
+const world = buildWorld(plazaRoot);
+const farm = new Farm(plazaRoot, world.farmOrigin, state);
+const npcs = createNPCs(plazaRoot);
+const MAPS = {
+  plaza: plazaMap(plazaRoot, world, farm, npcs),
+  farm: farmMap(state),
+  mine: mineMap(state),
+  camp: campMap(state),
+};
+for (const m of Object.values(MAPS)) {
+  m.root.visible = false;
+  scene.add(m.root);
+}
+let cur = MAPS[state.mapId] || MAPS.plaza;
+cur.root.visible = true;
+state.mapId = cur.id;
+const curNpcs = () => cur.npcs;
+
 const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf' };
 const player = createAvatar({ ...state.look });
 player.position.set(...state.pos);
+cur.clamp(player.position);
 scene.add(player);
-const npcs = createNPCs(scene);
 const net = new OfflineNet();
 
 // 길 안내 3D 화살표 (목적지 위에서 통통)
@@ -64,12 +88,16 @@ scene.add(marker);
 // ── 게임 공용 객체 (UI·대화가 이걸로 게임을 조작) ──
 const game = {
   get state() { return state; },
+  get mapId() { return cur.id; },
+  get curMap() { return cur; },
   player,
   farm,
   npcs,
+  net,
   houseDoor: world.houseDoor,
-  mode: 'start', // play | dialog | closet | bag | help | fade | start
+  mode: 'start', // play | dialog | closet | makeup | bag | help | fade | start | worldmap | tp | camp
   talkingTo: null,
+  lastTalkNpc: null,
   ui: null,
   toast: (m) => game.ui.toast(m),
   changed() {
@@ -78,6 +106,7 @@ const game = {
   },
   save() {
     state.pos = [player.position.x, 0, player.position.z];
+    state.mapId = cur.id;
     saveGame(state);
   },
   reset() {
@@ -102,6 +131,7 @@ const game = {
   openMakeup() {
     game.mode = 'makeup';
     moveTarget = null;
+    pickCloseDir();
     game.makeupDraft = { ...DEFAULT_MAKEUP, ...state.makeup };
     if (player.userData.tag) player.userData.tag.visible = false;
     game.ui.showMakeup(true);
@@ -157,9 +187,11 @@ const game = {
     fx('harvest', player.position);
     game.changed();
   },
-  // 손에 든 물건: 고른 씨앗 주머니
+  // 손에 든 물건: 광산에선 곡괭이, 그 밖엔 고른 씨앗 주머니
   updateHeld() {
     if (player.userData.swing > 0) return;
+    if (game.mode === 'camp') return setHeld(player, null);
+    if (cur.id === 'mine') return setHeld(player, { type: 'pick' });
     setHeld(player, state.started ? { type: 'seed', color: SEED_COLOR[state.selectedSeed] } : null);
   },
   flashTool(type) {
@@ -189,6 +221,7 @@ const game = {
     game.mode = 'closet';
     if (player.userData.tag) player.userData.tag.visible = false;
     moveTarget = null;
+    pickCloseDir();
     game.lookDraft = { ...DEFAULT_LOOK, ...state.look };
     game.ui.showCloset(true, kind);
     game.refreshAvatar();
@@ -196,6 +229,7 @@ const game = {
   closeCloset(pay = true) {
     const kind = game.ui.closetKind;
     const fo = game.ui.firstOutfit;
+    if (kind === 'first' && game.ui.nameError()) return game.toast('✏️ ' + game.ui.nameError());
     if (kind !== 'first' && pay) {
       const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft);
       const total = ch.reduce((a, c) => a + c.price, 0);
@@ -231,7 +265,7 @@ const game = {
     state.tut++;
     game.changed();
     if (state.tut >= TUT_DONE) {
-      setTimeout(() => game.toast('🎉 튜토리얼 완료! 이제 자유롭게 섬 생활을 즐겨요'), 600);
+      setTimeout(() => game.toast('🎉 튜토리얼 완료! 이제 미니맵을 눌러 농장·광산·힐링캠프에도 가봐요'), 600);
     } else {
       setTimeout(() => game.toast(`✅ 다음: ${stepText(state.tut)}`), 600);
     }
@@ -250,13 +284,14 @@ const game = {
       moveTarget = FARM_GATE.clone();
       waypoints = [dest];
     } else moveTarget = dest;
-    pendingTalk = obj.npc;
+    pendingAct = obj.npc ? { npc: obj.npc } : null;
   },
   startTalk(npc) {
     game.mode = 'dialog';
     game.talkingTo = npc;
+    game.lastTalkNpc = npc;
     moveTarget = null;
-    pendingTalk = null;
+    pendingAct = null;
     const p = npc.group.position;
     player.rotation.y = Math.atan2(p.x - player.position.x, p.z - player.position.z);
     talkTo(npc, game);
@@ -266,53 +301,200 @@ const game = {
     game.talkingTo = null;
     game.mode = 'play';
   },
-  interact() {
-    if (game.mode !== 'play' || !target) return;
-    if (target.type === 'npc') game.startTalk(target.npc);
-    else if (target.type === 'door') askSleep();
-    else if (target.type === 'plot') doPlot(target.i);
+  interact(tg = target) {
+    if (game.mode !== 'play' || !tg) return;
+    if (tg.type === 'npc') game.startTalk(tg.npc);
+    else if (tg.type === 'plot') doPlot(tg.farm, tg.i);
+    else if (tg.t) tg.t.act(game);
+  },
+  askSleep(where = 'home') {
+    game.mode = 'dialog';
+    const title = where === 'camp' ? '⛺ 텐트' : '🏠 우리 집';
+    game.ui.dialog(title, `지금 ${state.day}일째 ${formatTime(state.time)}이에요. 오늘은 이만 잘까요?\n자고 나면 물 준 작물이 자라고, 광산 바위도 다시 생겨요.`, [
+      { label: '잘래 💤', fn: () => sleep(false, where) },
+      { label: '더 놀래', fn: () => game.endTalk() },
+    ]);
+  },
+  openOreCart() {
+    game.mode = 'dialog';
+    moveTarget = null;
+    oreCart(game);
+  },
+  // ── 맵 이동 (미니맵 → 월드맵 → 5초 뒤 텔레포트) ──
+  openWorldMap() {
+    if (game.mode !== 'play') return;
+    if (state.tut < TUT_DONE) return game.toast('🔒 튜토리얼을 마치면 다른 맵으로 갈 수 있어요');
+    game.mode = 'worldmap';
+    moveTarget = null;
+    travel.open(cur.id);
+  },
+  closeWorldMap() {
+    travel.close();
+    if (game.mode === 'worldmap') game.mode = 'play';
+  },
+  startTeleport(id) {
+    travel.close();
+    if (id === cur.id) return (game.mode = 'play');
+    game.mode = 'tp';
+    tp = { id, left: TP_SEC, sparkT: 0 };
+    travel.showCountdown(id);
+    travel.setCount(TP_SEC);
+  },
+  cancelTeleport(silent) {
+    if (!tp) return;
+    tp = null;
+    travel.hideCountdown();
+    game.mode = 'play';
+    if (!silent) game.toast('✋ 텔레포트를 취소했어요');
+  },
+  // ── 힐링캠프: 앉기 · 불멍 · 바베큐 ──
+  sitAt(i) {
+    const seat = cur.seats?.[i];
+    if (!seat) return;
+    game.mode = 'camp';
+    moveTarget = null;
+    pendingAct = null;
+    campSeat = seat;
+    seat.side = seat.i % 2 ? -1 : 1; // 카메라를 바깥쪽(트인 쪽)으로
+    if (player.userData.tag) player.userData.tag.visible = false;
+    player.position.copy(seat.pos);
+    player.rotation.y = Math.atan2(cur.fire.x - seat.pos.x, cur.fire.z - seat.pos.z);
+    setHeld(player, null);
+    document.body.classList.add('camp-open');
+    game.ui.showCamp(true);
+    game.ui.campUpdate(grilling);
+    game.toast('🔥 타닥타닥… 불멍 타임');
+  },
+  standUp() {
+    if (game.mode !== 'camp') return;
+    if (grilling && !grilling.done) {
+      state.inv[grilling.id] = (state.inv[grilling.id] || 0) + 1; // 다 안 구웠으면 재료 돌려줌
+    }
+    if (grilling) cur.setGrill?.(null);
+    grilling = null;
+    game.ui.closeDialog();
+    if (campSeat) {
+      const out = campSeat.pos.clone().setY(0).normalize().multiplyScalar(3.8);
+      player.position.copy(out);
+    }
+    campSeat = null;
+    player.userData.body.position.y = 0;
+    if (player.userData.tag) player.userData.tag.visible = true;
+    document.body.classList.remove('camp-open');
+    game.ui.showCamp(false);
+    game.mode = 'play';
+    game.updateHeld();
+    game.changed();
+  },
+  openGrill() {
+    if (game.mode !== 'camp' || grilling) return;
+    const opts = [];
+    for (const [id, g] of Object.entries(GRILL)) {
+      const n = state.inv[id] || 0;
+      if (!n) continue;
+      const src = CROPS[id] || FRUITS[id];
+      opts.push({ label: `${src.emoji} ${src.name} → ${g.name} (${n}개)`, fn: () => game.startGrill(id) });
+    }
+    opts.push({ label: '그만둘래', fn: () => game.ui.closeDialog() });
+    game.ui.dialog('🔥 바베큐', opts.length > 1 ? '뭘 구워 먹을까? 꼬치에 꽂아서 노릇노릇~' : '구울 재료가 없어요! 밭에서 딸기·당근을 키우거나 농장 과일나무에서 과일을 따 와요 🍎', opts);
+  },
+  startGrill(id) {
+    game.ui.closeDialog();
+    if (!(state.inv[id] > 0)) return;
+    state.inv[id]--;
+    const src = CROPS[id] || FRUITS[id];
+    grilling = { id, t: 0, done: false, color: SEED_COLOR[id] || src.color || '#ffffff' };
+    cur.setGrill?.(grilling.color, 0);
+    game.ui.campUpdate(grilling);
+    game.changed();
+  },
+  eatGrill() {
+    if (!grilling?.done) return;
+    const g = GRILL[grilling.id];
+    const head = player.position.clone().setY(1.9 * S);
+    fx('harvest', head);
+    setTimeout(() => fx('harvest', head), 250);
+    game.toast(`${g.emoji} ${g.name} 냠냠! 마음이 따뜻해졌어요 💕`);
+    grilling = null;
+    cur.setGrill?.(null);
+    game.ui.campUpdate(null);
   },
   fx,
 };
 game.ui = new UI(game);
+const minimap = new Minimap(() => game.openWorldMap());
+const travel = new TravelUI({
+  onPick: (id) => game.startTeleport(id),
+  onClose: () => game.closeWorldMap(),
+  onCancel: () => game.cancelTeleport(),
+});
+minimap.setMap(cur);
 game.refreshAvatar();
 game.updateHeld();
 game.refreshNameTag();
 game.ui.updateHUD();
 
+let tp = null; // 텔레포트 카운트다운 {id, left}
+let campSeat = null; // 앉아 있는 통나무
+let grilling = null; // 굽는 중 {id, t, done}
+
+// ── 맵 바꾸기 ─────────────────────────────────
+function switchMap(id, pos, rot, quiet) {
+  cur.root.visible = false;
+  for (const f of cur.farms) f.setCursor(-1);
+  cur = MAPS[id];
+  cur.root.visible = true;
+  state.mapId = id;
+  player.position.copy(pos || cur.spawn);
+  player.rotation.y = rot ?? cur.spawnRot;
+  moveTarget = null;
+  pendingAct = null;
+  waypoints = [];
+  target = null;
+  const p = player.position;
+  camera.position.set(p.x, 11, p.z + 13);
+  lookCur.copy(p);
+  minimap.setMap(cur);
+  game.updateHeld();
+  game.changed();
+  if (!quiet) game.toast(`${cur.emoji} ${cur.name}에 도착!`);
+}
+
 // ── 하루 / 잠 ───────────────────────────────
-function newDay(passedOut) {
+function newDay(passedOut, where) {
   state.day++;
   state.time = DAY_START;
-  const grew = farm.newDay();
-  player.position.copy(world.houseDoor).add(new THREE.Vector3(0, 0, 0.6));
-  player.rotation.y = 0;
+  let grew = 0;
+  for (const m of Object.values(MAPS)) {
+    for (const f of m.farms) grew += f.newDay();
+    m.newDay(state);
+  }
+  if (where === 'camp' && !passedOut) {
+    switchMap('camp', MAPS.camp.tentWake, Math.PI * 0.75, true);
+  } else {
+    switchMap('plaza', world.houseDoor.clone().add(new THREE.Vector3(0, 0, 0.6)), 0, true);
+  }
   game.changed();
   game.toast(passedOut ? '😵 너무 늦게까지 놀았어요… 집에서 눈을 떴어요' : `☀️ ${state.day}일째 아침! 굿모닝~`);
   if (grew) setTimeout(() => game.toast(`🌱 물 준 작물 ${grew}칸이 자랐어요`), 900);
   game.tutEvent('sleep');
 }
 
-function sleep(passedOut = false) {
+function sleep(passedOut = false, where = 'home') {
+  if (game.mode === 'camp') game.standUp();
+  game.cancelTeleport(true);
+  game.closeWorldMap();
   game.ui.closeDialog();
   game.talkingTo = null;
   game.mode = 'fade';
   moveTarget = null;
-  game.ui.fade(() => newDay(passedOut), () => (game.mode = 'play'));
+  game.ui.fade(() => newDay(passedOut, where), () => (game.mode = 'play'));
 }
 
-function askSleep() {
-  game.mode = 'dialog';
-  game.ui.dialog('🏠 우리 집', `지금 ${state.day}일째 ${formatTime(state.time)}이에요. 오늘은 이만 잘까요?\n자고 나면 물 준 작물이 자라요.`, [
-    { label: '잘래 💤', fn: () => sleep(false) },
-    { label: '더 놀래', fn: () => game.endTalk() },
-  ]);
-}
-
-function doPlot(i) {
-  const c = farm.plotCenter(i);
+function doPlot(f, i) {
+  const c = f.plotCenter(i);
   player.rotation.y = Math.atan2(c.x - player.position.x, c.z - player.position.z);
-  const kind = farm.act(i, game);
+  const kind = f.act(i, game);
   if (kind) {
     if (kind === 'till') game.flashTool('hoe');
     else if (kind === 'water') game.flashTool('can');
@@ -323,24 +505,26 @@ function doPlot(i) {
   }
 }
 
-// ── 이펙트 (하트·물방울·흙) ──────────────────────
+// ── 이펙트 (하트·물방울·흙·반짝이) ──────────────────
 const particles = [];
-const fxGeo = { heart: heartGeometry(0.16, 0.06), ball: new THREE.SphereGeometry(0.05, 6, 5) };
+const fxGeo = { heart: heartGeometry(0.16, 0.06), ball: new THREE.SphereGeometry(0.05, 6, 5), gem: new THREE.OctahedronGeometry(0.07) };
 const fxMats = {};
 const fxMat = (c) => (fxMats[c] ||= new THREE.MeshBasicMaterial({ color: c, transparent: true }));
-function fx(kind, pos) {
+function fx(kind, pos, n) {
   const conf = {
     till: { geo: 'ball', colors: ['#9c6a46', '#c98a5e'], n: 8, up: 2.2 },
     plant: { geo: 'ball', colors: ['#7ed957', '#b6f0c2'], n: 6, up: 2 },
     water: { geo: 'ball', colors: ['#7fd0ff', '#bfe9ff'], n: 10, up: 1.2 },
     harvest: { geo: 'heart', colors: ['#ff4fa0', '#ff9ec4', '#ffe38a'], n: 8, up: 1.4, float: true },
     coin: { geo: 'ball', colors: ['#ffd54a', '#fff27a'], n: 10, up: 2.6 },
+    sparkle: { geo: 'gem', colors: ['#fff27a', '#ff9ec4', '#bfe9ff', '#ffffff'], n: 10, up: 2.4, float: true, spread: 0.6 },
   }[kind];
   if (!conf) return;
-  for (let k = 0; k < conf.n; k++) {
+  for (let k = 0; k < (n || conf.n); k++) {
     const m = new THREE.Mesh(fxGeo[conf.geo], fxMat(conf.colors[k % conf.colors.length]).clone());
-    m.position.set(pos.x, (pos.y || 0) + 0.3, pos.z);
     const a = Math.random() * Math.PI * 2;
+    const sp = conf.spread ? Math.random() * conf.spread : 0;
+    m.position.set(pos.x + Math.cos(a) * sp, (pos.y || 0) + 0.3, pos.z + Math.sin(a) * sp);
     m.userData = {
       v: new THREE.Vector3(Math.cos(a) * 1.2, conf.up * (0.7 + Math.random() * 0.6), Math.sin(a) * 1.2),
       life: 1,
@@ -381,10 +565,18 @@ addEventListener('keydown', (e) => {
     else if (game.mode === 'help') game.ui.showHelp(false);
     else if (game.mode === 'bag') game.toggleBag(false);
     else if (game.mode === 'makeup') game.closeMakeup(false);
+    else if (game.mode === 'worldmap') game.closeWorldMap();
+    else if (game.mode === 'tp') game.cancelTeleport();
+    else if (game.mode === 'camp') game.standUp();
     return;
   }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && (game.mode === 'play' || game.mode === 'bag')) {
     game.toggleBag();
+    return;
+  }
+  if (e.code === 'KeyM' && (game.mode === 'play' || game.mode === 'worldmap')) {
+    if (game.mode === 'worldmap') game.closeWorldMap();
+    else game.openWorldMap();
     return;
   }
   if (game.mode !== 'play') return;
@@ -401,35 +593,51 @@ addEventListener('blur', () => keys.clear());
 
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
+// 대상 쪽으로 가서 행동 (가까우면 바로)
+function goAct(act, pos, reach) {
+  if (pos.distanceTo(player.position) < reach) {
+    if (act.npc) return game.startTalk(act.npc);
+    return game.interact({ type: act.t.type, t: act.t });
+  }
+  moveTarget = new THREE.Vector3(pos.x, 0, pos.z);
+  waypoints = [];
+  pendingAct = act;
+}
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (game.mode !== 'play') return;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   // NPC 클릭
-  const hitN = raycaster.intersectObjects(npcs.map((n) => n.group), true)[0];
+  const ns = curNpcs();
+  const hitN = ns.length ? raycaster.intersectObjects(ns.map((n) => n.group), true)[0] : null;
   if (hitN) {
-    const npc = npcs.find((n) => { let o = hitN.object; while (o) { if (o === n.group) return true; o = o.parent; } return false; });
-    if (npc && npc.group.position.distanceTo(player.position) < 3.3) return game.startTalk(npc);
-    if (npc) { moveTarget = npc.group.position.clone(); pendingTalk = npc; return; }
+    const npc = ns.find((n) => { let o = hitN.object; while (o) { if (o === n.group) return true; o = o.parent; } return false; });
+    if (npc) return goAct({ npc }, npc.group.position, 3.3);
   }
-  const hit = raycaster.intersectObjects(world.groundMeshes, false)[0];
+  // 나무·바위·의자·수레 같은 맵 물건 클릭
+  const hitP = cur.pickables.length ? raycaster.intersectObjects(cur.pickables, true)[0] : null;
+  if (hitP) {
+    let o = hitP.object;
+    while (o && !o.userData.tgt) o = o.parent;
+    const t = o?.userData.tgt;
+    if (t && (!t.active || t.active())) return goAct({ t }, t.pos, t.r + 0.4);
+  }
+  const hit = raycaster.intersectObjects(cur.groundMeshes, false)[0];
   if (!hit) return;
   const p = hit.point;
   // 작은 캐릭터도 누르기 쉽게: 땅을 눌러도 NPC 근처면 대화
-  const near = npcs.find((n) => n.group.position.distanceTo(p) < 1.1);
-  if (near) {
-    if (near.group.position.distanceTo(player.position) < 3.3) return game.startTalk(near);
-    moveTarget = near.group.position.clone();
-    pendingTalk = near;
-    return;
+  const near = ns.find((n) => n.group.position.distanceTo(p) < 1.1);
+  if (near) return goAct({ npc: near }, near.group.position, 3.3);
+  for (const f of cur.farms) {
+    const i = f.plotAt(p);
+    if (i >= 0 && f.plotCenter(i).distanceTo(player.position) < 2.2) return doPlot(f, i);
   }
-  const i = farm.plotAt(p);
-  if (i >= 0 && farm.plotCenter(i).distanceTo(player.position) < 2.2) return doPlot(i);
-  if (world.houseDoor.distanceTo(p) < 1.2 && world.houseDoor.distanceTo(player.position) < 2.2) return askSleep();
+  const t = cur.targets.find((t) => (!t.active || t.active()) && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) < 1.2);
+  if (t) return goAct({ t }, t.pos, t.r + 0.4);
   moveTarget = new THREE.Vector3(p.x, 0, p.z);
-  pendingTalk = null;
+  pendingAct = null;
 });
-let pendingTalk = null;
+let pendingAct = null; // 도착하면 할 일 {npc} | {t}
 let waypoints = []; // 자동 이동 경유지 (밭은 울타리 문으로 돌아 들어감)
 const FARM_GATE = new THREE.Vector3(6.8, 0, -6.0);
 const insideFarm = (p) => p.x > 3.2 && p.x < 10.3 && p.z > -11.8 && p.z < -6.9;
@@ -459,19 +667,23 @@ function updatePlayer(dt) {
   if (keys.has('KeyD') || keys.has('ArrowRight')) dir.x += 1;
   if (dir.lengthSq() > 0) {
     moveTarget = null;
-    pendingTalk = null;
+    pendingAct = null;
     waypoints = [];
   } else if (moveTarget) {
     dir.subVectors(moveTarget, player.position).setY(0);
-    const stopDist = pendingTalk ? 1.9 : 0.12;
+    const stopDist = pendingAct ? (pendingAct.npc ? 1.9 : Math.max(0.5, pendingAct.t.r - 0.35)) : 0.12;
     if (dir.length() < stopDist) {
       moveTarget = waypoints.shift() || null;
       if (moveTarget) return;
       dir.set(0, 0, 0);
-      if (pendingTalk) {
-        const n = pendingTalk;
-        pendingTalk = null;
-        game.startTalk(n);
+      if (pendingAct) {
+        const a = pendingAct;
+        pendingAct = null;
+        if (a.npc) return game.startTalk(a.npc);
+        if (!a.t.active || a.t.active()) {
+          player.rotation.y = Math.atan2(a.t.pos.x - player.position.x, a.t.pos.z - player.position.z);
+          return game.interact({ type: a.t.type, t: a.t });
+        }
         return;
       }
     }
@@ -480,20 +692,19 @@ function updatePlayer(dt) {
   // 자동 이동 중 막혀서 못 가면 포기
   if (moving && moveTarget) {
     stuckT = player.position.distanceTo(lastPos) < SPEED * dt * 0.25 ? stuckT + dt : 0;
-    if (stuckT > 0.8) { moveTarget = null; pendingTalk = null; waypoints = []; stuckT = 0; }
+    if (stuckT > 0.8) { moveTarget = null; pendingAct = null; waypoints = []; stuckT = 0; }
   }
   lastPos.copy(player.position);
   if (moving) {
     dir.normalize();
     const pos = player.position;
     pos.addScaledVector(dir, SPEED * dt);
-    const cols = world.colliders;
+    const cols = cur.colliders;
     for (let pass = 0; pass < 2; pass++) {
-      for (const c of cols) pushOut(pos, c.x, c.z, c.r);
-      for (const n of npcs) pushOut(pos, n.group.position.x, n.group.position.z, 0.45);
+      for (const c of cols) if (c.r > 0) pushOut(pos, c.x, c.z, c.r);
+      for (const n of curNpcs()) pushOut(pos, n.group.position.x, n.group.position.z, 0.45);
     }
-    const r = Math.hypot(pos.x, pos.z);
-    if (r > WORLD_LIMIT) pos.multiplyScalar(WORLD_LIMIT / r);
+    cur.clamp(pos);
     pos.y = 0;
     player.rotation.y = angleLerp(player.rotation.y, Math.atan2(dir.x, dir.z), 1 - Math.exp(-dt * 14));
   }
@@ -514,19 +725,26 @@ const front = new THREE.Vector3();
 function findTarget() {
   const p = player.position;
   let best = null, bd = 2.1;
-  for (const n of npcs) {
+  for (const n of curNpcs()) {
     const d = n.group.position.distanceTo(p);
     if (d < bd) { bd = d; best = n; }
   }
   if (best) return { type: 'npc', npc: best, label: `💬 ${best.def.name}와 대화` };
-  if (world.houseDoor.distanceTo(p) < 1.5) return { type: 'door', label: '💤 잠자기' };
+  let bt = null, btd = Infinity;
+  for (const t of cur.targets) {
+    if (t.active && !t.active()) continue;
+    const d = Math.hypot(t.pos.x - p.x, t.pos.z - p.z);
+    if (d < t.r && d < btd) { bt = t; btd = d; }
+  }
+  if (bt) return { type: bt.type, t: bt, label: bt.label() };
   front.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y)).multiplyScalar(1.05).add(p);
-  let i = farm.plotAt(front);
-  if (i < 0) i = farm.plotAt(p);
-  if (i >= 0) {
-    const label = farm.actionLabel(i);
+  for (const f of cur.farms) {
+    let i = f.plotAt(front);
+    if (i < 0) i = f.plotAt(p);
+    if (i < 0) continue;
+    const label = f.actionLabel(i);
     const icon = { '밭 갈기': '⛏️', '씨 심기': CROPS[state.selectedSeed].emoji, '물 주기': '💧', '수확하기': '🧺', '자라는 중': '🌱' }[label];
-    return { type: 'plot', i, label: `${icon} ${label}` };
+    return { type: 'plot', farm: f, i, label: `${icon} ${label}` };
   }
   return null;
 }
@@ -543,16 +761,31 @@ const SKY = [
 const cA = new THREE.Color(), cB = new THREE.Color();
 function updateLighting() {
   const h = state.time / 60;
-  let k = 0;
-  while (k < SKY.length - 2 && h > SKY[k + 1][0]) k++;
-  const a = SKY[k], b = SKY[k + 1];
-  const f = THREE.MathUtils.clamp((h - a[0]) / (b[0] - a[0]), 0, 1);
-  cA.set(a[1]).lerp(cB.set(b[1]), f);
-  scene.background.copy(cA);
-  scene.fog.color.copy(cA);
-  sun.intensity = a[2] + (b[2] - a[2]) * f;
-  hemi.intensity = a[3] + (b[3] - a[3]) * f;
-  const ang = THREE.MathUtils.clamp((h - 6) / 14, 0, 1) * Math.PI;
+  if (cur.sky) {
+    // 광산·캠프는 시간과 상관없이 고정 조명
+    const k = cur.sky;
+    scene.background.set(k.bg);
+    scene.fog.color.set(k.bg);
+    scene.fog.near = k.fog[0];
+    scene.fog.far = k.fog[1];
+    sun.intensity = k.sun;
+    hemi.intensity = k.hemi;
+    sun.color.set(k.sunColor);
+  } else {
+    let k = 0;
+    while (k < SKY.length - 2 && h > SKY[k + 1][0]) k++;
+    const a = SKY[k], b = SKY[k + 1];
+    const f = THREE.MathUtils.clamp((h - a[0]) / (b[0] - a[0]), 0, 1);
+    cA.set(a[1]).lerp(cB.set(b[1]), f);
+    scene.background.copy(cA);
+    scene.fog.color.copy(cA);
+    scene.fog.near = 45;
+    scene.fog.far = 110;
+    sun.intensity = a[2] + (b[2] - a[2]) * f;
+    hemi.intensity = a[3] + (b[3] - a[3]) * f;
+    sun.color.set('#ffffff');
+  }
+  const ang = cur.sky?.night ? 0.35 * Math.PI : THREE.MathUtils.clamp((h - 6) / 14, 0, 1) * Math.PI;
   sun.position.set(player.position.x + Math.cos(ang) * 22, 10 + Math.sin(ang) * 18, player.position.z + 12);
   sun.target.position.copy(player.position);
 }
@@ -571,31 +804,71 @@ const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), lookCur = new
 camera.position.set(player.position.x, 11, player.position.z + 13);
 function updateCamera(dt) {
   const p = player.position;
+  const close = game.mode === 'makeup' || game.mode === 'closet';
+  // 클로즈업: closeDir(플레이어 → 카메라, 트인 쪽) 기준 앞(f)·오른쪽(r) 방향으로 배치
+  const f = closeDir, rx = f.z, rz = -f.x;
+  const faceYaw = Math.atan2(f.x, f.z);
+  const mobile = innerWidth < 760;
+  let slow = false;
   if (game.mode === 'closet' && game.ui.closetKind !== 'face') {
-    const mobile = innerWidth < 760;
-    camPos.set(p.x + (mobile ? 0 : 0.75 * S), p.y + (mobile ? 1.0 : 1.3) * S, p.z + (mobile ? 4.4 : 3.4) * S);
-    camLook.set(p.x + (mobile ? 0 : 0.75 * S), p.y + (mobile ? 0.35 : 0.95) * S, p.z);
-    player.rotation.y = angleLerp(player.rotation.y, 0, 1 - Math.exp(-dt * 8));
-  } else if (game.mode === 'makeup' || game.mode === 'closet') {
+    const side = mobile ? 0 : 0.75 * S, dist = (mobile ? 4.4 : 3.4) * S;
+    camPos.set(p.x + f.x * dist + rx * side, p.y + (mobile ? 1.0 : 1.3) * S, p.z + f.z * dist + rz * side);
+    camLook.set(p.x + rx * side, p.y + (mobile ? 0.35 : 0.95) * S, p.z + rz * side);
+    player.rotation.y = angleLerp(player.rotation.y, faceYaw, 1 - Math.exp(-dt * 8));
+  } else if (close) {
     // 얼굴 클로즈업 (PC: 얼굴 왼쪽, 폰: 얼굴 위쪽)
-    const mobile = innerWidth < 760;
     const hy = p.y + 1.17 * S;
-    camPos.set(p.x + (mobile ? 0 : 0.32 * S), hy + (mobile ? -0.12 : 0.02) * S, p.z + (mobile ? 1.75 : 1.2) * S);
-    camLook.set(p.x + (mobile ? 0 : 0.32 * S), hy - (mobile ? 0.42 : 0.02) * S, p.z);
-    player.rotation.y = angleLerp(player.rotation.y, 0, 1 - Math.exp(-dt * 8));
+    const side = mobile ? 0 : 0.32 * S, dist = (mobile ? 1.75 : 1.2) * S;
+    camPos.set(p.x + f.x * dist + rx * side, hy + (mobile ? -0.12 : 0.02) * S, p.z + f.z * dist + rz * side);
+    camLook.set(p.x + rx * side, hy - (mobile ? 0.42 : 0.02) * S, p.z + rz * side);
+    player.rotation.y = angleLerp(player.rotation.y, faceYaw, 1 - Math.exp(-dt * 8));
+  } else if (game.mode === 'camp' && campSeat) {
+    // 불멍: 앉은 자리 어깨 너머(살짝 옆)에서 천천히 흔들리며 모닥불을 바라봄
+    const a = campSeat.ang + campSeat.side * (0.62 + Math.sin(clock.elapsedTime * 0.12) * 0.22);
+    const fire = cur.fire, R = mobile ? 7.4 : 6.3;
+    camPos.set(fire.x + Math.sin(a) * R, mobile ? 3.6 : 3.0, fire.z + Math.cos(a) * R);
+    camLook.set(fire.x, 0.7, fire.z);
+    slow = true;
   } else {
     const z = zoom * (camera.aspect < 0.8 ? 1.35 : 1); // 세로 화면(폰)은 조금 더 멀리
     camPos.set(p.x, p.y + 11 * z, p.z + 13 * z);
     camLook.set(p.x, p.y + 0.8, p.z);
   }
-  const k = 1 - Math.exp(-dt * 6);
+  // 클로즈업 동안 가까운 NPC는 숨김 (NPC 머리가 화면을 가리지 않게)
+  for (const n of curNpcs()) n.group.visible = !(close && n.group.position.distanceTo(p) < 5.5);
+  const k = 1 - Math.exp(-dt * (slow ? 1.6 : 6));
   camera.position.lerp(camPos, k);
   lookCur.lerp(camLook, k);
   camera.lookAt(lookCur);
-  const close = game.mode === 'makeup' || game.mode === 'closet';
   faceLight.intensity += ((close ? 2.2 : 0) - faceLight.intensity) * k;
   faceLight.position.copy(camera.position);
   faceLight.target.position.set(p.x, p.y + 1.1 * S, p.z);
+}
+
+// 클로즈업 카메라 방향 고르기: 말 건 NPC → 플레이어 쪽(트인 쪽)을 먼저 보고,
+// 그 방향에 건물·나무가 있으면 조금씩 돌려 가며 빈 곳을 찾는다.
+const closeDir = new THREE.Vector3(0, 0, 1);
+function pickCloseDir() {
+  const p = player.position;
+  const n = game.lastTalkNpc;
+  const base = n && cur.npcs.includes(n) && n.group.position.distanceTo(p) < 4.5
+    ? Math.atan2(p.x - n.group.position.x, p.z - n.group.position.z)
+    : Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
+  const free = (a) => {
+    const dx = Math.sin(a), dz = Math.cos(a);
+    for (let d = 0.8; d <= 5.2; d += 0.4) {
+      const x = p.x + dx * d, z = p.z + dz * d;
+      for (const c of cur.colliders) if (c.r > 0 && Math.hypot(x - c.x, z - c.z) < c.r + 0.35) return false;
+    }
+    return true;
+  };
+  let ang = base;
+  search: for (let k = 0; k <= 9; k++) {
+    for (const a of k ? [base + k * 0.35, base - k * 0.35] : [base]) {
+      if (free(a)) { ang = a; break search; }
+    }
+  }
+  closeDir.set(Math.sin(ang), 0, Math.cos(ang));
 }
 
 // ── 길 안내 (버튼 + 3D 화살표) ─────────────────────
@@ -622,25 +895,61 @@ function tick() {
     updatePlayer(dt);
     updateTime(dt);
     target = findTarget();
-    farm.setCursor(target?.type === 'plot' ? target.i : -1);
+    for (const f of cur.farms) f.setCursor(target?.type === 'plot' && target.farm === f ? target.i : -1);
     game.ui.setAction(target?.label || null);
     updateGuide(t);
     saveTimer += dt;
     if (saveTimer > 10) { saveTimer = 0; game.save(); }
   } else {
     moving = false;
-    farm.setCursor(-1);
+    for (const f of cur.farms) f.setCursor(-1);
     game.ui.setAction(null);
     marker.visible = false;
+    if (game.mode !== 'fade') game.ui.updateGuide(null, player.position);
+  }
+  if (game.mode === 'tp' && tp) {
+    tp.left -= dt;
+    tp.sparkT -= dt;
+    if (tp.sparkT <= 0) {
+      tp.sparkT = 0.12;
+      fx('sparkle', player.position.clone().setY(Math.random() * 1.6), 3);
+    }
+    travel.setCount(Math.max(1, Math.ceil(tp.left)));
+    if (tp.left <= 0) {
+      const id = tp.id;
+      tp = null;
+      travel.hideCountdown();
+      fx('sparkle', player.position.clone().setY(0.8), 24);
+      game.mode = 'fade';
+      game.ui.fade(() => switchMap(id), () => {
+        game.mode = 'play';
+        fx('sparkle', player.position.clone().setY(0.6), 20);
+      });
+    }
+  }
+  if (game.mode === 'camp') {
+    updateTime(dt);
+    if (grilling && !grilling.done) {
+      grilling.t += dt;
+      if (grilling.t >= GRILL_SEC) grilling.done = true;
+      cur.setGrill?.(grilling.color, grilling.t / GRILL_SEC);
+      game.ui.campUpdate(grilling);
+    }
   }
   animateAvatar(player, t, moving, dt);
-  updateNPCs(npcs, dt, t, player.position, game.talkingTo);
-  farm.update(t);
-  world.update(t, dt);
+  if (game.mode === 'camp') {
+    // 앉은 자세: 다리를 앞으로 펴고 몸을 통나무 높이로
+    for (const l of player.userData.legs) l.rotation.x = -1.45;
+    player.userData.body.position.y = -0.13;
+  }
+  if (cur.npcs.length) updateNPCs(cur.npcs, dt, t, player.position, game.talkingTo);
+  for (const f of cur.farms) f.update(t);
+  cur.update(t, dt);
   updateParticles(dt);
   updateLighting();
   updateCamera(dt);
-  net.sendPlayerState({ pos: player.position, rot: player.rotation.y, outfit: game.outfit(), name: state.name });
+  minimap.update(player.position, player.rotation.y);
+  net.sendPlayerState({ mapId: cur.id, pos: player.position, rot: player.rotation.y, outfit: game.outfit(), name: state.name });
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
