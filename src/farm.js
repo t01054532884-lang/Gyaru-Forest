@@ -12,7 +12,9 @@ const sparkleMat = new THREE.MeshBasicMaterial({ color: '#fff27a' });
 
 export class Farm {
   // holder: plots를 저장할 객체 (광장 밭은 state, 농장 맵 밭은 state.maps.farm)
-  constructor(scene, origin, state, { cols = COLS, rows = ROWS, holder = state } = {}) {
+  // openRows: 쓸 수 있는 줄 수 (농장 맵 밭 확장용). 나머지 줄은 잠김
+  constructor(scene, origin, state, { cols = COLS, rows = ROWS, holder = state, openRows = () => rows } = {}) {
+    this.openRows = openRows;
     this.state = state;
     this.holder = holder;
     this.cols = cols;
@@ -48,7 +50,7 @@ export class Farm {
   plotAt(p) {
     const fc = (p.x - this.origin.x) / SPACING, fr = (p.z - this.origin.z) / SPACING;
     const c = Math.round(fc), r = Math.round(fr);
-    if (c < 0 || c >= this.cols || r < 0 || r >= this.rows) return -1;
+    if (c < 0 || c >= this.cols || r < 0 || r >= Math.min(this.rows, this.openRows())) return -1;
     if (Math.abs(fc - c) > 0.5 || Math.abs(fr - r) > 0.5) return -1;
     return r * this.cols + c;
   }
@@ -68,6 +70,14 @@ export class Farm {
     pg.clear();
     this.sparkles.delete(i);
     const p = this.holder.plots[i];
+    if (Math.floor(i / this.cols) >= this.openRows()) {
+      // 잠긴 칸: 풀밭 + 작은 말뚝
+      const g = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 1), mat('#bfe8a8'));
+      g.position.y = 0.015;
+      g.receiveShadow = true;
+      pg.add(g);
+      return;
+    }
     const add = (geo, color, x, y, z) => {
       const m = new THREE.Mesh(geo, mat(color));
       m.position.set(x, y, z);
@@ -134,6 +144,10 @@ export class Farm {
     sp.position.y = 0.75;
     pg.add(sp);
     this.sparkles.set(i, sp);
+  }
+
+  refreshAll() {
+    for (let i = 0; i < this.plotGroups.length; i++) this.refresh(i);
   }
 
   actionLabel(i) {

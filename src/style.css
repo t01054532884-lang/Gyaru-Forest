@@ -333,3 +333,10 @@ body.dialog-open #camp-panel { display: none; }
   .wm-card { padding: 8px 10px; }
   .wm-emo { font-size: 26px; }
 }
+
+/* 폰: 행동 버튼이 핫바(가방 칸)를 덮지 않게 남은 폭 안에서 줄바꿈, 토스트는 HUD 아래로 */
+@media (max-width: 760px) {
+  #action-btn { min-width: 0; max-width: calc(100vw - 262px); padding: 10px 12px; line-height: 1.15; text-align: center; border-width: 3px; word-break: keep-all; }
+  #toasts { top: 168px; width: calc(100vw - 24px); }
+  .toast { font-size: 13px; padding: 6px 14px; text-align: center; }
+}

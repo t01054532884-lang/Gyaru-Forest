@@ -1,31 +1,37 @@
 // 맵 확장으로 늘어난 아이템 (과일·광물·바베큐).
-// ⚠️ 가격·확률·재생 일수는 모두 임시값 — 기획팀 확인 필요 (dev.json에 기록)
+// 숫자는 기획팀 docs/plan/04-새-맵-경제.md 의 임시값 (제작자 확정 전) — 바뀌면 여기만 고치면 된다.
 
-// 농장 과일나무 열매
+// 농장 과일나무: 묘목을 사서 심고 START_DAYS일 뒤부터 매일 1개 (나무에 최대 FRUIT_MAX개까지 쌓임)
 export const FRUITS = {
-  apple: { name: '사과', emoji: '🍎', sell: 40, color: '#ff4d4d' },
-  peach: { name: '복숭아', emoji: '🍑', sell: 55, color: '#ffb38a' },
-  orange: { name: '귤', emoji: '🍊', sell: 35, color: '#ff9a3c' },
+  apple: { name: '사과', emoji: '🍎', sell: 30, sapling: 250, color: '#ff4d4d', leaf: '#6cc957' },
+  peach: { name: '복숭아', emoji: '🍑', sell: 40, sapling: 300, color: '#ffb38a', leaf: '#8fd694' },
 };
-export const FRUIT_PER_TREE = 3; // 한 번 흔들면 나오는 개수
-export const FRUIT_REGROW_DAYS = 2; // 다 딴 뒤 다시 열리기까지
+export const FRUIT_START_DAYS = 5;
+export const FRUIT_MAX = 3; // (개발 임시) 며칠 안 와도 3개까지는 모아 둠
 
-// 광산 광물: w = 바위가 그 광물일 확률 가중치
+// 농장 밭: 처음 12칸 무료 → +12칸 500 → +12칸 1,200
+export const FIELD_COLS = 6, FIELD_ROWS = 6, FIELD_FREE_ROWS = 2;
+export const FIELD_EXPAND = [500, 1200]; // 2줄(12칸)씩
+
+// 광산 광물: hp = 곡괭이질 횟수, w = 바위가 그 광물일 확률 가중치
+// (기획은 1~10층으로 나뉘지만 층 시스템 전까지는 한 층에 섞어서 나옴)
 export const ORES = {
-  ore_stone: { name: '돌', emoji: '🪨', sell: 5, w: 50, color: '#bdb6c9' },
-  ore_copper: { name: '구리', emoji: '🥉', sell: 15, w: 25, color: '#e08a4a' },
-  ore_silver: { name: '은', emoji: '🥈', sell: 40, w: 13, color: '#e8eef8' },
-  ore_gold: { name: '금', emoji: '🥇', sell: 90, w: 9, color: '#ffd54a' },
-  ore_pinkdia: { name: '핑크 다이아', emoji: '💎', sell: 300, w: 3, color: '#ff6fd0' },
+  ore_stone: { name: '돌', emoji: '🪨', sell: 2, hp: 1, w: 40, color: '#bdb6c9' },
+  ore_copper: { name: '구리 광석', emoji: '🥉', sell: 10, hp: 2, w: 24, color: '#e08a4a' },
+  ore_silver: { name: '은 광석', emoji: '🥈', sell: 20, hp: 3, w: 12, color: '#e8eef8' },
+  ore_gold: { name: '금 광석', emoji: '🥇', sell: 35, hp: 4, w: 7, color: '#ffd54a' },
+  ore_pink: { name: '분홍 수정', emoji: '💗', sell: 30, hp: 3, w: 8, color: '#ff8fd8', glow: true },
+  ore_cubic: { name: '하늘 큐빅', emoji: '💎', sell: 50, hp: 4, w: 6, color: '#8fe8ff', glow: true },
+  ore_ruby: { name: '루비', emoji: '❤️', sell: 120, hp: 5, w: 3, color: '#ff2d55', glow: true },
 };
-export const ROCK_HP = 2; // 곡괭이 몇 번에 깨지나
 
-// 힐링캠프 바베큐: 가방 속 작물·과일 → 구운 요리
+// 힐링캠프 바베큐: 가방 속 작물·과일 → 구운 요리 (기력 시스템 전까지는 먹으면 하트만)
+// 기획 9종(마시멜로·소시지·감자·옥수수·생선…)은 재료가 생기면 추가
 export const GRILL = {
-  strawberry: { name: '딸기 마시멜로 꼬치', emoji: '🍡' },
+  strawberry: { name: '딸기 구이', emoji: '🍓' },
   carrot: { name: '구운 당근', emoji: '🥕' },
   apple: { name: '구운 사과', emoji: '🍎' },
   peach: { name: '구운 복숭아', emoji: '🍑' },
-  orange: { name: '구운 귤', emoji: '🍊' },
 };
-export const GRILL_SEC = 3;
+export const GRILL_SEC = 15; // 실제 15초 굽기
+export const BURN_SEC = 12; // 다 구운 뒤 이만큼 더 두면 탐

@@ -13,7 +13,7 @@ import { OfflineNet } from './net.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
-import { GRILL, GRILL_SEC, FRUITS } from './items.js';
+import { GRILL, GRILL_SEC, BURN_SEC, FRUITS } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -412,9 +412,14 @@ const game = {
     if (!grilling?.done) return;
     const g = GRILL[grilling.id];
     const head = player.position.clone().setY(1.9 * S);
-    fx('harvest', head);
-    setTimeout(() => fx('harvest', head), 250);
-    game.toast(`${g.emoji} ${g.name} 냠냠! 마음이 따뜻해졌어요 💕`);
+    if (grilling.burnt) {
+      fx('till', head);
+      game.toast(`😵 새까맣게 탄 ${g.name}… 그래도 냠! 다음엔 빨리 먹어요`);
+    } else {
+      fx('harvest', head);
+      setTimeout(() => fx('harvest', head), 250);
+      game.toast(`${g.emoji} ${g.name} 냠냠! 마음이 따뜻해졌어요 💕`);
+    }
     grilling = null;
     cur.setGrill?.(null);
     game.ui.campUpdate(null);
@@ -824,9 +829,10 @@ function updateCamera(dt) {
     player.rotation.y = angleLerp(player.rotation.y, faceYaw, 1 - Math.exp(-dt * 8));
   } else if (game.mode === 'camp' && campSeat) {
     // 불멍: 앉은 자리 어깨 너머(살짝 옆)에서 천천히 흔들리며 모닥불을 바라봄
-    const a = campSeat.ang + campSeat.side * (0.62 + Math.sin(clock.elapsedTime * 0.12) * 0.22);
-    const fire = cur.fire, R = mobile ? 7.4 : 6.3;
-    camPos.set(fire.x + Math.sin(a) * R, mobile ? 3.6 : 3.0, fire.z + Math.cos(a) * R);
+    const portrait = camera.aspect < 0.8; // 세로 화면은 옆 각도를 줄이고 더 멀리서 (내 캐릭터가 화면 안에 들어오게)
+    const a = campSeat.ang + campSeat.side * ((portrait ? 0.22 : 0.62) + Math.sin(clock.elapsedTime * 0.12) * (portrait ? 0.1 : 0.22));
+    const fire = cur.fire, R = portrait ? 9.5 : mobile ? 7.4 : 6.3;
+    camPos.set(fire.x + Math.sin(a) * R, portrait ? 4.4 : mobile ? 3.6 : 3.0, fire.z + Math.cos(a) * R);
     camLook.set(fire.x, 0.7, fire.z);
     slow = true;
   } else {
@@ -929,10 +935,11 @@ function tick() {
   }
   if (game.mode === 'camp') {
     updateTime(dt);
-    if (grilling && !grilling.done) {
+    if (grilling && !grilling.burnt) {
       grilling.t += dt;
       if (grilling.t >= GRILL_SEC) grilling.done = true;
-      cur.setGrill?.(grilling.color, grilling.t / GRILL_SEC);
+      if (grilling.t >= GRILL_SEC + BURN_SEC) grilling.burnt = true; // 너무 오래 두면 탐
+      cur.setGrill?.(grilling.color, grilling.burnt ? 2.2 : grilling.t / GRILL_SEC);
       game.ui.campUpdate(grilling);
     }
   }
@@ -971,4 +978,7 @@ if (state.started && state.tut >= 1) {
   });
 }
 addEventListener('beforeunload', () => game.save());
-if (import.meta.env.DEV) window.__game = game;
+if (import.meta.env.DEV) {
+  window.__game = game;
+  game.renderer = renderer; // 성능 점검용 (renderer.info)
+}

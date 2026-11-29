@@ -6,11 +6,11 @@
 import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { Farm } from './farm.js';
-import { FRUITS, FRUIT_PER_TREE, FRUIT_REGROW_DAYS, ORES, ROCK_HP } from './items.js';
+import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES } from './items.js';
 
 export const MAP_INFO = {
   plaza: { name: '광장 섬', emoji: '⛲', desc: '이웃들과 샵이 모인 우리 섬' },
-  farm: { name: '농장', emoji: '🌾', desc: '넓은 밭 8×6 + 과일나무' },
+  farm: { name: '농장', emoji: '🌾', desc: '넓은 밭(최대 36칸) + 과일나무' },
   mine: { name: '광산', emoji: '⛏️', desc: '곡괭이로 바위 캐고 광물 모으기' },
   camp: { name: '힐링캠프', emoji: '🔥', desc: '밤하늘 아래 불멍 · 바베큐' },
 };
@@ -154,66 +154,139 @@ export function farmMap(state) {
   path(0, 2.5, 7.8, 2.5);
   path(7.8, 2.5, 7.8, -8.5);
 
-  // 큰 밭 8×6
-  const origin = new THREE.Vector3(-7.6, 0, -6.2);
-  R.add(mesh(new THREE.BoxGeometry(8 * 1.1 + 0.9, 0.02, 6 * 1.1 + 0.9), '#e8cfa4', origin.x + 3.85, 0.012, origin.z + 2.75, { cast: false, receive: true }));
-  const farm = new Farm(R, origin, state, { cols: 8, rows: 6, holder: hold });
+  // 밭 6×6: 처음 2줄(12칸) 무료, 표지판에서 2줄씩 넓히기
+  const origin = new THREE.Vector3(-6.95, 0, -6.2);
+  hold.fieldRows ||= FIELD_FREE_ROWS;
+  R.add(mesh(new THREE.BoxGeometry(FIELD_COLS * 1.1 + 0.9, 0.02, FIELD_ROWS * 1.1 + 0.9), '#e8cfa4', origin.x + (FIELD_COLS - 1) * 0.55, 0.012, origin.z + (FIELD_ROWS - 1) * 0.55, { cast: false, receive: true }));
+  const farm = new Farm(R, origin, state, { cols: FIELD_COLS, rows: FIELD_ROWS, holder: hold, openRows: () => hold.fieldRows });
   m.farms = [farm];
+  const fsign = signBoard('밭 넓히기', '#8a5533', '#ffffff', 1.6);
+  fsign.position.set(origin.x - 1.5, 0, origin.z + 2.5);
+  fsign.rotation.y = Math.PI / 2;
+  R.add(fsign);
+  m.colliders.push({ x: fsign.position.x, z: fsign.position.z, r: 0.35 });
+  const expandStep = () => (hold.fieldRows - FIELD_FREE_ROWS) / 2;
+  addTarget(m, {
+    type: 'expand', pos: fsign.position, r: 1.6, obj: fsign,
+    label: () => (expandStep() < FIELD_EXPAND.length ? `🚧 밭 넓히기 · ${FIELD_EXPAND[expandStep()]}💰` : '🌾 밭이 다 넓어졌어요'),
+    act: (game) => {
+      const k = expandStep();
+      if (k >= FIELD_EXPAND.length) return game.toast('🌾 밭이 이미 최대(36칸)예요!');
+      const cost = FIELD_EXPAND[k];
+      game.mode = 'dialog';
+      game.ui.dialog('🚧 밭 넓히기', `밭을 12칸 더 넓힐까요? (${cost}💰 · 지금 ${game.state.coins}💰)\n지금 ${hold.fieldRows * FIELD_COLS}칸 → ${(hold.fieldRows + 2) * FIELD_COLS}칸`, [
+        {
+          label: `넓힐래! ${cost}💰`,
+          disabled: game.state.coins < cost,
+          fn: () => {
+            game.state.coins -= cost;
+            hold.fieldRows += 2;
+            farm.refreshAll();
+            game.endTalk();
+            game.fx('harvest', fsign.position.clone().setY(1));
+            game.toast(`🌾 밭이 ${hold.fieldRows * FIELD_COLS}칸이 됐어요!`);
+            game.changed();
+          },
+        },
+        { label: '다음에', fn: () => game.endTalk() },
+      ]);
+    },
+  });
 
-  // 과일나무 (사과·복숭아·귤 각 2그루)
-  const TREES = [['apple', 5.6, -7.5], ['apple', 10, -7.5], ['peach', 5.6, -3.2], ['peach', 10, -3.2], ['orange', 5.6, 1.0], ['orange', 10, 1.0]];
-  if (!Array.isArray(hold.trees) || hold.trees.length !== TREES.length) hold.trees = TREES.map(() => ({ fruit: FRUIT_PER_TREE, wait: 0 }));
-  const leaf = { apple: '#6cc957', peach: '#8fd694', orange: '#4fb83f' };
-  TREES.forEach(([fid, x, z], i) => {
+  // 과일나무 자리 6곳: 묘목 사서 심기 → FRUIT_START_DAYS일 뒤부터 매일 1개
+  const SPOTS = [[5.6, -7.5], [10, -7.5], [5.6, -3.2], [10, -3.2], [5.6, 1.0], [10, 1.0]];
+  if (!Array.isArray(hold.trees) || hold.trees.length !== SPOTS.length || hold.trees.some((t) => t && !FRUITS[t.id])) hold.trees = SPOTS.map(() => null);
+  const trees = SPOTS.map(([x, z], i) => {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
-    const body = tree(leaf[fid], 1.05);
-    g.add(body);
-    const fruits = [];
-    for (let k = 0; k < FRUIT_PER_TREE; k++) {
-      const a = (k / FRUIT_PER_TREE) * Math.PI * 2 + 0.6;
-      const f = mesh(new THREE.SphereGeometry(0.17, 10, 8), FRUITS[fid].color, Math.cos(a) * 0.85, 1.6 + (k % 2) * 0.35, Math.sin(a) * 0.85);
-      body.add(f);
-      fruits.push(f);
+    const mound = mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.12, 14), '#c98a5e', 0, 0.06, 0, { cast: false, receive: true });
+    g.add(mound);
+    const kinds = {};
+    for (const [fid, F] of Object.entries(FRUITS)) {
+      const body = tree(F.leaf, 1);
+      const fruits = [];
+      for (let k = 0; k < FRUIT_MAX; k++) {
+        const a = (k / FRUIT_MAX) * Math.PI * 2 + 0.6;
+        const f = mesh(new THREE.SphereGeometry(0.17, 10, 8), F.color, Math.cos(a) * 0.85, 1.6 + (k % 2) * 0.35, Math.sin(a) * 0.85);
+        body.add(f);
+        fruits.push(f);
+      }
+      g.add(body);
+      kinds[fid] = { body, fruits };
     }
     R.add(g);
-    m.colliders.push({ x, z, r: 0.5 });
-    const st = () => hold.trees[i];
-    const refresh = () => fruits.forEach((f, k) => (f.visible = k < st().fruit));
-    refresh();
-    let shake = 0;
-    m.updaters.push((t, dt) => {
-      if (shake > 0) {
-        shake = Math.max(0, shake - dt);
-        body.rotation.z = Math.sin(shake * 40) * 0.08 * shake;
-      }
-    });
-    const F = FRUITS[fid];
-    addTarget(m, {
-      type: 'tree', pos: g.position, r: 1.7, obj: g,
-      label: () => (st().fruit > 0 ? `${F.emoji} ${F.name} 따기` : `🌳 ${F.name}나무 · ${FRUIT_REGROW_DAYS - st().wait}일 뒤 열려요`),
-      act: (game) => {
-        shake = 0.6;
-        const n = st().fruit;
-        if (!n) return game.toast(`🌳 ${F.name}는 ${FRUIT_REGROW_DAYS - st().wait}일 뒤에 다시 열려요`);
-        game.state.inv[fid] = (game.state.inv[fid] || 0) + n;
-        st().fruit = 0;
-        st().wait = 0;
-        refresh();
-        game.fx('harvest', g.position.clone().setY(1.6));
-        game.toast(`${F.emoji} ${F.name} ${n}개 똑똑! 가방에 쏙`);
-        game.changed();
-      },
-      refresh,
-    });
+    const col = { x, z, r: 0 };
+    m.colliders.push(col);
+    return { g, kinds, col, shake: 0 };
   });
-  m.newDay = () => {
-    for (const t of hold.trees) {
-      if (t.fruit > 0) continue;
-      t.wait++;
-      if (t.wait >= FRUIT_REGROW_DAYS) { t.fruit = FRUIT_PER_TREE; t.wait = 0; }
+  const refreshTree = (i) => {
+    const st = hold.trees[i], T = trees[i];
+    T.col.r = st ? 0.5 : 0;
+    for (const [fid, k] of Object.entries(T.kinds)) {
+      k.body.visible = st?.id === fid;
+      if (!k.body.visible) continue;
+      k.body.scale.setScalar(0.4 + 0.65 * Math.min(1, st.age / FRUIT_START_DAYS)); // 자라는 동안 커짐
+      k.fruits.forEach((f, n) => (f.visible = n < st.fruit));
     }
-    for (const t of m.targets) t.refresh?.();
+  };
+  trees.forEach((_, i) => refreshTree(i));
+  m.updaters.push((t, dt) => {
+    for (const T of trees) {
+      if (T.shake <= 0) continue;
+      T.shake = Math.max(0, T.shake - dt);
+      for (const k of Object.values(T.kinds)) k.body.rotation.z = Math.sin(T.shake * 40) * 0.08 * T.shake;
+    }
+  });
+  trees.forEach((T, i) => addTarget(m, {
+    type: 'tree', pos: T.g.position, r: 1.7, obj: T.g,
+    label: () => {
+      const st = hold.trees[i];
+      if (!st) return '🌱 묘목 심기';
+      const F = FRUITS[st.id];
+      if (st.fruit > 0) return `${F.emoji} ${F.name} 따기 (${st.fruit})`;
+      if (st.age < FRUIT_START_DAYS) return `🌳 ${F.name}나무 · ${FRUIT_START_DAYS - st.age}일 뒤부터 열매`;
+      return `🌳 ${F.name}나무 · 내일 또 열려요`;
+    },
+    act: (game) => {
+      const st = hold.trees[i];
+      if (!st) {
+        game.mode = 'dialog';
+        const opts = Object.entries(FRUITS).map(([fid, F]) => ({
+          label: `${F.emoji} ${F.name} 묘목 · ${F.sapling}💰`,
+          disabled: game.state.coins < F.sapling,
+          fn: () => {
+            game.state.coins -= F.sapling;
+            hold.trees[i] = { id: fid, age: 0, fruit: 0 };
+            refreshTree(i);
+            game.endTalk();
+            game.fx('plant', T.g.position);
+            game.toast(`🌱 ${F.name} 묘목을 심었어요! ${FRUIT_START_DAYS}일 뒤부터 매일 열려요`);
+            game.changed();
+          },
+        }));
+        opts.push({ label: '다음에', fn: () => game.endTalk() });
+        game.ui.dialog('🌱 과일나무 자리', `묘목을 심으면 ${FRUIT_START_DAYS}일 뒤부터 매일 열매가 1개씩 열려요 (지금 ${game.state.coins}💰)`, opts);
+        return;
+      }
+      const F = FRUITS[st.id];
+      T.shake = 0.6;
+      if (!st.fruit) return game.toast(st.age < FRUIT_START_DAYS ? `🌳 아직 어린 나무예요. ${FRUIT_START_DAYS - st.age}일만 기다려요` : `🌳 ${F.name}는 내일 또 열려요`);
+      const n = st.fruit;
+      game.state.inv[st.id] = (game.state.inv[st.id] || 0) + n;
+      st.fruit = 0;
+      refreshTree(i);
+      game.fx('harvest', T.g.position.clone().setY(1.6));
+      game.toast(`${F.emoji} ${F.name} ${n}개 똑똑! 가방에 쏙`);
+      game.changed();
+    },
+  }));
+  m.newDay = () => {
+    hold.trees.forEach((st, i) => {
+      if (!st) return;
+      st.age++;
+      if (st.age >= FRUIT_START_DAYS) st.fruit = Math.min(FRUIT_MAX, st.fruit + 1);
+      refreshTree(i);
+    });
   };
 
   // 헛간 + 사일로
@@ -305,12 +378,12 @@ export function farmMap(state) {
     draw(ctx, P, sc) {
       ctx.fillStyle = '#9be08a';
       ctx.fillRect(0, 0, 999, 999);
-      rect(ctx, P, -8.2, -6.8, 0.7, 0.4, '#c98a5e');
+      rect(ctx, P, -7.6, -6.8, -0.9, 0.4, '#c98a5e');
       rect(ctx, P, -14, -11.2, -10, -7.8, '#ff8fa8');
       circle(ctx, P(-11.5, 6.5), 2.6 * sc, '#8fdcff');
-      for (const [, x, z] of TREES) circle(ctx, P(x, z), 0.9 * sc, '#4fb83f');
+      for (const [x, z] of SPOTS) circle(ctx, P(x, z), 0.9 * sc, '#4fb83f');
     },
-    icons: [[-3.7, -3.2, '🌱'], [7.8, -3.2, '🍎'], [-12, -9.5, '🏠'], [13.5, -10, '🌬️']],
+    icons: [[-4.2, -3.2, '🌱'], [7.8, -3.2, '🍎'], [-12, -9.5, '🏠'], [13.5, -10, '🌬️']],
   };
   return m;
 }
@@ -449,7 +522,7 @@ export function mineMap(state) {
     const id = rockType(rk.i);
     rk.type = id;
     rk.specks.clear();
-    const cm = id === 'ore_pinkdia' || id === 'ore_gold' ? new THREE.MeshBasicMaterial({ color: ORES[id].color }) : mat(ORES[id].color);
+    const cm = ORES[id].glow ? new THREE.MeshBasicMaterial({ color: ORES[id].color }) : mat(ORES[id].color);
     const n = id === 'ore_stone' ? 3 : 6;
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + rk.i;
@@ -472,7 +545,7 @@ export function mineMap(state) {
       game.flashTool('pick');
       rk.shake = 0.35;
       game.fx('till', rk.g.position.clone().setY(0.4));
-      const hp = (hold.hp[rk.i] ?? ROCK_HP) - 1;
+      const hp = (hold.hp[rk.i] ?? ORES[rk.type].hp) - 1;
       hold.hp[rk.i] = hp;
       if (hp > 0) return;
       hold.broken.push(rk.i);
@@ -483,7 +556,7 @@ export function mineMap(state) {
       const O = ORES[rk.type];
       game.state.inv[rk.type] = (game.state.inv[rk.type] || 0) + 1;
       game.fx('sparkle', rk.g.position.clone().setY(0.6));
-      game.toast(`${O.emoji} ${O.name} 획득!${rk.type === 'ore_pinkdia' ? ' 대박 레어템 💖' : ''}`);
+      game.toast(`${O.emoji} ${O.name} 획득!${ORES[rk.type].sell >= 50 ? ' 대박 레어템 💖' : ''}`);
       game.changed();
     },
   }));
@@ -623,6 +696,7 @@ export function campMap() {
     if (!color) return;
     raw.set(color);
     foodMat.color.copy(raw).lerp(cooked, Math.min(1, prog) * 0.45);
+    if (prog > 1.5) foodMat.color.set('#3a2a22'); // 탄 음식
   };
   m.updaters.push((t) => (skewer.rotation.x = t * 2));
 

@@ -547,7 +547,8 @@ export class UI {
     else if (!g.done) {
       st.textContent = `🍢 ${GRILL[g.id].name} 굽는 중…`;
       $('camp-prog').style.width = `${Math.min(100, (g.t / GRILL_SEC) * 100).toFixed(0)}%`;
-    } else st.textContent = `${GRILL[g.id].emoji} ${GRILL[g.id].name} 완성! 노릇노릇 맛있겠다`;
+    } else if (g.burnt) st.textContent = `😵 앗, 새까맣게 타 버렸어요… (${GRILL[g.id].name})`;
+    else st.textContent = `${GRILL[g.id].emoji} ${GRILL[g.id].name} 완성! 타기 전에 먹어요`;
   }
 
   showHelp(show) {
