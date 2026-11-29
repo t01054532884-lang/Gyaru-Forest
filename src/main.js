@@ -14,7 +14,7 @@ import { startOnline, registerNickname } from './multiplayer.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
 import { Minimap, TravelUI } from './minimap.js';
-import { GRILL, GRILL_SEC, BURN_SEC, FRUITS, ENERGY, FOOD, GRILL_ENERGY, BURNT_ENERGY } from './items.js';
+import { GRILL, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, GRILL_ENERGY, BURNT_ENERGY } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -74,7 +74,7 @@ cur.root.visible = true;
 state.mapId = cur.id;
 const curNpcs = () => cur.npcs;
 
-const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf' };
+const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf', potato: '#c99a5e', corn: '#ffd54a', paprika: '#ff3d3d' };
 const player = createAvatar({ ...state.look });
 player.position.set(...state.pos);
 cur.clamp(player.position);
@@ -443,7 +443,7 @@ const game = {
     for (const [id, g] of Object.entries(GRILL)) {
       const n = state.inv[id] || 0;
       if (!n) continue;
-      const src = CROPS[id] || FRUITS[id];
+      const src = CROPS[id] || FRUITS[id] || EGGS[id];
       opts.push({ label: `${src.emoji} ${src.name} → ${g.name} (${n}개)`, fn: () => game.startGrill(id) });
     }
     opts.push({ label: '그만둘래', fn: () => game.ui.closeDialog() });
@@ -453,7 +453,7 @@ const game = {
     game.ui.closeDialog();
     if (!(state.inv[id] > 0)) return;
     state.inv[id]--;
-    const src = CROPS[id] || FRUITS[id];
+    const src = CROPS[id] || FRUITS[id] || EGGS[id];
     grilling = { id, t: 0, done: false, color: SEED_COLOR[id] || src.color || '#ffffff' };
     cur.setGrill?.(grilling.color, 0);
     game.ui.campUpdate(grilling);
@@ -501,7 +501,7 @@ const game = {
     if (state.energy >= ENERGY.max) return game.toast('💗 기력이 이미 가득해요!');
     state.inv[id]--;
     const got = game.gainEnergy(FOOD[id]);
-    const src = CROPS[id] || FRUITS[id];
+    const src = CROPS[id] || FRUITS[id] || EGGS[id];
     fx('harvest', player.position.clone().setY(1.9 * S));
     game.toast(`${src.emoji} ${src.name} 냠! 💗+${got}`);
     game.changed();
@@ -679,7 +679,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     game.interact();
   }
-  const seedKeys = { Digit1: 'strawberry', Digit2: 'carrot', Digit3: 'tulip' };
+  const seedKeys = { Digit1: 'strawberry', Digit2: 'carrot', Digit3: 'tulip', Digit4: 'potato', Digit5: 'corn', Digit6: 'paprika' };
   if (seedKeys[e.code]) game.selectSeed(seedKeys[e.code]);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));

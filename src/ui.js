@@ -1,7 +1,7 @@
 import { CROPS } from './farm.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
 import { MAKEUP_CATS, DEFAULT_MAKEUP, BARE_MAKEUP, usedCosmetics } from './face.js';
-import { FRUITS, ORES, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY } from './items.js';
+import { FRUITS, ORES, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
@@ -88,12 +88,21 @@ export class UI {
     const s = this.game.state;
     const el = $('hotbar');
     el.innerHTML = '';
-    let i = 1;
-    for (const [id, c] of Object.entries(CROPS)) {
+    // 기본 3종은 늘 보이고, 새 씨앗은 가진 것만. 폰은 씨앗 칸 최대 4개(고른 씨앗은 꼭 보임)
+    const ids = Object.keys(CROPS);
+    let show = ids.filter((id, k) => k < 3 || (s.inv['seed_' + id] || 0) > 0 || s.selectedSeed === id);
+    const max = innerWidth < 760 ? 4 : 6;
+    if (show.length > max) {
+      const owned = show.filter((id) => id === s.selectedSeed || (s.inv['seed_' + id] || 0) > 0);
+      show = [...new Set([s.selectedSeed, ...owned, ...show])].slice(0, max).sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
+    }
+    for (const id of show) {
+      const c = CROPS[id];
+      const i = ids.indexOf(id) + 1;
       const b = document.createElement('button');
       const n = s.inv['seed_' + id] || 0;
       b.className = 'slot' + (s.selectedSeed === id ? ' selected' : '') + (n ? '' : ' empty');
-      b.innerHTML = `<span class="key">${i++}</span><span class="emo">${c.emoji}</span><span class="lbl">${c.name}씨</span><span class="cnt">${n}</span>`;
+      b.innerHTML = `<span class="key">${i}</span><span class="emo">${c.emoji}</span><span class="lbl">${c.name}씨</span><span class="cnt">${n}</span>`;
       b.onclick = () => this.game.selectSeed(id);
       el.appendChild(b);
     }
@@ -389,7 +398,7 @@ export class UI {
         });
       }
     } else if (this.bagTab === 'crops') {
-      for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS })) {
+      for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS, ...EGGS })) {
         const n = s.inv[id] || 0;
         if (!n) continue;
         const bbq = GRILL[id] ? ` · 캠프에서 구우면 💗+${GRILL_ENERGY[id]}` : '';

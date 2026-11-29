@@ -5,6 +5,10 @@ export const CROPS = {
   strawberry: { name: '딸기', emoji: '🍓', days: 3, seed: 20, sell: 60 },
   carrot: { name: '당근', emoji: '🥕', days: 2, seed: 10, sell: 30 },
   tulip: { name: '튤립', emoji: '🌷', days: 2, seed: 15, sell: 45 },
+  // 새 작물 (기획 04 2번, 제작자 확정 가격) — 바베큐 재료
+  potato: { name: '감자', emoji: '🥔', days: 2, seed: 10, sell: 32 },
+  corn: { name: '옥수수', emoji: '🌽', days: 3, seed: 15, sell: 55 },
+  paprika: { name: '파프리카', emoji: '🫑', days: 4, seed: 25, sell: 90 },
 };
 export const COLS = 6, ROWS = 4, SPACING = 1.1;
 
@@ -131,6 +135,36 @@ export class Farm {
       for (let a = 0; a < 3; a++) {
         const l = add(new THREE.ConeGeometry(0.04, 0.3, 5), '#4fb83f', (a - 1) * 0.06, 0.36, 0);
         l.rotation.z = (a - 1) * 0.35;
+      }
+    } else if (p.crop.id === 'potato') {
+      // 흙 위로 감자가 빼꼼 + 무성한 잎
+      for (const [ox, oz] of [[-0.16, 0.1], [0.14, -0.08], [0.02, 0.2]]) add(new THREE.SphereGeometry(0.1, 10, 8), '#c99a5e', ox, 0.09, oz).scale.set(1.2, 0.8, 1);
+      for (let a = 0; a < 5; a++) {
+        const ang = (a / 5) * Math.PI * 2;
+        const l = add(new THREE.SphereGeometry(0.11, 8, 6), '#5cbf4a', Math.cos(ang) * 0.1, 0.26, Math.sin(ang) * 0.1);
+        l.scale.set(1, 0.5, 1);
+      }
+    } else if (p.crop.id === 'corn') {
+      add(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 6), '#5cbf4a', 0, 0.45, 0);
+      for (const s of [-1, 1]) {
+        const cob = add(new THREE.CapsuleGeometry(0.06, 0.18, 4, 8), '#ffd54a', 0.08 * s, 0.5, 0);
+        cob.rotation.z = -0.35 * s;
+        const husk = add(new THREE.ConeGeometry(0.06, 0.22, 6), '#8fd694', 0.11 * s, 0.38, 0);
+        husk.rotation.z = Math.PI - 0.35 * s;
+      }
+      for (const s of [-1, 1]) {
+        const lf = add(new THREE.BoxGeometry(0.04, 0.4, 0.01), '#6cc957', 0.12 * s, 0.75, 0.05);
+        lf.rotation.z = -0.6 * s;
+      }
+    } else if (p.crop.id === 'paprika') {
+      for (let a = 0; a < 4; a++) {
+        const ang = (a / 4) * Math.PI * 2;
+        const l = add(new THREE.SphereGeometry(0.12, 8, 6), '#4fb83f', Math.cos(ang) * 0.12, 0.3, Math.sin(ang) * 0.12);
+        l.scale.set(1, 0.5, 1);
+      }
+      for (const [ox, oz, c] of [[-0.14, 0.1, '#ff3d3d'], [0.14, 0.06, '#ffd54a'], [0, -0.14, '#ff9a3c']]) {
+        add(new THREE.SphereGeometry(0.09, 10, 8), c, ox, 0.2, oz).scale.set(1, 1.2, 1);
+        add(new THREE.CylinderGeometry(0.015, 0.015, 0.05, 5), '#3a8a2a', ox, 0.31, oz);
       }
     } else if (p.crop.id === 'tulip') {
       for (const [ox, oz] of [[-0.18, -0.12], [0.16, 0.14]]) {

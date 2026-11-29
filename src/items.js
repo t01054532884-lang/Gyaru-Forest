@@ -34,6 +34,8 @@ export const GRILL = {
   carrot: { name: '구운 당근', emoji: '🥕' },
   apple: { name: '구운 사과', emoji: '🍎' },
   peach: { name: '구운 복숭아', emoji: '🍑' },
+  potato: { name: '감자 버터구이', emoji: '🥔' },
+  corn: { name: '옥수수 구이', emoji: '🌽' },
 };
 export const GRILL_SEC = 15; // 실제 15초 굽기
 export const BURN_SEC = 12; // 다 구운 뒤 이만큼 더 두면 탐
@@ -49,7 +51,18 @@ export const ENERGY = {
   restPer10Min: 2, // 캠프 의자에 앉아 쉬면 게임 10분에 +2
 };
 // 날것으로 먹을 수 있는 것 (튤립은 못 먹음)
-export const FOOD = { carrot: 5, strawberry: 10, apple: 12, peach: 15 };
+export const FOOD = { carrot: 5, strawberry: 10, apple: 12, peach: 15, paprika: 8 }; // 감자·옥수수는 구워야 먹음
 // 바베큐 회복량 (기획팀 임시 메뉴 값), 탄 음식은 +5
-export const GRILL_ENERGY = { carrot: 12, strawberry: 18, apple: 22, peach: 25 };
+export const GRILL_ENERGY = { carrot: 12, strawberry: 18, apple: 22, peach: 25, potato: 20, corn: 25 };
 export const BURNT_ENERGY = 5;
+
+// 🐔 닭장 (기획 04 2번, 제작자 확정): 닭 300, 최대 4마리, 매일 달걀 1개, 그날 쓰다듬으면 가끔 큰 달걀
+export const EGGS = {
+  egg: { name: '달걀', emoji: '🥚', sell: 25, color: '#fff6ea' },
+  egg_big: { name: '큰 달걀', emoji: '🥚', sell: 40, color: '#ffe9c2' },
+};
+export const CHICKEN = { price: 300, max: 4, bigChance: 0.4, names: ['꼬꼬', '삐약', '몽글', '뽀송'] };
+GRILL.egg = { name: '달걀 구이', emoji: '🍳' };
+GRILL.egg_big = { name: '큰 달걀 구이', emoji: '🍳' };
+GRILL_ENERGY.egg = 15;
+GRILL_ENERGY.egg_big = 15;

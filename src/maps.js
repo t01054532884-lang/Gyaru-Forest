@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { Farm } from './farm.js';
 import { createNPC, KOKO } from './npcs.js';
-import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY } from './items.js';
+import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY, CHICKEN } from './items.js';
 
 export const MAP_INFO = {
   plaza: { name: '광장 섬', emoji: '⛲', desc: '이웃들과 샵이 모인 우리 섬' },
@@ -290,6 +290,175 @@ export function farmMap(state) {
     });
   };
 
+  // 🐔 닭장: 닭 사기(최대 4) · 매일 달걀 · 쓰다듬으면 가끔 큰 달걀
+  hold.chickens ||= [];
+  hold.nest ||= { egg: 0, egg_big: 0 };
+  const coop = new THREE.Group();
+  coop.position.set(-15, 0, -1.2);
+  coop.rotation.y = Math.PI / 2; // 정면이 마당(동쪽)을 보게
+  coop.add(mesh(new THREE.BoxGeometry(2.4, 1.6, 1.8), '#fff3c4', 0, 0.8, 0, { receive: true }));
+  const croof = mesh(new THREE.ConeGeometry(1.9, 1.0, 4), '#ff9a3c', 0, 2.1, 0);
+  croof.rotation.y = Math.PI / 4;
+  croof.scale.set(1, 1, 0.8);
+  coop.add(croof);
+  coop.add(mesh(new THREE.BoxGeometry(0.7, 0.9, 0.08), '#c98a5e', -0.5, 0.45, 0.92));
+  // 둥지 상자 (달걀이 보임)
+  const nestBox = new THREE.Group();
+  nestBox.position.set(0.6, 0, 1.05);
+  nestBox.add(mesh(new THREE.BoxGeometry(0.8, 0.35, 0.5), '#e8c79a', 0, 0.45, 0));
+  nestBox.add(mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.08, 12), '#f2d98a', 0, 0.66, 0));
+  const eggMeshes = [];
+  for (let k = 0; k < 6; k++) {
+    const e = mesh(new THREE.SphereGeometry(0.07, 10, 8), '#fff6ea', (k % 3 - 1) * 0.16, 0.74, (Math.floor(k / 3) - 0.5) * 0.14);
+    e.scale.y = 1.3;
+    nestBox.add(e);
+    eggMeshes.push(e);
+  }
+  coop.add(nestBox);
+  const coopSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ map: signTexture('꼬꼬 닭장', '#ff9a3c', '#ffffff'), side: THREE.DoubleSide }));
+  coopSign.position.set(0, 1.45, 0.92);
+  coop.add(coopSign);
+  R.add(coop);
+  m.colliders.push({ x: -15, z: -1.9, r: 1.1 }, { x: -15, z: -0.5, r: 1.1 });
+  // 마당 울타리 (낮은 장식, 출입 자유)
+  const yard = { x0: -13.4, x1: -10.2, z0: -4.2, z1: 1.8 };
+  for (const [x1, z1, x2, z2] of [[yard.x0, yard.z0, yard.x1, yard.z0], [yard.x0, yard.z1, yard.x1, yard.z1], [yard.x1, yard.z0, yard.x1, -2], [yard.x1, -0.4, yard.x1, yard.z1]]) {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const rail = mesh(new THREE.BoxGeometry(0.05, 0.06, len), '#fff6ea', (x1 + x2) / 2, 0.3, (z1 + z2) / 2);
+    rail.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+    R.add(rail);
+    const n = Math.max(1, Math.round(len / 0.8));
+    for (let i = 0; i <= n; i++) R.add(mesh(new THREE.BoxGeometry(0.08, 0.45, 0.08), '#fff6ea', x1 + ((x2 - x1) * i) / n, 0.22, z1 + ((z2 - z1) * i) / n));
+  }
+  const refreshNest = () => {
+    const n = (hold.nest.egg || 0) + (hold.nest.egg_big || 0);
+    eggMeshes.forEach((e, k) => {
+      e.visible = k < n;
+      e.material = mat(k < (hold.nest.egg_big || 0) ? '#ffe9c2' : '#fff6ea');
+      e.scale.setScalar(k < (hold.nest.egg_big || 0) ? 1.35 : 1).y *= 1.3;
+    });
+  };
+  // 닭 모양
+  const makeChicken = (i) => {
+    const g = new THREE.Group();
+    const body = new THREE.Group();
+    g.add(body);
+    body.add(mesh(new THREE.SphereGeometry(0.28, 14, 10), '#ffffff', 0, 0.38, 0)).scale.set(1, 0.9, 1.15);
+    body.add(mesh(new THREE.SphereGeometry(0.17, 12, 10), '#ffffff', 0, 0.68, 0.2));
+    body.add(mesh(new THREE.BoxGeometry(0.05, 0.12, 0.14), '#ff4d4d', 0, 0.86, 0.2));
+    const beak = mesh(new THREE.ConeGeometry(0.05, 0.12, 6), '#ffb84a', 0, 0.66, 0.38);
+    beak.rotation.x = Math.PI / 2;
+    body.add(beak);
+    body.add(mesh(new THREE.SphereGeometry(0.035, 6, 5), '#3a2a33', 0.08, 0.72, 0.33), mesh(new THREE.SphereGeometry(0.035, 6, 5), '#3a2a33', -0.08, 0.72, 0.33));
+    body.add(mesh(new THREE.SphereGeometry(0.05, 8, 6), '#ff9ec4', 0.12, 0.64, 0.3), mesh(new THREE.SphereGeometry(0.05, 8, 6), '#ff9ec4', -0.12, 0.64, 0.3));
+    const tail = mesh(new THREE.ConeGeometry(0.1, 0.22, 6), '#ffffff', 0, 0.5, -0.3);
+    tail.rotation.x = -0.8;
+    body.add(tail);
+    for (const s of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 5), '#ffb84a', 0.09 * s, 0.09, 0));
+    if (i % 2) body.add(mesh(new THREE.TorusGeometry(0.06, 0.02, 6, 12), '#ff7fbf', 0, 0.84, 0.12)); // 리본 단 닭
+    g.position.set(yard.x0 + 0.8 + (i % 2) * 1.4, 0, yard.z0 + 1 + i * 1.2);
+    R.add(g);
+    return { g, body, target: null, idle: Math.random() * 2, hop: 0 };
+  };
+  const chickens = [];
+  const addChicken = (i) => {
+    const c = makeChicken(i);
+    chickens.push(c);
+    const st = () => hold.chickens[i];
+    addTarget(m, {
+      type: 'chicken', pos: c.g.position, r: 1.3, obj: c.g,
+      label: () => (st().petted ? `🐔 ${st().name} (오늘 쓰다듬었어요 💕)` : `🐔 ${st().name} 쓰다듬기`),
+      act: (game) => {
+        c.hop = 0.5;
+        game.fx('harvest', c.g.position.clone().setY(0.8));
+        if (st().petted) return game.toast(`🐔 ${st().name}: 꼬꼬댁~ 💕`);
+        st().petted = true;
+        game.toast(`🐔 ${st().name}가 좋아해요! 내일 큰 달걀을 낳을지도?`);
+        game.changed();
+      },
+    });
+  };
+  hold.chickens.forEach((_, i) => addChicken(i));
+  m.updaters.push((t, dt) => {
+    for (const c of chickens) {
+      const p = c.g.position;
+      if (c.hop > 0) {
+        c.hop = Math.max(0, c.hop - dt);
+        c.body.position.y = Math.sin((1 - c.hop / 0.5) * Math.PI) * 0.25;
+        continue;
+      }
+      if (c.idle > 0) {
+        c.idle -= dt;
+        c.body.rotation.x = Math.max(0, Math.sin(t * 5 + p.x)) * 0.5; // 모이 쪼기
+        continue;
+      }
+      c.body.rotation.x = 0;
+      if (!c.target) c.target = new THREE.Vector3(yard.x0 + 0.4 + Math.random() * (yard.x1 - yard.x0 - 0.8), 0, yard.z0 + 0.4 + Math.random() * (yard.z1 - yard.z0 - 0.8));
+      const d = c.target.clone().sub(p);
+      if (d.length() < 0.05) {
+        c.target = null;
+        c.idle = 1 + Math.random() * 3;
+        continue;
+      }
+      d.normalize();
+      p.addScaledVector(d, Math.min(dt * 0.9, p.distanceTo(c.target)));
+      c.g.rotation.y = Math.atan2(d.x, d.z);
+      c.body.position.y = Math.abs(Math.sin(t * 14)) * 0.05;
+    }
+  });
+  addTarget(m, {
+    type: 'coop', pos: new THREE.Vector3(-13.4, 0, -0.6), r: 1.5, obj: coop,
+    label: () => {
+      const n = (hold.nest.egg || 0) + (hold.nest.egg_big || 0);
+      return n ? `🥚 달걀 줍기 (${n})` : `🐔 닭장 · 닭 ${hold.chickens.length}/${CHICKEN.max}`;
+    },
+    act: (game) => {
+      const n = (hold.nest.egg || 0) + (hold.nest.egg_big || 0);
+      if (n) {
+        for (const id of ['egg', 'egg_big']) game.state.inv[id] = (game.state.inv[id] || 0) + (hold.nest[id] || 0);
+        const big = hold.nest.egg_big || 0;
+        hold.nest = { egg: 0, egg_big: 0 };
+        refreshNest();
+        game.fx('harvest', coop.position.clone().setY(1));
+        game.toast(`🥚 달걀 ${n}개 주웠어요${big ? ` (큰 달걀 ${big}개!)` : ''}`);
+        return game.changed();
+      }
+      game.mode = 'dialog';
+      const full = hold.chickens.length >= CHICKEN.max;
+      game.ui.dialog('🐔 꼬꼬 닭장', full ? `닭이 ${CHICKEN.max}마리 꽉 찼어요! 매일 와서 달걀 줍고 쓰다듬어 줘요 💕` : `닭을 데려올까요? (${CHICKEN.price}💰 · 지금 ${game.state.coins}💰)\n매일 달걀을 1개씩 낳고, 그날 쓰다듬어 주면 가끔 큰 달걀을 낳아요.`, [
+        ...(full ? [] : [{
+          label: `🐔 닭 데려오기 · ${CHICKEN.price}💰`,
+          disabled: game.state.coins < CHICKEN.price,
+          fn: () => {
+            game.state.coins -= CHICKEN.price;
+            const i = hold.chickens.length;
+            hold.chickens.push({ name: CHICKEN.names[i] || `꼬꼬${i + 1}`, petted: false });
+            addChicken(i);
+            game.endTalk();
+            game.fx('harvest', chickens[i].g.position.clone().setY(0.8));
+            game.toast(`🐔 ${hold.chickens[i].name}가 왔어요! 내일부터 달걀을 낳아요`);
+            game.changed();
+          },
+        }]),
+        { label: '다음에', fn: () => game.endTalk() },
+      ]);
+    },
+  });
+  refreshNest();
+  const farmNewDay = m.newDay;
+  m.newDay = (s) => {
+    farmNewDay(s);
+    for (const c of hold.chickens) {
+      const big = c.petted && Math.random() < CHICKEN.bigChance;
+      hold.nest[big ? 'egg_big' : 'egg'] = (hold.nest[big ? 'egg_big' : 'egg'] || 0) + 1;
+      c.petted = false;
+    }
+    // 둥지엔 최대 닭 수 × 3개까지 쌓임
+    const cap = Math.max(1, hold.chickens.length) * 3;
+    while (hold.nest.egg + hold.nest.egg_big > cap) hold.nest.egg > 0 ? hold.nest.egg-- : hold.nest.egg_big--;
+    refreshNest();
+  };
+
   // 헛간 + 사일로
   const barn = new THREE.Group();
   barn.position.set(-12, 0, -9.5);
@@ -384,7 +553,7 @@ export function farmMap(state) {
       circle(ctx, P(-11.5, 6.5), 2.6 * sc, '#8fdcff');
       for (const [x, z] of SPOTS) circle(ctx, P(x, z), 0.9 * sc, '#4fb83f');
     },
-    icons: [[-4.2, -3.2, '🌱'], [7.8, -3.2, '🍎'], [-12, -9.5, '🏠'], [13.5, -10, '🌬️']],
+    icons: [[-4.2, -3.2, '🌱'], [7.8, -3.2, '🍎'], [-13.5, -1.2, '🐔'], [-12, -9.5, '🏠'], [13.5, -10, '🌬️']],
   };
   return m;
 }

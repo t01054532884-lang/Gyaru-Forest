@@ -1,6 +1,6 @@
 import { CROPS } from './farm.js';
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './avatar.js';
-import { FRUITS, ORES } from './items.js';
+import { FRUITS, ORES, EGGS } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TUT_DONE = 8;
@@ -65,14 +65,14 @@ function seedShop(npc, game, msg) {
     }
   }
   opts.push({ label: '↩ 돌아가기', fn: () => lulu(npc, game) });
-  game.ui.dialog(npc.def.name, msg || `뭐 줄까? (지금 ${s.coins}💰 있어)\n딸기 3일 · 당근 2일 · 튤립 2일이면 다 자라!`, opts, { grid: true });
+  game.ui.dialog(npc.def.name, msg || `뭐 줄까? (지금 ${s.coins}💰 있어)\n${Object.values(CROPS).map((c) => `${c.name} ${c.days}일`).join(' · ')}이면 다 자라!`, opts, { grid: true });
 }
 
 function sellMenu(npc, game, msg) {
   const s = game.state;
   const opts = [];
   let total = 0;
-  for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS })) {
+  for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS, ...EGGS })) {
     const n = s.inv[id] || 0;
     if (!n) continue;
     total += n * c.sell;
