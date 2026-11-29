@@ -891,7 +891,9 @@ function updateCamera(dt) {
     // 화면 크기·방향(가로/세로)과 상관없이 패널 위치를 직접 재서 맞춘다. 카메라는 수평(내려다보지 않음).
     const body = game.mode === 'closet' && game.ui.closetKind !== 'face';
     const W = innerWidth, H = innerHeight;
-    const pr = document.getElementById(game.mode === 'makeup' ? 'makeup' : 'closet').getBoundingClientRect();
+    // 패널 위치 (등장 애니메이션 scale에 흔들리지 않게 offset 값 사용)
+    const pel = document.getElementById(game.mode === 'makeup' ? 'makeup' : 'closet');
+    const pr = { left: pel.offsetLeft, top: pel.offsetTop, width: pel.offsetWidth };
     // 패널이 아래쪽에 깔린 배치(폰·세로)면 위쪽이 빈 곳, 오른쪽에 붙은 배치(PC)면 왼쪽이 빈 곳
     const bottomPanel = pr.width > W * 0.7;
     const fx0 = 0, fy0 = 0, fx1 = bottomPanel ? W : Math.max(W * 0.35, pr.left), fy1 = bottomPanel ? Math.max(H * 0.3, pr.top) : H;
@@ -926,7 +928,8 @@ function updateCamera(dt) {
   }
   // 클로즈업 동안 가까운 NPC는 숨김 (NPC 머리가 화면을 가리지 않게)
   for (const n of curNpcs()) n.group.visible = !close; // 거울 보는 동안 NPC는 모두 숨김 (화면 가림 방지)
-  const k = 1 - Math.exp(-dt * (slow ? 1.6 : 6));
+  // 거울(클로즈업)로 들어갈 땐 3배 빠르게 따라가서 위에서 내려다보는 장면이 길게 안 보이게
+  const k = 1 - Math.exp(-dt * (slow ? 1.6 : close ? 18 : 6));
   camera.position.lerp(camPos, k);
   lookCur.lerp(camLook, k);
   camera.lookAt(lookCur);
