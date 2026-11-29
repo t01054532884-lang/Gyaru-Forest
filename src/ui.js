@@ -12,8 +12,11 @@ export function nameError(v) {
   const n = [...v].length;
   if (n < 2) return '2자 이상으로 써줘';
   if (n > 8) return '8자까지만 돼요';
+  if (RESERVED_NICKS.includes(v.toLowerCase())) return '운영자·NPC 이름은 쓸 수 없어요';
   return '';
 }
+// 서버 reserved_nicknames(docs/supabase-schema.sql)와 같게 유지 + 뷰티 거리 NPC
+const RESERVED_NICKS = ['운영자', '관리자', 'gm', 'admin', '루루', '미나', '세라', '순자', '순자할머니', '레나', '하루', '유리', '유리원장'];
 
 const $ = (id) => document.getElementById(id);
 
