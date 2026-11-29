@@ -35,6 +35,19 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
     if (url.pathname === '/health') return json({ ok: true });
 
+    // 휴대폰 문제 진단 기록 (기기 종류·오류·입력 이벤트만, 개인정보·입력 내용은 안 받음)
+    if (url.pathname === '/log' && req.method === 'POST') {
+      const body = (await req.text()).slice(0, 2000);
+      const stub = env.ROOMS.get(env.ROOMS.idFromName('diag:log'));
+      await stub.addLog({ at: Date.now(), ua: (req.headers.get('User-Agent') || '').slice(0, 160), body });
+      return json({ ok: true });
+    }
+    if (url.pathname === '/log' && req.method === 'GET') {
+      if (!env.INVITE_CODE || url.searchParams.get('key') !== env.INVITE_CODE) return json({ error: 'no' }, 403);
+      const stub = env.ROOMS.get(env.ROOMS.idFromName('diag:log'));
+      return json(await stub.getLogs());
+    }
+
     // 채널별 인원 (채널 고르기 화면용)
     if (url.pathname === '/channels') {
       const map = url.searchParams.get('map');
@@ -69,6 +82,16 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-60, 
 export class Room extends DurableObject {
   count() {
     return this.ctx.getWebSockets().length;
+  }
+
+  // 진단 기록 (최근 300개만)
+  async addLog(entry) {
+    const list = (await this.ctx.storage.get('logs')) || [];
+    list.push(entry);
+    await this.ctx.storage.put('logs', list.slice(-300));
+  }
+  async getLogs() {
+    return (await this.ctx.storage.get('logs')) || [];
   }
 
   broadcast(obj, except) {
