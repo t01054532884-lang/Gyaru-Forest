@@ -340,3 +340,9 @@ body.dialog-open #camp-panel { display: none; }
   #toasts { top: 168px; width: calc(100vw - 24px); }
   .toast { font-size: 13px; padding: 6px 14px; text-align: center; }
 }
+
+/* 세로로 긴 큰 화면(태블릿·세로 모니터, 예 800×1190): 꾸미기 패널을 아래로 → 위쪽 빈 곳에 얼굴 */
+@media (min-width: 761px) and (max-aspect-ratio: 4/5) {
+  #closet { top: auto; left: 12px; right: 12px; width: auto; height: 48vh; bottom: 12px; }
+  #makeup { top: auto; left: 12px; right: 12px; width: auto; height: 50vh; bottom: 12px; }
+}

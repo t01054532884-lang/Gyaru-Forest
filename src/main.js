@@ -131,7 +131,7 @@ const game = {
   openMakeup() {
     game.mode = 'makeup';
     moveTarget = null;
-    pickCloseDir();
+    pickCloseDir(3);
     game.makeupDraft = { ...DEFAULT_MAKEUP, ...state.makeup };
     if (player.userData.tag) player.userData.tag.visible = false;
     game.ui.showMakeup(true);
@@ -221,7 +221,7 @@ const game = {
     game.mode = 'closet';
     if (player.userData.tag) player.userData.tag.visible = false;
     moveTarget = null;
-    pickCloseDir();
+    pickCloseDir(kind === 'face' ? 3 : 9); // 전신 보기는 세로 화면에서 멀리까지 물러남
     game.lookDraft = { ...DEFAULT_LOOK, ...state.look };
     game.ui.showCloset(true, kind);
     game.refreshAvatar();
@@ -815,18 +815,31 @@ function updateCamera(dt) {
   const faceYaw = Math.atan2(f.x, f.z);
   const mobile = innerWidth < 760;
   let slow = false;
-  if (game.mode === 'closet' && game.ui.closetKind !== 'face') {
-    const side = mobile ? 0 : 0.75 * S, dist = (mobile ? 4.4 : 3.4) * S;
-    camPos.set(p.x + f.x * dist + rx * side, p.y + (mobile ? 1.0 : 1.3) * S, p.z + f.z * dist + rz * side);
-    camLook.set(p.x + rx * side, p.y + (mobile ? 0.35 : 0.95) * S, p.z + rz * side);
-    player.rotation.y = angleLerp(player.rotation.y, faceYaw, 1 - Math.exp(-dt * 8));
-  } else if (close) {
-    // 얼굴 클로즈업 (PC: 얼굴 왼쪽, 폰: 얼굴 위쪽)
-    const hy = p.y + 1.17 * S;
-    const side = mobile ? 0 : 0.32 * S, dist = (mobile ? 1.75 : 1.2) * S;
-    camPos.set(p.x + f.x * dist + rx * side, hy + (mobile ? -0.12 : 0.02) * S, p.z + f.z * dist + rz * side);
-    camLook.set(p.x + rx * side, hy - (mobile ? 0.42 : 0.02) * S, p.z + rz * side);
-    player.rotation.y = angleLerp(player.rotation.y, faceYaw, 1 - Math.exp(-dt * 8));
+  if (close) {
+    // 꾸미기 클로즈업: 패널이 덮지 않은 빈 화면 영역 가운데에 얼굴(또는 전신)이 정면으로 오게.
+    // 화면 크기·방향(가로/세로)과 상관없이 패널 위치를 직접 재서 맞춘다. 카메라는 수평(내려다보지 않음).
+    const body = game.mode === 'closet' && game.ui.closetKind !== 'face';
+    const W = innerWidth, H = innerHeight;
+    const pr = document.getElementById(game.mode === 'makeup' ? 'makeup' : 'closet').getBoundingClientRect();
+    // 패널이 아래쪽에 깔린 배치(폰·세로)면 위쪽이 빈 곳, 오른쪽에 붙은 배치(PC)면 왼쪽이 빈 곳
+    const bottomPanel = pr.width > W * 0.7;
+    const fx0 = 0, fy0 = 0, fx1 = bottomPanel ? W : Math.max(W * 0.35, pr.left), fy1 = bottomPanel ? Math.max(H * 0.3, pr.top) : H;
+    const cx = (fx0 + fx1) / 2, cy = (fy0 + fy1) / 2;
+    const nx = (cx / W) * 2 - 1, ny = 1 - (cy / H) * 2;
+    const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), ht = vt * camera.aspect;
+    // 보여 줄 크기 (월드 단위): 얼굴 = 머리+머리카락, 전신 = 발끝~머리
+    const showH = (body ? 2.15 : 0.85) * S, showW = (body ? 1.0 : 0.72) * S; // 얼굴은 머리카락 위까지
+    const fill = body ? 0.82 : 0.7; // 빈 영역의 몇 %를 채울지
+    const dist = Math.max(showH / (2 * vt * fill * ((fy1 - fy0) / H)), showW / (2 * ht * fill * ((fx1 - fx0) / W)));
+    const ty = p.y + (body ? 1.0 : 1.24) * S; // 화면 가운데에 올 높이
+    // 카메라를 옆·아래로 밀어서 그 점이 (nx, ny)에 보이게 (시선은 -f 그대로 → 정면)
+    const sx = -nx * dist * ht, sy = -ny * dist * vt;
+    // 카메라가 땅 밑으로 가지 않게 높이를 막고, 모자란 만큼만 살짝 숙여서(피치) 같은 자리에 보이게
+    const camY = Math.max(p.y + 0.5, ty + sy);
+    const pitch = Math.atan(ny * vt) - Math.atan((ty - camY) / dist);
+    camPos.set(p.x + f.x * dist + rx * sx, camY, p.z + f.z * dist + rz * sx);
+    camLook.set(camPos.x - f.x * dist, camY - dist * Math.tan(pitch), camPos.z - f.z * dist);
+    player.rotation.y = angleLerp(player.rotation.y, faceYaw, 1 - Math.exp(-dt * 10));
   } else if (game.mode === 'camp' && campSeat) {
     // 불멍: 앉은 자리 어깨 너머(살짝 옆)에서 천천히 흔들리며 모닥불을 바라봄
     const portrait = camera.aspect < 0.8; // 세로 화면은 옆 각도를 줄이고 더 멀리서 (내 캐릭터가 화면 안에 들어오게)
@@ -841,7 +854,7 @@ function updateCamera(dt) {
     camLook.set(p.x, p.y + 0.8, p.z);
   }
   // 클로즈업 동안 가까운 NPC는 숨김 (NPC 머리가 화면을 가리지 않게)
-  for (const n of curNpcs()) n.group.visible = !(close && n.group.position.distanceTo(p) < 5.5);
+  for (const n of curNpcs()) n.group.visible = !close; // 거울 보는 동안 NPC는 모두 숨김 (화면 가림 방지)
   const k = 1 - Math.exp(-dt * (slow ? 1.6 : 6));
   camera.position.lerp(camPos, k);
   lookCur.lerp(camLook, k);
@@ -854,7 +867,7 @@ function updateCamera(dt) {
 // 클로즈업 카메라 방향 고르기: 말 건 NPC → 플레이어 쪽(트인 쪽)을 먼저 보고,
 // 그 방향에 건물·나무가 있으면 조금씩 돌려 가며 빈 곳을 찾는다.
 const closeDir = new THREE.Vector3(0, 0, 1);
-function pickCloseDir() {
+function pickCloseDir(reach = 5) {
   const p = player.position;
   const n = game.lastTalkNpc;
   const base = n && cur.npcs.includes(n) && n.group.position.distanceTo(p) < 4.5
@@ -863,7 +876,7 @@ function pickCloseDir() {
   // 1) 바닥 충돌원(건물·나무·기둥)이 카메라 가는 길에 없는지
   const clearFloor = (a) => {
     const dx = Math.sin(a), dz = Math.cos(a);
-    for (let d = 0.8; d <= 5.2; d += 0.4) {
+    for (let d = 0.8; d <= Math.min(reach, 5.2); d += 0.4) {
       const x = p.x + dx * d, z = p.z + dz * d;
       for (const c of cur.colliders) if (c.r > 0 && Math.hypot(x - c.x, z - c.z) < c.r + 0.35) return false;
     }
@@ -872,7 +885,7 @@ function pickCloseDir() {
   // 2) 실제 물체(간판·지붕·사인폴 등)가 얼굴 ↔ 카메라 사이를 가리지 않는지 (NPC는 클로즈업 때 숨기므로 제외)
   const head = new THREE.Vector3(p.x, p.y + 1.17 * S, p.z);
   const clearView = (a) => {
-    const to = new THREE.Vector3(Math.sin(a) * 4.8, 0.4, Math.cos(a) * 4.8);
+    const to = new THREE.Vector3(Math.sin(a) * reach, 0.2, Math.cos(a) * reach);
     closeRay.set(head, to.clone().normalize());
     closeRay.far = to.length();
     for (const h of closeRay.intersectObjects(cur.root.children, true)) {
