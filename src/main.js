@@ -6,7 +6,7 @@ import { Farm, CROPS } from './farm.js';
 import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo, oreCart } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
-import { getObjective, stepText, TUT_DONE, migrateTutorial } from './tutorial.js';
+import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, migrateTutorial } from './tutorial.js';
 import { DEFAULT_MAKEUP, usedCosmetics } from './face.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
@@ -304,15 +304,16 @@ const game = {
     game.ui.showCloset(false);
     if (player.userData.tag) player.userData.tag.visible = true;
     game.mode = 'play';
+    if (kind !== 'first') game.tutEvent('closet');
     if (fo) {
       // 첫 꾸미기 완성 → 고른 색의 기본 옷 3벌을 가방에 넣고 입혀줌
       state.wear.top = game.addItem('tee', fo.top).uid;
       state.wear.bottom = game.addItem('skirt', fo.bottom).uid;
       state.wear.shoes = game.addItem('boots', fo.shoes).uid;
-      state.tut = 1;
-      goOnline(); // 첫 캐릭터 완성 → 광장 서버 연결
+      state.tut = nextReady(2); // 튜토리얼 1(옷장)은 첫 캐릭터 만들기로 끝
+      goOnline(); // 첫 캐릭터 완성 → 서버 연결
       game.toast('🎒 기본 옷 3벌이 가방에 들어갔어요!');
-      setTimeout(() => game.toast('➡️ 아래 화살표 버튼을 눌러 순자 할머니께 가봐요'), 1200);
+      setTimeout(() => game.tutPrompt(), 1200);
     }
     game.refreshAvatar();
     game.updateHeld();
@@ -320,18 +321,40 @@ const game = {
   },
   objective: () => getObjective(game),
   objectiveText: () => stepText(state.tut),
-  tutAdvance() {
-    state.tut++;
+  // 튜토리얼 (기획 10번 7번 표): 다음 준비된 단계로, 다 끝나면 "마을에도 가 볼래?"
+  tutAdvance(skipped) {
+    if (state.tut < 1 || state.tut >= TUT_DONE) return;
+    state.tut = nextReady(state.tut + 1);
     game.changed();
-    if (state.tut >= TUT_DONE) {
-      setTimeout(() => game.toast('🎉 튜토리얼 완료! 마을 구경도 하고, 미니맵으로 힐링캠프에도 가 봐요 🎀'), 600);
-    } else {
-      setTimeout(() => game.toast(`✅ 다음: ${stepText(state.tut)}`), 600);
-    }
+    if (state.tut >= TUT_DONE) return setTimeout(() => game.tutFinish(), 700);
+    setTimeout(() => {
+      game.toast(`${skipped ? '⏭️ 건너뛰었어요' : '✅ 잘했어요'} · 다음: ${stepText(state.tut)}`);
+      game.tutPrompt();
+    }, 600);
   },
   tutEvent(ev) {
-    const need = { 3: 'room', 4: 'decor' }[state.tut]; // 리본룸 튜토리얼: 내 방 가기 · 가구 놓고 저장
-    if (need === ev) game.tutAdvance();
+    if (stepEvent(state.tut) === ev) game.tutAdvance();
+  },
+  tutSkip() {
+    if (state.tut === 2) game.ui.closeDialog();
+    game.tutAdvance(true);
+  },
+  // 단계마다 필요한 안내 (2: 내 방에 들어오면 시작 선물 상자)
+  tutPrompt() {
+    if (state.tut !== 2 || cur.id !== 'room' || game.mode !== 'play') return;
+    game.mode = 'dialog';
+    game.ui.dialog('🎁 시작 선물', `${stepBubble(2)} 💗\n이사 선물 상자가 도착했어요. 열어 볼까요?`, [
+      { label: '🎁 열기', fn: () => { game.endTalk(); game.toast('🎀 시작 세트를 받았어요! 침대·책상·러그… 방에 벌써 놓여 있어요'); game.tutAdvance(); } },
+      { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
+    ]);
+  },
+  tutFinish() {
+    if (game.mode !== 'play') return game.toast('🎉 튜토리얼 완료! 마을 순자 할머니 카페에서 출석 도장도 받아 봐요 ☕');
+    game.mode = 'dialog';
+    game.ui.dialog('🎉 튜토리얼 완료!', '이제 내 방은 네 마음대로 꾸미면 돼 💗\n마을에도 가 볼래? 순자 할머니 카페에서 하루 한 번 출석 도장을 받을 수 있어 ☕', [
+      { label: '🏘️ 마을 구경', fn: () => { game.endTalk(); game.goVillage(); } },
+      { label: '나중에', fn: () => game.endTalk() },
+    ]);
   },
   followGuide() {
     if (game.mode !== 'play') return;
@@ -710,7 +733,8 @@ function switchMap(id, pos, rot, quiet) {
   if (!quiet) game.toast(`${cur.emoji} ${cur.name}에 도착!`);
   if (id === 'room') {
     game.unstuck();
-    game.tutEvent('room');
+    game.tutEvent('home');
+    setTimeout(() => game.tutPrompt(), 900);
   }
 }
 
@@ -844,8 +868,14 @@ addEventListener('keydown', (e) => {
     game.pullFish();
     return;
   }
-  if ((e.code === 'KeyB' || e.code === 'KeyI') && (game.mode === 'play' || game.mode === 'bag')) {
-    game.toggleBag();
+  if ((e.code === 'KeyB' || e.code === 'KeyC') && (game.mode === 'play' || game.mode === 'bag')) {
+    game.toggleBag(); // B 가방 · C 옷장(지금은 가방에서 갈아입기)
+    return;
+  }
+  // 하단 바 단축키 (기획 10번 7번): H 내 방 · V 방 구경 · I 소품함 · J 다이어리 (F 친구는 아래)
+  const MENU_KEY = { KeyH: 'home', KeyV: 'visit', KeyI: 'trinkets', KeyJ: 'diary' }[e.code];
+  if (MENU_KEY && game.mode === 'play' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    game.menu.press(MENU_KEY);
     return;
   }
   // Tab: 같은 맵 사람 목록 켜기/끄기 (기획 02, 입력칸에선 위에서 이미 무시)
@@ -1369,6 +1399,7 @@ if (state.started && state.tut >= 1) {
   game.mode = 'play';
   game.toast(`💖 ${state.name}, 다시 왔구나! ${state.day}일째`);
   goOnline();
+  setTimeout(() => game.tutPrompt(), 1500);
 } else if (state.started) {
   game.openCloset('first'); // 첫 꾸미기 도중에 나갔던 경우
 } else {

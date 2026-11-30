@@ -647,6 +647,20 @@ body.decor-open #guide-btn, body.decor-open #chat, body.decor-open #btn-settings
 #decor-confirm .ok { background: #4cd17a; border-color: #4cd17a; color: #fff; }
 #decor-confirm .rm { color: #e0306e; }
 body.decor-preview #decor-top, body.decor-preview #decor-panel, body.decor-preview #decor-confirm { display: none !important; }
+#decor-top button.on { background: #ffd1e6; }
+#dc-why { align-self: center; font-size: 13px; padding: 0 6px; white-space: nowrap; }
+#dc-why.bad { color: #e0306e; font-weight: bold; }
+.dc-card.locked { background: #f7f2f5; }
+.dc-card.locked .ic { filter: grayscale(0.8); opacity: 0.55; }
+.dc-card.locked small { opacity: 0.9; color: #b06a8c; }
+#decor-modal { z-index: 30; }
+.dc-modal { text-align: center; }
+.dc-modal .pp-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+.dc-modal .pp-actions button { flex: 1; min-width: 96px; white-space: nowrap; }
+@media (max-width: 760px) {
+  #decor-confirm { flex-wrap: wrap; justify-content: center; border-radius: 22px; max-width: 94vw; }
+  #dc-why { flex-basis: 100%; text-align: center; }
+}
 @media (max-width: 760px) {
   #menubar { left: 0; right: 0; bottom: 0; transform: none; border-radius: 20px 20px 0 0; justify-content: space-around; padding: 4px 4px 6px; box-shadow: 0 0 0 3px #fff; }
   #menubar button { min-width: 0; padding: 3px 2px; }
@@ -669,3 +683,6 @@ body.decor-preview #decor-top, body.decor-preview #decor-panel, body.decor-previ
   .dc-card .ic { font-size: 26px; }
   #decor-confirm { bottom: 150px; }
 }
+/* 리본룸: 기력은 제작자 결정 전까지 화면에서만 숨김 (코드 남김) */
+body.ribbon #hud .energy, body.ribbon .energy-help { display: none; }
+#quest .q-skip { margin-left: 6px; border: 1.5px solid var(--pink2); background: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; color: #b06a8c; vertical-align: 1px; }

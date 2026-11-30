@@ -6,14 +6,14 @@ export class MenuBar {
     const bar = document.createElement('div');
     bar.id = 'menubar';
     const items = [
-      ['home', '🏠', '내 방'],
-      ['visit', '💞', '방 구경'],
-      ['closet', '👗', '옷장'],
-      ['trinkets', '🎁', '소품함'],
-      ['diary', '📔', '다이어리'],
-      ['friends', '👭', '친구'],
+      ['home', '🏠', '내 방', 'H'],
+      ['visit', '💞', '방 구경', 'V'],
+      ['closet', '👗', '옷장', 'C'],
+      ['trinkets', '🎁', '소품함', 'I'],
+      ['diary', '📔', '다이어리', 'J'],
+      ['friends', '👭', '친구', 'F'],
     ];
-    bar.innerHTML = items.map(([id, ic, nm]) => `<button data-m="${id}"><span class="ic">${ic}</span><span class="nm">${nm}</span></button>`).join('');
+    bar.innerHTML = items.map(([id, ic, nm, key]) => `<button data-m="${id}" title="${nm} (${key})"><span class="ic">${ic}</span><span class="nm">${nm}</span></button>`).join('');
     bar.onclick = (e) => {
       const id = e.target.closest('[data-m]')?.dataset.m;
       if (id) this.press(id);

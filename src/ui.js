@@ -129,7 +129,9 @@ export class UI {
   renderQuest() {
     const obj = this.game.objective();
     const el = $('quest');
-    el.innerHTML = obj ? `📜 ${obj.text}` : '';
+    el.innerHTML = obj ? `📜 ${obj.text}${obj.skip ? ' <button class="q-skip">건너뛰기</button>' : ''}` : '';
+    const sk = el.querySelector('.q-skip');
+    if (sk) sk.onclick = () => this.game.tutSkip();
     el.classList.toggle('hidden', !obj);
   }
 

@@ -1,36 +1,53 @@
-// 튜토리얼 (리본룸 전환): 농사 단계를 빼고 "인사 → 옷 → 내 방 → 방 꾸미기" 4단계
-// 순자 할머니 딸기·튤립 퀘스트는 농사와 함께 숨김 (코드는 dialogue.js에 남아 있음, 나중에 정리)
-export const TUT_DONE = 5;
-export const TUT_VERSION = 2; // 예전(농사 7단계) 저장을 한 번만 옮기기 위한 표시
+// 첫 10분 튜토리얼 (기획 docs/plan/10-리본룸-전환.md 7번 표) — 모든 단계 [건너뛰기] 가능
+// 0 시작 화면(닉네임) → 1 옷장(첫 캐릭터 만들기에서 끝남) → 2 시작 선물 → 3 메모지 놓기 → 4 저장
+// → 5 방 이름·태그 → 6 방 구경 → 7 인사 스티커 → 8 내 방으로 귀가 → 끝 "마을에도 가 볼래?"
+// 아직 없는 기능(5·6·7, 그리고 6을 못 하면 8)은 READY=false 라 자동으로 건너뜀. 기능이 붙으면 true로.
+// 보상(💰)은 서버 claim_first 로 받음 (다음 단계에서 붙임) — 화면에서 직접 더하지 않음
+export const TUT_DONE = 9;
+export const TUT_VERSION = 3;
 
+// [안내 말, 기다리는 이벤트, 말풍선]
 const STEPS = {
-  1: ['마을의 순자 할머니에게 인사하기', 'sunja'],
-  2: ['꾸미기샵 미나에게 인사하기 (옷은 가방에!)', 'mina'],
-  3: ['아래 [🏠 내 방] 눌러서 내 방 가 보기', 'room'],
-  4: ['[🎀 꾸미기]로 가구 하나 놓고 저장하기', 'decor'],
+  1: ['아래 [👗 옷장]에서 오늘의 코디 고르기', 'closet', '오늘의 나를 골라 봐 💗'],
+  2: ['내 방의 🎁 시작 선물 상자 열기', 'gift', '여기가 너의 리본룸이야!'],
+  3: ['[🎀 꾸미기] → 🎁 작은 소품 → 딸기 메모지를 책상 위에 놓기', 'prop', '소품은 책상 위에도 놓을 수 있어요'],
+  4: ['[💾 저장] 누르기', 'save', '저장해야 친구들도 볼 수 있어'],
+  5: ['방 이름·관심 태그 정하기 (선택)', 'roominfo', '어떤 방인지 알려 줘'],
+  6: ['[💞 방 구경]에서 코코가 추천하는 방 하나 골라 보기', 'visit', '반짝반짝한 방 보러 갈래?'],
+  7: ['방에 인사 스티커 하나 남기기', 'sticker', '스티커만 남겨도 충분해'],
+  8: ['아래 [🏠 내 방]으로 돌아오기', 'home', '언제든 이 버튼으로 돌아와'],
 };
+export const READY = { 1: true, 2: true, 3: true, 4: true, 5: false, 6: false, 7: false, 8: false };
 
-const PLACE_NAME = { sunja: '순자 할머니', mina: '미나' };
+// n부터 준비된 다음 단계 (없으면 완료)
+export function nextReady(n) {
+  while (n < TUT_DONE && !READY[n]) n++;
+  return n;
+}
+export function stepEvent(n) {
+  return STEPS[n]?.[1];
+}
+export function stepBubble(n) {
+  return STEPS[n]?.[2] || '';
+}
 
-// 예전 저장 옮기기: 농사 튜토리얼 중이었으면 미나 단계부터, 다 끝냈으면 완료
+// 예전 저장 옮기기: v1(농사 7단계, 8=완료) · v2(인사 4단계, 5=완료) → v3
+// 캐릭터를 이미 만들었으면(1 이상) 옷장 단계는 끝난 것 → 시작 선물부터
 export function migrateTutorial(s) {
   if (s.tutVersion === TUT_VERSION) return;
-  if (s.tut >= 8) s.tut = TUT_DONE;
-  else if (s.tut >= 2) s.tut = 2;
+  const done = s.tutVersion === 2 ? s.tut >= 5 : s.tut >= 8;
+  if (done) s.tut = TUT_DONE;
+  else if (s.tut >= 1) s.tut = 2;
   s.tutVersion = TUT_VERSION;
 }
 
-// 지금 해야 할 일 + 길 안내 목적지 (NPC는 마을에 있음)
+// 지금 해야 할 일 (NPC 길 안내 없음 — 리본룸 튜토리얼은 버튼 안내)
 export function getObjective(game) {
   const s = game.state;
   if (s.tut < 1 || s.tut >= TUT_DONE) return null;
-  const [text, where] = STEPS[s.tut];
-  const label = `튜토리얼 ${s.tut}/${TUT_DONE - 1} · ${text}`;
-  const npc = game.npcs.find((n) => n.def.id === where) || null;
-  if (!npc) return { text: label, where, npc: null, pos: null, place: '', arriveDist: 0 };
-  // 마을이 아니면 화살표 대신 "마을에서"
-  if (game.mapId !== 'plaza') return { text: `${label} (마을에서)`, where, npc, pos: null, place: PLACE_NAME[where], arriveDist: 0 };
-  return { text: label, where, npc, pos: npc.group.position, place: PLACE_NAME[where], arriveDist: 2.6 };
+  const total = Object.values(READY).filter(Boolean).length;
+  const idx = Object.keys(READY).filter((k) => READY[k] && k <= s.tut).length;
+  return { text: `튜토리얼 ${idx}/${total} · ${STEPS[s.tut][0]}`, where: null, npc: null, pos: null, place: '', arriveDist: 0, skip: true };
 }
 
 export function stepText(n) {

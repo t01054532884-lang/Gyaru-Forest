@@ -4,6 +4,7 @@ import { FRUITS, ORES, EGGS, FISH, CAMP_SHOP, PICKS, CRAFTS } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 import { TUT_DONE } from './tutorial.js';
+import { ROOM_ITEMS } from './roomItems.js';
 // 리본룸 전환: 농사(루루 씨앗·할머니 작물 퀘스트)는 숨김. 코드는 남겨 두고 나중에 정리
 
 export const QUESTS = {
@@ -12,22 +13,34 @@ export const QUESTS = {
 };
 
 export function talkTo(npc, game) {
-  ({ lulu, mina, sunja, sera, rena, haru, yuri, koko, sora })[npc.def.id](npc, game);
+  ({ lulu, mina, sunja, sera, rena, haru, yuri, koko, koko_guide: kokoGuide, sora })[npc.def.id](npc, game);
 }
 
 // ── 루루: 씨앗 가게 ────────────────────────────
 const LULU_HI = [
-  '꺄~ 왔어? 오늘도 완전 귀엽잖아 💖',
-  '헐 대박, 마침 신상 씨앗 들어왔는데!',
-  '오늘 날씨 미쳤다 ☀️ 농사하기 딱 좋은 날이야~',
+  '꺄~ 왔어? 오늘도 완전 귀엽잖아 💖 루루 팬시숍이야!',
+  '헐 대박, 마침 하트 네온 신상 들어왔는데!',
+  '방 꾸미는 거 완전 재밌지? 소품 하나만 바꿔도 분위기 달라져 🎀',
 ];
 const LULU_CHAT = [
-  '딸기는 3일이나 걸리는데 비싸게 팔려! 기다림의 미학이랄까? ㅋㅋ',
-  '당근은 2일이면 쑥쑥! 돈 급할 땐 당근이 최고야 🥕',
-  '튤립 키워서 할머니 갖다드려봐~ 할머니 꽃 완전 좋아하셔 🌷',
-  '물은 하루에 한 번이면 충분해! 대신 매일 줘야 돼~',
+  '작은 소품은 책상·선반·화장대 위에 올릴 수 있어! 반짝이는 자리 봤지?',
+  '곰돌이 인형이랑 카세트 라디오는 커서 자리를 두 칸 써~',
+  '창문 있는 벽엔 장식을 못 걸어. 대신 왼쪽 벽 나머지 칸은 다 돼!',
+  '안 쓰는 건 팔면 산 값의 30% 돌려줄게 (팬시숍 열리면!)',
   '미나 언니네 가게 가봤어? 거기 티아라 진짜 예쁘다니까 👑',
 ];
+// 🎀 루루 팬시숍 (가구·소품·벽 장식·바닥·벽지). 사고팔기는 서버 eco_buy/eco_sell 붙이면 열림
+const SHOP_KINDS = [['furniture', '🪑 가구'], ['prop', '🎁 작은 소품'], ['wall', '🖼️ 벽 장식'], ['floor', '🧱 바닥'], ['wallpaper', '🧱 벽지']];
+function fancyShop(npc, game) {
+  const lines = SHOP_KINDS.map(([k, n]) => {
+    const list = Object.values(ROOM_ITEMS).filter((d) => d.kind === k && d.price > 0);
+    const ps = list.map((d) => d.price);
+    return `${n} ${list.length}종 · ${Math.min(...ps)}~${Math.max(...ps)}💰`;
+  });
+  game.ui.dialog(npc.def.name, `우리 가게 물건이야! 💖\n${lines.join('\n')}\n사고팔기는 곧 열려~ 지금은 [🎀 꾸미기]에서 🔒 붙은 걸 미리 구경해 봐!`, [
+    { label: '↩ 돌아가기', fn: () => lulu(npc, game) },
+  ]);
+}
 
 function lulu(npc, game) {
   const s = game.state;
@@ -40,6 +53,7 @@ function lulu(npc, game) {
     return;
   }
   game.ui.dialog(npc.def.name, pick(LULU_HI), [
+    { label: '🎀 팬시숍 구경', fn: () => fancyShop(npc, game) },
     // 🌱 씨앗 사기·🧺 작물 팔기는 농사와 함께 숨김 (리본룸 전환). 남은 작물·달걀이 있으면 팔기만
     ...(['strawberry', 'carrot', 'tulip', 'potato', 'corn', 'paprika', 'apple', 'peach', 'egg', 'egg_big'].some((k) => s.inv[k] > 0) ? [{ label: '🧺 남은 작물 팔래', fn: () => sellMenu(npc, game) }] : []),
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(LULU_CHAT), [{ label: 'ㅋㅋ 그치그치', fn: () => lulu(npc, game) }]) },
@@ -111,7 +125,7 @@ const MINA_CHAT = [
 
 function mina(npc, game) {
   const s = game.state;
-  if (s.tut === 2) {
+  if (false) { // (예전 인사 튜토리얼 — 리본룸 튜토리얼로 교체)
     game.ui.dialog(
       npc.def.name,
       '헐 언니 기본 옷 너무 귀엽다~ 난 미나야 💅\n옷이랑 액세서리는 우리 가게에서 사면 되고, 산 건 전부 가방(🎒)에 들어가.\n가방 열어서 누르면 바로 갈아입을 수 있어!\n아 그리고 동쪽 립스틱 간판 있는 데가 세라 언니네 메이크업샵이야. 화장은 거기서 받아~',
@@ -121,7 +135,7 @@ function mina(npc, game) {
   }
   game.ui.dialog(npc.def.name, pick(MINA_HI), [
     { label: '🛍️ 쇼핑할래', fn: () => shopMenu(npc, game) },
-    { label: '💅 데코 공방', fn: () => workshop(npc, game) },
+    // { label: '💅 데코 공방', fn: () => workshop(npc, game) }, // 리본룸: 공방은 숨김 (기획 10번 1번, 코드 남김)
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(MINA_CHAT), [{ label: '인정 💯', fn: () => mina(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
@@ -261,7 +275,7 @@ function questDialog(npc, game, qid) {
 function sunja(npc, game) {
   const s = game.state;
   const q = s.quests;
-  if (s.tut === 1) {
+  if (false) { // (예전 인사 튜토리얼 — 리본룸 튜토리얼로 교체)
     game.ui.dialog(
       npc.def.name,
       '어서 오렴! 새로 이사 온 아이구나 😊\n이 마을에선 저마다 자기 방을 예쁘게 꾸미고, 서로 놀러 가서 수다 떨며 산단다.\n먼저 꾸미기샵 미나한테 인사하고 옷 구경도 해 보렴!',
@@ -275,13 +289,14 @@ function sunja(npc, game) {
     );
     return;
   }
-  if (s.tut < TUT_DONE) {
-    game.ui.dialog(npc.def.name, `잘하고 있구나~ 지금은 "${game.objectiveText()}" 차례란다.`, [{ label: '네~', fn: () => game.endTalk() }]);
-    return;
-  }
-  // 리본룸 전환: 딸기·튤립 퀘스트 숨김 → 수다만
+  // 리본룸: 레트로 카페 사장님 — 하루 1번 출석 도장 (서버 claim_attendance 붙이면 열림). 딸기·튤립 퀘스트 숨김
   if (true) {
-    game.ui.dialog(npc.def.name, pick(['우리 마을에 너 같은 아이가 와서 할미는 참 좋다~', '방은 꾸민 사람을 닮는단다. 네 방도 구경 가고 싶구나 🎀', '친구 방에 놀러 가면 방명록도 남겨 주렴~']), [{ label: '헤헤 💕', fn: () => game.endTalk() }]);
+    const hi = s.tut < TUT_DONE ? `어서 오렴~ 할미 카페는 처음이지? ☕\n지금은 "${game.objectiveText()}" 차례구나. 천천히 하렴.` : pick(['어서 오렴~ 따뜻한 코코아 한 잔 하고 가렴 ☕', '방은 꾸민 사람을 닮는단다. 네 방도 구경 가고 싶구나 🎀', '친구 방에 놀러 가면 방명록도 남겨 주렴~']);
+    game.ui.dialog(npc.def.name, hi, [
+      { label: '☕ 출석 도장', fn: () => game.ui.dialog(npc.def.name, '출석 도장판은 곧 준비된단다~\n하루 한 번 들르면 80💰, 7일 다 모으면 250💰을 주마 💕', [{ label: '꼭 올게요!', fn: () => game.endTalk() }]) },
+      { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(['우리 마을에 너 같은 아이가 와서 할미는 참 좋다~', '옛날엔 이 카페에서 카세트 틀어 놓고 춤도 췄단다 📼', '루루네 팬시숍 소품이 요즘 아주 곱더구나']), [{ label: '헤헤 💕', fn: () => sunja(npc, game) }]) },
+      { label: '안녕히 계세요 👋', fn: () => game.endTalk() },
+    ]);
     return;
   }
   if (!q.q1) {
@@ -412,6 +427,15 @@ function soraSell(npc, game, msg) {
   if (!opts.length) return game.ui.dialog(npc.def.name, msg || '팔 생선이 없네~ 호숫가에서 낚아 와! 🎣', [{ label: '↩ 돌아가기', fn: () => sora(npc, game) }]);
   opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
   game.ui.dialog(npc.def.name, msg || `오 다 합치면 ${total}💰야! (생선 구이 재료로 남겨도 돼~)`, opts);
+}
+
+// ── 코코 (마을): 방 구경 입구 안내원 — "오늘의 방" 추천은 방 구경(list_rooms) 붙이면 열림
+function kokoGuide(npc, game) {
+  game.ui.dialog(npc.def.name, pick(['어머 손님~ 반짝반짝한 방 보러 갈래? ✨', '오늘의 방 추천은 코코한테 맡겨! 💎', '남의 방 구경하다 보면 꾸미기 아이디어가 막 생긴다구~']), [
+    { label: '💞 방 구경 가기', fn: () => { game.endTalk(); game.toast('💞 방 구경은 곧 열려요! (아래 [💞 방 구경] 버튼)'); } },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(['방 구경 갈 땐 인사 스티커 하나만 남겨도 주인이 엄청 좋아해 💌', '반짝이는 건 다 좋아! 네온 하트 단 방은 꼭 들어가 봐야 해 ✨', '조용히 구경하기도 돼~ 아무도 모르게 쓱 보고 나오기!']), [{ label: '오호~ 💡', fn: () => kokoGuide(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
 }
 
 // ── 코코: 광산 보석상 (1층 입구) ─────────────────

@@ -6,7 +6,7 @@ export const NPC_DEFS = [
   {
     id: 'lulu',
     name: '루루',
-    role: '씨앗가게',
+    role: '팬시숍',
     home: [9.2, 0, 6.2],
     wander: 1.4,
     look: { skin: '#ffe6d8', hair: '#ffb3d9', hairStyle: 'twin', top: { id: 'heart_tee', color: '#ffffff' }, bottom: { id: 'pleats', color: '#ff7fbf' }, shoes: { id: 'boots', color: '#ff4d6d' }, acc: { id: 'ribbon' }, makeup: { lens: '#ff6fb5', liner: 'cat', lashes: 'volume', blush: 'round', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', sticker: 'heart' } },
@@ -70,12 +70,26 @@ export const NPC_DEFS = [
   {
     id: 'sunja',
     name: '순자 할머니',
-    role: '농사 고수',
+    role: '레트로 카페',
     home: [1.6, 0, -5.6],
     wander: 1.5,
     look: { skin: '#f6c7a8', hair: '#e8e8e8', hairStyle: 'bun', top: { id: 'tee', color: '#b6f0c2' }, bottom: { id: 'skirt', color: '#b0703f' }, shoes: { id: 'boots', color: '#8a5533' }, acc: null, makeup: { liner: 'none', blush: 'round', blushColor: '#ff8a7a', brow: 'natural', browColor: '#b0b0b0' } },
   },
 ];
+
+// 코코 (리본룸): 마을 광장의 방 구경 입구 안내원. 광산 1층 보석상(KOKO)은 광산과 함께 숨김
+NPC_DEFS.push({
+  id: 'koko_guide',
+  name: '코코',
+  role: '방 구경 안내',
+  home: [-3.4, 0, 4.4],
+  wander: 0.7,
+  look: {
+    skin: '#e0a47a', hair: '#9b6bff', hairStyle: 'bob', faceShape: 'vline',
+    top: { id: 'jersey', color: '#2b2230' }, bottom: { id: 'pleats', color: '#c9a0ff' }, shoes: { id: 'boots', color: '#ffd54a' }, acc: { id: 'tiara' },
+    makeup: { lens: '#8fe8ff', shadow: 'deep', shadowColor: '#c9a0ff', liner: 'gyaru', lashes: 'doll', blush: 'nose', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on', sticker: 'star' },
+  },
+});
 
 // 광산 상인 (광산 1층 입구에만 있음, 광장 NPC 목록과 따로)
 export const KOKO = {
