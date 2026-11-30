@@ -82,7 +82,8 @@ export class ChatBox {
         this.room = s.room;
         this.lines.map = [];
         const info = MAP_INFO[game.mapId];
-        this.push('map', `── ${info?.emoji || ''} ${info?.name || ''} 1채널에 들어왔어요 ──`, 'sys divider');
+        const where = game.mapId === 'room' ? `💗 ${game.roomTitle()}` : `${info?.emoji || ''} ${info?.name || ''} 1채널`;
+        this.push('map', `── ${where}에 들어왔어요 ──`, 'sys divider');
       }
     });
     net.on('peers', (list) => {
@@ -128,7 +129,9 @@ export class ChatBox {
   }
 
   setStatus() {
-    this.status.textContent = `🟢 ${MAP_INFO[this.game.mapId]?.name || ''} 1채널 · ${this.count}명`;
+    const g = this.game;
+    this.status.textContent = g.mapId === 'room' ? `🟢 ${g.roomTitle()} · ${this.count}/8명` : `🟢 ${MAP_INFO[g.mapId]?.name || ''} 1채널 · ${this.count}명`;
+    g.ui.updateClock(); // 방 상태 카드의 n/8명
   }
 
   renderTabs() {

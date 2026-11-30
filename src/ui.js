@@ -34,7 +34,7 @@ const BAG_SLOTS = 24;
 export class UI {
   constructor(game) {
     this.game = game;
-    this.lastClock = '';
+    this.lastClock = null;
     this.lastAction = null;
     this.lastGuide = '';
     this.typer = null;
@@ -62,7 +62,8 @@ export class UI {
   // ── HUD ───────────────────────────────────
   updateHUD() {
     const s = this.game.state;
-    $('hud-name').textContent = s.name ? `${s.name}의 섬` : '갸루의 숲';
+    // 리본룸: 방 안 = "OO의 리본룸" + 공개 방·n/8명, 마을 = 닉네임 (+💰). 시계는 캠프에서만
+    $('hud-name').textContent = this.game.mapId === 'room' ? this.game.roomTitle() : s.name || '갸루의 숲';
     $('hud-coins').textContent = s.coins.toLocaleString();
     this.updateEnergy();
     const b = this.game.buff?.();
@@ -70,7 +71,7 @@ export class UI {
     $('hud-buff').title = b ? BUFFS[b].desc : '';
     $('hud-buff').classList.toggle('hidden', !b);
     document.body.classList.toggle('has-buff', !!b); // 퀘스트 카드를 한 줄 아래로
-    this.lastClock = '';
+    this.lastClock = null;
     this.updateClock();
     this.renderHotbar();
     this.renderQuest();
@@ -88,10 +89,12 @@ export class UI {
 
   updateClock() {
     const s = this.game.state;
-    const txt = `${s.day}일째 · ${formatTime(s.time)}`;
+    const map = this.game.mapId;
+    const txt = map === 'room' ? `🌸 공개 방 · 👥 ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
     if (txt !== this.lastClock) {
       $('hud-clock').textContent = txt;
-      $('hud-clock').classList.toggle('late', s.time >= 24 * 60);
+      $('hud-clock').classList.toggle('late', map === 'camp' && s.time >= 24 * 60);
+      $('hud-clock').classList.toggle('hidden', !txt);
       this.lastClock = txt;
     }
   }

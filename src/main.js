@@ -98,6 +98,7 @@ const curNpcs = () => cur.npcs;
 
 const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf', potato: '#c99a5e', corn: '#ffd54a', paprika: '#ff3d3d' };
 const player = createAvatar({ ...state.look });
+const ROOM_AVATAR_SCALE = 0.68;
 player.position.set(...state.pos);
 cur.clamp(player.position);
 scene.add(player);
@@ -319,6 +320,8 @@ const game = {
     game.updateHeld();
     game.changed();
   },
+  // 지금 방 이름 (남의 방 들어가기 붙이면 주인 닉네임으로)
+  roomTitle: () => `${game.roomOwnerName || state.name || '나'}의 리본룸`,
   objective: () => getObjective(game),
   objectiveText: () => stepText(state.tut),
   // 튜토리얼 (기획 10번 7번 표): 다음 준비된 단계로, 다 끝나면 "마을에도 가 볼래?"
@@ -1388,6 +1391,10 @@ function tick() {
   minimap.update(player.position, player.rotation.y);
   net.sendPlayerState({ mapId: cur.id, pos: player.position, rot: player.rotation.y, outfit: game.outfit(), name: state.name });
   net.update?.(dt, t); // 다른 유저 부드럽게 따라가기·말풍선
+  // 🎀 방 안에서는 캐릭터를 가구 비율에 맞게 줄임 (이미지 02)
+  const avScale = cur.id === 'room' ? ROOM_AVATAR_SCALE : 1;
+  if (player.scale.x !== avScale) player.scale.setScalar(avScale);
+  if (net.peers) for (const p of net.peers.values()) if (p.group.scale.x !== avScale) p.group.scale.setScalar(avScale);
   game.social.update(); // 차단한 사람 숨김
   renderer.render(scene, camera);
   requestAnimationFrame(tick);

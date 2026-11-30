@@ -920,6 +920,8 @@ export class RoomEditor {
       b.onclick = () => this.choose(id);
       strip.appendChild(b);
     }
+    // 작은 소품 탭이면 고르기 전부터 놓을 수 있는 자리(동그라미)를 모두 표시
+    if (!this.ghost) this.showSlots(this.tab === 'prop');
     const tut = this.game.state?.tut;
     this.setHint(tut === 3 ? '💗 🎁 작은 소품 → 딸기 메모지를 책상 위 반짝이는 자리에 놓아 봐요' : tut === 4 ? '💗 다 놓았으면 위의 [💾 저장]! 저장해야 친구들도 볼 수 있어' : HINTS[this.tab]);
   }
@@ -1002,10 +1004,24 @@ export class RoomEditor {
       if (host.kind !== 'furniture') continue;
       (SLOTS[host.id] || []).forEach((_, k) => {
         const p = slotWorld(host, k);
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.14, 18), new THREE.MeshBasicMaterial({ color: used.has(`${host.uid}:${k}`) ? '#ffb3c6' : '#fff27a', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+        // 가구·소품에 가려도 보이게 맨 위에 그림. 빈 자리 = 분홍 동그라미 + 위에 뜬 하트, 찬 자리 = 흐린 동그라미
+        const free = !used.has(`${host.uid}:${k}`);
+        const top = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.2, 24), top(free ? '#ff4fa0' : '#c9a0b4', free ? 0.95 : 0.45));
         ring.rotation.x = -Math.PI / 2;
-        ring.position.copy(p).setY(p.y + 0.01);
+        ring.position.copy(p).setY(p.y + 0.02);
+        ring.renderOrder = 20;
         this.slotMarks.add(ring);
+        if (free) {
+          const dot = new THREE.Mesh(new THREE.CircleGeometry(0.12, 20), top('#fff27a', 0.7));
+          dot.rotation.x = -Math.PI / 2;
+          dot.position.copy(ring.position);
+          dot.renderOrder = 19;
+          const mark = new THREE.Mesh(heartGeometry(0.16, 0.04), top('#ff4fa0', 1));
+          mark.position.copy(p).setY(p.y + 0.42);
+          mark.renderOrder = 21;
+          this.slotMarks.add(dot, mark);
+        }
       });
     }
   }
