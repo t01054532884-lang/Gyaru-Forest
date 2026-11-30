@@ -45,6 +45,8 @@ export class MenuBar {
     const g = this.game;
     if (g.mode !== 'play') return;
     if (id === 'home') return g.mapId === 'room' && !g.roomOwner ? g.goVillage() : g.goRoom();
+    if ((id === 'visit' || id === 'friends') && g.needNick) return g.nickUI.open();
+    if (id === 'closet' && g.state.lookChosen === false) return g.openCloset('first'); // 새 흐름: 아직 내 모습을 안 골랐으면 무료 첫 꾸미기
     if (id === 'visit') return g.openVisit();
     if (id === 'closet') return g.toggleBag(true);
     if (id === 'friends') {

@@ -739,3 +739,10 @@ body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-ba
   .vs-photo { height: 70px; }
 }
 #help { z-index: 30; }
+
+/* ✏️ 닉네임 정하기 (방 먼저 → 나중에 닉네임) */
+#nick { z-index: 40; }
+.nick-card .logo { font-size: 24px; }
+.nick-card .nick-input { width: 100%; box-sizing: border-box; font-size: 17px; }
+#nick-chip { display: block; margin-top: 6px; border: 2px solid var(--pink2); background: #fff0f6; color: var(--pink); border-radius: 999px; padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+#nick-chip.hidden { display: none; }

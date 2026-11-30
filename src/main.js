@@ -10,7 +10,8 @@ import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, mig
 import { DEFAULT_MAKEUP, usedCosmetics } from './face.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
-import { startOnline, registerNickname } from './multiplayer.js';
+import { startOnline, ENABLED as SERVER_ON } from './multiplayer.js';
+import { NickUI } from './nick.js';
 import { SettingsUI, graphicsLevel } from './settings.js';
 import { Social } from './social.js';
 import { Friends } from './friends.js';
@@ -131,6 +132,13 @@ function goOnline() {
   startOnline(scene, game)
     .then((n) => {
       net = n;
+      // 서버는 있는데 연결이 안 됐으면(닉네임 아직 없음) ✏️ 닉네임 정하기 안내
+      game.needNick = SERVER_ON && !n.opts;
+      game.ui.updateNickChip?.();
+      if (!n.opts) {
+        onlineStarted = false;
+        return;
+      }
       setupChatBox();
       game.social.attach(n); // 👥 접속자 목록·신고·차단
       game.friends.attach(n); // 💗 친구
@@ -328,7 +336,6 @@ const game = {
   async closeCloset(pay = true) {
     const kind = game.ui.closetKind;
     const fo = game.ui.firstOutfit;
-    if (kind === 'first' && game.ui.nameError()) return game.toast('✏️ ' + game.ui.nameError());
     if (kind !== 'first' && pay) {
       const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft);
       const total = ch.reduce((a, c) => a + c.price, 0);
@@ -352,18 +359,32 @@ const game = {
     game.mode = 'play';
     if (kind !== 'first') game.tutEvent('closet');
     if (fo) {
-      // 첫 꾸미기 완성 → 고른 색의 기본 옷 3벌을 가방에 넣고 입혀줌
-      state.wear.top = game.addItem('tee', fo.top).uid;
-      state.wear.bottom = game.addItem('skirt', fo.bottom).uid;
-      state.wear.shoes = game.addItem('boots', fo.shoes).uid;
-      state.tut = nextReady(2); // 튜토리얼 1(옷장)은 첫 캐릭터 만들기로 끝
-      goOnline(); // 첫 캐릭터 완성 → 서버 연결
-      game.toast('🎒 기본 옷 3벌이 가방에 들어갔어요!');
+      // 첫 꾸미기 완성 → 입고 있는 기본 옷 3벌을 고른 색으로 (없으면 새로)
+      for (const [slot, id] of [['top', 'tee'], ['bottom', 'skirt'], ['shoes', 'boots']]) {
+        const worn = state.items.find((i) => i.uid === state.wear[slot] && i.id === id);
+        if (worn) worn.color = fo[slot];
+        else state.wear[slot] = game.addItem(id, fo[slot]).uid;
+      }
+      state.lookChosen = true;
+      if (state.tut <= 1) state.tut = nextReady(2); // 튜토리얼 1(내 모습)은 여기서 끝
+      game.toast('💖 완성! 기본 옷도 고른 색으로 바꿨어요');
       setTimeout(() => game.tutPrompt(), 1200);
     }
     game.refreshAvatar();
     game.updateHeld();
     game.changed();
+  },
+  // ✏️ 닉네임 (방 먼저 → 온라인 기능 쓸 때 정하기)
+  needNick: false,
+  onNicknameSet(nick) {
+    state.name = nick;
+    game.needNick = false;
+    game.refreshNameTag();
+    game.ui.updateNickChip();
+    game.changed();
+    game.toast(`💗 ${nick}, 반가워! 이제 친구들과 만날 수 있어요`);
+    goOnline();
+    setTimeout(() => game.tutPrompt(), 1800);
   },
   // 지금 방 이름 (남의 방 들어가기 붙이면 주인 닉네임으로)
   roomTitle: () => `${game.roomOwnerName || state.name || '나'}의 리본룸`,
@@ -390,7 +411,22 @@ const game = {
   },
   // 단계마다 필요한 안내 (2: 내 방에 들어오면 시작 선물 상자)
   tutPrompt() {
-    if (state.tut !== 2 || cur.id !== 'room' || game.mode !== 'play') return;
+    if (game.mode !== 'play') return;
+    if (state.tut === 1) {
+      game.mode = 'dialog';
+      return game.ui.dialog('🎀 리본룸', '어서 와! 여기가 너의 리본룸이야 💗\n먼저 내 모습(피부·머리·기본 옷 색)을 골라 볼까? 처음 한 번은 무료야', [
+        { label: '👗 내 모습 고르기', fn: () => { game.endTalk(); game.openCloset('first'); } },
+        { label: '나중에', fn: () => { game.endTalk(); game.tutAdvance(true); } },
+      ]);
+    }
+    if (state.tut >= 5 && state.tut <= 8 && game.needNick) {
+      game.mode = 'dialog';
+      return game.ui.dialog('✏️ 닉네임', '이제 친구들 방에 놀러 가 볼까? 💞\n방 구경·방명록·친구는 닉네임을 정하면 열려요', [
+        { label: '✏️ 닉네임 정하기', fn: () => { game.endTalk(); game.nickUI.open(); } },
+        { label: '나중에 (튜토리얼 끝내기)', fn: () => { game.endTalk(); state.tut = TUT_DONE; game.changed(); game.tutFinish(); } },
+      ]);
+    }
+    if (state.tut !== 2 || cur.id !== 'room') return;
     game.mode = 'dialog';
     game.ui.dialog('🎁 시작 선물', `${stepBubble(2)} 💗\n이사 선물 상자가 도착했어요. 열어 볼까요?`, [
       { label: '🎁 열기', fn: () => { game.endTalk(); game.toast('🎀 시작 세트를 받았어요! 침대·책상·러그… 방에 벌써 놓여 있어요'); game.tutAdvance(); } },
@@ -800,6 +836,8 @@ game.guestbook = new GuestbookUI(game);
 game.roomInfoUI = new RoomInfoUI(game);
 game.roomBar = new RoomBar(game);
 game.roomBar.update(cur.id);
+game.nickUI = new NickUI(game);
+if (SERVER_ON) for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있으면 방 구경 단계 (닉네임은 그때 정함)
 game.menu.update(cur.id);
 game.friends = new Friends(game);
 const minimap = new Minimap(() => game.openWorldMap());
@@ -1669,28 +1707,24 @@ if (state.started && state.tut >= 1) {
   game.toast(`💖 ${state.name}, 다시 왔구나! ${state.day}일째`);
   goOnline();
   setTimeout(() => game.tutPrompt(), 1500);
-} else if (state.started) {
-  game.openCloset('first'); // 첫 꾸미기 도중에 나갔던 경우
 } else {
-  // 새 유저: 닉네임을 먼저 서버에 등록 (중복·금지어면 시작 화면에서 이유 보여 주고 다시)
-  const onStart = async (name) => {
-    game.toast('✨ 닉네임 확인 중…');
-    const r = await registerNickname(name);
-    if (r.error) {
-      game.ui.showStart(onStart);
-      const inp = document.getElementById('start-name');
-      inp.value = name;
-      inp.classList.add('bad');
-      document.getElementById('start-err').textContent = '⚠️ ' + r.error;
-      return;
-    }
-    state.name = r.nick;
-    state.started = true;
-    game.refreshNameTag();
-    game.openCloset('first');
-    game.toast('👗 먼저 피부톤·머리색이랑 기본 옷 색을 골라요!');
-  };
-  game.ui.showStart(onStart);
+  // 새 유저(또는 예전에 첫 꾸미기 도중 나간 사람): 닉네임 없이 바로 내 방으로.
+  // 기본 옷 3벌 입고 시작 → 튜토리얼 1 '내 모습 고르기'(무료) → … → 온라인 기능 쓸 때 ✏️ 닉네임
+  state.started = true;
+  if (!state.items.length) {
+    state.wear.top = game.addItem('tee', '#ff7fbf').uid;
+    state.wear.bottom = game.addItem('skirt', '#ffffff').uid;
+    state.wear.shoes = game.addItem('boots', '#ff7fbf').uid;
+  }
+  state.tut = 1;
+  state.tutVersion = 3;
+  state.lookChosen = false;
+  game.mode = 'play';
+  game.refreshAvatar();
+  game.refreshNameTag();
+  game.changed();
+  goOnline(); // 이 기기에 예전 닉네임이 있으면 바로 연결, 없으면 ✏️ 안내
+  setTimeout(() => game.tutPrompt(), 900);
 }
 addEventListener('beforeunload', () => game.save());
 if (import.meta.env.DEV) {

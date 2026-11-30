@@ -40,6 +40,7 @@ export class UI {
     this.typer = null;
     this.bagTab = 'clothes';
     this.firstOutfit = null; // 첫 꾸미기에서 고르는 기본 옷 색
+    $('nick-chip').onclick = () => this.game.nickUI.open();
     $('btn-help').onclick = () => game.mode === 'play' && this.showHelp(true);
     $('help-close').onclick = () => this.showHelp(false);
     $('help-reset').onclick = () => {
@@ -291,38 +292,7 @@ export class UI {
     };
 
     if (kind === 'first') {
-      const nameRow = section('이름');
-      const inp = document.createElement('input');
-      inp.maxLength = 8;
-      inp.value = this.nameDraft ?? s.name;
-      inp.placeholder = '한글·영문·숫자 2~8자';
-      const err = document.createElement('div');
-      err.className = 'name-err';
-      const check = () => {
-        const v = inp.value;
-        this.nameDraft = v;
-        const e = nameError(v);
-        err.textContent = e ? '⚠️ ' + e : '';
-        inp.classList.toggle('bad', !!e);
-        $('closet-done').disabled = !!e;
-        if (!e && v !== s.name) {
-          s.name = v;
-          g.refreshNameTag();
-        }
-      };
-      let composing = false; // 한글 조합 중엔 검사 안 함 (아이폰 입력 끊김 방지)
-      inp.addEventListener('compositionstart', () => (composing = true));
-      inp.addEventListener('compositionend', () => { composing = false; check(); });
-      inp.oninput = (e) => { if (!composing && !e.isComposing) check(); };
-      if (ONLINE) {
-        // 온라인이면 시작 화면에서 서버에 등록한 닉네임이 기준 → 여기선 못 바꿈
-        inp.readOnly = true;
-        inp.title = '서버에 등록된 닉네임이에요';
-        inp.classList.add('locked');
-      }
-      nameRow.appendChild(inp);
-      nameRow.parentNode.appendChild(err);
-      setTimeout(check);
+      // 이름 칸 없음: 닉네임은 ✏️ 닉네임 정하기(nick.js)에서 따로
       chips('얼굴형', FACE_SHAPES, 'faceShape');
       swatches('피부톤', SKIN, () => L.skin, (c) => (L.skin = c));
       swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
@@ -591,7 +561,11 @@ export class UI {
 
   // 캐릭터 만들기 이름 칸 검사
   nameError() {
-    return this.closetKind === 'first' ? nameError(this.nameDraft ?? this.game.state.name) : '';
+    return ''; // 첫 꾸미기에는 이름 칸이 없음 (닉네임은 nick.js)
+  }
+  // ✏️ 닉네임 아직 없으면 상태 카드 아래 안내 버튼
+  updateNickChip() {
+    $('nick-chip').classList.toggle('hidden', !this.game.needNick);
   }
 
   // ── 힐링캠프 (앉아서 불멍 · 바베큐) ─────────
