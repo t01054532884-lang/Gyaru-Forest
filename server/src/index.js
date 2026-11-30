@@ -138,14 +138,26 @@ export class Room extends DurableObject {
 
   // ── 중계소(hub 방에서만 씀): 누가 어느 방에 있는지 ──
   async hubJoin(uid, nick, room) {
+    const prev = await this.ctx.storage.get(`u:${uid}`);
     await this.ctx.storage.put(`u:${uid}`, { nick, room, at: Date.now() });
+    if (prev && prev.room === room) return; // 같은 방에 다시 접속한 거면 인원 그대로
+    if (prev && prev.room !== room) {
+      // 다른 방에 있던 기록이 남아 있으면 그 방 인원을 빼 줌
+      const rs = (await this.ctx.storage.get('rooms')) || {};
+      if (rs[prev.room]) {
+        rs[prev.room]--;
+        if (rs[prev.room] <= 0) delete rs[prev.room];
+        await this.ctx.storage.put('rooms', rs);
+      }
+    }
     const rooms = (await this.ctx.storage.get('rooms')) || {};
     rooms[room] = (rooms[room] || 0) + 1;
     await this.ctx.storage.put('rooms', rooms);
   }
   async hubLeave(uid, room) {
     const cur = await this.ctx.storage.get(`u:${uid}`);
-    if (cur && cur.room === room) await this.ctx.storage.delete(`u:${uid}`);
+    if (!cur || cur.room !== room) return; // 이미 다른 방으로 옮겼으면 hubJoin이 정리함
+    await this.ctx.storage.delete(`u:${uid}`);
     const rooms = (await this.ctx.storage.get('rooms')) || {};
     if (rooms[room]) {
       rooms[room]--;
