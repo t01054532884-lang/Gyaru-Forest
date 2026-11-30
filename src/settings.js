@@ -48,7 +48,7 @@ const MENU = [
 ];
 const LOCK_TEXT = {
   whisper: '귓속말을 누구에게 받을지 고르는 곳이에요 (모두 · 친구만 · 아무도).',
-  friends: '친구 신청 받기, 친구에게 내 접속·맵 보이기, 내 섬 구경 허락, 친구 접속 알림을 고르는 곳이에요.',
+  friends: '친구 신청 받기, 친구에게 내 접속·맵 보이기, 친구 접속 알림을 고르는 곳이에요.',
   block: '차단한 사람 목록과 [차단 풀기]가 나오는 곳이에요.',
   appeal: '받은 제재와 이의 신청 결과를 보는 곳이에요.',
 };
@@ -237,7 +237,7 @@ export class SettingsUI {
       } else {
         row('👋 친구 신청 받기', schoice('friend_requests_on', [[true, '켜기'], [false, '끄기']]));
         row('📍 친구에게 내 접속 보이기', schoice('presence_policy', [['map', '맵까지'], ['online_only', '접속만'], ['hidden', '안 보이기']]), '안 보이기면 오프라인처럼 보여요');
-        row('🏝️ 내 섬 구경 허락', schoice('island_visit', [['friends', '친구'], ['nobody', '아무도 안 됨']]));
+        // (예전 '내 섬 구경 허락'은 리본룸 ⚙️ 방 설정의 공개 범위로 바뀜)
         row('🔔 친구 접속 알림', schoice('friend_login_toast', [[true, '켜기'], [false, '끄기']]));
       }
     } else if (id === 'block') {
@@ -277,7 +277,7 @@ export class SettingsUI {
         out.className = 'soft';
         out.textContent = '로그아웃';
         out.onclick = () => {
-          if (!confirm('로그아웃할까요?\n지금은 게스트 계정이라, 로그아웃하면 이 닉네임으로 다시 들어올 수 없어요. (이 기기의 섬 저장은 남아요)')) return;
+          if (!confirm('로그아웃할까요?\n지금은 게스트 계정이라, 로그아웃하면 이 닉네임으로 다시 들어올 수 없어요. (이 기기의 저장은 남아요)')) return;
           signOut();
           location.reload();
         };
@@ -287,7 +287,7 @@ export class SettingsUI {
       reset.className = 'soft danger';
       reset.textContent = '처음부터 다시하기';
       reset.onclick = () => {
-        if (!confirm('정말 처음부터 다시 시작할까요?\n이 기기에 저장된 섬·옷·돈이 모두 지워지고 되돌릴 수 없어요.')) return;
+        if (!confirm('정말 처음부터 다시 시작할까요?\n이 기기에 저장된 진행이 모두 지워지고 되돌릴 수 없어요.')) return;
         if (!confirm('한 번 더 확인할게요. 정말 지울까요?')) return;
         this.game.reset();
       };

@@ -43,7 +43,7 @@ export class UI {
     $('btn-help').onclick = () => game.mode === 'play' && this.showHelp(true);
     $('help-close').onclick = () => this.showHelp(false);
     $('help-reset').onclick = () => {
-      if (confirm('정말 처음부터 다시 시작할까요? 저장된 섬이 사라져요.')) game.reset();
+      if (confirm('정말 처음부터 다시 시작할까요? 이 기기에 저장된 진행이 사라져요.')) game.reset();
     };
     $('action-btn').onclick = () => game.interact();
     $('guide-btn').onclick = () => game.followGuide();
@@ -353,7 +353,7 @@ export class UI {
     const done = $('closet-done');
     if (kind === 'first') {
       rc.classList.add('hidden');
-      done.textContent = '완성! 섬으로 ✨';
+      done.textContent = '완성! 리본룸으로 ✨';
       done.disabled = !!this.nameError();
       return;
     }

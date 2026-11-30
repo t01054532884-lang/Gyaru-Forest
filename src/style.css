@@ -738,3 +738,4 @@ body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-ba
   .vs-tabs button { min-width: 0; font-size: 12px; padding: 7px 2px; }
   .vs-photo { height: 70px; }
 }
+#help { z-index: 30; }
