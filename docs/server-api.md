@@ -58,3 +58,41 @@
 
 - 돈·유료 꾸미기·아이템을 `saves`나 클라이언트에서 직접 확정하지 않기 (`player_economy`는 서버 함수로만 바뀜, 아직 함수 없음 → 관리자팀이 만들 예정).
 - 입력칸에 실시간 검사 넣을 때 한글 조합 중(compositionstart~end)엔 칸 모양 바꾸지 않기 (아이폰 입력 끊김).
+
+## 6. 서버 저장·돈 (2-1) — 실제 서버 적용·테스트 완료
+
+돈·유료 꾸미기·옷은 **이 함수로만** 바뀐다. 화면은 결과의 `coins`·`item`·`body`·`makeup`으로 화면 값을 맞춘다(화면에서 직접 더하고 빼지 않기). 가격은 서버 가격표(`catalog`, `node server/gen-catalog.mjs`로 게임 코드에서 생성)가 정함.
+
+| 함수 | 보낼 것 | 돌려주는 것 / 오류 |
+|---|---|---|
+| `eco_state` | `{}` | `{coins, body, makeup, items, claims, earned_today, cap}` |
+| `eco_start` | `{body:{skin,hair,hairStyle,faceShape}, outfit:{top,bottom,shoes}}` (첫 캐릭터 완성 때 한 번) | 상태 / `already` |
+| `eco_buy` | `{sku:'cloth:heart_tee', qty:1, color:'#ff7fbf'}` · `{sku:'seed:carrot', qty:5}` | `{ok, coins, item}` / `no_money` `unknown_item` `owned` `qty` |
+| `eco_sell` | `{sku:'fish:fish_carp', qty:3}` | `{ok, coins}` / `fish_cap`(물고기 하루 300) `daily_cap`(전체 8,000) `unknown_item` |
+| `eco_quest` | `{qid:'q1'}` | `{ok, coins, item}` / `already` |
+| `eco_body` | `{new_body:{faceShape:'oval'}}` (바뀐 것만 계산) | `{ok, coins, body, cost}` / `no_money` `not_started` |
+| `eco_makeup` | `{new_makeup:{lens:'#ff6fb5', ...}}` | `{ok, coins, makeup, cost}` (지우기·맨얼굴은 0) / `no_money` |
+| `save_progress` / `load_progress` | `{data:{...진행 상태}}` | 돈·꾸미기·옷 칸(coins·look·makeup·items·unlocked)은 서버가 자동으로 뺌 |
+| `claim_attendance` | `{}` | `{ok, coins, amount, streak}` (하루 80, 7일째 +250) / `already` |
+| `claim_first` | `{kind}` kind = first_prop·first_save·room_info·first_visit·first_sticker·first_outfit·first_diary | `{ok, coins, amount}` / `already` `not_yet`(서버가 아직 조건 안 맞는다고 판단) |
+
+sku 이름: `seed:<작물>` `cloth:<옷id>` `sapling:<과일>` `field:1|2` `chicken` `camp:<매점>` `pick:<번호>` `craft:<공방>` / 팔기 `crop:` `fruit:` `ore:` `egg:` `fish:` `gemcraft:`. 리본룸 가구·소품 sku는 아이템 코드가 생기면 gen-catalog에 추가(관리자팀).
+
+## 7. 리본룸 방 — 실제 서버 적용·테스트 완료
+
+| 함수 | 보낼 것 | 돌려주는 것 |
+|---|---|---|
+| `get_room` | `{o: 주인uid}` | `{owner, nick, bio, interest_tags, name, visibility, tags, layout, version, allow_quiet, guestbook_policy, mine}` / 못 보면 `null` |
+| `save_room` | `{layout:{items:[...], floor, wallpaper}, expected_version}` | `{ok, version}` / `conflict`(다른 곳에서 먼저 저장 → 편집 내용 유지하고 다시 불러오기 안내) `too_many`(200개) `too_big` |
+| `set_room_info` | `{room_name?, vis?:'public'|'friends'|'private', room_tags?:[최대 5]}` | `{ok}` |
+| `set_room_options` | `{quiet?:true/false, gb?:'all'|'friends'|'closed'}` | `{ok}` |
+| `list_rooms` | `{tab:'new'|'friends', tag?, lim?}` | `[{owner, nick, name, visibility, tags, last_active, photo}]` (빈 방·차단 관계 제외) |
+| `write_room_guestbook` | `{owner_id, msg(40자), sticker_id?}` | `'ok'` / `daily_limit` `closed` `friends_only` `unavailable` `too_long` `empty` `self` |
+| `hide_guestbook` | `{entry: id, hide: true/false}` (방 주인만) | `'ok'` |
+| 방명록 읽기 | `GET /rest/v1/guestbook?owner=eq.<주인>&select=id,writer,body,sticker,hidden,created_at&order=created_at.desc` | |
+| 찜 | `POST/DELETE /rest/v1/room_favorites` `{user_id: 내uid, owner}` | |
+| 프로필 | `PATCH /rest/v1/profiles?id=eq.<내uid>` `{interest_tags:[최대 3], bio:'30자'}` | |
+
+**방 실시간**: `net.connect({..., map:'room', ch: 주인uid})` → 서버가 `can_enter_room`으로 확인(비공개·친구만·차단), 정원 8명, 주인에게 내보내지면 24시간 못 들어옴(close code 4001, `'kicked'` 메시지). 방 주인만 `net.send({type:'kick', uid})`. 꾸미기 저장 뒤 주인이 `net.send({type:'room-updated', version})` 보내면 방 안 사람에게 `'room-updated'` → 다시 `get_room`. 마을·캠프는 기존 `map:'plaza'|'camp'`.
+**지금 대화 중 인원**: `GET <서버>/rooms-online` → `{주인uid: 인원}`.
+배치 JSON: 기획 10번 9-1 형식(물건마다 uid, 소품은 `{on: 가구uid, slot}`).
