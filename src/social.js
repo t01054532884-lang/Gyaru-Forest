@@ -209,8 +209,13 @@ export class Social {
           <button class="soft" data-a="block">🚫 차단</button>
           <button class="soft danger" data-a="report">🚨 신고</button>
         </div>
+        ${this.inMyRoom() ? '<div class="pp-actions"><button class="soft danger" data-a="kick">🚪 내보내기</button><button class="soft danger" data-a="kickblock">🚪 내보내고 차단</button></div>' : ''}
         <button class="link" data-a="close">닫기</button>
       </div>`, {
+      kick: () => this.kick(p),
+      kickblock: async () => {
+        if (await this.kick(p)) this.block(p);
+      },
       ping: () => { this.hideModal(); this.ping(p.uid); },
       friend: async () => { this.hideModal(); await this.game.friends?.request(p.uid, p.nick); this.render(); },
       whisper: () => { this.hideModal(); this.close(); this.game.chat?.whisperTo(p.nick); },
@@ -218,6 +223,19 @@ export class Social {
       report: () => this.reportForm(p),
       close: () => this.hideModal(),
     });
+  }
+
+  // 🚪 방 주인만: 내 방에 들어온 사람 내보내기 (서버가 24시간 재입장 막음, 상대에겐 '방 주인이 방을 정리했어요'만)
+  inMyRoom() {
+    return this.game.mapId === 'room' && !this.game.roomOwner;
+  }
+  async kick(p) {
+    if (!this.inMyRoom() || !this.net?.send) return false;
+    if (!confirm(`${p.nick}님을 내 방에서 내보낼까요?\n24시간 동안 다시 못 들어와요. (상대에게는 이유가 안 보여요)`)) return false;
+    this.net.send({ type: 'kick', uid: p.uid });
+    this.hideModal();
+    this.game.toast(`🚪 ${p.nick}님을 내보냈어요`);
+    return true;
   }
 
   showModal(html, actions) {
