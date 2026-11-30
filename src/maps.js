@@ -10,12 +10,14 @@ import { createNPC, KOKO, SORA } from './npcs.js';
 import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY, CHICKEN, STAR } from './items.js';
 
 export const MAP_INFO = {
-  plaza: { name: '광장 섬', emoji: '⛲', desc: '이웃들과 샵이 모인 우리 섬' },
+  room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 리본룸' },
+  plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을' },
   farm: { name: '농장', emoji: '🌾', desc: '넓은 밭(최대 36칸) + 과일나무' },
   mine: { name: '광산', emoji: '⛏️', desc: '곡괭이로 바위 캐고 광물 모으기' },
   camp: { name: '힐링캠프', emoji: '🔥', desc: '밤하늘 아래 불멍 · 바베큐' },
 };
-export const MAP_ORDER = ['plaza', 'farm', 'mine', 'camp'];
+// 리본룸 전환: 농장·광산은 월드맵에서 숨김 (코드·저장은 남김, 나중에 정리)
+export const MAP_ORDER = ['room', 'plaza', 'camp'];
 
 const clampN = THREE.MathUtils.clamp;
 const rectClamp = (x0, x1, z0, z1) => (p) => {
@@ -102,7 +104,8 @@ export function plazaMap(root, world, farm, npcs) {
   m.colliders = world.colliders;
   m.groundMeshes = world.groundMeshes;
   m.npcs = npcs;
-  m.farms = [farm];
+  m.farms = []; // 리본룸 전환: 광장 밭 숨김
+  farm.group.visible = false;
   m.spawn = new THREE.Vector3(0, 0, 4.5);
   m.spawnRot = 0;
   m.clamp = circleClamp(32);

@@ -43,6 +43,6 @@ export async function startOnline(scene, game) {
   }
   const net = new OnlineNet(scene);
   game.chat = new ChatBox(net, game);
-  net.connect({ getToken: async () => (await getSession())?.access_token, invite: inviteCode(), map: game.mapId, ch: 1 });
+  net.connect({ getToken: async () => (await getSession())?.access_token, invite: inviteCode(), map: game.mapId, ch: game.mapId === 'room' ? s.uid : 1, uid: s.uid });
   return net;
 }

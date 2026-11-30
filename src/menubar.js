@@ -1,0 +1,55 @@
+// 하단 메뉴 바 (리본룸, 참고 이미지 01): 내 방 · 방 구경 · 옷장 · 소품함 · 다이어리 · 친구
+// 없는 기능은 '준비 중'. 내 방 안에서는 첫 칸이 [🏘️ 마을]로 바뀌고, 위쪽에 [🎀 꾸미기] 버튼
+export class MenuBar {
+  constructor(game) {
+    this.game = game;
+    const bar = document.createElement('div');
+    bar.id = 'menubar';
+    const items = [
+      ['home', '🏠', '내 방'],
+      ['visit', '💞', '방 구경'],
+      ['closet', '👗', '옷장'],
+      ['trinkets', '🎁', '소품함'],
+      ['diary', '📔', '다이어리'],
+      ['friends', '👭', '친구'],
+    ];
+    bar.innerHTML = items.map(([id, ic, nm]) => `<button data-m="${id}"><span class="ic">${ic}</span><span class="nm">${nm}</span></button>`).join('');
+    bar.onclick = (e) => {
+      const id = e.target.closest('[data-m]')?.dataset.m;
+      if (id) this.press(id);
+    };
+    document.body.appendChild(bar);
+    this.bar = bar;
+    const decor = document.createElement('button');
+    decor.id = 'btn-decor';
+    decor.className = 'hidden';
+    decor.innerHTML = '🎀 꾸미기';
+    decor.onclick = () => game.openDecor();
+    document.body.appendChild(decor);
+    this.decorBtn = decor;
+    document.body.classList.add('ribbon'); // 씨앗 핫바 숨김 (자리는 메뉴 바가 씀)
+  }
+
+  // 지금 맵에 맞게 첫 칸·꾸미기 버튼 바꾸기
+  update(mapId) {
+    const inRoom = mapId === 'room';
+    document.body.classList.toggle('in-room', inRoom);
+    const home = this.bar.querySelector('[data-m=home]');
+    home.querySelector('.ic').textContent = inRoom ? '🏘️' : '🏠';
+    home.querySelector('.nm').textContent = inRoom ? '마을' : '내 방';
+    this.decorBtn.classList.toggle('hidden', !inRoom);
+  }
+
+  press(id) {
+    const g = this.game;
+    if (g.mode !== 'play') return;
+    if (id === 'home') return g.mapId === 'room' ? g.goVillage() : g.goRoom();
+    if (id === 'closet') return g.toggleBag(true);
+    if (id === 'friends') {
+      if (g.friends?.ready) return g.friends.open();
+      return g.toast('💗 친구는 서버에 연결되면 열려요');
+    }
+    const name = { visit: '방 구경', trinkets: '소품함', diary: '다이어리' }[id];
+    g.toast(`🎀 ${name}은(는) 준비 중이에요`);
+  }
+}

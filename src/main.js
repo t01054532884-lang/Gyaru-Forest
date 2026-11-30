@@ -6,7 +6,7 @@ import { Farm, CROPS } from './farm.js';
 import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo, oreCart } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
-import { getObjective, stepText, TUT_DONE } from './tutorial.js';
+import { getObjective, stepText, TUT_DONE, migrateTutorial } from './tutorial.js';
 import { DEFAULT_MAKEUP, usedCosmetics } from './face.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
@@ -16,6 +16,8 @@ import { Social } from './social.js';
 import { Friends } from './friends.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
+import { roomMap, RoomEditor } from './room.js';
+import { MenuBar } from './menubar.js';
 import { Minimap, TravelUI } from './minimap.js';
 import { PICKS } from './items.js';
 import { GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
@@ -57,7 +59,11 @@ scene.add(faceLight, faceLight.target);
 let state = loadGame() || newGame();
 state.maps ||= {};
 if (typeof state.energy !== 'number') state.energy = ENERGY.max;
-for (const k of ['farm', 'mine', 'camp']) state.maps[k] ||= {};
+for (const k of ['farm', 'mine', 'camp', 'room']) state.maps[k] ||= {};
+// 🎀 리본룸 전환: 예전 튜토리얼 저장 옮기기 + 게임은 항상 내 방에서 시작
+migrateTutorial(state);
+state.mapId = 'room';
+state.pos = [0.5, 0, 2.5];
 
 // ── 맵: 광장 섬(기존) + 농장 · 광산 · 힐링캠프 ──────────
 const plazaRoot = new THREE.Group();
@@ -67,7 +73,7 @@ const npcs = createNPCs(plazaRoot);
 // 로딩 시간 줄이기: 처음엔 광장 + 지금 있는 맵만 만들고, 나머지는 처음 갈 때(텔레포트 페이드 중) 만든다.
 // 안 만든 맵에서 지난 날은 state.maps[id].pendingDays에 세어 두었다가 만들 때 그만큼 newDay를 돌린다
 // (밭은 물 준 날만 자라고, 과일·달걀은 하루씩 쌓이고, 광산은 다시 생김 → 여러 번 돌려도 맞음)
-const BUILDERS = { farm: () => farmMap(state), mine: () => mineMap(state), camp: () => campMap(state) };
+const BUILDERS = { room: () => roomMap(state), farm: () => farmMap(state), mine: () => mineMap(state), camp: () => campMap(state) };
 const MAPS = { plaza: plazaMap(plazaRoot, world, farm, npcs) };
 plazaRoot.visible = false;
 scene.add(plazaRoot);
@@ -318,13 +324,13 @@ const game = {
     state.tut++;
     game.changed();
     if (state.tut >= TUT_DONE) {
-      setTimeout(() => game.toast('🎉 튜토리얼 완료! 이제 미니맵을 눌러 농장·광산·힐링캠프에도 가봐요'), 600);
+      setTimeout(() => game.toast('🎉 튜토리얼 완료! 마을 구경도 하고, 미니맵으로 힐링캠프에도 가 봐요 🎀'), 600);
     } else {
       setTimeout(() => game.toast(`✅ 다음: ${stepText(state.tut)}`), 600);
     }
   },
   tutEvent(ev) {
-    const need = { 2: 'till', 3: 'plant', 4: 'water', 7: 'sleep' }[state.tut];
+    const need = { 3: 'room', 4: 'decor' }[state.tut]; // 리본룸 튜토리얼: 내 방 가기 · 가구 놓고 저장
     if (need === ev) game.tutAdvance();
   },
   followGuide() {
@@ -384,6 +390,36 @@ const game = {
       game.changed();
       game.toast(f === 1 ? '⛏️ 광산 입구(1층)' : `⛏️ 광산 ${f}층${f === 10 ? ' · 가장 깊은 곳!' : ''}`);
     }, () => (game.mode = 'play'));
+  },
+  // 🏠 내 방 ↔ 🏘️ 마을 (내 방이라 5초 카운트다운 없이 바로)
+  goRoom() {
+    if (game.mode !== 'play' || cur.id === 'room') return;
+    game.mode = 'fade';
+    game.ui.fade(() => switchMap('room', null, null, true), () => (game.mode = 'play'));
+  },
+  goVillage() {
+    if (game.mode !== 'play' || cur.id === 'plaza') return;
+    game.mode = 'fade';
+    game.ui.fade(() => switchMap('plaza', null, null, true), () => (game.mode = 'play'));
+  },
+  openDecor() {
+    if (cur.id !== 'room') return;
+    game.roomEditor ||= new RoomEditor(game, cur, { camera, canvas: renderer.domElement });
+    game.roomEditor.open();
+  },
+  // 꾸민 뒤 내 캐릭터가 가구 칸 안에 있으면 가까운 빈 칸으로
+  unstuck() {
+    const p = player.position;
+    const inside = () => cur.colliders.some((c) => c.r > 0 && Math.hypot(p.x - c.x, p.z - c.z) < c.r);
+    if (!inside()) return;
+    let best = null, bd = 1e9;
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+      const x = -3.5 + i, z = -3.5 + j;
+      if (cur.colliders.some((c) => c.r > 0 && Math.hypot(x - c.x, z - c.z) < c.r)) continue;
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < bd) { bd = d; best = [x, z]; }
+    }
+    if (best) p.set(best[0], 0, best[1]);
   },
   openOreCart() {
     game.mode = 'dialog';
@@ -624,6 +660,8 @@ function applyGraphics(level) {
 applyGraphics(graphicsLevel());
 game.settings = new SettingsUI(game, { applyGraphics });
 game.social = new Social(game);
+game.menu = new MenuBar(game);
+game.menu.update(cur.id);
 game.friends = new Friends(game);
 const minimap = new Minimap(() => game.openWorldMap());
 const travel = new TravelUI({
@@ -650,6 +688,8 @@ function switchMap(id, pos, rot, quiet) {
   cur.onEnter?.();
   cur.root.visible = true;
   state.mapId = id;
+  if (net.opts) net.opts.ch = id === 'room' ? net.opts.uid || 1 : 1;
+  game.menu?.update(id);
   player.position.copy(pos || cur.spawn);
   player.rotation.y = rot ?? cur.spawnRot;
   moveTarget = null;
@@ -659,10 +699,19 @@ function switchMap(id, pos, rot, quiet) {
   const p = player.position;
   camera.position.set(p.x, 11, p.z + 13);
   lookCur.copy(p);
+  if (cur.fixedCam) {
+    cur.fixedCam(camPos, camLook, camera.aspect);
+    camera.position.copy(camPos);
+    lookCur.copy(camLook);
+  }
   minimap.setMap(cur);
   game.updateHeld();
   game.changed();
   if (!quiet) game.toast(`${cur.emoji} ${cur.name}에 도착!`);
+  if (id === 'room') {
+    game.unstuck();
+    game.tutEvent('room');
+  }
 }
 
 // ── 하루 / 잠 ───────────────────────────────
@@ -683,7 +732,7 @@ function newDay(passedOut, where) {
   if (where === 'camp' && !passedOut) {
     switchMap('camp', getMap('camp').tentWake, Math.PI * 0.75, true);
   } else {
-    switchMap('plaza', world.houseDoor.clone().add(new THREE.Vector3(0, 0, 0.6)), 0, true);
+    switchMap('room', null, null, true); // 리본룸: 아침엔 내 방에서
   }
   game.changed();
   game.toast(passedOut ? '😵 너무 늦게까지 놀았어요… 집에서 눈을 떴어요' : `☀️ ${state.day}일째 아침! 굿모닝~`);
@@ -941,11 +990,17 @@ addEventListener('wheel', (e) => {
   zoom = THREE.MathUtils.clamp(zoom + Math.sign(e.deltaY) * 0.1, 0.55, 1.6);
 }, { passive: true });
 
-addEventListener('resize', () => {
+// 화면 크기 맞추기. 숨은 탭·최소화로 0×0에서 시작하면 resize가 안 올 수 있어서 매 프레임 확인 (크기가 0이면 건너뜀)
+let lastW = 0, lastH = 0;
+function fitScreen() {
+  if (!innerWidth || !innerHeight || (innerWidth === lastW && innerHeight === lastH)) return;
+  lastW = innerWidth;
+  lastH = innerHeight;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitScreen);
 
 // ── 플레이어 이동 / 충돌 ──────────────────────────
 const dir = new THREE.Vector3();
@@ -1132,6 +1187,9 @@ function updateCamera(dt) {
     camPos.set(p.x + f.x * dist + rx * sx, camY, p.z + f.z * dist + rz * sx);
     camLook.set(camPos.x - f.x * dist, camY - dist * Math.tan(pitch), camPos.z - f.z * dist);
     player.rotation.y = angleLerp(player.rotation.y, faceYaw, 1 - Math.exp(-dt * 10));
+  } else if (cur.fixedCam) {
+    // 🎀 내 방: 앞 두 면이 열린 방을 높은 사선에서 고정으로
+    cur.fixedCam(camPos, camLook, camera.aspect);
   } else if (game.mode === 'camp' && campSeat) {
     // 불멍: 앉은 자리 어깨 너머(살짝 옆)에서 천천히 흔들리며 모닥불을 바라봄
     const portrait = camera.aspect < 0.8; // 세로 화면은 옆 각도를 줄이고 더 멀리서 (내 캐릭터가 화면 안에 들어오게)
@@ -1218,6 +1276,7 @@ function updateGuide(t) {
 const clock = new THREE.Clock();
 let saveTimer = 0;
 function tick() {
+  fitScreen();
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   if (game.mode === 'play') {

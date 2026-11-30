@@ -3,7 +3,8 @@ import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './av
 import { FRUITS, ORES, EGGS, FISH, CAMP_SHOP, PICKS, CRAFTS } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const TUT_DONE = 8;
+import { TUT_DONE } from './tutorial.js';
+// 리본룸 전환: 농사(루루 씨앗·할머니 작물 퀘스트)는 숨김. 코드는 남겨 두고 나중에 정리
 
 export const QUESTS = {
   q1: { item: 'strawberry', count: 3, coins: 150, reward: 'heart', title: '할머니께 딸기 3개' },
@@ -30,7 +31,7 @@ const LULU_CHAT = [
 
 function lulu(npc, game) {
   const s = game.state;
-  if (s.tut === 5) {
+  if (false) { // (예전 농사 튜토리얼 5단계 — 숨김)
     game.ui.dialog(
       npc.def.name,
       '오~ 네가 새로 이사 온 애구나! 난 루루야 💖\n씨앗은 여기서 사고, 다 키운 작물은 나한테 팔면 돼!\n첫 만남 기념으로 튤립씨 2개 줄게~',
@@ -39,8 +40,8 @@ function lulu(npc, game) {
     return;
   }
   game.ui.dialog(npc.def.name, pick(LULU_HI), [
-    { label: '🌱 씨앗 살래', fn: () => seedShop(npc, game) },
-    { label: '🧺 작물 팔래', fn: () => sellMenu(npc, game) },
+    // 🌱 씨앗 사기·🧺 작물 팔기는 농사와 함께 숨김 (리본룸 전환). 남은 작물·달걀이 있으면 팔기만
+    ...(['strawberry', 'carrot', 'tulip', 'potato', 'corn', 'paprika', 'apple', 'peach', 'egg', 'egg_big'].some((k) => s.inv[k] > 0) ? [{ label: '🧺 남은 작물 팔래', fn: () => sellMenu(npc, game) }] : []),
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(LULU_CHAT), [{ label: 'ㅋㅋ 그치그치', fn: () => lulu(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
@@ -110,7 +111,7 @@ const MINA_CHAT = [
 
 function mina(npc, game) {
   const s = game.state;
-  if (s.tut === 6) {
+  if (s.tut === 2) {
     game.ui.dialog(
       npc.def.name,
       '헐 언니 기본 옷 너무 귀엽다~ 난 미나야 💅\n옷이랑 액세서리는 우리 가게에서 사면 되고, 산 건 전부 가방(🎒)에 들어가.\n가방 열어서 누르면 바로 갈아입을 수 있어!\n아 그리고 동쪽 립스틱 간판 있는 데가 세라 언니네 메이크업샵이야. 화장은 거기서 받아~',
@@ -263,14 +264,11 @@ function sunja(npc, game) {
   if (s.tut === 1) {
     game.ui.dialog(
       npc.def.name,
-      '어서 오렴! 새로 이사 온 아이구나 😊\n이 섬에선 농사짓고, 예쁘게 꾸미고, 이웃들이랑 수다 떨며 산단다.\n할미가 딸기씨 3개랑 당근씨 3개를 주마. 저기 울타리 쳐진 밭에서 땅부터 갈아보렴!',
+      '어서 오렴! 새로 이사 온 아이구나 😊\n이 마을에선 저마다 자기 방을 예쁘게 꾸미고, 서로 놀러 가서 수다 떨며 산단다.\n먼저 꾸미기샵 미나한테 인사하고 옷 구경도 해 보렴!',
       [{
-        label: '고마워요 할머니! 🌱',
+        label: '고마워요 할머니! 🎀',
         fn: () => {
-          s.inv.seed_strawberry = (s.inv.seed_strawberry || 0) + 3;
-          s.inv.seed_carrot = (s.inv.seed_carrot || 0) + 3;
           game.endTalk();
-          game.toast('🎁 딸기씨 3개, 당근씨 3개를 받았어요');
           game.tutAdvance();
         },
       }]
@@ -278,7 +276,12 @@ function sunja(npc, game) {
     return;
   }
   if (s.tut < TUT_DONE) {
-    game.ui.dialog(npc.def.name, `잘하고 있구나~ 지금은 "${game.objectiveText()}" 차례란다. 아래 화살표 버튼을 누르면 길을 알려줄 게야.`, [{ label: '네~', fn: () => game.endTalk() }]);
+    game.ui.dialog(npc.def.name, `잘하고 있구나~ 지금은 "${game.objectiveText()}" 차례란다.`, [{ label: '네~', fn: () => game.endTalk() }]);
+    return;
+  }
+  // 리본룸 전환: 딸기·튤립 퀘스트 숨김 → 수다만
+  if (true) {
+    game.ui.dialog(npc.def.name, pick(['우리 마을에 너 같은 아이가 와서 할미는 참 좋다~', '방은 꾸민 사람을 닮는단다. 네 방도 구경 가고 싶구나 🎀', '친구 방에 놀러 가면 방명록도 남겨 주렴~']), [{ label: '헤헤 💕', fn: () => game.endTalk() }]);
     return;
   }
   if (!q.q1) {

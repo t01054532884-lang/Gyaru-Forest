@@ -584,3 +584,88 @@ body.chat-lg #chat-log { font-size: 16px; }
   background: radial-gradient(circle, rgba(255, 255, 255, 0.25), rgba(255, 127, 191, 0.18)); border: 3px solid rgba(255, 255, 255, 0.7); }
 #joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
   background: rgba(255, 79, 160, 0.75); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+
+/* ── 🎀 리본룸 ───────────────────────────── */
+/* 씨앗 핫바 숨김: 그 자리를 하단 메뉴 바가 씀 */
+body.ribbon #hotbar { display: none !important; }
+#menubar {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 5;
+  display: flex; gap: 2px; padding: 6px 14px; background: #fff8ef;
+  border: 3px solid var(--pink2); border-radius: 26px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd1e6, 0 6px 14px rgba(255, 79, 160, 0.25);
+}
+#menubar button { border: none; background: none; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 10px; border-radius: 16px; min-width: 62px; }
+#menubar button:hover { background: #ffe6f2; }
+#menubar .ic { font-size: 24px; line-height: 1.1; }
+#menubar .nm { font-size: 13px; color: var(--ink); }
+#btn-decor {
+  position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; padding: 9px 22px; font-size: 17px; color: #fff;
+  border: 3px solid #fff; border-radius: 999px; background: linear-gradient(135deg, #ff7fbf, #ff4fa0); box-shadow: 0 0 0 3px #ffd1e6, 0 5px 0 #d6337f;
+}
+body.closet-open #menubar, body.makeup-open #menubar, body.camp-open #menubar, body.fish-open #menubar, body.dialog-open #menubar, body.bag-open #menubar,
+body.closet-open #btn-decor, body.makeup-open #btn-decor, body.dialog-open #btn-decor { display: none; }
+/* 메뉴 바 자리만큼 위로: 안내 버튼 · 행동 버튼 · 텔레포트 배너 */
+body.ribbon #guide-btn { bottom: 96px; }
+body.ribbon #action-btn { bottom: 96px; }
+body.ribbon #tp-banner { bottom: 150px; }
+@media (min-width: 761px) {
+  body.ribbon.has-chat #menubar { left: calc(50% + 110px); }
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  body.ribbon.has-chat #menubar { left: 50%; }
+  body.ribbon #chat:not(.collapsed) { bottom: 100px; }
+}
+/* 꾸미기 모드 */
+body.decor-open #menubar, body.decor-open #btn-decor, body.decor-open #hud, body.decor-open #quest, body.decor-open #action-btn,
+body.decor-open #guide-btn, body.decor-open #chat, body.decor-open #btn-settings, body.decor-open #toasts > .toast:not(:last-child) { display: none !important; }
+#decor-top {
+  position: fixed; top: 10px; left: 10px; right: 10px; z-index: 8; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+#decor-top .dc-title { background: #fff8ef; border: 3px solid var(--pink2); border-radius: 999px; padding: 7px 16px; font-size: 18px; color: var(--pink); box-shadow: 0 0 0 3px #fff; }
+#dc-hint { flex: 1; text-align: center; background: rgba(255, 248, 239, 0.95); border: 2px solid var(--pink2); border-radius: 999px; padding: 7px 14px; font-size: 14px; min-width: 200px; }
+#decor-top button { background: #fff8ef; border: 3px solid var(--pink2); border-radius: 14px; padding: 7px 12px; font-size: 15px; box-shadow: 0 3px 0 rgba(255, 79, 160, 0.25); }
+#decor-top .dc-save { background: linear-gradient(135deg, #ff7fbf, #ff4fa0); color: #fff; border-color: #fff; }
+#decor-panel {
+  position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 8; background: #fff8ef;
+  border: 3px solid var(--pink2); border-radius: 22px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd1e6; padding: 0 10px 10px;
+}
+#dc-tabs { display: flex; gap: 6px; transform: translateY(-18px); margin-bottom: -12px; }
+#dc-tabs button { flex: 1; max-width: 170px; border: 3px solid var(--pink2); border-bottom: none; border-radius: 16px 16px 0 0; background: #fff0f6; padding: 8px 4px; font-size: 15px; }
+#dc-tabs button.on { background: linear-gradient(#ff8fc7, #ff6fb5); color: #fff; }
+#dc-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; }
+.dc-card { flex: none; width: 96px; height: 92px; border: 3px solid #f3c2da; background: #fff; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; }
+.dc-card.on { border-color: var(--pink); box-shadow: 0 0 0 3px #ffd1e6; }
+.dc-card.on::after { content: '✓'; position: absolute; top: -8px; right: -8px; background: var(--pink); color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 13px; line-height: 22px; text-align: center; }
+.dc-card .ic { font-size: 32px; line-height: 1.1; }
+.dc-card .nm { font-size: 12px; }
+.dc-card small { font-size: 10px; opacity: 0.6; }
+.dc-card .sw { display: block; width: 40px; height: 30px; border-radius: 8px; border: 2px solid #f3c2da; }
+#decor-confirm {
+  position: fixed; left: 50%; bottom: 158px; transform: translateX(-50%); z-index: 9; display: flex; gap: 6px;
+  background: #fff8ef; border: 3px solid var(--pink2); border-radius: 999px; padding: 6px; box-shadow: 0 0 0 3px #fff, 0 5px 12px rgba(255, 79, 160, 0.25);
+}
+#decor-confirm button { border: 2px solid #f3c2da; background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 15px; white-space: nowrap; }
+#decor-confirm .ok { background: #4cd17a; border-color: #4cd17a; color: #fff; }
+#decor-confirm .rm { color: #e0306e; }
+body.decor-preview #decor-top, body.decor-preview #decor-panel, body.decor-preview #decor-confirm { display: none !important; }
+@media (max-width: 760px) {
+  #menubar { left: 0; right: 0; bottom: 0; transform: none; border-radius: 20px 20px 0 0; justify-content: space-around; padding: 4px 4px 6px; box-shadow: 0 0 0 3px #fff; }
+  #menubar button { min-width: 0; padding: 3px 2px; }
+  #menubar .ic { font-size: 21px; }
+  #menubar .nm { font-size: 11px; }
+  body.ribbon #btn-settings { bottom: 76px; }
+  body.ribbon #chat { bottom: 76px; }
+  body.ribbon #chat:not(.collapsed) { bottom: 130px; }
+  body.ribbon #action-btn { bottom: 76px; }
+  body.ribbon #guide-btn { bottom: 130px; }
+  body.ribbon.has-chat #guide-btn { bottom: 130px; }
+  #btn-decor { top: auto; bottom: 130px; left: auto; right: 12px; transform: none; font-size: 15px; padding: 8px 16px; }
+  body.ribbon #action-btn:not(.hidden) ~ #btn-decor { bottom: 184px; }
+  #decor-top { gap: 4px; }
+  #decor-top .dc-title { font-size: 14px; padding: 5px 10px; }
+  #dc-hint { order: 9; flex-basis: 100%; font-size: 12px; padding: 5px 10px; }
+  #decor-top button { padding: 6px 8px; font-size: 13px; }
+  #dc-tabs button { font-size: 12px; padding: 7px 2px; }
+  .dc-card { width: 78px; height: 78px; }
+  .dc-card .ic { font-size: 26px; }
+  #decor-confirm { bottom: 150px; }
+}
