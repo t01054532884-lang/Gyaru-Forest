@@ -5,6 +5,7 @@ import { FRUITS, ORES, EGGS, FISH, CAMP_SHOP, PICKS, CRAFTS } from './items.js';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 import { TUT_DONE } from './tutorial.js';
 import { ROOM_ITEMS } from './roomItems.js';
+import { pay } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
 // 리본룸 전환: 농사(루루 씨앗·할머니 작물 퀘스트)는 숨김. 코드는 남겨 두고 나중에 정리
 
 export const QUESTS = {
@@ -70,8 +71,9 @@ function seedShop(npc, game, msg) {
       opts.push({
         label: `${c.emoji} ${c.name}씨 ×${qty} · ${cost}💰`,
         disabled: s.coins < cost,
-        fn: () => {
-          s.coins -= cost;
+        fn: async () => {
+          const r = await pay(game, 'eco_buy', { sku: `seed:${id}`, qty }, () => (s.coins < cost ? { error: 'no_money' } : void (s.coins -= cost)));
+          if (r.error) return seedShop(npc, game, r.msg);
           s.inv['seed_' + id] = (s.inv['seed_' + id] || 0) + qty;
           game.changed();
           seedShop(npc, game, `${c.name}씨 ${qty}개 겟! 잘 키워줘~ 🌱`);
@@ -93,8 +95,10 @@ function sellMenu(npc, game, msg) {
     total += n * c.sell;
     opts.push({
       label: `${c.emoji} ${c.name} ${n}개 팔기 · ${n * c.sell}💰`,
-      fn: () => {
-        s.coins += n * c.sell;
+      fn: async () => {
+        const sku = (CROPS[id] ? 'crop:' : FRUITS[id] ? 'fruit:' : 'egg:') + id;
+        const r = await pay(game, 'eco_sell', { sku, qty: n }, () => void (s.coins += n * c.sell));
+        if (r.error) return sellMenu(npc, game, r.msg);
         s.inv[id] = 0;
         game.changed();
         game.fx('coin', game.player.position);
@@ -151,9 +155,10 @@ function workshop(npc, game, msg) {
     opts.push({
       label: owned ? `✔ ${cl.icon} ${cl.name} (가방에 있음)` : `${cl.icon} ${cl.name} · ${needText(c.need)} + ${c.fee}💰`,
       disabled: owned || !hasAll(s, c.need) || s.coins < c.fee,
-      fn: () => {
+      fn: async () => {
+        const r = await pay(game, 'eco_buy', { sku: `craft:${id}`, qty: 1 }, () => (s.coins < c.fee ? { error: 'no_money' } : void (s.coins -= c.fee)));
+        if (r.error) return workshop(npc, game, r.msg);
         for (const [k, n] of Object.entries(c.need)) s.inv[k] -= n;
-        s.coins -= c.fee;
         game.addItem(id, cl.color);
         game.fx('sparkle', game.player.position.clone().setY(1.2));
         game.changed();
@@ -170,9 +175,10 @@ function craftSell(npc, game) {
   const s = game.state;
   const opts = s.items.filter((i) => CRAFTS[i.id] && s.wear.acc !== i.uid).map((it) => ({
     label: `${CLOTHES[it.id].icon} ${CLOTHES[it.id].name} 팔기 · ${CRAFTS[it.id].sellBack}💰`,
-    fn: () => {
+    fn: async () => {
+      const r = await pay(game, 'eco_sell', { sku: `gemcraft:${it.id}`, qty: 1 }, () => void (s.coins += CRAFTS[it.id].sellBack));
+      if (r.error) return workshop(npc, game, r.msg);
       s.items = s.items.filter((x) => x.uid !== it.uid);
-      s.coins += CRAFTS[it.id].sellBack;
       game.fx('coin', game.player.position);
       game.changed();
       workshop(npc, game, `${CLOTHES[it.id].name} 잘 받았어! ${CRAFTS[it.id].sellBack}💰 줄게 💸`);
@@ -219,12 +225,14 @@ function colorMenu(npc, game, id) {
   game.ui.dialog(npc.def.name, `${c.name}, 무슨 색으로 할래? (${c.price}💰)`, opts, { grid: true });
 }
 
-function buy(npc, game, id, color) {
+async function buy(npc, game, id, color) {
   const s = game.state;
   const c = CLOTHES[id];
-  if (s.coins < c.price) return shopMenu(npc, game, '앗 돈이 모자라~ 작물 팔고 와! 🥲');
-  s.coins -= c.price;
-  game.addItem(id, color);
+  if (s.coins < c.price) return shopMenu(npc, game, '앗 돈이 모자라~ 🥲');
+  const r = await pay(game, 'eco_buy', { sku: `cloth:${id}`, qty: 1, color }, () => void (s.coins -= c.price));
+  if (r.error) return shopMenu(npc, game, r.msg);
+  if (r.item) game.addServerItem(r.item);
+  else game.addItem(id, color);
   game.fx('harvest', game.player.position);
   game.changed();
   shopMenu(npc, game, `${c.name} 득템! 가방(🎒)에서 눌러서 바로 입어봐 💕`);
@@ -247,10 +255,12 @@ function questDialog(npc, game, qid) {
     game.ui.dialog(npc.def.name, `오호, ${c.name} ${have}개나 있구나!`, [
       {
         label: `${c.emoji} ${q.count}개 드릴게요`,
-        fn: () => {
+        fn: async () => {
+          const r = await pay(game, 'eco_quest', { qid }, () => void (s.coins += q.coins));
+          if (r.error) return game.ui.dialog(npc.def.name, r.msg, [{ label: '네~', fn: () => game.endTalk() }]);
           s.inv[q.item] -= q.count;
-          s.coins += q.coins;
-          game.addItem(q.reward, CLOTHES[q.reward].color);
+          if (r.item) game.addServerItem(r.item);
+          else game.addItem(q.reward, CLOTHES[q.reward].color);
           s.quests[qid] = 'done';
           game.changed();
           game.fx('harvest', game.player.position);
@@ -393,8 +403,9 @@ function soraShop(npc, game, msg) {
       opts.push({
         label: `${it.emoji} ${it.name} ×${qty} · ${cost}💰`,
         disabled: s.coins < cost,
-        fn: () => {
-          s.coins -= cost;
+        fn: async () => {
+          const r = await pay(game, 'eco_buy', { sku: `camp:${id}`, qty }, () => (s.coins < cost ? { error: 'no_money' } : void (s.coins -= cost)));
+          if (r.error) return soraShop(npc, game, r.msg);
           s.inv[id] = (s.inv[id] || 0) + qty;
           game.changed();
           soraShop(npc, game, `${it.name} ${qty}개! 모닥불에 구워 먹어~ 🔥`);
@@ -415,8 +426,9 @@ function soraSell(npc, game, msg) {
     total += n * f.sell;
     opts.push({
       label: `${f.emoji} ${f.name} ${n}개 팔기 · ${n * f.sell}💰`,
-      fn: () => {
-        s.coins += n * f.sell;
+      fn: async () => {
+        const r = await pay(game, 'eco_sell', { sku: `fish:${id}`, qty: n }, () => void (s.coins += n * f.sell));
+        if (r.error) return soraSell(npc, game, r.msg);
         s.inv[id] = 0;
         game.fx('coin', game.player.position);
         game.changed();
@@ -460,9 +472,10 @@ function pickUpgrade(npc, game) {
     {
       label: `⛏️ ${next.name}로 강화`,
       disabled: !ok,
-      fn: () => {
+      fn: async () => {
+        const r = await pay(game, 'eco_buy', { sku: `pick:${lv + 1}`, qty: 1 }, () => (s.coins < next.fee ? { error: 'no_money' } : void (s.coins -= next.fee)));
+        if (r.error) return game.ui.dialog(npc.def.name, r.msg, [{ label: '↩ 돌아가기', fn: () => koko(npc, game) }]);
         for (const [id, n] of Object.entries(next.need)) s.inv[id] -= n;
-        s.coins -= next.fee;
         s.pick = lv + 1;
         game.updateHeld();
         game.fx('sparkle', game.player.position.clone().setY(1.2));
@@ -504,16 +517,18 @@ export function oreCart(game, msg, speaker = '🛒 광물 수레') {
   game.ui.dialog(speaker, msg || `뭘 팔래? 좋은 값 쳐줄게~ (지금 ${s.coins}💰)`, opts);
 }
 
-function sellOre(game, ids, speaker) {
+async function sellOre(game, ids, speaker) {
   const s = game.state;
   let got = 0, cnt = 0;
   for (const id of ids) {
     const n = s.inv[id] || 0;
+    if (!n) continue;
+    const r = await pay(game, 'eco_sell', { sku: `ore:${id}`, qty: n }, () => void (s.coins += n * ORES[id].sell));
+    if (r.error) return oreCart(game, r.msg, speaker);
     got += n * ORES[id].sell;
     cnt += n;
     s.inv[id] = 0;
   }
-  s.coins += got;
   game.fx('coin', game.player.position);
   game.changed();
   oreCart(game, `광물 ${cnt}개, ${got}💰 줄게! 고마워 💎`, speaker);

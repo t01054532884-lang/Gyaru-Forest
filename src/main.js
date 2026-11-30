@@ -20,6 +20,7 @@ import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT } from './roomNet.js';
 import { READY } from './tutorial.js';
+import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline } from './eco.js';
 import { MenuBar } from './menubar.js';
 import { Minimap, TravelUI } from './minimap.js';
 import { PICKS } from './items.js';
@@ -199,13 +200,15 @@ const game = {
     game.ui.showMakeup(true);
   },
   // pay=true: 쓴 화장품 값 내고 저장 / false: 취소(원래 얼굴로)
-  closeMakeup(pay) {
+  async closeMakeup(pay) {
     if (pay) {
       const used = usedCosmetics({ ...DEFAULT_MAKEUP, ...state.makeup }, game.makeupDraft);
       const total = used.reduce((a, u) => a + u.cat.price, 0);
-      if (total > state.coins) return game.toast('💸 돈이 모자라요! 몇 개 빼거나 작물을 팔고 와요');
-      state.coins -= total;
-      state.makeup = game.makeupDraft;
+      if (total > state.coins) return game.toast('💸 돈이 모자라요! 몇 개 빼고 다시 해 봐요');
+      const draft = game.makeupDraft;
+      const r = await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= total));
+      if (r.error) return game.toast(r.msg);
+      state.makeup = { ...draft, ...(r.makeup || {}) };
       game.toast(total ? `💄 화장품 ${used.length}개 · ${total}💰 결제 완료! 완전 예뻐 💖` : '💄 메이크업 완료!');
       fx('harvest', player.position.clone().setY(1.2));
     }
@@ -231,6 +234,13 @@ const game = {
     player.add(tag);
     player.userData.tag = tag;
     game.ui?.updateHUD();
+  },
+  // 서버(eco_buy·eco_quest)가 만든 아이템 그대로 가방에
+  addServerItem(it) {
+    const item = { uid: it.uid, id: it.id, color: it.color || CLOTHES[it.id]?.color || '#ffffff' };
+    state.items.push(item);
+    state.nextUid = Math.max(state.nextUid, item.uid + 1);
+    return item;
   },
   addItem(id, color) {
     const it = { uid: state.nextUid++, id, color: color || CLOTHES[id].color || '#ffffff' };
@@ -289,7 +299,7 @@ const game = {
     game.ui.showCloset(true, kind);
     game.refreshAvatar();
   },
-  closeCloset(pay = true) {
+  async closeCloset(pay = true) {
     const kind = game.ui.closetKind;
     const fo = game.ui.firstOutfit;
     if (kind === 'first' && game.ui.nameError()) return game.toast('✏️ ' + game.ui.nameError());
@@ -297,8 +307,13 @@ const game = {
       const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft);
       const total = ch.reduce((a, c) => a + c.price, 0);
       if (total > state.coins) return game.toast('💸 돈이 모자라요!');
-      state.coins -= total;
-      state.look = game.lookDraft;
+      const draft = game.lookDraft;
+      if (total) {
+        const nb = { skin: draft.skin, hair: draft.hair, hairStyle: draft.hairStyle, faceShape: draft.faceShape };
+        const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= total));
+        if (r.error) return game.toast(r.msg);
+      }
+      state.look = draft;
       if (total) {
         game.toast(`✨ ${total}💰 결제 완료! 완전 잘 어울려 💖`);
         fx('harvest', player.position.clone().setY(1.5));
@@ -812,6 +827,56 @@ async function syncMyRoom(force) {
   }
   game.ui.updateHUD();
 }
+// 💰 서버 경제 맞추기 (docs/server-api.md 6번): 돈·몸·화장·옷은 서버가 기준
+// 처음이면 eco_start(지금 몸·입은 옷 색) → 시작 옷 3벌. 서버에 없는 예전 브라우저 옷은 legacyItems 로 보관(환불 정책 결정 전)
+async function syncEconomy() {
+  let r = await ecoState();
+  if (r.error) return console.warn('eco_state 실패', r.error);
+  if (!r.claims?.start && state.started) {
+    const col = (slot) => state.items.find((i) => i.uid === state.wear[slot])?.color;
+    const L = state.look;
+    const st = await ecoStart({ skin: L.skin, hair: L.hair, hairStyle: L.hairStyle, faceShape: L.faceShape }, { top: col('top'), bottom: col('bottom'), shoes: col('shoes') });
+    if (!st.error) r = st;
+  }
+  applyEco(game, r);
+  const server = Array.isArray(r.items) ? r.items : [];
+  const local = state.items;
+  const used = new Set();
+  const remap = (uid) => {
+    const it = local.find((i) => i.uid === uid);
+    if (!it) return null;
+    const m = server.find((x) => !used.has(x.uid) && x.id === it.id && x.color === it.color) || server.find((x) => !used.has(x.uid) && x.id === it.id);
+    if (!m) return null;
+    used.add(m.uid);
+    return m.uid;
+  };
+  for (const slot of Object.keys(state.wear)) state.wear[slot] = remap(state.wear[slot]);
+  if (!state.ecoSynced) {
+    const onlyLocal = local.filter((it) => !server.some((x) => x.id === it.id && x.color === it.color));
+    if (onlyLocal.length) state.legacyItems = [...(state.legacyItems || []), ...onlyLocal];
+    state.ecoSynced = true;
+  }
+  state.items = server.map((x) => ({ uid: x.uid, id: x.id, color: x.color }));
+  state.nextUid = Math.max(1, ...state.items.map((i) => i.uid + 1));
+  // 다른 기기에서 더 최근에 저장한 진행이 있으면 가져옴 (돈·꾸미기·옷 빼고)
+  const p = await loadProgress();
+  if (p && typeof p === 'object' && (p.savedAt || 0) > (state.savedAt || 0) + 5000) {
+    for (const k of ['tut', 'tutVersion', 'inv', 'quests', 'day', 'time', 'pick', 'energy']) if (p[k] !== undefined) state[k] = p[k];
+  }
+  game.refreshAvatar();
+  game.changed();
+  // 진행은 1분마다 서버에도
+  clearInterval(progressT);
+  progressT = setInterval(pushProgress, 60 * 1000);
+}
+let progressT = null;
+function pushProgress() {
+  if (!isOnline(game)) return;
+  state.savedAt = Date.now();
+  saveProgress(JSON.parse(JSON.stringify(state)));
+}
+addEventListener('visibilitychange', () => document.hidden && pushProgress());
+
 // 💾 꾸미기 저장 → save_room (버전 확인). 충돌이면 편집 내용 유지하고 안내
 let conflictVersion = null;
 async function saveMyRoom(layout, { force } = {}) {
@@ -835,6 +900,7 @@ function attachRoomNet(n) {
   if (!n.ws && !n.opts) return;
   for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있으면 튜토리얼 방 구경 단계 켜기
   syncMyRoom();
+  syncEconomy();
   // 방 주인이 꾸미기를 저장하면 방 안 사람들은 다시 불러오기
   n.on('room-updated', async () => {
     if (!game.roomOwner || cur.id !== 'room') return;

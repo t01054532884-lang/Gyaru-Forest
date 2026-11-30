@@ -1,0 +1,70 @@
+// 💰 돈은 서버 함수로만 (docs/server-api.md 6번). 화면은 결과의 coins·item·body·makeup 으로 맞춘다.
+// - 온라인: eco_* 호출 → 성공하면 state.coins = 서버 값
+// - 혼자 하기(서버 없음): local() 로 브라우저 저장에서만 계산 (예전 방식)
+import { getSession, rpc } from './auth.js';
+
+const ECO_ERR = {
+  no_money: '💸 돈이 모자라요!',
+  unknown_item: '🙈 아직 서버 가격표에 없는 물건이에요',
+  owned: '이미 가방에 있어요',
+  qty: '개수가 이상해요',
+  fish_cap: '🐟 물고기는 하루 300💰까지만 팔 수 있어요',
+  daily_cap: '💰 오늘은 더 팔 수 없어요 (하루 8,000💰까지)',
+  already: '이미 받았어요',
+  not_yet: '아직 조건이 안 됐어요',
+  not_started: '캐릭터를 먼저 만들어요',
+  login: '서버에 연결되면 할 수 있어요',
+};
+export const ecoErrText = (e) => ECO_ERR[e] || '잠시 뒤 다시 해 주세요 🥲';
+
+export const isOnline = (game) => !!game.net?.opts; // OnlineNet 에 연결 정보가 있으면 온라인
+
+async function rawCall(fn, body) {
+  const s = await getSession();
+  if (!s) return { error: 'login' };
+  try {
+    const r = await rpc(s, fn, body);
+    if (r && typeof r === 'object' && !Array.isArray(r)) return r;
+    return { error: String(r || 'empty') };
+  } catch (e) {
+    return { error: String(e?.message || 'server') };
+  }
+}
+
+// 서버 결과를 화면 상태에 반영
+export function applyEco(game, r) {
+  const s = game.state;
+  if (typeof r.coins === 'number') s.coins = r.coins;
+  if (r.body && typeof r.body === 'object') s.look = { ...s.look, ...r.body };
+  if (r.makeup && typeof r.makeup === 'object') s.makeup = { ...s.makeup, ...r.makeup };
+}
+
+// 돈이 바뀌는 행동 하나. 돌려줌: {ok, item?, local?} 또는 {error, msg}
+let busy = false;
+export async function pay(game, fn, body, local) {
+  if (!isOnline(game)) {
+    const r = local ? local() : null;
+    if (r?.error) return { ...r, msg: ecoErrText(r.error) };
+    game.changed();
+    return { ok: true, local: true, ...(r || {}) };
+  }
+  if (busy) return { error: 'busy', msg: '잠깐만요, 처리 중이에요…' };
+  busy = true;
+  const r = await rawCall(fn, body);
+  busy = false;
+  if (r.error) {
+    if (typeof r.coins === 'number') game.state.coins = r.coins; // 서버 돈이 기준
+    game.changed();
+    return { ...r, msg: ecoErrText(r.error) };
+  }
+  applyEco(game, r);
+  game.changed();
+  return { ok: true, ...r };
+}
+
+export const ecoState = () => rawCall('eco_state', {});
+export const ecoStart = (body, outfit) => rawCall('eco_start', { body, outfit });
+export const saveProgress = (data) => rawCall('save_progress', { data });
+export const loadProgress = () => rawCall('load_progress', {}).then((r) => (r?.error ? null : r));
+export const claimAttendance = () => rawCall('claim_attendance', {});
+export const claimFirst = (kind) => rawCall('claim_first', { kind });

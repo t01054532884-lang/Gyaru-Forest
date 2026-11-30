@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { Farm } from './farm.js';
 import { createNPC, KOKO, SORA } from './npcs.js';
+import { pay } from './eco.js';
 import { FRUITS, FRUIT_START_DAYS, FRUIT_MAX, FIELD_COLS, FIELD_ROWS, FIELD_FREE_ROWS, FIELD_EXPAND, ORES, ENERGY, CHICKEN, STAR } from './items.js';
 
 export const MAP_INFO = {
@@ -182,8 +183,9 @@ export function farmMap(state) {
         {
           label: `넓힐래! ${cost}💰`,
           disabled: game.state.coins < cost,
-          fn: () => {
-            game.state.coins -= cost;
+          fn: async () => {
+            const r = await pay(game, 'eco_buy', { sku: `field:${k + 1}`, qty: 1 }, () => void (game.state.coins -= cost));
+            if (r.error) return game.toast(r.msg);
             hold.fieldRows += 2;
             farm.refreshAll();
             game.endTalk();
@@ -258,8 +260,9 @@ export function farmMap(state) {
         const opts = Object.entries(FRUITS).map(([fid, F]) => ({
           label: `${F.emoji} ${F.name} 묘목 · ${F.sapling}💰`,
           disabled: game.state.coins < F.sapling,
-          fn: () => {
-            game.state.coins -= F.sapling;
+          fn: async () => {
+            const r = await pay(game, 'eco_buy', { sku: `sapling:${fid}`, qty: 1 }, () => void (game.state.coins -= F.sapling));
+            if (r.error) return game.toast(r.msg);
             hold.trees[i] = { id: fid, age: 0, fruit: 0 };
             refreshTree(i);
             game.endTalk();
@@ -432,8 +435,9 @@ export function farmMap(state) {
         ...(full ? [] : [{
           label: `🐔 닭 데려오기 · ${CHICKEN.price}💰`,
           disabled: game.state.coins < CHICKEN.price,
-          fn: () => {
-            game.state.coins -= CHICKEN.price;
+          fn: async () => {
+            const r = await pay(game, 'eco_buy', { sku: 'chicken', qty: 1 }, () => void (game.state.coins -= CHICKEN.price));
+            if (r.error) return game.toast(r.msg);
             const i = hold.chickens.length;
             hold.chickens.push({ name: CHICKEN.names[i] || `꼬꼬${i + 1}`, petted: false });
             addChicken(i);
