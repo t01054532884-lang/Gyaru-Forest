@@ -8,6 +8,8 @@ import { checkChat } from './filter.js';
 const MAPS = new Set(['plaza', 'farm', 'mine', 'camp']);
 const CHANNELS = 5;
 const MAX_PER_ROOM = 30;
+const ROOM_CAP = 8; // 리본룸 정원
+const KICK_MS = 10 * 60 * 1000;
 const CHAT_MAX = 40;
 const CHAT_GAP_MS = 1500; // 맵 채팅·귓속말
 const GLOBAL_GAP_MS = 10000; // 전체 채팅은 10초에 1번
@@ -70,18 +72,37 @@ export default {
       return json({ map, max: MAX_PER_ROOM, channels: counts.map((n, i) => ({ ch: i + 1, n })) });
     }
 
+    // 지금 사람이 있는 방들 (방 구경 '지금 대화 중' 탭용): {room:<owner>: 인원}
+    if (url.pathname === '/rooms-online') {
+      const rooms = await env.ROOMS.get(env.ROOMS.idFromName('hub')).hubRooms();
+      const out = {};
+      for (const [k, n] of Object.entries(rooms)) if (k.startsWith('room:')) out[k.slice(5)] = n;
+      return json(out);
+    }
+
     if (url.pathname === '/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket only' }, 426);
       if (env.INVITE_CODE && url.searchParams.get('invite') !== env.INVITE_CODE) return json({ error: '초대 코드가 달라요' }, 403);
       const map = url.searchParams.get('map');
-      const ch = Number(url.searchParams.get('ch') || 1);
-      if (!MAPS.has(map) || !(ch >= 1 && ch <= CHANNELS)) return json({ error: 'map/ch' }, 400);
+      const chRaw = url.searchParams.get('ch') || '1';
       const token = url.searchParams.get('token');
       const me = await whoIs(env, token);
       if (!me) return json({ error: '로그인이 필요해요' }, 401);
       if (!me.nick) return json({ error: '닉네임을 먼저 정해요' }, 403);
-      const room = `${map}:${ch}`;
+      let room;
       const headers = new Headers(req.headers);
+      if (map === 'room') {
+        // 리본룸: ch = 방 주인 uid. 공개 범위·친구·차단은 DB가 판단
+        if (!/^[0-9a-f-]{36}$/.test(chRaw)) return json({ error: 'room' }, 400);
+        const ok = await rpc(env, token, 'can_enter_room', { o: chRaw });
+        if (!ok || ok.error) return json({ error: ok?.error || 'server' }, 403);
+        room = `room:${chRaw}`;
+        headers.set('X-Owner', chRaw);
+      } else {
+        const ch = Number(chRaw);
+        if (!MAPS.has(map) || !(ch >= 1 && ch <= CHANNELS)) return json({ error: 'map/ch' }, 400);
+        room = `${map}:${ch}`;
+      }
       headers.set('X-Uid', me.uid);
       headers.set('X-Nick', encodeURIComponent(me.nick));
       headers.set('X-Room', room);
@@ -131,6 +152,9 @@ export class Room extends DurableObject {
       if (rooms[room] <= 0) delete rooms[room];
       await this.ctx.storage.put('rooms', rooms);
     }
+  }
+  async hubRooms() {
+    return (await this.ctx.storage.get('rooms')) || {};
   }
   async hubWhere(uids) {
     const out = {};
@@ -192,6 +216,13 @@ export class Room extends DurableObject {
     const uid = req.headers.get('X-Uid');
     const nick = decodeURIComponent(req.headers.get('X-Nick') || '');
     const room = req.headers.get('X-Room');
+    const owner = req.headers.get('X-Owner'); // 리본룸이면 방 주인
+    if (owner) {
+      await this.ctx.storage.put('owner', owner);
+      // 방 주인에게 내보내진 사람은 10분 동안 다시 못 들어옴
+      const ban = await this.ctx.storage.get(`kick:${uid}`);
+      if (ban && ban > Date.now()) return new Response('방 주인이 잠시 입장을 막았어요', { status: 403 });
+    }
     // 같은 계정이 이미 이 방에 있으면 예전 연결을 끊는다
     for (const w of this.ctx.getWebSockets()) {
       if (w.deserializeAttachment()?.uid === uid) {
@@ -201,7 +232,8 @@ export class Room extends DurableObject {
       }
     }
     const live = this.ctx.getWebSockets().filter((w) => w.deserializeAttachment()?.uid !== uid);
-    if (live.length >= MAX_PER_ROOM) return new Response('이 채널은 꽉 찼어요', { status: 429 });
+    const cap = owner ? ROOM_CAP : MAX_PER_ROOM;
+    if (live.length >= cap) return new Response(owner ? '방이 꽉 찼어요 (8명)' : '이 채널은 꽉 찼어요', { status: 429 });
 
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
@@ -317,6 +349,23 @@ export class Room extends DurableObject {
         return { uid: f.uid, nick: f.nickname, online: !!w, map: w && f.presence === 'map' ? mapOf(w.room) : null };
       });
       ws.send(JSON.stringify({ type: 'presence', list }));
+    } else if (m.type === 'kick' && typeof m.uid === 'string') {
+      // 방 주인만: 내보내고 10분 재입장 금지
+      const owner = await this.ctx.storage.get('owner');
+      if (!owner || owner !== a.uid || m.uid === a.uid) return;
+      await this.ctx.storage.put(`kick:${m.uid}`, Date.now() + KICK_MS);
+      for (const w of this.ctx.getWebSockets()) {
+        if (w.deserializeAttachment()?.uid === m.uid) {
+          try {
+            w.send(JSON.stringify({ type: 'kicked' }));
+            w.close(4001, '방 주인이 내보냈어요');
+          } catch {}
+        }
+      }
+    } else if (m.type === 'room-updated') {
+      // 방 주인이 꾸미기를 저장하면 방 안 사람들에게 새로 불러오라고 알림
+      const owner = await this.ctx.storage.get('owner');
+      if (owner && owner === a.uid) this.broadcast({ type: 'room-updated', version: m.version }, ws);
     } else if (m.type === 'ping') {
       ws.send('{"type":"pong"}');
     }
