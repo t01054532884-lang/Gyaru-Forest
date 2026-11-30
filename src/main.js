@@ -20,7 +20,7 @@ import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT } from './roomNet.js';
 import { READY } from './tutorial.js';
-import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline } from './eco.js';
+import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, ecoErrText } from './eco.js';
 import { MenuBar } from './menubar.js';
 import { Minimap, TravelUI } from './minimap.js';
 import { PICKS } from './items.js';
@@ -235,6 +235,31 @@ const game = {
     player.userData.tag = tag;
     game.ui?.updateHUD();
   },
+  // 🎁 첫 경험 보상 (서버 claim_first, 한 번씩 · 합계 500). 서버가 조건 확인 → not_yet 이면 조용히 넘어감
+  claims: {},
+  async claimFirst(kind) {
+    if (!isOnline(game) || game.claims['first:' + kind]) return;
+    const r = await claimFirst(kind);
+    if (r.error === 'already') game.claims['first:' + kind] = true;
+    if (r.error) return;
+    game.claims['first:' + kind] = true;
+    applyEco(game, r);
+    game.changed();
+    const name = { first_prop: '첫 소품', first_save: '첫 저장', room_info: '방 소개', first_visit: '첫 방 구경', first_sticker: '첫 인사 스티커', first_outfit: '첫 코디', first_diary: '첫 다이어리' }[kind];
+    game.toast(`🎁 ${name} 보상 +${r.amount}💰`);
+    fx('coin', player.position.clone().setY(1.2));
+  },
+  // ☕ 순자 카페 출석 도장 (하루 80, 7일째 +250)
+  async attendance() {
+    if (!isOnline(game)) return { error: 'login', msg: '출석 도장은 서버에 연결되면 받을 수 있단다~' };
+    const r = await claimAttendance();
+    if (r.error === 'already') return { ...r, msg: `오늘 도장은 벌써 찍었단다~ 내일 또 오렴 ☕ (연속 ${r.streak || 1}일)` };
+    if (r.error) return { ...r, msg: ecoErrText(r.error) };
+    applyEco(game, r);
+    game.changed();
+    fx('coin', player.position.clone().setY(1.2));
+    return r;
+  },
   // 서버(eco_buy·eco_quest)가 만든 아이템 그대로 가방에
   addServerItem(it) {
     const item = { uid: it.uid, id: it.id, color: it.color || CLOTHES[it.id]?.color || '#ffffff' };
@@ -258,6 +283,7 @@ const game = {
     game.refreshAvatar();
     fx('harvest', player.position);
     game.changed();
+    game.claimFirst('first_outfit');
   },
   // 손에 든 물건: 광산에선 곡괭이, 그 밖엔 고른 씨앗 주머니
   updateHeld() {
@@ -497,16 +523,19 @@ const game = {
     }, () => {
       game.mode = 'play';
       game.tutEvent('visit');
+      game.claimFirst('first_visit');
     });
   },
   onGuestbookWritten(sticker) {
     if (sticker) game.tutEvent('sticker');
+    game.claimFirst('first_sticker');
   },
   onRoomInfoSaved(info) {
     game.myRoomInfo = { ...(game.myRoomInfo || {}), ...info };
     if (!game.roomOwner) game.roomInfo = game.myRoomInfo;
     game.ui.updateHUD();
     game.tutEvent('roominfo');
+    game.claimFirst('room_info');
   },
   // 서버의 내 방 다시 불러오기 (충돌 때 [다시 불러오기])
   async reloadRoom() {
@@ -839,6 +868,7 @@ async function syncEconomy() {
     if (!st.error) r = st;
   }
   applyEco(game, r);
+  game.claims = r.claims || {};
   const server = Array.isArray(r.items) ? r.items : [];
   const local = state.items;
   const used = new Set();
@@ -888,6 +918,10 @@ async function saveMyRoom(layout, { force } = {}) {
     room.version = res.version;
     conflictVersion = null;
     net.send?.({ type: 'room-updated', version: res.version });
+    setTimeout(async () => {
+      await game.claimFirst('first_save');
+      if (layout.items.some((i) => i.kind === 'prop')) game.claimFirst('first_prop');
+    }, 400);
     return { ok: true };
   }
   if (res.error === 'conflict') {

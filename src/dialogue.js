@@ -303,7 +303,16 @@ function sunja(npc, game) {
   if (true) {
     const hi = s.tut < TUT_DONE ? `어서 오렴~ 할미 카페는 처음이지? ☕\n지금은 "${game.objectiveText()}" 차례구나. 천천히 하렴.` : pick(['어서 오렴~ 따뜻한 코코아 한 잔 하고 가렴 ☕', '방은 꾸민 사람을 닮는단다. 네 방도 구경 가고 싶구나 🎀', '친구 방에 놀러 가면 방명록도 남겨 주렴~']);
     game.ui.dialog(npc.def.name, hi, [
-      { label: '☕ 출석 도장', fn: () => game.ui.dialog(npc.def.name, '출석 도장판은 곧 준비된단다~\n하루 한 번 들르면 80💰, 7일 다 모으면 250💰을 주마 💕', [{ label: '꼭 올게요!', fn: () => game.endTalk() }]) },
+      {
+        label: '☕ 출석 도장',
+        fn: async () => {
+          const r = await game.attendance();
+          const days = r.streak || 1;
+          const card = '도장판: ' + Array.from({ length: 7 }, (_, i) => (i < days ? '💮' : '⚪')).join('');
+          const text = r.error ? r.msg : `쾅! 오늘의 도장이란다 💮 +${r.amount}💰\n${card} (연속 ${days}일)${r.amount > 80 ? '\n7일 다 모았구나! 보너스 250💰까지 주마 🎉' : '\n하루 한 번 들르면 80💰, 7일 연속이면 250💰 더 주마 💕'}`;
+          game.ui.dialog(npc.def.name, text, [{ label: r.error ? '네~' : '고마워요 할머니! 💕', fn: () => game.endTalk() }]);
+        },
+      },
       { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(['우리 마을에 너 같은 아이가 와서 할미는 참 좋다~', '옛날엔 이 카페에서 카세트 틀어 놓고 춤도 췄단다 📼', '루루네 팬시숍 소품이 요즘 아주 곱더구나']), [{ label: '헤헤 💕', fn: () => sunja(npc, game) }]) },
       { label: '안녕히 계세요 👋', fn: () => game.endTalk() },
     ]);
