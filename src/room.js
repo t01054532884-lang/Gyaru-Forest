@@ -629,6 +629,9 @@ const HINTS = {
   floor: '♡ 고르면 방 전체가 바뀌어요 ♡',
 };
 
+// 바뀌었는지 비교용: 물건 순서(옮기다 취소하면 뒤로 감)는 무시
+const canonRoom = (room) => JSON.stringify({ ...room, items: [...room.items].sort((a, b) => a.uid - b.uid) });
+
 export class RoomEditor {
   // onSave(room) → Promise<{ok}|{conflict}|{error}> (서버 저장 붙이면 교체, 없으면 브라우저 저장)
   constructor(game, map, { camera, canvas, onSave } = {}) {
@@ -718,6 +721,7 @@ export class RoomEditor {
     };
     addEventListener('keydown', (e) => {
       if (!this.active || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.code === 'Escape') return; // Esc 는 main.js 가 escape() 로 부름 (설정 창과 겹치지 않게)
       if (!this.ui.modal.classList.contains('hidden')) return;
       if (document.body.classList.contains('decor-preview')) return this.endPreview();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') this.doUndo();
@@ -735,7 +739,7 @@ export class RoomEditor {
     const g = this.game;
     if (g.mode !== 'play' || g.mapId !== 'room') return;
     g.mode = 'decor';
-    this.saved = JSON.stringify(this.map.room);
+    this.saved = canonRoom(this.map.room);
     this.undo = [];
     this.redo = [];
     this.ghost = null;
@@ -759,7 +763,7 @@ export class RoomEditor {
   }
 
   get dirty() {
-    return JSON.stringify(this.map.room) !== this.saved;
+    return canonRoom(this.map.room) !== this.saved;
   }
 
   async save() {
@@ -780,7 +784,7 @@ export class RoomEditor {
     btn.textContent = '💾 저장';
     if (res?.conflict) return this.conflictModal();
     if (!res?.ok) return this.game.toast(res?.message || '저장 못 했어요. 다시 눌러 주세요 🥲');
-    this.saved = JSON.stringify(this.map.room);
+    this.saved = canonRoom(this.map.room);
     this.map.saveLocal();
     this.exit();
     this.map.rebuild();
@@ -865,6 +869,14 @@ export class RoomEditor {
   zoom() {
     this.map.zoomNear = !this.map.zoomNear;
     this.ui.top.querySelector('[data-a=zoom]').classList.toggle('on', this.map.zoomNear);
+  }
+
+  // Esc: 창 닫기 → 미리보기 끝 → 놓던 것 취소 → 꾸미기 닫기(저장 안 했으면 확인)
+  escape() {
+    if (!this.ui.modal.classList.contains('hidden')) return this.ui.modal.classList.add('hidden');
+    if (document.body.classList.contains('decor-preview')) return this.endPreview();
+    if (this.ghost) return this.cancel();
+    this.close();
   }
 
   // 👁 미리보기: 손님이 보는 모습 (UI 숨김, 아바타 보임), 아무 데나 누르면 꾸미기로

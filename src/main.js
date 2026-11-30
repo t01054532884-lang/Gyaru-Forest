@@ -1114,6 +1114,7 @@ addEventListener('keydown', (e) => {
     else if (game.social.isOpen) game.social.close();
     else if (game.friends.isOpen) game.friends.close();
     else if (game.mode === 'settings') game.settings.close();
+    else if (game.mode === 'decor') game.roomEditor?.escape(); // 꾸미기 중 Esc = 놓던 것 취소 → 꾸미기 닫기
     else if (game.mode === 'play') game.settings.open();
     else if (game.mode === 'dialog') game.endTalk();
     else if (game.mode === 'panel') game.panel?.close();
