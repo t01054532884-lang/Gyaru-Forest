@@ -9,7 +9,7 @@ const MAPS = new Set(['plaza', 'farm', 'mine', 'camp']);
 const CHANNELS = 5;
 const MAX_PER_ROOM = 30;
 const ROOM_CAP = 8; // 리본룸 정원
-const KICK_MS = 10 * 60 * 1000;
+const KICK_MS = 24 * 60 * 60 * 1000; // 방 주인이 내보내면 24시간 재입장 금지 (기획 10번)
 const CHAT_MAX = 40;
 const CHAT_GAP_MS = 1500; // 맵 채팅·귓속말
 const GLOBAL_GAP_MS = 10000; // 전체 채팅은 10초에 1번
@@ -219,7 +219,7 @@ export class Room extends DurableObject {
     const owner = req.headers.get('X-Owner'); // 리본룸이면 방 주인
     if (owner) {
       await this.ctx.storage.put('owner', owner);
-      // 방 주인에게 내보내진 사람은 10분 동안 다시 못 들어옴
+      // 방 주인에게 내보내진 사람은 24시간 동안 다시 못 들어옴
       const ban = await this.ctx.storage.get(`kick:${uid}`);
       if (ban && ban > Date.now()) return new Response('방 주인이 잠시 입장을 막았어요', { status: 403 });
     }
@@ -350,7 +350,7 @@ export class Room extends DurableObject {
       });
       ws.send(JSON.stringify({ type: 'presence', list }));
     } else if (m.type === 'kick' && typeof m.uid === 'string') {
-      // 방 주인만: 내보내고 10분 재입장 금지
+      // 방 주인만: 내보내고 24시간 재입장 금지
       const owner = await this.ctx.storage.get('owner');
       if (!owner || owner !== a.uid || m.uid === a.uid) return;
       await this.ctx.storage.put(`kick:${m.uid}`, Date.now() + KICK_MS);
