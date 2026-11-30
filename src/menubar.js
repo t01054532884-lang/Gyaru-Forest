@@ -32,18 +32,20 @@ export class MenuBar {
 
   // 지금 맵에 맞게 첫 칸·꾸미기 버튼 바꾸기
   update(mapId) {
-    const inRoom = mapId === 'room';
+    const inRoom = mapId === 'room' && !this.game.roomOwner; // 내 방
+    document.body.classList.toggle('in-other-room', mapId === 'room' && !!this.game.roomOwner);
     document.body.classList.toggle('in-room', inRoom);
     const home = this.bar.querySelector('[data-m=home]');
     home.querySelector('.ic').textContent = inRoom ? '🏘️' : '🏠';
     home.querySelector('.nm').textContent = inRoom ? '마을' : '내 방';
-    this.decorBtn.classList.toggle('hidden', !inRoom);
+    this.decorBtn.classList.add('hidden'); // 꾸미기는 방 툴바(visit.js RoomBar)로 옮김
   }
 
   press(id) {
     const g = this.game;
     if (g.mode !== 'play') return;
-    if (id === 'home') return g.mapId === 'room' ? g.goVillage() : g.goRoom();
+    if (id === 'home') return g.mapId === 'room' && !g.roomOwner ? g.goVillage() : g.goRoom();
+    if (id === 'visit') return g.openVisit();
     if (id === 'closet') return g.toggleBag(true);
     if (id === 'friends') {
       if (g.friends?.ready) return g.friends.open();

@@ -94,7 +94,7 @@ export class OnlineNet {
       if (this.ws !== ws) return;
       this.clearPeers();
       this.emit('status', { online: false, code: e.code, reason: e.reason });
-      if (e.code === 4000) return; // 다른 곳에서 접속 → 다시 붙지 않음
+      if (e.code === 4000 || e.code === 4001) return; // 다른 곳에서 접속 · 방 주인이 내보냄 → 다시 붙지 않음
       const wait = Math.min(15000, 1000 * 2 ** this.retry++);
       this.reconnectT = setTimeout(() => this.open(), wait);
     };
@@ -110,6 +110,15 @@ export class OnlineNet {
       } catch {}
     }
     if (clear) this.clearPeers();
+  }
+
+  // 맵·방(ch)을 옮기면 이전 연결을 끊고 그 방으로 (리본룸은 ch = 방 주인 uid) — 개발팀 추가
+  setRoom(map, ch) {
+    if (!this.opts || (this.opts.map === map && String(this.opts.ch) === String(ch))) return;
+    this.opts.map = map;
+    this.opts.ch = ch;
+    this.clearPeers();
+    this.open();
   }
 
   // 맵을 옮기면 그 맵 방으로 다시 연결
@@ -148,7 +157,7 @@ export class OnlineNet {
       if (p) this.showBubble(p, m.text);
     } else if (m.type === 'chat-blocked') {
       this.emit('chat-blocked', m.reason, m.chat);
-    } else if (m.type === 'global' || m.type === 'whisper' || m.type === 'whisper-fail' || m.type === 'presence') {
+    } else if (m.type === 'global' || m.type === 'whisper' || m.type === 'whisper-fail' || m.type === 'presence' || m.type === 'room-updated' || m.type === 'kicked') {
       this.emit(m.type, m);
     }
   }

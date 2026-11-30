@@ -90,7 +90,7 @@ export class UI {
   updateClock() {
     const s = this.game.state;
     const map = this.game.mapId;
-    const txt = map === 'room' ? `🌸 공개 방 · 👥 ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
+    const txt = map === 'room' ? `${this.game.roomVisText()} · 👥 ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
     if (txt !== this.lastClock) {
       $('hud-clock').textContent = txt;
       $('hud-clock').classList.toggle('late', map === 'camp' && s.time >= 24 * 60);

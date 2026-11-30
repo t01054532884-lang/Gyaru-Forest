@@ -686,3 +686,55 @@ body.decor-preview #decor-top, body.decor-preview #decor-panel, body.decor-previ
 /* 리본룸: 기력은 제작자 결정 전까지 화면에서만 숨김 (코드 남김) */
 body.ribbon #hud .energy, body.ribbon .energy-help { display: none; }
 #quest .q-skip { margin-left: 6px; border: 1.5px solid var(--pink2); background: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; color: #b06a8c; vertical-align: 1px; }
+/* 🎀 방 툴바 (내 방: 꾸미기·방명록·방 설정 / 남의 방: 방명록·인사 스티커) */
+#room-bar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; display: flex; gap: 8px; }
+#room-bar button { background: #fff8ef; border: 3px solid var(--pink2); border-radius: 999px; padding: 7px 14px; font-size: 15px; box-shadow: 0 3px 0 rgba(255, 79, 160, 0.25); white-space: nowrap; }
+#room-bar button.main { color: #fff; border-color: #fff; background: linear-gradient(135deg, #ff7fbf, #ff4fa0); box-shadow: 0 0 0 3px #ffd1e6, 0 4px 0 #d6337f; }
+body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-bar, body.bag-open #room-bar { display: none; }
+/* 방 구경 · 방명록 · 방 설정 */
+#visit, #guestbook, #roominfo { z-index: 25; }
+.vs-card, .gb-card, .ri-card { width: min(860px, 94vw); max-height: 86vh; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 3px solid var(--pink2); box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd1e6; }
+.gb-card, .ri-card { width: min(460px, 94vw); }
+.vs-head { display: flex; align-items: center; justify-content: space-between; font-size: 19px; color: var(--pink); }
+.vs-head .x { border: none; background: #ffe6f2; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; }
+.vs-tabs, .vs-tags, .ri-opts, .gb-stickers { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.vs-tabs button { flex: 1; min-width: 120px; border: 2px solid var(--pink2); background: #fff0f6; border-radius: 14px; padding: 8px 6px; font-size: 14px; }
+.vs-tabs button.on, .vs-tags button.on, .ri-opts button.on, .gb-stickers button.on { background: linear-gradient(#ff8fc7, #ff6fb5); color: #fff; border-color: #ff6fb5; }
+.vs-tags span { font-size: 13px; opacity: 0.7; }
+.vs-tags button, .ri-opts button { border: 1.5px solid #f3c2da; background: #fff; border-radius: 999px; padding: 4px 11px; font-size: 13px; }
+.vs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; overflow-y: auto; padding: 4px 2px; min-height: 160px; }
+.vs-empty { grid-column: 1 / -1; text-align: center; opacity: 0.7; padding: 30px 0; }
+.vs-room { position: relative; border: 3px solid #f3c2da; border-radius: 18px; background: #fff; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+.vs-photo { height: 96px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 40px; overflow: hidden; }
+.vs-photo img { width: 100%; height: 100%; object-fit: cover; }
+.vs-fav { position: absolute; top: 12px; right: 12px; border: none; background: rgba(255, 255, 255, 0.85); border-radius: 50%; width: 30px; height: 30px; font-size: 17px; color: var(--pink); z-index: 1; }
+.vs-nick { font-weight: bold; }
+.vs-name { font-size: 13px; }
+.vs-meta { font-size: 12px; opacity: 0.8; }
+.vs-meta span { color: #b06a8c; }
+.vs-go { margin-top: 4px; padding: 7px; font-size: 14px; }
+.gb-stickers button { font-size: 22px; border: 2px solid #f3c2da; background: #fff; border-radius: 12px; width: 44px; height: 40px; }
+.gb-row { display: flex; gap: 6px; }
+.gb-row input { flex: 1; min-width: 0; border: 2px solid #f3c2da; border-radius: 12px; padding: 8px 10px; font-size: 15px; }
+.gb-row .big { padding: 8px 14px; font-size: 15px; white-space: nowrap; }
+.gb-note { opacity: 0.65; }
+.gb-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
+.gb-entry { display: flex; gap: 8px; align-items: center; border: 2px solid #fde0ec; border-radius: 14px; padding: 6px 10px; background: #fffafc; }
+.gb-entry.hid { opacity: 0.45; }
+.gb-entry .st { font-size: 26px; }
+.gb-entry > div { flex: 1; min-width: 0; }
+.gb-entry p { margin: 2px 0 0; font-size: 14px; word-break: break-all; }
+.gb-entry .soft { padding: 4px 8px; font-size: 12px; }
+.ri-card label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ri-card .ri-name { border: 2px solid #f3c2da; border-radius: 12px; padding: 8px 10px; font-size: 15px; }
+.ri-sec { font-size: 14px; margin-top: 4px; }
+.ri-card .ri-check { flex-direction: row; align-items: center; gap: 6px; }
+.ri-card .pp-actions { display: flex; gap: 8px; margin-top: 6px; }
+.ri-card .pp-actions button { flex: 1; }
+@media (max-width: 760px) {
+  #room-bar { top: auto; bottom: 130px; left: auto; right: 10px; transform: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #room-bar button { padding: 6px 12px; font-size: 13px; }
+  .vs-list { grid-template-columns: repeat(2, 1fr); }
+  .vs-tabs button { min-width: 0; font-size: 12px; padding: 7px 2px; }
+  .vs-photo { height: 70px; }
+}

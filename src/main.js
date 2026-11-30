@@ -16,7 +16,10 @@ import { Social } from './social.js';
 import { Friends } from './friends.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
-import { roomMap, RoomEditor } from './room.js';
+import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
+import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
+import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT } from './roomNet.js';
+import { READY } from './tutorial.js';
 import { MenuBar } from './menubar.js';
 import { Minimap, TravelUI } from './minimap.js';
 import { PICKS } from './items.js';
@@ -130,6 +133,7 @@ function goOnline() {
       setupChatBox();
       game.social.attach(n); // 👥 접속자 목록·신고·차단
       game.friends.attach(n); // 💗 친구
+      attachRoomNet(n);
     })
     .catch((e) => {
       console.warn('온라인 연결 실패, 혼자 하기로 계속', e);
@@ -322,6 +326,7 @@ const game = {
   },
   // 지금 방 이름 (남의 방 들어가기 붙이면 주인 닉네임으로)
   roomTitle: () => `${game.roomOwnerName || state.name || '나'}의 리본룸`,
+  roomVisText: () => VIS_TEXT[game.roomInfo?.visibility || 'public'],
   objective: () => getObjective(game),
   objectiveText: () => stepText(state.tut),
   // 튜토리얼 (기획 10번 7번 표): 다음 준비된 단계로, 다 끝나면 "마을에도 가 볼래?"
@@ -417,21 +422,80 @@ const game = {
       game.toast(f === 1 ? '⛏️ 광산 입구(1층)' : `⛏️ 광산 ${f}층${f === 10 ? ' · 가장 깊은 곳!' : ''}`);
     }, () => (game.mode = 'play'));
   },
-  // 🏠 내 방 ↔ 🏘️ 마을 (내 방이라 5초 카운트다운 없이 바로)
+  // 🏠 내 방 ↔ 🏘️ 마을 (내 방이라 5초 카운트다운 없이 바로). 남의 방에서 [🏠 내 방] = 귀가
   goRoom() {
-    if (game.mode !== 'play' || cur.id === 'room') return;
+    if (game.mode !== 'play' || (cur.id === 'room' && !game.roomOwner)) return;
     game.mode = 'fade';
-    game.ui.fade(() => switchMap('room', null, null, true), () => (game.mode = 'play'));
+    game.ui.fade(() => {
+      leaveOtherRoom();
+      switchMap('room', null, null, true);
+    }, () => (game.mode = 'play'));
   },
-  goVillage() {
-    if (game.mode !== 'play' || cur.id === 'plaza') return;
+  goVillage(force) {
+    if (!force && (game.mode !== 'play' || cur.id === 'plaza')) return;
+    game.panel?.close();
     game.mode = 'fade';
-    game.ui.fade(() => switchMap('plaza', null, null, true), () => (game.mode = 'play'));
+    game.ui.fade(() => {
+      leaveOtherRoom();
+      switchMap('plaza', null, null, true);
+    }, () => (game.mode = 'play'));
   },
   openDecor() {
-    if (cur.id !== 'room') return;
-    game.roomEditor ||= new RoomEditor(game, cur, { camera, canvas: renderer.domElement });
+    if (cur.id !== 'room' || game.roomOwner) return;
+    game.roomEditor ||= new RoomEditor(game, cur, { camera, canvas: renderer.domElement, onSave: saveMyRoom });
     game.roomEditor.open();
+  },
+  // ── 💞 방 구경 · 남의 방 ──
+  roomOwner: null, // 지금 보고 있는 남의 방 주인 uid (내 방·마을이면 null)
+  roomOwnerName: null,
+  roomInfo: null, // 지금 방 get_room 결과
+  myRoomInfo: null,
+  myUid: null,
+  openVisit() {
+    game.visitUI.open();
+  },
+  async visitRoom(owner, nick) {
+    if (owner === game.myUid) return game.goRoom();
+    if (game.mode !== 'play') return;
+    game.mode = 'fade';
+    const [r, online] = await Promise.all([getRoom(owner), roomsOnline()]);
+    if (!r) {
+      game.mode = 'play';
+      return game.toast('🔒 들어갈 수 없는 방이에요 (친구만·비공개이거나 없어진 방)');
+    }
+    if ((online[owner] || 0) >= 8) {
+      game.mode = 'play';
+      return game.toast('👥 지금 8명이 가득 찼어요 — 다른 방을 구경해 봐요');
+    }
+    game.ui.fade(() => {
+      const room = getMap('room');
+      if (!game.roomOwner) game.myLayout = room.room; // 내 배치 보관
+      game.roomOwner = owner;
+      game.roomOwnerName = r.nick || nick || '친구';
+      game.roomInfo = r;
+      room.room = sanitizeRoom(r.layout || { items: [] });
+      room.applyStyle();
+      room.rebuild();
+      enterFails = 0;
+      switchMap('room', null, null, true);
+      game.toast(`💗 ${game.roomOwnerName}의 리본룸에 놀러 왔어요!`);
+    }, () => {
+      game.mode = 'play';
+      game.tutEvent('visit');
+    });
+  },
+  onGuestbookWritten(sticker) {
+    if (sticker) game.tutEvent('sticker');
+  },
+  onRoomInfoSaved(info) {
+    game.myRoomInfo = { ...(game.myRoomInfo || {}), ...info };
+    if (!game.roomOwner) game.roomInfo = game.myRoomInfo;
+    game.ui.updateHUD();
+    game.tutEvent('roominfo');
+  },
+  // 서버의 내 방 다시 불러오기 (충돌 때 [다시 불러오기])
+  async reloadRoom() {
+    await syncMyRoom(true);
   },
   // 꾸민 뒤 내 캐릭터가 가구 칸 안에 있으면 가까운 빈 칸으로
   unstuck() {
@@ -687,6 +751,11 @@ applyGraphics(graphicsLevel());
 game.settings = new SettingsUI(game, { applyGraphics });
 game.social = new Social(game);
 game.menu = new MenuBar(game);
+game.visitUI = new VisitUI(game);
+game.guestbook = new GuestbookUI(game);
+game.roomInfoUI = new RoomInfoUI(game);
+game.roomBar = new RoomBar(game);
+game.roomBar.update(cur.id);
 game.menu.update(cur.id);
 game.friends = new Friends(game);
 const minimap = new Minimap(() => game.openWorldMap());
@@ -706,6 +775,95 @@ let campSeat = null; // 앉아 있는 통나무
 let grilling = null; // 굽는 중 {id(레시피), used(쓴 재료), t, done, burnt}
 let fishing = null; // 낚시 중 {phase: wait|bite, t}
 
+// ── 🎀 리본룸 서버 연결 (docs/server-api.md 7번) ──
+let enterFails = 0;
+// 남의 방에서 나오면 내 배치로 되돌림
+function leaveOtherRoom() {
+  if (!game.roomOwner) return;
+  game.roomOwner = null;
+  game.roomOwnerName = null;
+  game.roomInfo = game.myRoomInfo;
+  const room = getMap('room');
+  if (game.myLayout) room.room = game.myLayout;
+  game.myLayout = null;
+  room.applyStyle();
+  room.rebuild();
+}
+// 서버의 내 방 → 화면 (서버에 놓은 게 있으면 서버가 기준, 없으면 지금 브라우저 배치 유지)
+async function syncMyRoom(force) {
+  const uid = await myUid();
+  if (!uid) return;
+  game.myUid = uid;
+  const r = await getRoom(uid);
+  const room = getMap('room');
+  room.version = r?.version ?? 0;
+  game.myRoomInfo = r || { visibility: 'public' };
+  const target = game.roomOwner ? null : room;
+  if (!game.roomOwner) game.roomInfo = game.myRoomInfo;
+  if (r?.layout?.items && (r.layout.items.length || force)) {
+    const lay = sanitizeRoom(r.layout);
+    if (target && game.mode !== 'decor') {
+      room.room = lay;
+      room.applyStyle();
+      room.rebuild();
+      room.saveLocal();
+      if (cur.id === 'room') game.unstuck();
+    } else if (game.roomOwner) game.myLayout = lay;
+  }
+  game.ui.updateHUD();
+}
+// 💾 꾸미기 저장 → save_room (버전 확인). 충돌이면 편집 내용 유지하고 안내
+let conflictVersion = null;
+async function saveMyRoom(layout, { force } = {}) {
+  if (!net.ws) return { ok: true }; // 혼자 하기: 브라우저에만
+  const room = getMap('room');
+  const v = force && conflictVersion != null ? conflictVersion : room.version || 0;
+  const res = await saveRoom(layout, v);
+  if (res.ok) {
+    room.version = res.version;
+    conflictVersion = null;
+    net.send?.({ type: 'room-updated', version: res.version });
+    return { ok: true };
+  }
+  if (res.error === 'conflict') {
+    conflictVersion = res.version ?? null;
+    return { conflict: true };
+  }
+  return { ok: false, message: `저장 못 했어요: ${errText(res.error)}` };
+}
+function attachRoomNet(n) {
+  if (!n.ws && !n.opts) return;
+  for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있으면 튜토리얼 방 구경 단계 켜기
+  syncMyRoom();
+  // 방 주인이 꾸미기를 저장하면 방 안 사람들은 다시 불러오기
+  n.on('room-updated', async () => {
+    if (!game.roomOwner || cur.id !== 'room') return;
+    const r = await getRoom(game.roomOwner);
+    if (!r) return;
+    game.roomInfo = r;
+    const room = getMap('room');
+    room.room = sanitizeRoom(r.layout || { items: [] });
+    room.applyStyle();
+    room.rebuild();
+    game.unstuck();
+    game.toast('🎀 방 주인이 방을 새로 꾸몄어요');
+  });
+  n.on('kicked', () => {
+    game.toast('🚪 방 주인이 방을 정리했어요');
+    game.goVillage(true);
+  });
+  // 남의 방 입장이 계속 막히면 (공개 범위 바뀜 등) 마을로
+  n.on('status', (s) => {
+    if (s.online) return (enterFails = 0);
+    if (s.code === 4001 || !game.roomOwner || cur.id !== 'room') return;
+    if (++enterFails >= 2) {
+      enterFails = 0;
+      game.toast('🔒 방 공개 범위가 바뀌었어요 — 마을로 갈게요');
+      game.goVillage(true);
+    }
+  });
+}
+
 // ── 맵 바꾸기 ─────────────────────────────────
 function switchMap(id, pos, rot, quiet) {
   cur.root.visible = false;
@@ -714,7 +872,9 @@ function switchMap(id, pos, rot, quiet) {
   cur.onEnter?.();
   cur.root.visible = true;
   state.mapId = id;
-  if (net.opts) net.opts.ch = id === 'room' ? net.opts.uid || 1 : 1;
+  // 서버 방: 마을·캠프 = map:ch1 / 리본룸 = map:room, ch = 방 주인 uid (이전 방 연결을 끊고 새로)
+  net.setRoom?.(id, id === 'room' ? game.roomOwner || net.opts?.uid || 1 : 1);
+  game.roomBar?.update(id);
   game.menu?.update(id);
   player.position.copy(pos || cur.spawn);
   player.rotation.y = rot ?? cur.spawnRot;
@@ -856,6 +1016,7 @@ addEventListener('keydown', (e) => {
     else if (game.mode === 'settings') game.settings.close();
     else if (game.mode === 'play') game.settings.open();
     else if (game.mode === 'dialog') game.endTalk();
+    else if (game.mode === 'panel') game.panel?.close();
     else if (game.mode === 'closet' && game.ui.closetKind !== 'first') game.closeCloset(false);
     else if (game.mode === 'help') game.ui.showHelp(false);
     else if (game.mode === 'bag') game.toggleBag(false);
