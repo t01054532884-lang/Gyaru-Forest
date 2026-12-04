@@ -87,12 +87,13 @@ const clampInt = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(
 // 카테고리 값 하나를 허용 범위로 (서버 eco_makeup 도 같은 규칙으로 자름)
 function cleanCat(id, v) {
   const cat = CAT[id], b = BARE_MAKEUP[id], out = {};
-  if (cat.shape) out.shape = v.shape in cat.shape ? v.shape : b.shape;
+  // Object.hasOwn: 'toString' 같은 값이 통과하지 않게 (서버 mk_norm 과 같은 규칙)
+  if (cat.shape) out.shape = typeof v.shape === 'string' && Object.hasOwn(cat.shape, v.shape) ? v.shape : b.shape;
   if (cat.colors) out.color = typeof v.color === 'string' && /^#[0-9a-f]{6}$/i.test(v.color) ? v.color.toLowerCase() : b.color;
   if (cat.amount) out.amount = clampInt(v.amount, 0, 100, b.amount);
   if (cat.size) out.size = clampInt(v.size, 0, 2, b.size);
   if (cat.pos) out.pos = clampInt(v.pos, 0, 2, b.pos);
-  if (cat.texture) out.texture = v.texture in cat.texture ? v.texture : b.texture;
+  if (cat.texture) out.texture = typeof v.texture === 'string' && Object.hasOwn(cat.texture, v.texture) ? v.texture : b.texture;
   if (cat.fade) out.fade = v.fade === true;
   return out;
 }
@@ -123,7 +124,8 @@ export function valueName(cat, v) {
 }
 
 // 바뀐 카테고리 = 쓴 화장품. 한 카테고리 안에서 몇 번을 바꿔도 1번. 지우기·맨얼굴로 되돌리기는 무료
-export function usedCosmetics(base, draft) {
+// freeBrow: 첫 눈썹 바꾸기 1회 무료 (서버 claims['free:brow'] 가 없을 때, 서버가 같은 규칙으로 0원 처리)
+export function usedCosmetics(base, draft, { freeBrow = false } = {}) {
   const b = normalizeMakeup(base), d = normalizeMakeup(draft);
   const used = [];
   for (const cat of MAKEUP_CATS) {
@@ -132,7 +134,8 @@ export function usedCosmetics(base, draft) {
     if (REMOVE_VALUES[cat.id] && v.shape === REMOVE_VALUES[cat.id].shape) continue;
     if (same(v, BARE_MAKEUP[cat.id])) continue;
     const extra = Object.entries(MAKEUP_OPTION_PRICES[cat.id] || {}).reduce((a, [k, p]) => a + (Object.values(v).includes(k) ? p : 0), 0);
-    used.push({ cat, label: valueName(cat, v), price: cat.price + extra });
+    if (freeBrow && cat.id === 'brow') used.push({ cat, label: valueName(cat, v) + ' · 🎁 첫 눈썹 무료', price: 0, free: true });
+    else used.push({ cat, label: valueName(cat, v), price: cat.price + extra });
   }
   return used;
 }

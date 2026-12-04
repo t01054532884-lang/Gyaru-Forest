@@ -762,3 +762,4 @@ body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-ba
 .mk-slot button { border: none; background: none; font-size: 11px; padding: 5px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mk-slot button:first-child { flex: 1; text-align: left; }
 .mk-slot button:last-child { border-left: 1px solid #f3c2da; }
+.mk-free { color: #2fae5f; }

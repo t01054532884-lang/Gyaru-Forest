@@ -41,7 +41,8 @@ export class MakeupPanel {
     return !this.el.classList.contains('hidden');
   }
 
-  open({ base, onPreview, onDone, onCancel }) {
+  open({ base, onPreview, onDone, onCancel, freeBrow = false }) {
+    this.freeBrow = freeBrow;
     this.base = normalizeMakeup(base);
     this.draft = clone(this.base);
     this.undoStack = [];
@@ -106,7 +107,11 @@ export class MakeupPanel {
   }
 
   pay() {
-    const used = usedCosmetics(this.base, this.draft);
+    // 연타 막기: 결제 처리 중엔 다시 안 받음 (서버도 행 잠금으로 1번만)
+    if (this.paying) return;
+    this.paying = true;
+    setTimeout(() => (this.paying = false), 1500);
+    const used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow });
     const total = used.reduce((a, u) => a + u.price, 0);
     this.cb.onDone?.(normalizeMakeup(this.draft), used, total);
   }
@@ -132,7 +137,7 @@ export class MakeupPanel {
   }
 
   render() {
-    const used = usedCosmetics(this.base, this.draft);
+    const used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow });
     const usedIds = new Set(used.map((u) => u.cat.id));
     const tabs = this.el.querySelector('#mk-tabs');
     tabs.innerHTML = MAKEUP_CATS.map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}${c.id === 'brow' ? '<i class="new">NEW</i>' : ''}</button>`).join('');
@@ -223,12 +228,12 @@ export class MakeupPanel {
     this.el.querySelector('.mk-slots').innerHTML = [0, 1, 2].map((i) => `<span class="mk-slot${sl[i] ? ' full' : ''}"><button data-slot="${i}" data-op="load">${sl[i] ? '📂 ' + esc(sl[i].name) : `빈 칸 ${i + 1}`}</button><button data-slot="${i}" data-op="save" title="지금 화장 저장">💾</button></span>`).join('');
   }
 
-  renderReceipt(used = usedCosmetics(this.base, this.draft)) {
+  renderReceipt(used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow })) {
     const coins = this.game.state.coins;
     const total = used.reduce((a, u) => a + u.price, 0);
     const short = total > coins;
     this.el.querySelector('#mk-receipt').innerHTML = used.length
-      ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${esc(u.label)}</span><span>${u.price}💰</span></div>`).join('') +
+      ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${esc(u.label)}</span><span>${u.free ? '<b class="mk-free">0💰</b>' : u.price + '💰'}</span></div>`).join('') +
         `<div class="total"><span>쓴 화장품 ${used.length}개</span><b>${total}💰</b></div>` +
         (short ? `<div class="short">보유 ${coins}💰 · ${total - coins}💰 모자라요</div>` : '')
       : '아직 바른 화장품이 없어요. 마음껏 발라보세요 💕';

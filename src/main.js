@@ -222,6 +222,8 @@ const game = {
         game.closeMakeup(true, used, total);
       },
       onCancel: () => game.closeMakeup(false),
+      // 첫 눈썹 바꾸기 1회 무료 (온라인에서 서버 claims 로 판단)
+      freeBrow: isOnline(game) && !game.claims['free:brow'],
     });
   },
   // pay=true: 쓴 화장품 값 내고 저장 / false: 취소(원래 얼굴로)
@@ -231,6 +233,7 @@ const game = {
       const draft = normalizeMakeup(game.makeupDraft);
       const r = await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= total));
       if (r.error) return game.toast(r.msg);
+      if (r.free_brow_used) game.claims['free:brow'] = true;
       state.makeup = normalizeMakeup({ ...draft, ...(r.makeup || {}) });
       game.toast(total ? `💄 화장품 ${used.length}개 · ${total}💰 결제 완료! 완전 예뻐 💖` : '💄 메이크업 완료!');
       fx('harvest', player.position.clone().setY(1.2));
@@ -924,6 +927,12 @@ async function syncEconomy() {
   }
   applyEco(game, r);
   game.claims = r.claims || {};
+  // 🎀 방 아이템 가진 수 = 서버(시작 지급 + 산 것 − 판 것)
+  if (r.room_items && typeof r.room_items === 'object') {
+    const room = getMap('room');
+    room.owned = { ...r.room_items };
+    room.saveLocal();
+  }
   const server = Array.isArray(r.items) ? r.items : [];
   const local = state.items;
   const used = new Set();
