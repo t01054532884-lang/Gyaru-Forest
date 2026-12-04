@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mat, mesh, heartGeometry } from './util.js';
 import { ROOM_ITEMS, DEFAULT_FLOOR, DEFAULT_WALLPAPER, startLayout, startOwned } from './roomItems.js';
+import { blockedCells } from './room2d.js';
 
 export const ROOM_N = 8;
 const HALF = ROOM_N / 2;
@@ -471,6 +472,11 @@ function wallWorld(it) {
 
 // 배치 검사 (저장 전·서버와 같은 규칙): 알 수 없는 아이템·겹침·범위 밖은 빼고 돌려줌
 export function sanitizeRoom(room) {
+  // 2D 방(v:2): 모양만 확인 — 칸·겹침은 room2d.toRoom2D 가 다시 봄
+  if (room?.v === 2) {
+    const items = (Array.isArray(room.items) ? room.items : []).filter((it) => it && typeof it.id === 'string' && Number.isInteger(it.uid)).slice(0, 200);
+    return { v: 2, floor: DEFAULT_FLOOR, wallpaper: DEFAULT_WALLPAPER, items };
+  }
   const r = { floor: ROOM_ITEMS[room?.floor]?.kind === 'floor' ? room.floor : DEFAULT_FLOOR, wallpaper: ROOM_ITEMS[room?.wallpaper]?.kind === 'wallpaper' ? room.wallpaper : DEFAULT_WALLPAPER, items: [] };
   const items = Array.isArray(room?.items) ? room.items : [];
   const uids = new Set();
@@ -638,6 +644,11 @@ export function roomMap() {
     m.models.clear();
     m.colliders.length = 0;
     m.targets.length = 0;
+    // 🏠 2D 방(v:2): 3D 가구는 안 만들고, 걷기 막는 칸만 (가구·바닥 소품, 러그 빼고)
+    if (room.v === 2) {
+      for (const [cx, cz] of blockedCells(room)) m.colliders.push({ x: -HALF + cx + 0.5, z: -HALF + cz + 0.5, r: 0.5 });
+      return;
+    }
     const byUid = new Map(room.items.map((it) => [it.uid, it]));
     for (const it of room.items) {
       const d = def(it.id);

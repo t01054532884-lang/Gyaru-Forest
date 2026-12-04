@@ -15,7 +15,7 @@ export const SMALL = { w: 256, h: 256, foot: [128, 240] };
 export const EYES = { L: [412, 510], R: [612, 510] }; // 기본 눈 표정 그림 E1 (public/doll/eyes_basic.json)
 // 🎎 2D 캐릭터 스위치 (제작자 확정: 캐릭터·방 모두 2D). CHAR2D_DEFAULT 를 true 로 바꾸면 모든 이용자가 2D
 //   주소 ?char=2d = 이번만 2D, ?char=3d = 이번만 3D (켠 뒤에도 3D 확인용). 3D 코드는 그대로 남김
-export const CHAR2D_DEFAULT = false; // ⚠️ 아직 끔 — 관리자팀이 켜라고 하면 true
+export const CHAR2D_DEFAULT = true; // 2D 방이 '내 방'으로 연결된 빌드부터 켬 (관리자팀: test 만 배포, main 은 출시 결정 전까지 예전 버전)
 const charQ = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('char') : null;
 export const CHAR2D = charQ === '2d' ? true : charQ === '3d' ? false : CHAR2D_DEFAULT;
 

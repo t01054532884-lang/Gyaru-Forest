@@ -23,6 +23,9 @@ import { Friends } from './friends.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, campMap } from './maps.js';
 import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
+import { room2d, toRoom2D } from './room2d.js';
+import { CHAR2D } from './paperdoll.js';
+import { startLayout, startLayout2D } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT } from './roomNet.js';
 import { READY } from './tutorial.js';
@@ -517,6 +520,7 @@ const game = {
   },
   openDecor() {
     if (cur.id !== 'room' || game.roomOwner) return;
+    if (CHAR2D) return openDecor2D();
     game.roomEditor ||= new RoomEditor(game, cur, { camera, canvas: renderer.domElement, onSave: saveMyRoom });
     game.roomEditor.open();
   },
@@ -548,7 +552,7 @@ const game = {
       game.roomOwner = owner;
       game.roomOwnerName = r.nick || nick || '친구';
       game.roomInfo = r;
-      room.room = sanitizeRoom(r.layout || { items: [] });
+      room.room = prepLayout(r.layout);
       room.applyStyle();
       room.rebuild();
       enterFails = 0;
@@ -834,6 +838,11 @@ game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없
 game.makeupPanel = new MakeupPanel(game);
 game.gardenUI = new GardenUI(game);
 game.garden3d = buildGarden(getMap('room').root); // 🌷 내 방 앞 베란다 화분
+if (CHAR2D) {
+  const rm = getMap('room');
+  rm.room = prepLayout(rm.room, true);
+  rm.rebuild();
+}
 if (SERVER_ON) for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있으면 방 구경 단계 (닉네임은 그때 정함)
 game.menu.update(cur.id);
 game.friends = new Friends(game);
@@ -857,6 +866,21 @@ let fishing = null; // 낚시 중 {phase: wait|bite, t}
 // ── 🎀 리본룸 서버 연결 (docs/server-api.md 7번) ──
 let enterFails = 0;
 // 남의 방에서 나오면 내 배치로 되돌림
+// 🏠 방 배치 준비: 2D 면 v:2 로 (3D 배치는 한 번 변환 — 손대지 않은 3D 시작 방은 2D 시작 방으로)
+// mine = 내 방이면 2D 로 못 옮긴 물건 안내 (보유 수는 그대로 — 소품함에 남음)
+function sameLayout(a, b) {
+  const k = (l) => JSON.stringify((l?.items || []).map((i) => [i.id, i.x, i.z, i.rot, i.on, i.slot, i.wall, i.u, i.v]));
+  return k(a) === k(b);
+}
+function prepLayout(layout, mine = false) {
+  if (!CHAR2D) return sanitizeRoom(layout || { items: [] });
+  if (layout?.v === 2) return sanitizeRoom(toRoom2D(layout).layout);
+  const old = sanitizeRoom(layout || { items: [] });
+  if (mine && sameLayout(old, startLayout())) return startLayout2D();
+  const { layout: l, dropped } = toRoom2D(old);
+  if (mine && dropped) setTimeout(() => game.toast(`📦 2D 그림이 아직 없는 물건 ${dropped}개는 소품함에 그대로 있어요`), 1500);
+  return l;
+}
 function leaveOtherRoom() {
   if (!game.roomOwner) return;
   game.roomOwner = null;
@@ -880,7 +904,7 @@ async function syncMyRoom(force) {
   const target = game.roomOwner ? null : room;
   if (!game.roomOwner) game.roomInfo = game.myRoomInfo;
   if (r?.layout?.items && (r.layout.items.length || force)) {
-    const lay = sanitizeRoom(r.layout);
+    const lay = prepLayout(r.layout, true);
     if (target && game.mode !== 'decor') {
       room.room = lay;
       room.applyStyle();
@@ -983,7 +1007,7 @@ function attachRoomNet(n) {
     if (!r) return;
     game.roomInfo = r;
     const room = getMap('room');
-    room.room = sanitizeRoom(r.layout || { items: [] });
+    room.room = prepLayout(r.layout);
     room.applyStyle();
     room.rebuild();
     game.unstuck();
@@ -1574,6 +1598,79 @@ function updateGuide(t) {
 // ── 메인 루프 ──────────────────────────────────
 const clock = new THREE.Clock();
 let saveTimer = 0;
+// ── 🏠 2D 방 (CHAR2D): 3D 방 위에 2D 쿼터뷰 그림. 이동·충돌·방 서버는 3D 방 그대로 (칸 = 3D 1m 칸, x·z + 4)
+let r2Pending = false, r2Layout = null, myBubble = null;
+game.onMyChat = (text) => (myBubble = { text, until: performance.now() + 5000 });
+function walkCells(path) {
+  waypoints = path.map(([x, z]) => new THREE.Vector3(x - 4, 0, z - 4));
+  moveTarget = waypoints.shift() || null;
+  pendingAct = null;
+}
+function people2D() {
+  const now = performance.now();
+  const out = [{ key: 'me', me: true, x: player.position.x + 4, z: player.position.z + 4, outfit: game.outfit(), label: state.name || '나', bubble: myBubble && now < myBubble.until ? myBubble.text : null }];
+  if (net.peers) for (const p of net.peers.values()) {
+    if (!p.group.visible) continue; // 차단한 사람
+    let o = {};
+    try { o = JSON.parse(p.outfitKey); } catch {}
+    const { deco, ...look } = o || {};
+    out.push({ key: p.uid, x: p.group.position.x + 4, z: p.group.position.z + 4, outfit: look, label: p.nick + (deco ? ' · 꾸미는 중 ✨' : ''), bubble: p.bubble ? p.bubbleText : null });
+  }
+  return out;
+}
+const view2DOpts = () => ({
+  layout: getMap('room').room,
+  getPeople: people2D,
+  getMe: () => (game.mode === 'play' ? { x: player.position.x + 4, z: player.position.z + 4 } : null),
+  onWalk: (path) => game.mode === 'play' && walkCells(path),
+  onTapItem: (it, d) => {
+    if (d?.tap === 'makeup' && !game.roomOwner) return game.openMakeup();
+    game.toast(`🎀 ${d?.name || '소품'}${game.roomOwner ? ' — 루루 팬시숍에서 팔아요' : ''}`);
+  },
+  onToast: (t) => game.toast(t),
+});
+function update2DRoom() {
+  if (!CHAR2D || r2Pending || room2d.editing) return;
+  const room = getMap('room');
+  const want = cur.id === 'room' && !room.gardenView;
+  if (want && !room2d.visible) {
+    r2Pending = true;
+    r2Layout = room.room;
+    room2d.view(view2DOpts()).finally(() => (r2Pending = false));
+  } else if (!want && room2d.visible) room2d.hide();
+  else if (want && r2Layout !== room.room) {
+    r2Layout = room.room;
+    room2d.setLayout(room.room);
+  }
+}
+// 🎨 2D 꾸미기 (방 주인만). 손님은 저장된 모습 + 내 머리 위 "꾸미는 중 ✨"
+function openDecor2D() {
+  if (game.mode !== 'play') return;
+  const room = getMap('room');
+  game.mode = 'decor';
+  moveTarget = null;
+  waypoints = [];
+  room2d.edit({
+    layout: room.room,
+    owned: room.owned,
+    onSave: async (layout) => {
+      const res = await saveMyRoom(layout);
+      if (res.ok) {
+        room.room = sanitizeRoom(layout);
+        room.rebuild();
+        room.saveLocal();
+        game.unstuck();
+      }
+      return res;
+    },
+    onClose: () => {
+      game.mode = 'play';
+      r2Layout = null;
+      room2d.view(view2DOpts());
+      game.unstuck();
+    },
+  });
+}
 function tick() {
   fitScreen();
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -1653,14 +1750,15 @@ function tick() {
   updateLighting();
   updateCamera(dt);
   minimap.update(player.position, player.rotation.y);
-  net.sendPlayerState({ mapId: cur.id, pos: player.position, rot: player.rotation.y, outfit: game.outfit(), name: state.name });
+  net.sendPlayerState({ mapId: cur.id, pos: player.position, rot: player.rotation.y, outfit: CHAR2D && game.mode === 'decor' ? { ...game.outfit(), deco: 1 } : game.outfit(), name: state.name });
   net.update?.(dt, t); // 다른 유저 부드럽게 따라가기·말풍선
   // 🎀 방 안에서는 캐릭터를 가구 비율에 맞게 줄임 (이미지 02)
   const avScale = cur.id === 'room' ? ROOM_AVATAR_SCALE : 1;
   if (player.scale.x !== avScale) player.scale.setScalar(avScale);
   if (net.peers) for (const p of net.peers.values()) if (p.group.scale.x !== avScale) p.group.scale.setScalar(avScale);
   game.social.update(); // 차단한 사람 숨김
-  renderer.render(scene, camera);
+  update2DRoom();
+  if (!room2d.visible) renderer.render(scene, camera); // 2D 방이 화면을 덮으면 3D 는 안 그림
   requestAnimationFrame(tick);
 }
 tick();

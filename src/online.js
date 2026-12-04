@@ -202,6 +202,7 @@ export class OnlineNet {
       disposeSprite(p.bubble);
     }
     p.bubble = bubbleSprite(text);
+    p.bubbleText = text; // 2D 방은 글로 다시 그림
     p.bubble.position.y = 2.55;
     p.group.add(p.bubble);
     p.bubbleT = 5;

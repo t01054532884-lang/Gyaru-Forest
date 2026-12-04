@@ -217,7 +217,10 @@ export class ChatBox {
       }
       this.remember(to);
       ok = this.net.sendWhisper(to, t);
-    } else ok = this.net.sendChat(t);
+    } else {
+      ok = this.net.sendChat(t);
+      if (ok !== false) this.game.onMyChat?.(t); // 2D 방: 내 머리 위 말풍선
+    }
     if (ok === false) return this.game.toast('🟠 서버에 연결 중이에요. 잠시만요');
     this.input.value = '';
     this.input.blur();

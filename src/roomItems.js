@@ -74,6 +74,90 @@ export const ROOM_ITEMS = {
   WP_Leopard_Point: { kind: 'wallpaper', name: '호피 포인트', price: 300, a: '#f3d3b0', b: '#5a3a2a', leopard: true },
 };
 
+// 🏠 2D 방 소품 (관리자팀 그림 public/room2d/props.json · 저장 형식 승인 76691cc 다음, 공유 노트 dev-room2d-save-proposal.md)
+// [그림 id, code, 2D 종류, 2D 칸, 이름, 가격, 시작 지급, 맞춤]
+//   2D 종류: floor(바닥 가구) · rug(러그) · small(바닥 소품) → 저장 kind 'furniture' / top → 'prop' / wall → 'wall'
+//   2D 칸: 바닥 [x칸(오른쪽 아래), z칸(왼쪽 아래)] · 벽 [가로 칸, 세로 줄] / 같은 물건은 3D code 를 그대로 (보유 수 유지)
+//   맞춤: surfaceK = 그림 높이 중 윗면 비율(위에 올리기) · scale · shear:false(이미 비스듬히 그린 벽 그림) · overDecor(창문·문 위에도)
+const R2D = [
+  ['bed_heart', 'FUR_Bed_Heart_A', 'floor', [3, 2], '하트 쿠션 침대', 400, 1, { surfaceK: 0.36 }],
+  ['nightstand', 'FUR_Nightstand_A', 'floor', [1, 1], '협탁', 120, 1, { surfaceK: 0.88 }],
+  ['vanity_hollywood', 'FUR_Vanity_Hollywood_A', 'floor', [2, 1], '할리우드 화장대 세트', 600, 0, { surfaceK: 0.4 }],
+  ['shelf_cube', 'FUR_Shelf_Cube_A', 'floor', [1, 1], '큐브 선반', 250, 0, { surfaceK: 0.97 }],
+  ['rack_clothes', 'FUR_Rack_Clothes_A', 'floor', [2, 1], '옷 행거', 300, 0, {}],
+  ['mirror_full', 'FUR_Mirror_Full_A', 'floor', [1, 1], '전신 거울', 250, 0, { scale: 0.85 }],
+  ['beanbag', 'FUR_Beanbag_A', 'floor', [1, 1], '빈백', 150, 0, { sit: true }],
+  ['side_table_cake', 'FUR_Table_Cake_A', 'floor', [1, 1], '케이크 사이드 테이블', 180, 1, { surfaceK: 0.5 }],
+  ['plant_monstera', 'FUR_Plant_Monstera_A', 'floor', [1, 1], '몬스테라 화분', 120, 0, { scale: 0.9 }],
+  ['rug_heart', 'RUG_Heart_A', 'rug', [2, 2], '하트 러그', 150, 1, {}],
+  ['rug_zebra', 'RUG_Zebra_A', 'rug', [2, 2], '지브라 원형 러그', 200, 0, {}],
+  ['rug_fur', 'RUG_Fur_A', 'rug', [2, 2], '퍼 원형 러그', 180, 0, {}],
+  ['rug_maze', 'RUG_Maze_A', 'rug', [3, 2], '핑크 미로 러그', 220, 0, {}],
+  ['neon_heart', 'WALL_Neon_Heart_A', 'wall', [2, 2], '하트 네온', 200, 0, {}],
+  ['polaroid_grid', 'WALL_Board_Polaroid_A', 'wall', [2, 2], '폴라로이드 4장', 150, 0, { scale: 0.9 }],
+  ['poster_bobo', 'WALL_Poster_Bobo_A', 'wall', [1, 2], '보보 포스터', 60, 1, { scale: 1.8 }],
+  ['poster_jelly', 'WALL_Poster_Jelly_A', 'wall', [1, 2], '젤리 포스터', 60, 0, { scale: 1.8 }],
+  ['frame_leopard', 'WALL_Frame_Leopard_A', 'wall', [1, 2], '호피 액자', 90, 0, { shear: false, scale: 1.3 }],
+  ['neon_star', 'WALL_Neon_Star_A', 'wall', [1, 1], '별 네온', 180, 0, { scale: 1.6 }],
+  ['fairy_lights', 'WALL_FairyLights_A', 'wall', [4, 1], '줄전구', 150, 0, { overDecor: true }],
+  ['wall_shelf', 'WALL_Shelf_A', 'wall', [2, 1], '벽 선반', 120, 0, { shear: false }],
+  ['lamp_pendant', 'WALL_Lamp_Pendant_A', 'wall', [1, 2], '핑크 펜던트 조명', 160, 0, { shear: false, overDecor: true }],
+  ['plush_bobo', 'PROP_Bear_Plush_A', 'top', [1, 1], '보보 인형', 90, 1, {}],
+  ['straightener', 'PROP_HairIron_A', 'top', [1, 1], '고데기', 70, 0, {}],
+  ['lipstick_trio', 'PROP_LipSet_A', 'top', [1, 1], '립스틱 3종', 60, 0, {}],
+  ['hand_mirror', 'PROP_Mirror_Desk_A', 'top', [1, 1], '손거울', 60, 0, {}],
+  ['perfume_tray', 'PROP_Perfume_Collection_A', 'top', [1, 1], '향수 트레이', 110, 0, {}],
+  ['lamp_heart', 'PROP_Lamp_Heart_A', 'top', [1, 1], '하트 스탠드 조명', 90, 1, {}],
+  ['brush_cup', 'PROP_BrushCup_A', 'top', [1, 1], '브러시 꽂이', 50, 0, {}],
+  ['palette', 'PROP_Palette_A', 'top', [1, 1], '섀도 팔레트', 60, 0, {}],
+  ['nail_trio', 'PROP_Nail_Trio_A', 'top', [1, 1], '네일 3종', 50, 0, {}],
+  ['jewelry_box', 'PROP_JewelryBox_A', 'top', [1, 1], '보석함', 80, 0, {}],
+  ['laptop', 'PROP_Laptop_Pink_A', 'top', [1, 1], '핑크 노트북', 150, 0, {}],
+  ['plush_jelly', 'PROP_Jelly_Plush_A', 'top', [1, 1], '젤리 인형', 90, 0, {}],
+  ['cushion_heart', 'SMALL_Cushion_Heart_A', 'small', [1, 1], '하트 방석', 60, 0, { sit: true }],
+  ['headphones', 'SMALL_Headphones_A', 'small', [1, 1], '헤드폰', 80, 0, {}],
+  ['heels', 'SMALL_Heels_A', 'small', [1, 1], '통굽 구두', 90, 0, {}],
+  ['bag_leopard', 'SMALL_Bag_Leopard_A', 'small', [1, 1], '호피 핸드백', 100, 0, { scale: 1.05 }],
+  ['bag_shopping', 'SMALL_Bag_Shopping_A', 'small', [1, 1], '쇼핑백', 40, 1, { scale: 1.05 }],
+  ['lipstick_big', 'SMALL_Lipstick_Big_A', 'small', [1, 1], '대형 립스틱', 70, 0, { scale: 1.2 }],
+  ['box_storage', 'SMALL_Box_Storage_A', 'small', [1, 1], '수납 박스', 60, 0, {}],
+];
+const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
+export const ART2CODE = {};
+for (const [art, code, kind2d, size2d, name, price, start, fit] of R2D) {
+  ART2CODE[art] = code;
+  const cur = ROOM_ITEMS[code];
+  const f2d = { art, kind2d, size2d, ...fit };
+  if (cur) {
+    // 같은 물건(3D code 재사용): 가격·이름은 그대로, 시작 지급은 2D 시작 세트면 1 보장
+    Object.assign(cur, f2d);
+    if (start) cur.start = Math.max(cur.start || 0, start);
+  } else {
+    const base = { kind: KIND3D[kind2d], name, price, colors: [], ...f2d };
+    if (start) base.start = start;
+    if (kind2d === 'wall') Object.assign(base, { w: size2d[0], h: size2d[1] });
+    else if (kind2d === 'top') base.size = 's';
+    else Object.assign(base, { w: size2d[0], d: size2d[1], slots: 0, rug: kind2d === 'rug' || undefined, small: kind2d === 'small' || undefined });
+    ROOM_ITEMS[code] = base;
+  }
+}
+// 2D 방 처음 배치 (시작 지급 8개, 저장 형식 v:2) — 새 이용자·빈 방
+export function startLayout2D() {
+  return {
+    v: 2, floor: 'FLR_Tile_Pink', wallpaper: 'WP_Pink_Plain',
+    items: [
+      { uid: 1, id: 'RUG_Heart_A', kind: 'furniture', x: 3, z: 4, rot: 0, flip: false },
+      { uid: 2, id: 'FUR_Bed_Heart_A', kind: 'furniture', x: 0, z: 0, rot: 0, flip: false },
+      { uid: 3, id: 'FUR_Nightstand_A', kind: 'furniture', x: 3, z: 0, rot: 0, flip: false },
+      { uid: 4, id: 'FUR_Table_Cake_A', kind: 'furniture', x: 6, z: 5, rot: 0, flip: false },
+      { uid: 5, id: 'SMALL_Bag_Shopping_A', kind: 'furniture', x: 1, z: 3, rot: 0, flip: false },
+      { uid: 6, id: 'PROP_Bear_Plush_A', kind: 'prop', on: 2, dx: 2, dz: 1, slot: 5 },
+      { uid: 7, id: 'PROP_Lamp_Heart_A', kind: 'prop', on: 3, dx: 0, dz: 0, slot: 0 },
+      { uid: 8, id: 'WALL_Poster_Bobo_A', kind: 'wall', wall: 'back', u: 1, v: 2, flip: false },
+    ],
+  };
+}
+
 export const DEFAULT_FLOOR = 'FLR_Tile_Pink';
 export const DEFAULT_WALLPAPER = 'WP_Pink_Plain';
 
