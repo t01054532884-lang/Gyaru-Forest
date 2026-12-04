@@ -1,5 +1,6 @@
 // 🎀 방 구경 화면 · 방 툴바 · 📒 방명록 · ⚙️ 방 설정 (기획 10번 4번, server-api 7번)
 // 화면은 game.mode = 'panel' 동안 열려 있고, Esc 는 game.panel.close()
+import { CHAR2D } from './paperdoll.js';
 import { listRooms, roomsOnline, myFavorites, setFavorite, myInterestTags, readGuestbook, writeGuestbook, hideGuestbook, setRoomInfo, setRoomOptions, ROOM_TAGS, GB_STICKERS, VIS_TEXT, errText } from './roomNet.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -286,6 +287,7 @@ export class RoomBar {
       else if (a === 'gb') game.guestbook.open(game.roomOwner || game.myUid, game.roomOwnerName, own);
       else if (a === 'hi') game.guestbook.open(game.roomOwner, game.roomOwnerName, false, true);
       else if (a === 'info') game.roomInfoUI.open(game.myRoomInfo);
+      else if (a === 'photo') game.openPhoto?.();
     };
     this.el = el;
   }
@@ -293,8 +295,9 @@ export class RoomBar {
     const inRoom = mapId === 'room';
     this.el.classList.toggle('hidden', !inRoom);
     if (!inRoom) return;
+    const photo = CHAR2D ? '<button data-a="photo">📸 사진</button>' : ''; // 2D 방에서만
     this.el.innerHTML = this.game.roomOwner
-      ? '<button data-a="gb">📒 방명록</button><button data-a="hi">👋 인사 스티커</button>'
-      : '<button data-a="decor" class="main">🎀 꾸미기</button><button data-a="garden">🌷 가든</button><button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
+      ? '<button data-a="gb">📒 방명록</button><button data-a="hi">👋 인사 스티커</button>' + photo
+      : '<button data-a="decor" class="main">🎀 꾸미기</button>' + photo + '<button data-a="garden">🌷 가든</button><button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
   }
 }

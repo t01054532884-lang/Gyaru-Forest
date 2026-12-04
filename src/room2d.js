@@ -767,12 +767,12 @@ function viewPeople() {
   const out = [];
   const now = performance.now();
   for (const p of list) {
-    const key = JSON.stringify(p.outfit || {});
+    const key = JSON.stringify(p.outfit || {}) + (p.expr || '');
     let d = S.dolls.get(key);
     if (!d) {
       d = { img: null };
       S.dolls.set(key, d);
-      makeDoll(p.outfit || {}).then((r) => Object.assign(d, r));
+      makeDoll(p.outfit || {}, p.expr || 'basic').then((r) => Object.assign(d, r));
     }
     d.used = now;
     if (!d.img) continue;
@@ -1226,12 +1226,12 @@ async function loadAssets() {
   } catch {}
 }
 // 큰 그림 1장 그려서 방에서 쓸 크기(화면 배율 2배까지)로 줄여 둠
-async function makeDoll(outfit) {
+async function makeDoll(outfit, expr = 'basic', kScale = 1) {
   const c = document.createElement('canvas');
   c.width = BIG.w;
   c.height = BIG.h;
-  await renderDoll(c, outfit, { size: 'big' });
-  const k = Math.min(1, ((1.75 * TW()) / 1390) * (cv.width / VW) * 1.25);
+  await renderDoll(c, outfit, { size: 'big', expr });
+  const k = Math.min(1, ((1.75 * TW()) / 1390) * (cv.width / VW) * 1.25 * kScale);
   const sm = document.createElement('canvas');
   sm.width = Math.ceil(BIG.w * k);
   sm.height = Math.ceil(BIG.h * k);
@@ -1405,6 +1405,30 @@ export const room2d = {
     root?.classList.add('hidden');
   },
 };
+// 📸 사진 모드: 방 한 장 (이름표·말풍선 없이, 준 사람만). people = [{key,x,z,outfit,expr}] → VW×VH 캔버스
+export async function roomSnapshot(people = []) {
+  await loaded;
+  for (const p of people) {
+    const key = JSON.stringify(p.outfit || {}) + (p.expr || '');
+    if (!S.dolls.get(key)?.img) S.dolls.set(key, await makeDoll(p.outfit || {}, p.expr || 'basic', 2));
+  }
+  const keep = { cv, ctx, mode: S.mode, opts: S.opts, sel: S.sel, placing: S.placing, hover: S.hover, drag: S.drag, hits: S.hits };
+  const c = document.createElement('canvas');
+  c.width = VW;
+  c.height = VH;
+  cv = c;
+  ctx = c.getContext('2d');
+  S.mode = 'view';
+  S.opts = { getPeople: () => people.map((p) => ({ ...p, label: null, bubble: null })) };
+  S.sel = S.placing = S.hover = S.drag = null;
+  try {
+    render();
+  } finally {
+    ({ cv, ctx } = keep);
+    Object.assign(S, { mode: keep.mode, opts: keep.opts, sel: keep.sel, placing: keep.placing, hover: keep.hover, drag: keep.drag, hits: keep.hits });
+  }
+  return { canvas: c, size: [VW, VH], cellToPx: (x, z) => iso(x, z), tile: TW() };
+}
 async function saveEdit() {
   const btn = panel.querySelector('#r2-save');
   btn.disabled = true;

@@ -1,0 +1,215 @@
+// 📸 방 사진 모드 (기획 14번 1-1 · 18번 Top ④ · 튜토리얼 3단계)
+// - 구도: 방 전체 / 캐릭터 가까이 (2단계) · 세로 4:5 (800×1000)
+// - 포즈: 지금은 표정 3가지(기본·웃음·윙크) — 포즈 8종 그림이 오면 같은 자리에 추가
+// - 스티커 최대 5개(눌러서 넣고 끌어서 옮김, 다시 누르면 빼기) · 글 한 줄 30자
+// - 이름표·말풍선·UI 는 자동으로 빠짐 (방 그림 + 내 캐릭터만). 남의 방에서도 내 캐릭터만
+// - 저장: [💾 저장] = 이 기기 보관함(최근 12장) + 첫 방 사진 보상(first_roomshot) · [📱 폰에 저장] = PNG 내려받기
+//         [➕ 스토리로 공유] 는 스토리 화면이 생기면 (기능 스위치 storyShare)
+import { roomSnapshot } from './room2d.js';
+import { renderDoll, BIG } from './paperdoll.js';
+import { on } from './features.js';
+
+const W = 800, H = 1000;
+const STICKERS = ['💖', '✨', '🎀', '⭐', '🌸', '💄', '🧸', '👑', '🍓', '💅'];
+const POSES = [['basic', '🙂 기본'], ['smile', '😊 웃음'], ['wink', '😉 윙크']];
+const KEY = 'garu-roomshots-v1';
+
+export class PhotoMode {
+  constructor(game) {
+    this.game = game;
+    this.el = null;
+  }
+
+  async open({ getMe, onSaved } = {}) {
+    if (this.el) return;
+    this.getMe = getMe;
+    this.onSaved = onSaved;
+    this.st = { frame: 'room', expr: 'smile', stickers: [], text: '' };
+    const el = document.createElement('div');
+    el.id = 'photo-mode';
+    el.innerHTML = `
+      <div class="ph-stage"><canvas width="${W}" height="${H}"></canvas><div class="ph-wait">사진 준비 중…</div></div>
+      <div class="ph-side">
+        <div class="ph-head"><b>📸 방 사진</b><button class="x" data-a="close">✕</button></div>
+        <div class="ph-sec">구도</div>
+        <div class="ph-row" data-g="frame"><button data-v="room">🏠 방 전체</button><button data-v="close">💗 가까이</button></div>
+        <div class="ph-sec">포즈 <small>(포즈 그림은 준비 중 — 지금은 표정)</small></div>
+        <div class="ph-row" data-g="expr">${POSES.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
+        <div class="ph-sec">스티커 <small>(최대 5개 · 사진 위에서 끌어 옮기기, 눌러서 빼기)</small></div>
+        <div class="ph-row ph-stk">${STICKERS.map((s) => `<button data-s="${s}">${s}</button>`).join('')}</div>
+        <div class="ph-sec">한 줄 글</div>
+        <input class="ph-text" maxlength="30" placeholder="오늘의 한 줄 (30자)" />
+        <div class="ph-act">
+          <button class="main" data-a="save">💾 저장</button>
+          <button data-a="phone">📱 폰에 저장</button>
+          ${on('storyShare') ? '<button data-a="story">➕ 스토리로 공유</button>' : ''}
+        </div>
+        <div class="ph-msg"></div>
+      </div>`;
+    document.body.appendChild(el);
+    this.el = el;
+    document.body.classList.add('photo-open');
+    this.cv = el.querySelector('canvas');
+    this.msg = (t) => (el.querySelector('.ph-msg').textContent = t);
+    el.onclick = (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      const g = e.target.closest('[data-g]')?.dataset.g;
+      const v = e.target.closest('[data-v]')?.dataset.v;
+      const s = e.target.closest('[data-s]')?.dataset.s;
+      if (a === 'close') return this.close();
+      if (a === 'save') return this.save();
+      if (a === 'phone') return this.download();
+      if (a === 'story') return this.game.toast('➕ 스토리는 곧 열려요');
+      if (g && v) {
+        this.st[g] = v;
+        this.compose(g === 'expr' || g === 'frame');
+      }
+      if (s) {
+        if (this.st.stickers.length >= 5) return this.msg('스티커는 5개까지예요');
+        this.st.stickers.push({ s, x: W / 2 + (Math.random() - 0.5) * 300, y: H * 0.3 + (Math.random() - 0.5) * 200 });
+        this.draw();
+      }
+    };
+    const text = el.querySelector('.ph-text');
+    text.oninput = () => {
+      this.st.text = text.value.slice(0, 30);
+      this.draw();
+    };
+    this.bindDrag();
+    this.marks();
+    await this.compose(true);
+  }
+
+  marks() {
+    this.el.querySelectorAll('[data-g]').forEach((row) => row.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', this.st[row.dataset.g] === b.dataset.v)));
+  }
+
+  // 바탕(방 + 캐릭터) 만들기 — 구도·포즈가 바뀔 때만
+  async compose(rebuild) {
+    this.marks();
+    if (rebuild || !this.base) {
+      const my = ++this.seq || (this.seq = 1);
+      this.el.querySelector('.ph-wait').style.display = '';
+      const me = this.getMe();
+      const close = this.st.frame === 'close';
+      // 가까이: 방 그림엔 사람 없이, 큰 정면 캐릭터를 앞에 / 방 전체: 방 안 자리에 작은 캐릭터
+      const snap = await roomSnapshot(close ? [] : [{ key: 'me', x: me.x, z: me.z, outfit: me.outfit, expr: this.st.expr }]);
+      let doll = null;
+      if (close) {
+        doll = document.createElement('canvas');
+        doll.width = BIG.w;
+        doll.height = BIG.h;
+        await renderDoll(doll, me.outfit, { size: 'big', expr: this.st.expr });
+      }
+      if (my !== this.seq || !this.el) return;
+      const b = document.createElement('canvas');
+      b.width = W;
+      b.height = H;
+      const g = b.getContext('2d');
+      g.fillStyle = '#ffd6e2';
+      g.fillRect(0, 0, W, H);
+      const [sw, sh] = snap.size;
+      if (!close) {
+        // 4:5 로 가운데 자르기 (방 그림은 정사각)
+        const cw = (sh * W) / H;
+        g.drawImage(snap.canvas, (sw - cw) / 2, 0, cw, sh, 0, 0, W, H);
+      } else {
+        // 캐릭터 서 있는 곳 둘레를 크게 + 살짝 흐리게, 앞에 큰 캐릭터
+        const [px, py] = snap.cellToPx(me.x, me.z);
+        const cw = sw * 0.62, ch = (cw * H) / W;
+        const sx = Math.max(0, Math.min(sw - cw, px - cw / 2)), sy = Math.max(0, Math.min(sh - ch, py - ch * 0.75));
+        g.filter = 'blur(2px) brightness(1.04)';
+        g.drawImage(snap.canvas, sx, sy, cw, ch, 0, 0, W, H);
+        g.filter = 'none';
+        const dh = H * 0.92, dw = (dh * BIG.w) / BIG.h;
+        g.drawImage(doll, (W - dw) / 2, H - dh + H * 0.02, dw, dh);
+      }
+      this.base = b;
+      this.el.querySelector('.ph-wait').style.display = 'none';
+    }
+    this.draw();
+  }
+
+  // 바탕 + 스티커 + 글
+  draw() {
+    if (!this.base) return;
+    const g = this.cv.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    g.drawImage(this.base, 0, 0);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '84px sans-serif';
+    for (const k of this.st.stickers) g.fillText(k.s, k.x, k.y);
+    if (this.st.text) {
+      g.font = 'bold 40px sans-serif';
+      const tw = g.measureText(this.st.text).width + 48;
+      g.fillStyle = 'rgba(255,255,255,0.88)';
+      g.beginPath();
+      g.roundRect(W / 2 - tw / 2, H - 110, tw, 70, 35);
+      g.fill();
+      g.fillStyle = '#e0307e';
+      g.fillText(this.st.text, W / 2, H - 74);
+    }
+    // 작은 표시 (게임 이름)
+    g.font = 'bold 22px sans-serif';
+    g.textAlign = 'right';
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.fillText('갸루 빌리지 💖', W - 18, 28);
+  }
+
+  bindDrag() {
+    const pt = (e) => {
+      const r = this.cv.getBoundingClientRect();
+      return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+    };
+    let drag = null;
+    this.cv.addEventListener('pointerdown', (e) => {
+      const [x, y] = pt(e);
+      const i = this.st.stickers.findLastIndex((k) => Math.hypot(k.x - x, k.y - y) < 50);
+      if (i < 0) return;
+      drag = { i, moved: false };
+      this.cv.setPointerCapture(e.pointerId);
+    });
+    this.cv.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const [x, y] = pt(e);
+      Object.assign(this.st.stickers[drag.i], { x, y });
+      drag.moved = true;
+      this.draw();
+    });
+    this.cv.addEventListener('pointerup', () => {
+      if (drag && !drag.moved) this.st.stickers.splice(drag.i, 1); // 누르기만 하면 빼기
+      drag = null;
+      this.draw();
+    });
+  }
+
+  async save() {
+    const url = this.cv.toDataURL('image/jpeg', 0.82);
+    try {
+      const list = JSON.parse(localStorage.getItem(KEY) || '[]');
+      list.unshift({ at: Date.now(), url });
+      localStorage.setItem(KEY, JSON.stringify(list.slice(0, 12)));
+    } catch {
+      return this.msg('저장 공간이 가득 찼어요 — 📱 폰에 저장을 써 주세요');
+    }
+    this.msg('💾 저장했어요!');
+    this.onSaved?.();
+  }
+
+  download() {
+    const a = document.createElement('a');
+    a.download = `gyaru-village-${new Date().toISOString().slice(0, 10)}.png`;
+    a.href = this.cv.toDataURL('image/png');
+    a.click();
+    this.msg('📱 내려받았어요');
+    this.onSaved?.();
+  }
+
+  close() {
+    this.el?.remove();
+    this.el = null;
+    this.base = null;
+    document.body.classList.remove('photo-open');
+  }
+}

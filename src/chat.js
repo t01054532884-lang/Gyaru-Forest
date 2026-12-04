@@ -3,6 +3,7 @@
 // 서버 형식은 docs/server-api.md (OnlineNet: sendChat · sendGlobal · sendWhisper)
 import { MAP_INFO } from './maps.js';
 import { settings } from './settings.js';
+import { on } from './features.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BLOCKED = {
@@ -27,6 +28,8 @@ const TABS = [
   ['whisper', '💌 귓속말'],
 ];
 const MAX_LINES = 60;
+// 켜진 탭만 (기능 스위치: 전체 = globalChat, 귓속말 = dm). 맵 탭은 방 안에선 '방'
+const tabsNow = (game) => TABS.filter(([id]) => (id === 'global' ? on('globalChat') : id === 'whisper' ? on('dm') : true)).map(([id, n]) => (id === 'map' && game?.mapId === 'room' ? [id, '💬 방'] : [id, n]));
 
 export class ChatBox {
   constructor(net, game) {
@@ -134,8 +137,29 @@ export class ChatBox {
     g.ui.updateClock(); // 방 상태 카드의 n/8명
   }
 
+  // 1차 범위(기획 17번 12/6): 방 = 방 말풍선 스위치 + (내 방이거나 주인의 단짝), 마을 = 맵 채팅 스위치
+  canTalk() {
+    const g = this.game;
+    if (g.mapId === 'room') return on('roomChat') && (!g.roomOwner || !!g.friends?.isFriend(g.roomOwner));
+    return on('mapChat');
+  }
+  // 말할 수 있는 곳이 없으면 채팅창 자체를 숨김 (전체·귓속말이 켜진 판이면 보임)
+  updateAccess() {
+    const show = this.canTalk() || on('globalChat') || on('dm');
+    if (show !== this.shown) {
+      this.shown = show;
+      this.box.classList.toggle('chat-off', !show);
+      document.body.classList.toggle('has-chat', show);
+    }
+    const key = this.game.mapId + (this.game.roomOwner || '');
+    if (key !== this.tabKey) {
+      this.tabKey = key;
+      if (!tabsNow(this.game).some(([id]) => id === this.tab)) this.tab = 'map';
+      this.renderTabs();
+    }
+  }
   renderTabs() {
-    this.box.querySelector('#chat-tabs').innerHTML = TABS.map(([id, name]) => {
+    this.box.querySelector('#chat-tabs').innerHTML = tabsNow(this.game).map(([id, name]) => {
       const n = this.unread[id];
       const badge = n ? (id === 'whisper' ? ` <i>${n}</i>` : ' <i>•</i>') : '';
       return `<span class="chat-tab${this.tab === id ? ' on' : ''}" data-tab="${id}">${name}${badge}</span>`;
@@ -206,8 +230,10 @@ export class ChatBox {
     // 지름길
     const g = t.match(/^\/전\s+(.+)/);
     const w = t.match(/^\/귓\s+(\S+)\s+(.+)/);
-    if (g) { tab = 'global'; t = g[1]; }
-    else if (w) { tab = 'whisper'; to = w[1]; t = w[2]; }
+    if (g && on('globalChat')) { tab = 'global'; t = g[1]; }
+    else if (w && on('dm')) { tab = 'whisper'; to = w[1]; t = w[2]; }
+    if ((tab === 'global' && !on('globalChat')) || (tab === 'whisper' && !on('dm'))) tab = 'map';
+    if (tab === 'map' && !this.canTalk()) return this.game.toast('💬 이 방에선 방 주인과 단짝만 말할 수 있어요 — 구경·방명록·💗은 돼요');
     let ok;
     if (tab === 'global') ok = this.net.sendGlobal(t);
     else if (tab === 'whisper') {

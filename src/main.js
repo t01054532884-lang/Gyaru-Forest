@@ -24,6 +24,7 @@ import { textSprite, angleLerp, heartGeometry } from './util.js';
 import { plazaMap, campMap } from './maps.js';
 import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
 import { room2d, toRoom2D } from './room2d.js';
+import { PhotoMode } from './photoMode.js';
 import { CHAR2D } from './paperdoll.js';
 import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
@@ -1607,7 +1608,7 @@ function updateGuide(t) {
 const clock = new THREE.Clock();
 let saveTimer = 0;
 // ── 🏠 2D 방 (CHAR2D): 3D 방 위에 2D 쿼터뷰 그림. 이동·충돌·방 서버는 3D 방 그대로 (칸 = 3D 1m 칸, x·z + 4)
-let r2Pending = false, r2Layout = null, myBubble = null;
+let r2Pending = false, r2Layout = null, myBubble = null, frameN = 0;
 game.onMyChat = (text) => (myBubble = { text, until: performance.now() + 5000 });
 function walkCells(path) {
   waypoints = path.map(([x, z]) => new THREE.Vector3(x - 4, 0, z - 4));
@@ -1651,6 +1652,20 @@ function update2DRoom() {
     room2d.setLayout(room.room);
   }
 }
+// 📸 방 사진 모드 (2D 방에서, 내 방·남의 방 모두 — 내 캐릭터만 찍힘)
+game.photo = new PhotoMode(game);
+game.openPhoto = () => {
+  if (!CHAR2D || cur.id !== 'room' || game.mode !== 'play') return;
+  moveTarget = null;
+  waypoints = [];
+  game.photo.open({
+    getMe: () => ({ x: player.position.x + 4, z: player.position.z + 4, outfit: game.outfit() }),
+    onSaved: () => {
+      game.claimFirst('first_roomshot');
+      game.tutEvent?.('roomshot');
+    },
+  });
+};
 // 🎨 2D 꾸미기 (방 주인만). 손님은 저장된 모습 + 내 머리 위 "꾸미는 중 ✨"
 function openDecor2D() {
   if (game.mode !== 'play') return;
@@ -1766,6 +1781,7 @@ function tick() {
   if (net.peers) for (const p of net.peers.values()) if (p.group.scale.x !== avScale) p.group.scale.setScalar(avScale);
   game.social.update(); // 차단한 사람 숨김
   update2DRoom();
+  if ((frameN = (frameN + 1) % 20) === 0) game.chat?.updateAccess?.(); // 채팅 권한 (방 주인·단짝, 기능 스위치)
   if (!room2d.visible) renderer.render(scene, camera); // 2D 방이 화면을 덮으면 3D 는 안 그림
   requestAnimationFrame(tick);
 }

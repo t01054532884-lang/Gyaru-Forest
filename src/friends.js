@@ -1,6 +1,7 @@
 // 💗 친구 메뉴 (기획 03): F 키 / 💗 버튼
 // 친구 목록(접속·맵, 30초마다 presence) · 받은 신청(수락/거절) · 보낸 신청(취소) · 삭제 · 같은 맵으로 가기
 // 서버: Supabase 함수(my_friends·send/respond/cancel_friend_request·remove_friend) + OnlineNet.requestPresence
+import { on as featureOn } from './features.js';
 import { getSession, rpc, rest } from './auth.js';
 import { MAP_INFO } from './maps.js';
 import { TUT_DONE } from './tutorial.js';
@@ -181,7 +182,7 @@ export class Friends {
       for (const f of on) {
         const where = f.p.map && MAP_INFO[f.p.map] ? `${MAP_INFO[f.p.map].emoji} ${MAP_INFO[f.p.map].name}` : '접속 중';
         row(f.nickname, { on: true, text: ' · ' + where }, [
-          ['💌', '귓속말', () => { this.close(); this.game.chat?.whisperTo(f.nickname); }],
+          ...(featureOn('dm') ? [['💌', '귓속말', () => { this.close(); this.game.chat?.whisperTo(f.nickname); }]] : []),
           ['🚶', '같은 맵으로 가기', () => this.goTo(f), !f.p.map],
           ['⋯', '더보기', () => this.more(f)],
         ]);
@@ -252,7 +253,7 @@ export class Friends {
       <div class="pp-card">
         <div class="pp-card-head"><b>💗 ${esc(f.nickname)}</b></div>
         <div class="pp-actions">
-          <button class="soft" data-a="whisper">💌 귓속말</button>
+          ${featureOn('dm') ? '<button class="soft" data-a="whisper">💌 귓속말</button>' : ''}
           <button class="soft" data-a="remove">💔 친구 삭제</button>
         </div>
         <div class="pp-actions">

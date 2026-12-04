@@ -819,3 +819,29 @@ body.char2d.bag-open #bag { left: auto; right: 16px; transform: translateY(-50%)
   body.ribbon #chat.collapsed { bottom: 96px; }
 }
 body.dialog-open #chat { display: none; }
+
+/* 🎚️ 기능 스위치로 말할 곳이 없으면 채팅창 숨김 (features.js) */
+#chat.chat-off { display: none !important; }
+/* 📸 방 사진 모드 (photoMode.js) */
+#photo-mode { position: fixed; inset: 0; z-index: 26; display: flex; background: rgba(60, 30, 60, 0.55); backdrop-filter: blur(3px); }
+#photo-mode .ph-stage { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 12px; }
+#photo-mode canvas { max-width: 100%; max-height: 100%; aspect-ratio: 4 / 5; border-radius: 18px; box-shadow: 0 0 0 4px #fff, 0 8px 24px rgba(0, 0, 0, 0.25); background: #ffd6e2; touch-action: none; }
+#photo-mode .ph-wait { position: absolute; color: #fff; font-weight: bold; }
+#photo-mode .ph-side { width: 320px; background: #fff8fb; padding: 14px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+#photo-mode .ph-head { display: flex; align-items: center; justify-content: space-between; font-size: 18px; color: var(--pink); }
+#photo-mode .ph-head .x { border: none; background: #ffe6f2; border-radius: 50%; width: 34px; height: 34px; }
+#photo-mode .ph-sec { font-size: 13px; color: #c0306e; font-weight: bold; margin-top: 6px; }
+#photo-mode .ph-sec small { color: #8a6a7a; font-weight: normal; }
+#photo-mode .ph-row { display: flex; flex-wrap: wrap; gap: 6px; }
+#photo-mode .ph-row button, #photo-mode .ph-act button { border: 2px solid #f3c2da; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+#photo-mode .ph-row button.on { border-color: #ff4fa0; background: #ffe3ef; }
+#photo-mode .ph-stk button { font-size: 20px; padding: 3px 8px; }
+#photo-mode .ph-text { border: 2px solid #f3c2da; border-radius: 12px; padding: 8px 10px; font-size: 15px; }
+#photo-mode .ph-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#photo-mode .ph-act .main { background: #ff4fa0; border-color: #ff4fa0; color: #fff; font-weight: bold; }
+#photo-mode .ph-msg { font-size: 13px; color: #c0306e; min-height: 18px; }
+@media (max-width: 760px) {
+  #photo-mode { flex-direction: column; }
+  #photo-mode .ph-stage { flex: none; height: 52vh; }
+  #photo-mode .ph-side { width: auto; flex: 1; }
+}

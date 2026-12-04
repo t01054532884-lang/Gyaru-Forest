@@ -1,6 +1,7 @@
 // 👥 Tab 접속자 목록 (기획 02) + 🚨 신고 · 🚫 차단 (기획 01 5번 · 05)
 // 데이터: OnlineNet.peers (같은 맵·채널 사람), 신고·차단은 Supabase 표에 바로 (auth.js)
 // 친구·귓속말 버튼은 서버(친구 표·중계)가 열리면 붙인다.
+import { on as featureOn } from './features.js';
 import * as THREE from 'three';
 import { getSession, reportUser, blockUser, unblockUser, myBlocks } from './auth.js';
 import { CLOTHES, COLOR_NAMES } from './avatar.js';
@@ -161,7 +162,7 @@ export class Social {
     r.className = 'pp-row' + (me ? ' me' : '');
     r.innerHTML = `<span class="pp-ava" style="--hair:${o.hair || '#ffe38a'};--top:${o.top?.color || '#ff7fbf'};--skin:${o.skin || '#f6c7a8'}"><i></i><b></b></span>
       <span class="pp-nick">${esc(p.nick)}${me ? ' <small>(나)</small>' : this.game.friends?.isFriend(p.uid) ? ' <small>💗친구</small>' : this.game.friends?.pending(p.uid) ? ' <small>⏳신청중</small>' : ''}</span>`;
-    if (!me) {
+    if (!me && featureOn('dm')) {
       const wh = document.createElement('button');
       wh.className = 'pp-btn';
       wh.title = '귓속말';
@@ -202,7 +203,7 @@ export class Social {
         <div class="pp-wear">${wear.length ? wear.join('<br>') : '꾸민 모습 정보가 아직 없어요'}</div>
         <div class="pp-actions">
           ${this.game.friends?.isFriend(p.uid) ? '<button class="soft" disabled>💗 친구</button>' : this.game.friends?.pending(p.uid) ? '<button class="soft" disabled>⏳ 신청중</button>' : '<button class="soft" data-a="friend">👋 친구 신청</button>'}
-          <button class="soft" data-a="whisper">💌 귓속말</button>
+          ${featureOn('dm') ? '<button class="soft" data-a="whisper">💌 귓속말</button>' : ''}
         </div>
         <div class="pp-actions">
           <button class="soft" data-a="ping">📍 어디 있지?</button>
