@@ -11,6 +11,8 @@ import { MakeupPanel } from './makeupPanel.js';
 import { GardenUI } from './gardenUI.js';
 import { buildGarden } from './gardenScene.js';
 import { setFaceScale } from './avatar.js';
+import { setDollCamera } from './doll3d.js';
+import { updateDollStage } from './dollStage.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
 import { startOnline, ENABLED as SERVER_ON } from './multiplayer.js';
@@ -50,6 +52,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#bfe6ff');
 scene.fog = new THREE.Fog('#bfe6ff', 45, 110);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 300);
+setDollCamera(camera); // 🎎 2D 빌보드가 앞/뒤를 정할 때 씀
 
 const hemi = new THREE.HemisphereLight('#fff0f8', '#9ad19a', 1.1);
 scene.add(hemi);
@@ -251,6 +254,7 @@ const game = {
   },
   refreshAvatar() {
     buildAvatar(player, game.outfit());
+    updateDollStage(game.mode, game.outfit()); // 🎎 ?char=2d: 큰 정면 그림 (꾸미기·메이크업)
   },
   refreshNameTag() {
     if (player.userData.tag) {
@@ -1639,7 +1643,7 @@ function tick() {
   animateAvatar(player, t, moving, dt);
   if (game.mode === 'camp') {
     // 앉은 자세: 다리를 앞으로 펴고 몸을 통나무 높이로
-    for (const l of player.userData.legs) l.rotation.x = -1.45;
+    for (const l of player.userData.legs || []) l.rotation.x = -1.45;
     player.userData.body.position.y = -0.13;
   }
   if (cur.npcs.length) updateNPCs(cur.npcs, dt, t, player.position, game.talkingTo);
@@ -1692,3 +1696,6 @@ if (import.meta.env.DEV) {
   game.renderer = renderer; // 성능 점검용 (renderer.info)
   game.camera = camera;
 }
+
+// 🎎 2D 종이인형 45조합 점검 화면 (?dolltest=1) — 기획 15번 합격 기준 ⭐1
+if (new URLSearchParams(location.search).has('dolltest')) import('./dollTest.js').then((m) => m.runDollTest());

@@ -799,3 +799,13 @@ body.garden-open #menubar, body.garden-open #room-bar, body.garden-open #hud .ca
   .gd-pot .nm { display: none; }
   .gd-pot .ic { font-size: 20px; }
 }
+/* 🎎 2D 큰 정면 그림 무대 (?char=2d) — PC: 패널 왼쪽 빈 곳 / 폰: 패널 위 */
+#doll-stage { position: fixed; left: 0; top: 0; bottom: 0; right: 440px; z-index: 6; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, #fff7fb 0%, #ffe3ef 70%); pointer-events: none; }
+#doll-stage.hidden { display: none; }
+#doll-stage canvas { height: 94%; width: auto; max-width: 100%; object-fit: contain; }
+#doll-stage .ds-expr { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; pointer-events: auto; }
+#doll-stage .ds-expr button { border: 2px solid #f3c2da; background: #fff; border-radius: 50%; width: 40px; height: 40px; font-size: 20px; }
+#doll-stage .ds-expr .on { border-color: var(--pink); box-shadow: 0 0 0 3px #ffd1e6; }
+@media (max-width: 760px) {
+  #doll-stage { right: 0; bottom: auto; height: 43vh; }
+}

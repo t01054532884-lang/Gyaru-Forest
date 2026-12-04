@@ -1,0 +1,43 @@
+// 🎎 큰 정면 그림 1024×1536 무대 — ?char=2d 일 때 꾸미기(옷장)·메이크업 화면 옆 빈 곳에 띄움 (기획 15번 2장)
+// 패널(메이크업·옷장)은 그대로 쓰고, 3D 확대 대신 이 그림이 미리보기가 됨. 표정 버튼(기본·웃음·윙크)
+import { renderDoll, BIG, CHAR2D } from './paperdoll.js';
+
+let el = null, canvas = null, last = null, expr = 'basic', seq = 0;
+function ensure() {
+  if (el) return;
+  el = document.createElement('div');
+  el.id = 'doll-stage';
+  el.className = 'hidden';
+  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button></div>`;
+  document.body.appendChild(el);
+  canvas = el.querySelector('canvas');
+  el.querySelector('.ds-expr').onclick = (e) => {
+    const b = e.target.closest('[data-e]');
+    if (!b) return;
+    expr = b.dataset.e;
+    el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('on', x === b));
+    draw();
+  };
+}
+async function draw() {
+  if (!last) return;
+  const my = ++seq;
+  const off = document.createElement('canvas');
+  off.width = BIG.w;
+  off.height = BIG.h;
+  await renderDoll(off, last, { size: 'big', expr });
+  if (my !== seq) return; // 더 새 요청이 있음
+  const c = canvas.getContext('2d');
+  c.clearRect(0, 0, BIG.w, BIG.h);
+  c.drawImage(off, 0, 0);
+}
+// mode: 지금 게임 모드, outfit: game.outfit()
+export function updateDollStage(mode, outfit) {
+  if (!CHAR2D) return;
+  ensure();
+  const show = mode === 'makeup' || mode === 'closet';
+  el.classList.toggle('hidden', !show);
+  if (!show) return;
+  last = outfit;
+  draw();
+}

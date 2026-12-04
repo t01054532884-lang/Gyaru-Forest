@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mat, heartGeometry } from './util.js';
 import { drawFace, withDefault, FW, FH } from './face.js';
+import { CHAR2D } from './paperdoll.js';
+import { buildDoll3D, animateDoll } from './doll3d.js';
 
 export const SKIN = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#b9784c', '#8a5533'];
 export const HAIR_COLORS = ['#ffe38a', '#fff3c4', '#ffb3d9', '#ff7fbf', '#c9a0ff', '#9ad8ff', '#b0703f', '#3a2a33', '#ffffff'];
@@ -143,6 +145,7 @@ export function createAvatar(outfit) {
 
 // outfit = { skin, hair, hairStyle, top:{id,color}, bottom:{id,color}, shoes:{id,color}, acc:{id}|null }
 export function buildAvatar(g, outfit) {
+  if (CHAR2D) return buildDoll3D(g, outfit); // 🎎 ?char=2d: 2D 종이인형 빌보드 (기획 15번 시험)
   const body = g.userData.body;
   body.traverse((o) => o.isMesh && o.geometry.dispose());
   body.clear();
@@ -379,6 +382,7 @@ export function setHeld(g, held) {
 }
 
 export function animateAvatar(g, t, moving, dt = 0.016) {
+  if (g.userData.doll) return animateDoll(g, t, moving, dt);
   const { legs, arms, body } = g.userData;
   const k = 1 - Math.exp(-dt * 12);
   const holdBase = g.userData.held ? -0.3 : 0;
