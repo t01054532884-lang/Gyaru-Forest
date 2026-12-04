@@ -1,0 +1,43 @@
+{
+  "name": "bottom-basic-skirt",
+  "kind": "item",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/bottom-basic-skirt.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 94.08
+  },
+  "hairRef": {
+    "v10": 0.824,
+    "v90": 0.973
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/bottom-basic-skirt_mask.png",
+    "public/doll/bottom-basic-skirt_skin.png",
+    "public/doll/bottom-basic-skirt_fixed.png"
+  ]
+}

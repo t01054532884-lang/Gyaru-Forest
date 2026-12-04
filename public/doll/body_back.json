@@ -1,0 +1,33 @@
+{
+  "name": "body_back",
+  "kind": "body",
+  "base": "docs/art-ref/edits-v1/B2-base-back.png",
+  "edit": null,
+  "template": {
+    "scale": 0.5411,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "skinRef": 0.91,
+  "face": {
+    "headTop": 196,
+    "chin": 669,
+    "eyes": [
+      [
+        53,
+        153
+      ],
+      [
+        53,
+        153
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/body_back_mask.png",
+    "public/doll/body_back_fixed.png"
+  ]
+}

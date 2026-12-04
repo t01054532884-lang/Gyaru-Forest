@@ -1,0 +1,41 @@
+{
+  "name": "acc_ribbons",
+  "kind": "fixed",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/A1-ribbons.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.87
+  },
+  "hairRef": {
+    "v10": 0.478,
+    "v90": 0.784
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/acc_ribbons_fixed.png"
+  ]
+}

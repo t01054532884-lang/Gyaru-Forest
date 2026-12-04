@@ -1,0 +1,43 @@
+{
+  "name": "shoes-basic-boots",
+  "kind": "item",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/shoes-basic-boots.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.21
+  },
+  "hairRef": {
+    "v10": 0.784,
+    "v90": 0.965
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/shoes-basic-boots_mask.png",
+    "public/doll/shoes-basic-boots_skin.png",
+    "public/doll/shoes-basic-boots_fixed.png"
+  ]
+}

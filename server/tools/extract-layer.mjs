@@ -13,14 +13,15 @@
 //     → 긴 머리도 팔 뒤로 감 (12/5 2번). 리본(갈색)은 앞머리 단
 //  5) 색칠: hair = 노랑~주황·밝은 머리 → 밝기 회색 mask(곱하기로 9색), 선·리본 → fixed
 //          body = 피부색 범위 → 밝기 회색 mask(곱하기로 피부 5색), 눈·선·속옷·볼터치 → fixed
-//          item = 전부 fixed (원래 색 고정 — 이번 시험)
+//          item = 흰~회색 천 → mask(옷 색) · 맨살 → skin(피부색) · 선·무늬 → fixed   (옷이 기본 티·쇼츠를 치워 드러난 맨살도 피부 5색으로)
+//          eyes = 갈색 홍채 → mask(렌즈 색) · 맨살 → skin · 선·흰자 → fixed  /  fixed = 전부 원래 색 (리본·곰인형 가방)
 // 결과: public/doll/<name>[_front|_back]_<mask|fixed>.png + public/doll/<name>.json (정렬 값 · 얼굴 위치)
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1]]] : a), []));
-const BASE = args.base, EDIT = args.edit, NAME = args.name || 'layer', KIND = args.kind || (EDIT ? 'hair' : 'body');
+const BASE = args.base, EDIT = args.edit, NAME = args.name || 'layer', KIND = args.kind || (EDIT ? 'hair' : 'body'); // body | hair | item | eyes | fixed
 const OUT = args.out || 'public/doll';
 if (!BASE || (KIND !== 'body' && !EDIT)) {
   console.error('사용법: --base 기본몸.png [--edit 편집본.png] --name 이름 --kind body|hair|item [--out public/doll]');
@@ -96,6 +97,21 @@ function lowerCenter(m, w, b) {
 }
 
 const base = whiteToAlpha(await load(BASE));
+// 피부 = 살구~분홍 범위 (볼·무릎 볼터치·입술 색도 피부로 → 피부 5색에 맞게 다시 칠해지고, 볼·립 색은 메이크업이 그림)
+// 피부: 주황~살구 색상(빨강 쪽은 350° 까지만 — 하트 무늬 같은 핑크 341° 는 고정 색으로 남김)
+const isSkin = (h, s, v) => (h <= 34 || h >= 350) && s > 0.15 && s < 0.66 && v > 0.55;
+// 기본 몸 피부 대표 밝기 (60%) = 흰색(그 색 그대로). 몸·옷·눈 레이어가 같은 기준으로 맨살을 칠함
+const skinRef = (() => {
+  const vs = [];
+  for (let p = 0; p < base.w * base.h; p += 5) {
+    const o = p * 4;
+    if (base.d[o + 3] < 200) continue;
+    const [h, s, v] = hsv(base.d[o], base.d[o + 1], base.d[o + 2]);
+    if (isSkin(h, s, v)) vs.push(v);
+  }
+  vs.sort((a, b) => a - b);
+  return vs[Math.floor(vs.length * 0.6)] || 1;
+})();
 const W = base.w, H = base.h;
 const bm = new Uint8Array(W * H);
 for (let p = 0; p < W * H; p++) bm[p] = base.d[p * 4 + 3] > 40 ? 1 : 0;
@@ -145,16 +161,7 @@ const meta = { name: NAME, kind: KIND, base: BASE, edit: EDIT || null, template:
 if (KIND === 'body') {
   // ── 몸: 피부 = 회색 mask (밝기 / 기준 밝기), 나머지 = fixed ──
   const vs = [];
-  // 피부 = 살구~분홍 범위 (볼·무릎 볼터치·입술 색도 피부로 → 피부 5색에 맞게 다시 칠해지고, 볼·립 색은 메이크업이 그림)
-  const isSkin = (h, s, v) => (h <= 34 || h >= 338) && s > 0.15 && s < 0.66 && v > 0.55;
-  for (let p = 0; p < W * H; p += 5) {
-    const o = p * 4;
-    if (base.d[o + 3] < 200) continue;
-    const [h, s, v] = hsv(base.d[o], base.d[o + 1], base.d[o + 2]);
-    if (isSkin(h, s, v)) vs.push(v);
-  }
-  vs.sort((a, b) => a - b);
-  const vRef = vs[Math.floor(vs.length * 0.6)] || 1; // 피부 대표 밝기 = 흰색(그 색 그대로)
+  const vRef = skinRef;
   const mask = toTemplate(base, (p) => {
     const o = p * 4;
     if (base.d[o + 3] < 8) return null;
@@ -278,14 +285,37 @@ if (KIND === 'body') {
   // 리본이 붙은 머리(--ribbon yes, 예: 트윈테일)만 위쪽 어두운 갈색을 리본으로 봄 — 갈색 긴 머리가 리본으로 잘못 가지 않게
   const RIB = args.ribbon === 'yes';
   const isRibbon = (h, s, v, y) => RIB && h < 32 && s > 0.3 && v > 0.2 && v <= 0.64 && y < bb.y0 + (bb.y1 - bb.y0) * 0.3;
+  const isIris = (h, s, v) => h >= 8 && h <= 48 && s > 0.28 && v > 0.15 && v < 0.78;
+  const clothRef = (() => {
+    const cs = [];
+    for (let p = 0; p < W * H; p += 5) {
+      if (!keep[p]) continue;
+      const [h, s, v] = hsv(al[p * 4], al[p * 4 + 1], al[p * 4 + 2]);
+      if (KIND === 'eyes' ? isIris(h, s, v) : s < 0.22 && v > 0.45) cs.push(v);
+    }
+    cs.sort((a, b) => a - b);
+    return cs[Math.floor(cs.length * 0.92)] || 1;
+  })();
   const pick = (side, sheet) => (p, x, y) => {
     if (!keep[p]) return null;
     const o = p * 4;
     const r = al[o], g = al[o + 1], b = al[o + 2];
     const a = Math.round(al[o + 3] * softA(p));
     if (!a) return null;
-    if (KIND === 'item') return side === 'front' && sheet === 'fixed' ? [r, g, b, a] : null;
     const [h, s, v] = hsv(r, g, b);
+    if (KIND === 'fixed') return sheet === 'fixed' ? [r, g, b, a] : null;
+    if (KIND === 'item' || KIND === 'eyes') {
+      // 선 → fixed / 맨살 → skin(피부색으로) / item: 흰~회색 천 → mask(옷 색으로) · eyes: 갈색 홍채 → mask(렌즈 색으로) / 나머지(하트·눈 흰자 등) → fixed
+      let cls = 'fixed';
+      if (isLine(h, s, v)) cls = 'fixed';
+      else if (isSkin(h, s, v) && !(KIND === 'eyes' && isIris(h, s, v))) cls = 'skin';
+      else if (KIND === 'item' && s < 0.22 && v > 0.45) cls = 'mask';
+      else if (KIND === 'eyes' && isIris(h, s, v)) cls = 'mask';
+      if (cls !== sheet) return null;
+      if (sheet === 'skin') { const gr = Math.round(255 * Math.min(1, v / skinRef)); return [gr, gr, gr, a]; }
+      if (sheet === 'mask') { const gr = Math.round(255 * Math.min(1, v / clothRef)); return [gr, gr, gr, a]; }
+      return [r, g, b, a];
+    }
     const front = headD[p] || isRibbon(h, s, v, y);
     if ((side === 'front') !== !!front) return null;
     const hairish = !isRibbon(h, s, v, y) && !isLine(h, s, v) && isHairCol(h, s, v);
@@ -296,7 +326,15 @@ if (KIND === 'body') {
     }
     return hairish ? null : [r, g, b, a];
   };
-  if (KIND === 'item') files.push(await save(toTemplate(al, pick('front', 'fixed')), `${NAME}_fixed.png`));
+  if (KIND !== 'hair') {
+    for (const sheet of ['mask', 'skin', 'fixed']) files.push(await save(toTemplate(al, pick('front', sheet)), `${NAME}_${sheet}.png`));
+    // 눈 레이어: 왼눈·오른눈 가운데 (템플릿 좌표) — drawFace 화장 위치를 여기에 맞춤
+    if (KIND === 'eyes') {
+      const c = [[0, 0, 0], [0, 0, 0]];
+      for (let p = 0; p < W * H; p++) if (keep[p] && al[p * 4 + 3] > 120) { const x = p % W, y = (p / W) | 0, k = x < bcx ? 0 : 1; c[k][0] += x; c[k][1] += y; c[k][2]++; }
+      meta.eyes = c.map(([sx, sy, n]) => toT(sx / Math.max(1, n), sy / Math.max(1, n)).map((v) => Math.round(v)));
+    }
+  }
   else for (const side of ['front', 'back']) for (const sheet of ['mask', 'fixed']) files.push(await save(toTemplate(al, pick(side, sheet)), `${NAME}_${side}_${sheet}.png`));
   meta.hairRef = { v10: +v10.toFixed(3), v90: +vRef.toFixed(3) };
 }

@@ -1,0 +1,53 @@
+{
+  "name": "eyes_wink",
+  "kind": "eyes",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/E3-eyes-wink.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.88
+  },
+  "eyes": [
+    [
+      413,
+      503
+    ],
+    [
+      613,
+      512
+    ]
+  ],
+  "hairRef": {
+    "v10": 0.553,
+    "v90": 1
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/eyes_wink_mask.png",
+    "public/doll/eyes_wink_skin.png",
+    "public/doll/eyes_wink_fixed.png"
+  ]
+}

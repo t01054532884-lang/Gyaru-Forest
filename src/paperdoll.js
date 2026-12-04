@@ -6,13 +6,13 @@
 // - 그림체: 나나 참고 시트 v1 (docs/art-ref/nana-sheet-v1.png) — 진한 갈색 선 · 2단 셀 음영 · 약 3등신(머리 = 키의 ~1/3, 관리자팀 12/5)
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
-import { drawFace, FW, FH } from './face.js';
+import { drawFace, FW, FH, withDefault } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
 // 3등신 템플릿: 머리 위 y≈90 · 턱 y≈650 · 어깨 y≈675 · 허리 y≈830 · 엉덩이 y≈885 · 무릎 y≈1180 · 발바닥 y=1480
 // 눈·머리 위치 = 실제 기본 몸 그림(docs/art-ref/nana-base-body-v1.png → server/tools/extract-layer.mjs 가 잰 값, public/doll/hair_twin.json)
-export const EYES = { L: [415, 509], R: [606, 509] }; // 기본 몸 v2 (public/doll/body_v2.json)
+export const EYES = { L: [412, 510], R: [612, 510] }; // 기본 눈 표정 그림 E1 (public/doll/eyes_basic.json)
 // 2D 켜기: 주소에 ?char=2d (3D 코드는 그대로 남김 — 시험 실패면 3D)
 export const CHAR2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('char') === '2d';
 
@@ -73,27 +73,29 @@ const BANG_LINES = 'M560 118 Q480 200 452 370 M560 118 Q610 220 628 396 M420 128
 const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 600], [276, 520], [284, 440]]);
 
 // 🖼️ 실제 그림 부품 — server/tools/extract-layer.mjs 로 뽑은 PNG (mask = 머리색 곱하기, fixed = 선·리본)
-const R2 = (name) => ({ mask: `/doll/${name}_mask.png`, fixed: `/doll/${name}_fixed.png`, line: null });
-const RH = (h) => ({ back: R2(`hair_${h}_back`), front: R2(`hair_${h}_front`) });
+// 실제 그림 부품 한 장 = mask(곱하기 색칠: 머리색·옷 색·렌즈 색) · skin(맨살 → 피부색) · fixed(선·무늬·고정 색)
+const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
+const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
+// 편집본 v1 (관리자팀 7e03d39, 얼굴 비운 기본 몸 B1 위에서 하나씩) — server/tools/extract-all-v1.sh 로 뽑음
 const REAL = {
-  // 기본 몸 v2 (반팔 티·바이크 쇼츠·흰 양말 + 눈·입이 그려진 얼굴) — 피부는 mask 로 5색
-  body: R2('body_v2'),
-  hair_twin: RH('twin'),
-  hair_long: RH('long'),
-  hair_bob: RH('bob'),
-  // 나나 세트 한 장 (크롭탑·반바지·털 레그워머+부츠·곰인형 가방, 원래 색 고정)
-  outfit_nana: { mask: null, fixed: '/doll/outfit_nana_fixed.png', line: null },
+  body: { front: { mask: null, skin: '/doll/body_mask.png', fixed: '/doll/body_fixed.png' }, back: { mask: null, skin: '/doll/body_back_mask.png', fixed: '/doll/body_back_fixed.png' } },
+  hair_long: RH('long'), hair_bob: RH('bob'), hair_twin: RH('twin'), hair_bun: RH('bun'),
+  items: {
+    crop: R3('top-nana-crop'), tee: R3('top-basic-tee'), heart_tee: R3('top-heart-tee'),
+    shorts: R3('bottom-nana-shorts'), skirt: R3('bottom-basic-skirt'), pleats: R3('bottom-heart-pleats'),
+    legwarmer: R3('shoes-nana-legwarmer'), boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
+  },
+  eyes: { basic: R3('eyes_basic'), smile: R3('eyes_smile'), wink: R3('eyes_wink') },
+  acc: { ribbon: { fixed: '/doll/acc_ribbons_fixed.png' }, ribbon_brown: { fixed: '/doll/acc_ribbons_fixed.png' } },
+  hand: { bear_bag: { fixed: '/doll/hand_bear_bag_fixed.png' } },
 };
-// 실제 그림 몸을 쓰나 (앞 모습만 — 뒤 모습은 아직 코드 그림)
-const realBody = (dir) => dir === 'front' && !!REAL.body;
-// 나나 세트 옷 id 묶음 → 한 장짜리 실제 그림
-const NANA_SET = { top: 'crop', bottom: 'shorts', shoes: 'legwarmer' };
+const realBody = () => !!REAL.body;
 export const useReal = (key) => !!REAL[key];
 
 const PARTS = {
   hairBack(style, { dir }) {
     const back = dir === 'back';
-    if (!back && REAL['hair_' + style]) return REAL['hair_' + style].back;
+    if (!back && REAL['hair_' + style]) return REAL['hair_' + style].back; // 실제 그림 (앞 모습)
     let mask = '', line = '', fixed = '';
     if (style === 'twin') {
       mask = both(fill(TAIL_L) + fill(TAIL_L_SHADE, SHADE)) + fill(DOME) + (back ? '' : fill('M260 470 Q512 560 764 470 L764 520 L260 520 Z', SHADE));
@@ -279,31 +281,43 @@ function tint(mask, color, W, H) {
 }
 
 // 겉모습 → 레이어 목록 (아래 → 위). dir 'back' 이면 얼굴 없음, 뒷머리가 맨 위 쪽
-export function layersOf(outfit, { dir = 'front', frame = 'stand' } = {}) {
+export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic' } = {}) {
   const o = outfit || {};
   const hs = o.hairStyle || 'long';
   const opt = { dir, frame, hairStyle: hs };
   const top = o.top || { id: 'tee', color: '#ffffff' }, bottom = o.bottom || { id: 'skirt', color: '#ffffff' }, shoes = o.shoes || { id: 'boots', color: '#ffffff' };
+  const real = realBody();
+  const front = dir === 'front';
   const L = [];
-  if (dir === 'front') L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
-  const real = realBody(dir);
-  L.push({ n: 2, name: 'body', part: real ? REAL.body : PARTS.body(null, opt), color: o.skin || '#f6c7a8' });
-  // 나나 세트를 다 입었으면 실제 그림 한 장 (앞 모습)
-  const nanaSet = real && top.id === NANA_SET.top && bottom.id === NANA_SET.bottom && shoes.id === NANA_SET.shoes;
-  if (nanaSet) L.push({ n: 4, name: 'top', part: REAL.outfit_nana, color: '#ffffff' });
-  else {
-    L.push({ n: 3, name: 'bottom', part: PARTS.bottom(bottom.id, opt), color: bottom.color || '#ffffff' });
-    L.push({ n: 4, name: 'top', part: PARTS.top(top.id, opt), color: top.color || '#ffffff' });
-    L.push({ n: 5, name: 'shoes', part: PARTS.shoes(shoes.id, opt), color: shoes.color || '#ffffff' });
-  }
-  if (dir === 'front') {
-    L.push({ n: 6, name: 'face', real }); // 6 눈 바탕 + 7 화장 = 메이크업 v2 drawFace (실제 그림 몸이면 눈은 그림 것, 화장은 볼·립·포인트만)
+  const item = (n, name, w) => {
+    const p = real && REAL.items[w.id];
+    L.push({ n, name, part: p || PARTS[name](w.id, opt), color: w.color || '#ffffff' });
+  };
+  // 1 뒷머리 (뒤 모습은 아직 코드 그림 — 몸 위에 덮음)
+  if (front) L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
+  // 2 몸 (실제 그림: 앞 = B1 얼굴 비운 몸, 뒤 = B2)
+  L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8' });
+  // 3·4·5 옷 (실제 그림은 앞 모습 그림을 뒤에서도 씀 — 뒤 모습 옷 그림은 다음)
+  item(3, 'bottom', bottom);
+  item(4, 'top', top);
+  item(5, 'shoes', shoes);
+  if (front) {
+    if (real) {
+      // 6 얼굴: 눈 아래 화장(볼·눈썹·섀도) → 7 눈 표정 그림(홍채 = 렌즈 색) → 화장 위(립·포인트)
+      L.push({ n: 6, name: 'face', stages: ['blush', 'brow', 'shadow'] });
+      L.push({ n: 6, name: 'eyes', part: REAL.eyes[expr] || REAL.eyes.basic, color: withDefault(o.makeup).lens.color });
+      L.push({ n: 7, name: 'face', stages: ['lip', 'point'] });
+    } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
   } else L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
-  const realBows = dir === 'front' && REAL['hair_' + hs] && /^ribbon/.test(o.acc?.id || '');
-  if (o.acc?.id && !realBows) L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
-  if (o.hand?.id && !(nanaSet && o.hand.id === 'bear_bag')) {
-    const p = PARTS.hand(o.hand.id, opt); // 뒤 모습이면 없음
+  // 9 머리 장식 · 10 손 소품
+  if (o.acc?.id) {
+    const p = real && REAL.acc[o.acc.id];
+    if (p) { if (front) L.push({ n: 9, name: 'acc', part: p, color: '#ffffff' }); }
+    else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
+  }
+  if (o.hand?.id) {
+    const p = real && front ? REAL.hand[o.hand.id] : PARTS.hand(o.hand.id, opt); // 뒤 모습이면 없음
     if (p) L.push({ n: 10, name: 'hand', part: p, color: '#ffffff' });
   }
   return L;
@@ -311,13 +325,13 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand' } = {}) {
 
 // 얼굴(메이크업 v2) 캔버스 → 템플릿 눈 위치에 맞춤. 큰 그림은 2배(1024) 얼굴, 작은 그림은 512 얼굴(작은 얼굴 보정)
 const faceCanvases = {};
-function faceCanvas(makeup, big, expr, real) {
+function faceCanvas(makeup, big, expr, stages) {
   const k = big ? 'big' : 'small';
   const c = (faceCanvases[k] ||= document.createElement('canvas'));
   c.width = FW * (big ? 2 : 1);
   c.height = FH * (big ? 2 : 1);
-  drawFace(c, makeup, real ? { only: REAL_FACE_STAGES } : {});
-  if (!real && (expr === 'wink' || expr === 'smile')) {
+  drawFace(c, makeup, stages ? { only: stages } : {});
+  if (!stages && (expr === 'wink' || expr === 'smile')) {
     // 표정 자리표시: 웃음 = 두 눈 ^^, 윙크 = 오른눈만 ^
     const x = c.getContext('2d');
     const s = c.width / FW;
@@ -335,8 +349,6 @@ function faceCanvas(makeup, big, expr, real) {
   }
   return c;
 }
-// 실제 그림 몸(눈·눈썹·입이 그려져 있음) 위엔 겹치지 않는 화장만 — 얼굴 비운 기본 몸이 오면 전부 그림
-const REAL_FACE_STAGES = ['blush', 'lip', 'point'];
 // 얼굴 캔버스(512×448 좌표) → 템플릿: 눈 (142,220)·(370,220) → (412,560)·(612,560)
 const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 const FACE_X = EYES.L[0] - 142 * FACE_S, FACE_Y = EYES.L[1] - 220 * FACE_S;
@@ -381,17 +393,20 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const s = big ? W / BIG.w : W / SMALL.w / 6;
   const ox = big ? 0 : SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s;
   const oy = big ? 0 : SMALL.foot[1] * (W / SMALL.w) - BIG.foot[1] * s;
-  const layers = layersOf(outfit, { dir, frame }).filter((l) => !only || only.includes(l.name));
-  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed) } : null)));
+  const layers = layersOf(outfit, { dir, frame, expr }).filter((l) => !only || only.includes(l.name));
+  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed) } : null)));
+  const skin = outfit?.skin || '#f6c7a8';
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
   const TW = Math.round(BIG.w * s), TH = Math.round(BIG.h * s);
   layers.forEach((l, i) => {
     if (l.name === 'face') {
-      const fc = faceCanvas(outfit?.makeup, big, expr, l.real);
+      // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림
+      const stages = l.stages && (expr === 'smile' && withDefault(outfit?.makeup).lip.shape === 'basic' ? l.stages.filter((x) => x !== 'lip') : l.stages);
+      const fc = faceCanvas(outfit?.makeup, big, expr, stages);
       ctx.drawImage(fc, ox + FACE_X * s, oy + FACE_Y * s, FW * FACE_S * s, FH * FACE_S * s);
-      if (!l.real) {
+      if (!l.stages) {
         bigEyes(ctx, fc, s, ox, oy);
         if (expr !== 'smile') starEyes(ctx, s, ox, oy, expr === 'wink');
       }
@@ -399,6 +414,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     }
     const im = imgs[i];
     if (!im) return;
+    if (im.skin) ctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
     if (im.mask) ctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.fixed) ctx.drawImage(im.fixed, ox, oy, TW, TH);
     if (im.line) ctx.drawImage(im.line, ox, oy, TW, TH);

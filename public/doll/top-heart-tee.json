@@ -1,0 +1,43 @@
+{
+  "name": "top-heart-tee",
+  "kind": "item",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/top-heart-tee.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.89
+  },
+  "hairRef": {
+    "v10": 0.855,
+    "v90": 0.98
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/top-heart-tee_mask.png",
+    "public/doll/top-heart-tee_skin.png",
+    "public/doll/top-heart-tee_fixed.png"
+  ]
+}

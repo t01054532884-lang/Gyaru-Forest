@@ -1,10 +1,10 @@
 {
   "name": "hair_twin",
   "kind": "hair",
-  "base": "docs/art-ref/nana-base-body-v2.png",
-  "edit": "docs/art-ref/v2-hair-twin.png",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/H3-hair-twin-noribbon.png",
   "template": {
-    "scale": 0.5429,
+    "scale": 0.542,
     "headTop": 196,
     "foot": [
       512,
@@ -15,23 +15,23 @@
     "scale": 1,
     "tx": 0,
     "ty": 0,
-    "overlap": 99.86
+    "overlap": 99.89
   },
   "hairRef": {
-    "v10": 0.608,
+    "v10": 0.737,
     "v90": 0.984
   },
   "face": {
     "headTop": 196,
-    "chin": 671,
+    "chin": 668,
     "eyes": [
       [
-        415,
-        509
+        52,
+        152
       ],
       [
-        606,
-        509
+        52,
+        152
       ]
     ]
   },

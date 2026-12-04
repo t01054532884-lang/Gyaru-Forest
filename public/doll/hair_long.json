@@ -1,10 +1,10 @@
 {
   "name": "hair_long",
   "kind": "hair",
-  "base": "docs/art-ref/nana-base-body-v2.png",
-  "edit": "docs/art-ref/v2-hair-long.png",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/H1-hair-longwave.png",
   "template": {
-    "scale": 0.5429,
+    "scale": 0.542,
     "headTop": 196,
     "foot": [
       512,
@@ -15,23 +15,23 @@
     "scale": 1,
     "tx": 0,
     "ty": 0,
-    "overlap": 92.59
+    "overlap": 98.14
   },
   "hairRef": {
-    "v10": 0.498,
-    "v90": 0.745
+    "v10": 0.78,
+    "v90": 0.973
   },
   "face": {
     "headTop": 196,
-    "chin": 671,
+    "chin": 668,
     "eyes": [
       [
-        415,
-        509
+        52,
+        152
       ],
       [
-        606,
-        509
+        52,
+        152
       ]
     ]
   },

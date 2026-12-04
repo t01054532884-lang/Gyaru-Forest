@@ -1,0 +1,43 @@
+{
+  "name": "bottom-heart-pleats",
+  "kind": "item",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/bottom-heart-pleats.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 96.93
+  },
+  "hairRef": {
+    "v10": 0.643,
+    "v90": 0.969
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/bottom-heart-pleats_mask.png",
+    "public/doll/bottom-heart-pleats_skin.png",
+    "public/doll/bottom-heart-pleats_fixed.png"
+  ]
+}

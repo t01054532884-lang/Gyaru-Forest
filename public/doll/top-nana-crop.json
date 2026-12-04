@@ -1,0 +1,43 @@
+{
+  "name": "top-nana-crop",
+  "kind": "item",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/top-nana-crop.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.52
+  },
+  "hairRef": {
+    "v10": 0.729,
+    "v90": 0.969
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/top-nana-crop_mask.png",
+    "public/doll/top-nana-crop_skin.png",
+    "public/doll/top-nana-crop_fixed.png"
+  ]
+}

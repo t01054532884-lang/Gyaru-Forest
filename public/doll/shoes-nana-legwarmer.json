@@ -1,0 +1,43 @@
+{
+  "name": "shoes-nana-legwarmer",
+  "kind": "item",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-v1/shoes-nana-legwarmer.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 94.64
+  },
+  "hairRef": {
+    "v10": 0.808,
+    "v90": 0.965
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/shoes-nana-legwarmer_mask.png",
+    "public/doll/shoes-nana-legwarmer_skin.png",
+    "public/doll/shoes-nana-legwarmer_fixed.png"
+  ]
+}
