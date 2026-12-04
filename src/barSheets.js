@@ -1,7 +1,8 @@
 // 하단 바 4칸의 🏘️ 빌리지 · ➕ 스토리 시트 (관리자팀 확정 12/6, 개발 2팀)
 // 🏘️ 빌리지: 🚶 마을 가기 · 💞 이웃 둘러보기 · 📰 새 소식(준비 중) · 🏆 이달의 룸(준비 중)
-// ➕ 스토리: 😊 기분 올리기(준비 중) · 📸 방 사진 찍기 — 스토리 서버가 생기면 '올리기'로 바뀜
+// ➕ 스토리: 😊 기분 · ✍️ 글 · 📷 사진(photoUpload 스위치) → 1팀 스토리 창(game.openStory) · 📸 방 사진 찍기
 import { esc } from './phoneKit.js';
+import { on } from './features.js';
 
 function openSheet(game, { title, items, note = '' }) {
   document.querySelector('.bar-sheet-bg')?.remove();
@@ -49,10 +50,14 @@ export function openVillageSheet(game) {
 
 export function openStorySheet(game) {
   const myRoom = game.mapId === 'room' && !game.roomOwner;
+  // 1팀 스토리 창(home.js compose)으로: game.openStory(kind) — 'mood' | 'text' | 'photo'
+  const story = (kind) => (game.openStory ? game.openStory(kind) : game.toast('🎀 스토리는 준비 중이에요'));
   openSheet(game, {
     title: '➕ 스토리',
     items: [
-      { ic: '😊', label: '기분 올리기', sub: '오늘의 기분 한 줄', soon: true },
+      { ic: '😊', label: '기분 올리기', sub: '오늘의 기분 한 줄', fn: () => story('mood') },
+      { ic: '✍️', label: '글 올리기', sub: '오늘 이야기 100자', fn: () => story('text') },
+      ...(on('photoUpload') ? [{ ic: '📷', label: '사진 올리기', sub: '위치 정보는 빼고 올려요', fn: () => story('photo') }] : []),
       {
         ic: '📸',
         label: '방 사진 찍기',
@@ -64,6 +69,6 @@ export function openStorySheet(game) {
         },
       },
     ],
-    note: '스토리 올리기는 곧 열려요. 지금 찍은 방 사진은 📱 폰 → 🖼️ 사진첩에 모이고 💬 DM으로 보낼 수 있어요.',
+    note: '스토리는 24시간 동안 친구·모임에게 보여요. 찍은 방 사진은 📱 폰 → 🖼️ 사진첩에도 모여요.',
   });
 }
