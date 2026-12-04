@@ -1,0 +1,703 @@
+{
+ "version": 1,
+ "note": "AI 소품 v1 (관리자팀). anchor = 바닥에 닿는 아래 가운데. 벽 소품은 벽면 기준. 원본은 docs/art-ref/room",
+ "items": [
+  {
+   "id": "bed_heart",
+   "name": "하트 쿠션 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/bed_heart.png",
+   "w": 456,
+   "h": 411,
+   "anchor": [
+    228,
+    407
+   ],
+   "src": "docs/art-ref/room/props/furniture-01.png"
+  },
+  {
+   "id": "vanity_hollywood",
+   "name": "할리우드 화장대 세트",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/vanity_hollywood.png",
+   "w": 342,
+   "h": 485,
+   "anchor": [
+    171,
+    481
+   ],
+   "src": "docs/art-ref/room/props/furniture-02.png"
+  },
+  {
+   "id": "mirror_full",
+   "name": "전신 거울",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/mirror_full.png",
+   "w": 202,
+   "h": 406,
+   "anchor": [
+    101,
+    402
+   ],
+   "src": "docs/art-ref/room/props/furniture-03.png"
+  },
+  {
+   "id": "shelf_cube",
+   "name": "큐브 선반",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/shelf_cube.png",
+   "w": 260,
+   "h": 354,
+   "anchor": [
+    130,
+    350
+   ],
+   "src": "docs/art-ref/room/props/furniture-05.png"
+  },
+  {
+   "id": "rack_clothes",
+   "name": "옷 행거",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/rack_clothes.png",
+   "w": 278,
+   "h": 368,
+   "anchor": [
+    139,
+    364
+   ],
+   "src": "docs/art-ref/room/props/furniture-04.png"
+  },
+  {
+   "id": "nightstand",
+   "name": "협탁",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/nightstand.png",
+   "w": 290,
+   "h": 360,
+   "anchor": [
+    145,
+    356
+   ],
+   "src": "docs/art-ref/room/props/light-03.png"
+  },
+  {
+   "id": "beanbag",
+   "name": "빈백",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/beanbag.png",
+   "w": 340,
+   "h": 336,
+   "anchor": [
+    170,
+    332
+   ],
+   "src": "docs/art-ref/room/props/light-05.png"
+  },
+  {
+   "id": "side_table_cake",
+   "name": "케이크 사이드 테이블",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/side_table_cake.png",
+   "w": 258,
+   "h": 333,
+   "anchor": [
+    129,
+    329
+   ],
+   "src": "docs/art-ref/room/props/light-06.png"
+  },
+  {
+   "id": "plant_monstera",
+   "name": "몬스테라 화분",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/plant_monstera.png",
+   "w": 306,
+   "h": 432,
+   "anchor": [
+    153,
+    428
+   ],
+   "src": "docs/art-ref/room/props/light-04.png"
+  },
+  {
+   "id": "lamp_pendant",
+   "name": "핑크 펜던트 조명",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/lamp_pendant.png",
+   "w": 201,
+   "h": 389,
+   "anchor": [
+    101,
+    385
+   ],
+   "src": "docs/art-ref/room/props/light-01.png"
+  },
+  {
+   "id": "lamp_heart",
+   "name": "하트 스탠드 조명",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/lamp_heart.png",
+   "w": 216,
+   "h": 323,
+   "anchor": [
+    108,
+    319
+   ],
+   "src": "docs/art-ref/room/props/light-02.png"
+  },
+  {
+   "id": "perfume_tray",
+   "name": "향수 트레이",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/perfume_tray.png",
+   "w": 294,
+   "h": 291,
+   "anchor": [
+    147,
+    287
+   ],
+   "src": "docs/art-ref/room/props/vanity-01.png"
+  },
+  {
+   "id": "brush_cup",
+   "name": "브러시 꽂이",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/brush_cup.png",
+   "w": 215,
+   "h": 301,
+   "anchor": [
+    108,
+    297
+   ],
+   "src": "docs/art-ref/room/props/vanity-02.png"
+  },
+  {
+   "id": "palette",
+   "name": "섀도 팔레트",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/palette.png",
+   "w": 302,
+   "h": 297,
+   "anchor": [
+    151,
+    293
+   ],
+   "src": "docs/art-ref/room/props/vanity-03.png"
+  },
+  {
+   "id": "lipstick_trio",
+   "name": "립스틱 3종",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/lipstick_trio.png",
+   "w": 269,
+   "h": 214,
+   "anchor": [
+    135,
+    210
+   ],
+   "src": "docs/art-ref/room/props/vanity-04.png"
+  },
+  {
+   "id": "hand_mirror",
+   "name": "손거울",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/hand_mirror.png",
+   "w": 217,
+   "h": 225,
+   "anchor": [
+    109,
+    221
+   ],
+   "src": "docs/art-ref/room/props/vanity-05.png"
+  },
+  {
+   "id": "straightener",
+   "name": "고데기",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/straightener.png",
+   "w": 275,
+   "h": 242,
+   "anchor": [
+    138,
+    238
+   ],
+   "src": "docs/art-ref/room/props/vanity-06.png"
+  },
+  {
+   "id": "nail_trio",
+   "name": "네일 3종",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/nail_trio.png",
+   "w": 257,
+   "h": 263,
+   "anchor": [
+    129,
+    259
+   ],
+   "src": "docs/art-ref/room/props/vanity-08.png"
+  },
+  {
+   "id": "jewelry_box",
+   "name": "보석함",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/jewelry_box.png",
+   "w": 274,
+   "h": 189,
+   "anchor": [
+    137,
+    185
+   ],
+   "src": "docs/art-ref/room/props/vanity-09.png"
+  },
+  {
+   "id": "neon_heart",
+   "name": "하트 네온",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/neon_heart.png",
+   "w": 258,
+   "h": 259,
+   "anchor": [
+    129,
+    255
+   ],
+   "src": "docs/art-ref/room/props/wall-01.png"
+  },
+  {
+   "id": "neon_star",
+   "name": "별 네온",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/neon_star.png",
+   "w": 263,
+   "h": 271,
+   "anchor": [
+    132,
+    267
+   ],
+   "src": "docs/art-ref/room/props/wall-02.png"
+  },
+  {
+   "id": "fairy_lights",
+   "name": "줄전구",
+   "kind": "wall",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/fairy_lights.png",
+   "w": 313,
+   "h": 235,
+   "anchor": [
+    157,
+    231
+   ],
+   "src": "docs/art-ref/room/props/wall-03.png"
+  },
+  {
+   "id": "poster_bobo",
+   "name": "보보 포스터",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/poster_bobo.png",
+   "w": 263,
+   "h": 283,
+   "anchor": [
+    132,
+    279
+   ],
+   "src": "docs/art-ref/room/props/wall-04.png"
+  },
+  {
+   "id": "poster_jelly",
+   "name": "젤리 포스터",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/poster_jelly.png",
+   "w": 263,
+   "h": 283,
+   "anchor": [
+    132,
+    279
+   ],
+   "src": "docs/art-ref/room/props/wall-05.png"
+  },
+  {
+   "id": "polaroid_grid",
+   "name": "폴라로이드 4장",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/polaroid_grid.png",
+   "w": 259,
+   "h": 291,
+   "anchor": [
+    130,
+    287
+   ],
+   "src": "docs/art-ref/room/props/wall-06.png"
+  },
+  {
+   "id": "frame_leopard",
+   "name": "호피 액자",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/frame_leopard.png",
+   "w": 217,
+   "h": 312,
+   "anchor": [
+    109,
+    308
+   ],
+   "src": "docs/art-ref/room/props/wall-08.png"
+  },
+  {
+   "id": "wall_shelf",
+   "name": "벽 선반",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/wall_shelf.png",
+   "w": 288,
+   "h": 281,
+   "anchor": [
+    144,
+    277
+   ],
+   "src": "docs/art-ref/room/props/wall-09.png"
+  },
+  {
+   "id": "rug_maze",
+   "name": "핑크 미로 러그",
+   "kind": "rug",
+   "cells": [
+    3,
+    2
+   ],
+   "file": "props/rug_maze.png",
+   "w": 508,
+   "h": 320,
+   "anchor": [
+    254,
+    316
+   ],
+   "src": "docs/art-ref/room/props/rugs-01.png"
+  },
+  {
+   "id": "rug_zebra",
+   "name": "지브라 원형 러그",
+   "kind": "rug",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/rug_zebra.png",
+   "w": 440,
+   "h": 273,
+   "anchor": [
+    220,
+    269
+   ],
+   "src": "docs/art-ref/room/props/rugs-02.png"
+  },
+  {
+   "id": "rug_fur",
+   "name": "퍼 원형 러그",
+   "kind": "rug",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/rug_fur.png",
+   "w": 455,
+   "h": 297,
+   "anchor": [
+    228,
+    293
+   ],
+   "src": "docs/art-ref/room/props/rugs-03.png"
+  },
+  {
+   "id": "rug_heart",
+   "name": "하트 러그",
+   "kind": "rug",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/rug_heart.png",
+   "w": 440,
+   "h": 267,
+   "anchor": [
+    220,
+    263
+   ],
+   "src": "docs/art-ref/room/props/rugs-04.png"
+  },
+  {
+   "id": "cushion_heart",
+   "name": "하트 방석",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/cushion_heart.png",
+   "w": 399,
+   "h": 283,
+   "anchor": [
+    200,
+    279
+   ],
+   "src": "docs/art-ref/room/props/rugs-05.png"
+  },
+  {
+   "id": "laptop",
+   "name": "핑크 노트북",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/laptop.png",
+   "w": 325,
+   "h": 305,
+   "anchor": [
+    163,
+    301
+   ],
+   "src": "docs/art-ref/room/props/floor-01.png"
+  },
+  {
+   "id": "headphones",
+   "name": "헤드폰",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/headphones.png",
+   "w": 258,
+   "h": 282,
+   "anchor": [
+    129,
+    278
+   ],
+   "src": "docs/art-ref/room/props/floor-02.png"
+  },
+  {
+   "id": "heels",
+   "name": "통굽 구두",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/heels.png",
+   "w": 278,
+   "h": 275,
+   "anchor": [
+    139,
+    271
+   ],
+   "src": "docs/art-ref/room/props/floor-03.png"
+  },
+  {
+   "id": "bag_leopard",
+   "name": "호피 핸드백",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/bag_leopard.png",
+   "w": 247,
+   "h": 320,
+   "anchor": [
+    124,
+    316
+   ],
+   "src": "docs/art-ref/room/props/floor-04.png"
+  },
+  {
+   "id": "bag_shopping",
+   "name": "쇼핑백",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/bag_shopping.png",
+   "w": 251,
+   "h": 320,
+   "anchor": [
+    126,
+    316
+   ],
+   "src": "docs/art-ref/room/props/floor-05.png"
+  },
+  {
+   "id": "lipstick_big",
+   "name": "대형 립스틱",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/lipstick_big.png",
+   "w": 123,
+   "h": 323,
+   "anchor": [
+    62,
+    319
+   ],
+   "src": "docs/art-ref/room/props/floor-06.png"
+  },
+  {
+   "id": "plush_bobo",
+   "name": "보보 인형",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/plush_bobo.png",
+   "w": 242,
+   "h": 323,
+   "anchor": [
+    121,
+    319
+   ],
+   "src": "docs/art-ref/room/props/floor-07.png"
+  },
+  {
+   "id": "plush_jelly",
+   "name": "젤리 인형",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/plush_jelly.png",
+   "w": 270,
+   "h": 252,
+   "anchor": [
+    135,
+    248
+   ],
+   "src": "docs/art-ref/room/props/floor-08.png"
+  },
+  {
+   "id": "box_storage",
+   "name": "수납 박스",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/box_storage.png",
+   "w": 299,
+   "h": 288,
+   "anchor": [
+    150,
+    284
+   ],
+   "src": "docs/art-ref/room/props/floor-09.png"
+  }
+ ]
+}
