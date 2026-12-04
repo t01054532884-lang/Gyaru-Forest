@@ -1698,3 +1698,5 @@ if (import.meta.env.DEV) {
 
 // 🎎 2D 종이인형 45조합 점검 화면 (?dolltest=1) — 기획 15번 합격 기준 ⭐1
 if (new URLSearchParams(location.search).has('dolltest')) import('./dollTest.js').then((m) => m.runDollTest());
+// 🎎 2D 나나 큰 그림 보기 (?dollview=1) — 기획 15번 합격 기준 ⭐3 (참고 그림과 나란히 '나나 맞다' 판단)
+if (new URLSearchParams(location.search).has('dollview')) import('./dollView.js').then((m) => m.runDollView());
