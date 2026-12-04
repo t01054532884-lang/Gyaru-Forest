@@ -809,3 +809,8 @@ body.garden-open #menubar, body.garden-open #room-bar, body.garden-open #hud .ca
 @media (max-width: 760px) {
   #doll-stage { right: 0; bottom: auto; height: 43vh; }
 }
+/* 💬 중간 폭(761~1099, 예: 800×762)에서 접힌 채팅 바가 하단 메뉴와 겹치던 것 → 메뉴 위로. 대화·튜토리얼 말풍선이 뜨면 채팅은 잠깐 숨김 */
+@media (min-width: 761px) and (max-width: 1099px) {
+  body.ribbon #chat.collapsed { bottom: 96px; }
+}
+body.dialog-open #chat { display: none; }

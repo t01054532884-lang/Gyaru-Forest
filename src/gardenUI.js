@@ -189,7 +189,8 @@ export class GardenUI {
     if (!p) {
       // 심기: 열린 작물 + 잠긴 작물(수확 몇 번)
       const open = new Set(st.unlocked || []);
-      const tutSeed = this.tut === 'plant' && !st.tutorial?.seed;
+      // 1분컷 데이지(계정당 1번)를 아직 안 썼으면 튜토리얼 단계와 상관없이 보여 줌 (관리자팀 12/5)
+      const tutSeed = !st.tutorial?.seed;
       sh.innerHTML = `<div class="gd-title">🪴 ${i + 1}번 화분 · 뭐 심을까?</div><div class="gd-crops">` +
         (tutSeed ? `<button class="gd-crop tut-glow" data-do="tutseed"><span class="ic">🌼</span>데이지<small>처음이라 1분컷 ✌️ · 0💰</small></button>` : '') +
         Object.entries(GARDEN_CROPS).map(([id, c]) => {
