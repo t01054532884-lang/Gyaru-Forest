@@ -24,12 +24,10 @@ for (const [id, c] of Object.entries(CRAFTS)) add(`craft:${id}`, 'buy', c.fee);
 for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`room:${id}`, 'buy', it.price);
 
 // 팔기 (sell) — NPC 매입가
-for (const [id, c] of Object.entries(CROPS)) add(`crop:${id}`, 'sell', c.sell);
-for (const [id, f] of Object.entries(FRUITS)) add(`fruit:${id}`, 'sell', f.sell);
-for (const [id, o] of Object.entries(ORES)) if (o.sell != null) add(`ore:${id}`, 'sell', o.sell);
-for (const [id, e] of Object.entries(EGGS)) add(`egg:${id}`, 'sell', e.sell);
+// 농장·광산 팔기(crop·fruit·ore·egg·gemcraft)는 리본룸 전환으로 닫음: 서버가 가진 수를 모르는 상태라
+// 열어 두면 아무나 하루 상한까지 공짜로 돈을 받을 수 있음 (관리자팀 2026-12-04). 물고기는 하루 300 상한이 있어 유지
+void CROPS, FRUITS, ORES, EGGS;
 for (const [id, f] of Object.entries(FISH)) add(`fish:${id}`, 'sell', f.sell);
-for (const [id, c] of Object.entries(CRAFTS)) add(`gemcraft:${id}`, 'sell', c.sellBack);
 for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`roomsell:${id}`, 'sell', Math.floor(it.price * RESELL_RATE));
 
 // 몸 꾸미기 (body) / 헤어스타일 / 메이크업 카테고리
@@ -50,6 +48,6 @@ console.log('-- 자동 생성: node server/gen-catalog.mjs (손으로 고치지 
 console.log('truncate public.catalog;');
 console.log('insert into public.catalog (sku, kind, price) values');
 console.log(rows.map(([s, k, p]) => `  ('${esc(s)}', '${k}', ${p})`).join(',\n') + ';');
-console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
+console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('room_start', '${esc(JSON.stringify(Object.fromEntries(Object.entries(ROOM_ITEMS).filter(([,i])=>i.start).map(([k,i])=>[k,i.start]))))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 console.error(`가격 ${rows.length}개`);
