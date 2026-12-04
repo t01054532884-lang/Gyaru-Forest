@@ -1218,7 +1218,7 @@ async function loadAssets() {
       const j = await r.json();
       const img = await loadImg(j.img);
       if (img) {
-        S.bg = { img };
+        S.bg = { img, themes: j.themes || {}, theme: 'ribbon_pink' };
         G = { origin: j.origin || G.origin, tile: j.tile || G.tile, rowH: j.rowH || G.rowH };
         [VW, VH] = j.size || [img.width, img.height];
         for (const [wall, cells] of Object.entries(j.block || {})) for (const [u, v] of cells) S.wallBlock.add(`${wall}:${u}:${v}`);
@@ -1400,6 +1400,14 @@ export const room2d = {
     root.classList.add('edit');
     setMsg('');
     refreshPanel();
+  },
+  // 🎨 홈피 테마 = 방 빈 그림 (같은 구도·크기라 좌표 그대로) — ribbon_pink · black_gyaru · y2k_glitter
+  async setTheme(id) {
+    await build(false);
+    const src = S.bg?.themes?.[id];
+    if (!src || S.bg.theme === id) return;
+    const img = await loadImg(src);
+    if (img) Object.assign(S.bg, { img, theme: id });
   },
   hide() {
     S.mode = 'off';

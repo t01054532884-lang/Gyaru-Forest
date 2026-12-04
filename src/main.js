@@ -25,6 +25,7 @@ import { plazaMap, campMap } from './maps.js';
 import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
 import { room2d, toRoom2D } from './room2d.js';
 import { PhotoMode } from './photoMode.js';
+import { HomeUI } from './home.js';
 import { CHAR2D } from './paperdoll.js';
 import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
@@ -472,7 +473,7 @@ const game = {
     if (state.tut === 2 && cur.id === 'room' && !game.roomOwner) return openGift(0);
     if (state.tut === 3 && cur.id === 'room' && !game.roomOwner) {
       game.mode = 'dialog';
-      return game.ui.dialog('🎀 꾸미기', `${stepBubble(3)} 💗\n위 [🎀 꾸미기]를 눌러 케이크 테이블을 놓고, 하트 스탠드를 테이블 위에 올려 봐`, [
+      return game.ui.dialog('🎀 꾸미기', `${stepBubble(3)} 💗\n위 [🎀 꾸미기]를 눌러 하트 책상을 놓고, 하트 스탠드를 책상 위에 올려 봐`, [
         { label: '🎀 꾸미기 열기', fn: () => { game.endTalk(); game.openDecor(); } },
         { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
@@ -940,6 +941,7 @@ async function syncMyRoom(force) {
   const uid = await myUid();
   if (!uid) return;
   game.myUid = uid;
+  if (homeFor === 'me') game.home.show(null); // 내 계정이 정해지면 서버 홈피로 다시
   const r = await getRoom(uid);
   const room = getMap('room');
   room.version = r?.version ?? 0;
@@ -1686,6 +1688,12 @@ function update2DRoom() {
   if (!CHAR2D || r2Pending || room2d.editing) return;
   const room = getMap('room');
   const want = cur.id === 'room' && !room.gardenView;
+  const who = want ? game.roomOwner || 'me' : null;
+  if (who !== homeFor) {
+    homeFor = who;
+    if (who) game.home.show(game.roomOwner);
+    else game.home.hide();
+  }
   if (want && !room2d.visible) {
     r2Pending = true;
     r2Layout = room.room;
@@ -1806,6 +1814,10 @@ game.onRoomBought = (code, r) => {
 };
 // 📸 방 사진 모드 (2D 방에서, 내 방·남의 방 모두 — 내 캐릭터만 찍힘)
 game.photo = new PhotoMode(game);
+// 🏠 내 홈피 + 📝 스토리 (home.js) — 2D 방에 들어오면 그 방 주인 홈피 카드·스토리 줄
+game.home = new HomeUI(game);
+game.openStory = (kind = 'mood') => game.home.stories.compose(kind); // ➕ 스토리 시트(2팀)에서 부르기용
+let homeFor = undefined;
 loadServerFeatures(SUPABASE_URL, SUPABASE_ANON_KEY).then(() => game.chat?.updateAccess?.());
 game.openPhoto = () => {
   if (!CHAR2D || cur.id !== 'room' || game.mode !== 'play') return;

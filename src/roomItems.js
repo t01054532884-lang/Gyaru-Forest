@@ -121,6 +121,16 @@ const R2D = [
   ['bag_shopping', 'SMALL_Bag_Shopping_A', 'small', [1, 1], '쇼핑백', 40, 1, { scale: 1.05 }],
   ['lipstick_big', 'SMALL_Lipstick_Big_A', 'small', [1, 1], '대형 립스틱', 70, 0, { scale: 1.2 }],
   ['box_storage', 'SMALL_Box_Storage_A', 'small', [1, 1], '수납 박스', 60, 0, {}],
+  // 출시 소품 9개 더 (관리자팀 3168549, 41 → 50) — 같은 물건은 3D code 재사용 (하트 책상·의자는 3D 시작 세트라 이미 가짐)
+  ['chair_heart', 'FUR_Chair_Heart_A', 'floor', [1, 1], '하트 의자', 100, 0, { sit: true }],
+  ['desk_pink', 'FUR_Desk_Pink_A', 'floor', [2, 1], '핑크 책상', 250, 0, { surfaceK: 0.55 }],
+  ['bookshelf_plant', 'FUR_Bookcase_Plant_A', 'floor', [1, 1], '화분 책장', 350, 0, { surfaceK: 0.97 }],
+  ['wardrobe_heart', 'FUR_Wardrobe_Heart_A', 'floor', [1, 1], '하트 옷장', 400, 0, {}],
+  ['table_cloud', 'FUR_Table_Cloud_A', 'floor', [2, 2], '구름 원탁', 200, 0, { surfaceK: 0.62 }],
+  ['bookshelf_cube', 'FUR_Bookshelf_Cube_A', 'floor', [1, 1], '큐브 책장', 260, 0, { surfaceK: 0.97 }],
+  ['clock_heart', 'WALL_Clock_Heart_A', 'wall', [1, 1], '하트 벽시계', 90, 0, { scale: 1.4 }],
+  ['plant_hanging', 'WALL_Plant_Hanging_A', 'wall', [1, 2], '행잉 화분', 100, 0, { shear: false, scale: 1.3 }],
+  ['ribbon_wall', 'WALL_Ribbon_Big_A', 'wall', [1, 2], '큰 리본 벽장식', 120, 0, { scale: 1.5 }],
 ];
 const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
 export const ART2CODE = {};

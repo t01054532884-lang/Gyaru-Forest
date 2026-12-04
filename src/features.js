@@ -17,7 +17,7 @@ const BASE = {
   photoUpload: false, // 실제 사진 올리기 — 2차
   externalLinks: false, // 외부 링크
   kakaoInvite: false, // 카톡 초대
-  storyShare: false, // 📸 방 사진 → 스토리로 공유 (스토리 화면이 생기면 켬)
+  storyShare: true, // 📸 방 사진 → 스토리로 공유 (스토리 서버 schema-18, 룸 스토리는 1차)
 };
 const FLAVORS = {
   web: {},

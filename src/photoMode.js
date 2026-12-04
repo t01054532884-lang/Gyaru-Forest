@@ -59,7 +59,7 @@ export class PhotoMode {
       if (a === 'close') return this.close();
       if (a === 'save') return this.save();
       if (a === 'phone') return this.download();
-      if (a === 'story') return this.game.toast('➕ 스토리는 곧 열려요');
+      if (a === 'story') return this.share();
       if (g && v) {
         this.st[g] = v;
         this.compose(g === 'expr' || g === 'frame');
@@ -195,6 +195,16 @@ export class PhotoMode {
     }
     this.msg('💾 저장했어요!');
     this.onSaved?.();
+  }
+
+  // ➕ 스토리로 공유 (방 사진 = 룸 스토리, 하루 10장) — home.js StoryUI
+  async share() {
+    const st = this.game.home?.stories;
+    if (!st || !this.game.net?.ws) return this.msg('스토리는 서버에 연결되면 올릴 수 있어요');
+    this.msg('스토리에 올리는 중…');
+    const ok = await st.shareRoomShot(this.cv.toDataURL('image/jpeg', 0.9));
+    this.msg(ok ? '➕ 스토리에 올렸어요!' : '');
+    if (ok) this.onSaved?.();
   }
 
   download() {

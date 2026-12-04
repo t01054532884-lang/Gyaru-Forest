@@ -1,0 +1,384 @@
+// 🏠 내 홈피 (기획 11번 4장) + 📝 스토리 (11번 5장 · 14번) — 개발 1팀
+// 홈피 = 내 룸: 방 위에 대문 카드(대문 사진·한 줄·오늘의 기분·TODAY/TOTAL·🎵) → 누르면 홈피 창
+//   (프로필·친구평·방명록 / 내 홈피면 한 줄·대문 사진·테마 3종·배경음악·공개 범위·승인 대기 친구평)
+// 스토리: 방 위 동그라미 줄(24시간) + 올리기 창(😊 기분 · ✍️ 글 · 📷 사진 · 📸 방 사진은 사진 모드에서)
+// 서버: homeNet.js (schema-18·19). 서버가 없으면 내 홈피만 이 기기 값(state.home)으로
+import * as net from './homeNet.js';
+import { THEMES, POSES, MOODS, BGMS, VIS, homeErrText } from './homeNet.js';
+import { uploadPhotoFlow, signedUrls, markReported } from './photoUpload.js';
+import { room2d } from './room2d.js';
+import { on } from './features.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const poseName = (p) => POSES.find(([k]) => k === p)?.[1] || '';
+const BGM_OFF_KEY = 'garu-bgm-others-off';
+
+export class HomeUI {
+  constructor(game) {
+    this.game = game;
+    this.owner = null; // null = 내 홈피
+    this.data = null;
+    this.audio = null;
+    this.card = document.createElement('div');
+    this.card.id = 'home-card';
+    this.card.className = 'hidden';
+    document.body.appendChild(this.card);
+    this.card.onclick = (e) => {
+      if (e.target.closest('[data-bgm]')) return this.toggleBgm();
+      this.openPanel();
+    };
+    this.stories = new StoryUI(game, this);
+  }
+
+  // 방에 들어올 때: owner = 남의 방 주인 uid (내 방이면 null)
+  async show(owner) {
+    this.owner = owner || null;
+    this.stopBgm();
+    this.card.classList.remove('hidden');
+    this.card.innerHTML = '<div class="hc-wait">🏠 홈피 불러오는 중…</div>';
+    const g = this.game;
+    let d = null;
+    const id = owner || g.myUid;
+    if (id && g.net?.ws) {
+      d = await net.homeGet(id);
+      if (d?.error) {
+        this.card.innerHTML = `<div class="hc-wait">${d.error === 'private' ? '🔒 홈피는 주인만 볼 수 있어요' : '🏠 홈피를 못 불러왔어요'}</div>`;
+        this.data = null;
+        return;
+      }
+      if (owner) net.homeVisit(owner).then((v) => !v?.error && this.data && Object.assign(this.data, v) && this.renderCard());
+    }
+    if (this.owner !== (owner || null)) return; // 그사이 다른 방
+    // 서버 없으면 내 홈피만 이 기기 값
+    this.data = d || { owner: null, nick: g.state.name || '나', ...(g.state.home || {}), theme: g.state.home?.theme || 'ribbon_pink', today: 0, total: 0, notes: [], local: true };
+    this.applyTheme();
+    this.renderCard();
+    this.stories.refresh();
+  }
+  hide() {
+    this.card.classList.add('hidden');
+    this.stopBgm();
+    document.body.removeAttribute('data-home-theme');
+    this.stories.hide();
+  }
+  get mine() {
+    return !this.owner;
+  }
+  applyTheme() {
+    const t = this.data?.theme || 'ribbon_pink';
+    document.body.dataset.homeTheme = t;
+    room2d.setTheme(t);
+  }
+
+  async renderCard() {
+    const d = this.data;
+    if (!d) return;
+    const m = d.mood;
+    const bgmOff = !this.mine && localStorage.getItem(BGM_OFF_KEY) === '1';
+    this.card.innerHTML = `
+      <div class="hc-banner">${d.banner_path ? '<img alt="">' : '🎀'}</div>
+      <div class="hc-body">
+        <div class="hc-nick">${esc(d.nick)}의 홈피</div>
+        <div class="hc-intro">${esc(d.intro || (this.mine ? '눌러서 한 줄 소개를 써 봐요 ✏️' : ''))}</div>
+        <div class="hc-mood">${m ? `💭 ${esc(m.emoji || '')} ${esc(poseName(m.pose))} ${esc(m.text || '')}` : this.mine ? '💭 오늘의 기분을 올려 봐요' : ''}</div>
+      </div>
+      <div class="hc-side"><div class="hc-count">TODAY <b>${d.today | 0}</b> · TOTAL <b>${d.total | 0}</b></div>
+        ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악">${this.audio && !this.audio.paused ? '⏸' : '▶'} 🎵 ${esc(BGMS.find(([k]) => k === d.bgm)?.[1] || '')}</button>` : ''}</div>`;
+    if (d.banner_path) {
+      const urls = await signedUrls('banners', [d.banner_path]);
+      const img = this.card.querySelector('.hc-banner img');
+      if (img && urls.get(d.banner_path)) img.src = urls.get(d.banner_path);
+    }
+  }
+
+  // 🎵 배경음악: 들어오면 바로 안 나오고 ▶ 눌러야 재생 (브라우저 규칙 + 갑자기 소리 나지 않게)
+  toggleBgm() {
+    const id = this.data?.bgm;
+    if (!id) return;
+    if (this.audio && !this.audio.paused) {
+      this.audio.pause();
+      return this.renderCard();
+    }
+    if (!this.audio || this.audio.dataset.id !== id) {
+      this.stopBgm();
+      this.audio = new Audio(`/bgm/${id}.mp3`);
+      this.audio.dataset.id = id;
+      this.audio.loop = true;
+      this.audio.volume = 0.5;
+    }
+    this.audio.play().then(() => this.renderCard()).catch(() => this.game.toast('🎵 배경음악은 곧 들어와요 (곡 준비 중)'));
+  }
+  stopBgm() {
+    if (this.audio) {
+      this.audio.pause();
+      this.audio = null;
+    }
+  }
+
+  // 홈피 창
+  async openPanel() {
+    const d = this.data;
+    if (!d) return;
+    document.getElementById('home-panel')?.remove();
+    const el = document.createElement('div');
+    el.id = 'home-panel';
+    const notes = (d.notes || []).map((n) => `<li><b>${esc(n.author_nick)}</b> ${esc(n.text)}</li>`).join('') || '<li class="empty">아직 친구평이 없어요</li>';
+    el.innerHTML = `<div class="hp-box">
+      <div class="hp-head"><b>🏠 ${esc(d.nick)}의 홈피</b><button class="x" data-a="close">✕</button></div>
+      <div class="hp-sec">💭 오늘의 기분</div>
+      <div class="hp-mood">${d.mood ? `${esc(d.mood.emoji || '')} ${esc(poseName(d.mood.pose))} ${esc(d.mood.text || '')}` : '—'}${this.mine ? ' <button data-a="mood">😊 기분 올리기</button>' : ''}</div>
+      ${d.tags?.length ? `<div class="hp-tags">${d.tags.map((t) => `#${esc(t)}`).join(' ')}</div>` : ''}
+      <div class="hp-sec">💌 친구평</div><ul class="hp-notes">${notes}</ul>
+      ${d.can_note ? `<div class="hp-row"><input data-i="note" maxlength="20" placeholder="친구평 20자 (주인이 승인하면 보여요)" value="${esc(d.my_note?.text || '')}"><button data-a="note">남기기</button></div>${d.my_note ? `<small>내 친구평: ${d.my_note.status === 'approved' ? '✅ 보이는 중' : '⏳ 승인 대기'}</small>` : ''}` : ''}
+      <div class="hp-row"><button data-a="gb">📒 방명록</button>${!this.mine && d.bgm ? `<label class="hp-chk"><input type="checkbox" data-a="bgmoff" ${localStorage.getItem(BGM_OFF_KEY) === '1' ? 'checked' : ''}> 다른 홈피 배경음악 끄기</label>` : ''}</div>
+      ${this.mine ? this.mineHtml(d) : ''}
+      <div class="hp-msg"></div></div>`;
+    document.body.appendChild(el);
+    const msg = (t) => (el.querySelector('.hp-msg').textContent = t);
+    el.onclick = async (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (e.target === el || a === 'close') return el.remove();
+      if (a === 'gb') return el.remove(), this.game.guestbook?.open(this.owner || this.game.myUid, this.owner ? this.game.roomOwnerName : null, this.mine);
+      if (a === 'mood') return el.remove(), this.stories.compose('mood');
+      if (a === 'note') {
+        const r = await net.noteWrite(this.owner, el.querySelector('[data-i=note]').value.trim());
+        return msg(r.error ? homeErrText(r.error) : '💌 남겼어요 — 주인이 승인하면 보여요');
+      }
+      if (a === 'bgmoff') {
+        localStorage.setItem(BGM_OFF_KEY, e.target.checked ? '1' : '0');
+        if (e.target.checked) this.stopBgm();
+        return this.renderCard();
+      }
+      if (a === 'theme' || a === 'bgm' || a === 'vis') {
+        const v = e.target.closest('[data-v]')?.dataset.v ?? e.target.value;
+        const key = a === 'vis' ? 'visibility' : a;
+        const r = await this.save({ [key]: v });
+        if (r) msg('✅ 바꿨어요');
+        if (a === 'theme') this.applyTheme();
+        return this.openPanel();
+      }
+      if (a === 'intro') {
+        const r = await this.save({ intro: el.querySelector('[data-i=intro]').value.trim() });
+        return r && msg('✅ 한 줄 소개를 바꿨어요');
+      }
+      if (a === 'banner') return this.changeBanner(msg);
+      if (a === 'approve' || a === 'hide') {
+        const r = await net.noteSet(+e.target.dataset.id, a);
+        if (!r.error) e.target.closest('li')?.remove();
+        return msg(r.error ? homeErrText(r.error) : a === 'approve' ? '✅ 보이게 했어요' : '🙈 숨겼어요');
+      }
+    };
+    el.querySelector('select[data-a=bgm]')?.addEventListener('change', (e) => el.onclick({ target: e.target }));
+    if (this.mine && !d.local) {
+      const pend = await net.notePending();
+      const ul = el.querySelector('.hp-pending');
+      if (ul) ul.innerHTML = pend.map((n) => `<li><b>${esc(n.author_nick)}</b> ${esc(n.text)} <button data-a="approve" data-id="${n.id}">✅</button><button data-a="hide" data-id="${n.id}">🙈</button></li>`).join('') || '<li class="empty">없어요</li>';
+    }
+  }
+  mineHtml(d) {
+    return `<div class="hp-sec">✏️ 내 홈피 꾸미기</div>
+      <div class="hp-row"><input data-i="intro" maxlength="30" placeholder="한 줄 소개 30자" value="${esc(d.intro || '')}"><button data-a="intro">저장</button></div>
+      <div class="hp-row"><button data-a="banner">🖼️ 대문 사진 바꾸기</button></div>
+      <div class="hp-sec">🎨 홈피 테마 <small>(홈피 + 방 벽지·바닥)</small></div>
+      <div class="hp-row">${THEMES.map(([k, n]) => `<button data-a="theme" data-v="${k}" class="${d.theme === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="hp-sec">🎵 배경음악</div>
+      <div class="hp-row"><select data-a="bgm"><option value="">없음</option>${BGMS.map(([k, n]) => `<option value="${k}" ${d.bgm === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="hp-sec">🔒 홈피 공개 범위</div>
+      <div class="hp-row">${VIS.map(([k, n]) => `<button data-a="vis" data-v="${k}" class="${(d.visibility || 'private') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${d.local ? '' : '<div class="hp-sec">⏳ 승인 대기 친구평</div><ul class="hp-pending"><li class="empty">불러오는 중…</li></ul>'}`;
+  }
+  async save(info) {
+    const d = this.data;
+    if (d.local) {
+      // 서버 없음: 이 기기 값
+      if (info.bgm === '') info.bgm = null;
+      this.game.state.home = { ...(this.game.state.home || {}), ...info };
+      Object.assign(d, info);
+      this.game.changed();
+      this.renderCard();
+      return true;
+    }
+    const r = await net.homeSet(info);
+    if (r.error) {
+      this.game.toast(homeErrText(r.error));
+      return false;
+    }
+    Object.assign(d, info);
+    if (info.visibility) this.game.onRoomInfoSaved?.({ visibility: info.visibility });
+    this.renderCard();
+    return true;
+  }
+  async changeBanner(msg) {
+    if (this.data.local) return msg('🖼️ 대문 사진은 서버에 연결되면 바꿀 수 있어요');
+    const r = await uploadPhotoFlow({ purpose: 'story', reserve: net.bannerReserve, title: '대문 사진으로 할까요?', okLabel: '바꾸기', notice: { seen: !!this.game.state.photoNoticeSeen, onSeen: () => (this.game.state.photoNoticeSeen = true) } });
+    if (!r) return;
+    if (r.error) return msg(r.error === 'daily_photo_limit' ? '오늘 대문 사진은 5번까지 바꿀 수 있어요' : r.text || homeErrText(r.error));
+    if (await this.save({ banner_path: r.path })) msg('🖼️ 대문 사진을 바꿨어요');
+  }
+}
+
+// ── 📝 스토리 ──
+class StoryUI {
+  constructor(game, home) {
+    this.game = game;
+    this.home = home;
+    this.strip = document.createElement('div');
+    this.strip.id = 'story-strip';
+    this.strip.className = 'hidden';
+    document.body.appendChild(this.strip);
+    this.strip.onclick = (e) => {
+      if (e.target.closest('[data-new]')) return this.compose('mood');
+      const i = e.target.closest('[data-i]')?.dataset.i;
+      if (i != null) this.view(+i);
+    };
+    this.feed = [];
+  }
+  hide() {
+    this.strip.classList.add('hidden');
+  }
+  // 24시간 스토리 줄 (사람마다 동그라미 하나, 안 본 게 있으면 핑크 테두리)
+  async refresh() {
+    if (!this.game.net?.ws) return this.hide();
+    this.feed = await net.storyFeed();
+    const by = new Map();
+    for (const s of this.feed) {
+      const k = s.owner;
+      if (!by.has(k)) by.set(k, { nick: s.nick, mine: s.mine, list: [] });
+      by.get(k).list.push(s);
+    }
+    this.people = [...by.values()].sort((a, b) => b.mine - a.mine);
+    this.strip.innerHTML = `<button data-new class="st-new" title="스토리 올리기">➕<small>올리기</small></button>` +
+      this.people.map((p, i) => `<button data-i="${i}" class="st-p${p.list.some((s) => !s.seen && !s.mine) ? ' unseen' : ''}"><span>${esc(p.list[0].emoji || (p.list[0].kind === 'text' ? '✍️' : '📸'))}</span><small>${esc(p.mine ? '나' : p.nick)}</small></button>`).join('');
+    this.strip.classList.remove('hidden');
+  }
+  async view(pi, si = 0) {
+    const p = this.people?.[pi];
+    const s = p?.list[si];
+    if (!s) return;
+    document.getElementById('story-view')?.remove();
+    const el = document.createElement('div');
+    el.id = 'story-view';
+    const when = s.hour ? new Date(s.hour).getHours() : null;
+    el.innerHTML = `<div class="sv-box">
+      <div class="sv-head"><b>${esc(p.mine ? '내 스토리' : p.nick)}</b> <small>${when != null ? `${when < 12 ? '오전' : '오후'} ${when % 12 || 12}시쯤` : ''} · ${si + 1}/${p.list.length}</small><button class="x" data-a="close">✕</button></div>
+      <div class="sv-body">${s.path ? '<img alt="스토리 사진">' : `<div class="sv-big">${esc(s.emoji || '✍️')}</div>`}
+        ${s.pose ? `<div class="sv-pose">${esc(poseName(s.pose))}</div>` : ''}${s.text ? `<div class="sv-text">${esc(s.text)}</div>` : ''}</div>
+      <div class="sv-act">${si > 0 ? '<button data-a="prev">◀</button>' : ''}${si < p.list.length - 1 ? '<button data-a="next">▶</button>' : ''}
+        ${s.mine ? '<button data-a="del">🗑️ 지우기</button>' : s.path ? '<button data-a="report">🚨 신고</button>' : ''}</div></div>`;
+    document.body.appendChild(el);
+    if (s.path) {
+      const urls = await signedUrls('stories', [s.path]);
+      const img = el.querySelector('.sv-body img');
+      if (img) img.src = urls.get(s.path) || '';
+    }
+    if (!s.mine && !s.seen) {
+      s.seen = true;
+      net.storySeen(s.id);
+    }
+    el.onclick = async (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (e.target === el || a === 'close') return el.remove(), this.refresh();
+      if (a === 'prev') return this.view(pi, si - 1);
+      if (a === 'next') return this.view(pi, si + 1);
+      if (a === 'del') {
+        if (!confirm('이 스토리를 지울까요? (서버에서도 바로 지워져요)')) return;
+        const r = await net.storyDelete(s.id);
+        if (r.error) return this.game.toast(homeErrText(r.error));
+        el.remove();
+        this.game.toast('🗑️ 지웠어요');
+        return this.refresh();
+      }
+      if (a === 'report') {
+        const sexual = confirm('신고할까요?\n[확인] 야하거나 불쾌한 사진 (바로 가려져요) · [취소] 그만두기');
+        if (!sexual) return;
+        const r = await net.storyPhotoReport(s.path, 'sexual');
+        markReported(el.querySelector('.sv-body img'));
+        this.game.toast(r.error ? '신고를 못 보냈어요 — 잠시 뒤 다시' : '🚨 신고했어요. 고마워요');
+      }
+    };
+  }
+
+  // 올리기 창: kind 'mood' | 'text' | 'photo'
+  compose(kind = 'mood') {
+    const g = this.game;
+    if (!g.net?.ws) return g.toast('📝 스토리는 서버에 연결되면 올릴 수 있어요');
+    document.getElementById('story-compose')?.remove();
+    const el = document.createElement('div');
+    el.id = 'story-compose';
+    const st = { kind, emoji: '😊', pose: 'cafe', text: '', friends: true };
+    const draw = () => {
+      el.innerHTML = `<div class="sc-box">
+        <div class="hp-head"><b>➕ 스토리 올리기</b><button class="x" data-a="close">✕</button></div>
+        <div class="hp-row">${[['mood', '😊 기분'], ['text', '✍️ 글'], ...(on('photoUpload') ? [['photo', '📷 사진']] : [])].map(([k, n]) => `<button data-k="${k}" class="${st.kind === k ? 'on' : ''}">${n}</button>`).join('')}<button data-a="room">📸 방 사진</button></div>
+        ${st.kind === 'mood' ? `<div class="hp-sec">기분</div><div class="hp-row">${MOODS.map((m) => `<button data-e="${m}" class="${st.emoji === m ? 'on' : ''}">${m}</button>`).join('')}</div>
+          <div class="hp-sec">지금 하는 일</div><div class="hp-row">${POSES.map(([k, n]) => `<button data-p="${k}" class="${st.pose === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}
+        ${st.kind === 'photo' ? '<p class="hp-note">사진을 고르면 위치 정보는 빠지고 작게 줄여서 올려요 · 하루 10장</p>' : ''}
+        <textarea data-i="text" maxlength="${st.kind === 'mood' ? 30 : 100}" placeholder="${st.kind === 'mood' ? '한 줄 (30자, 안 써도 돼요)' : st.kind === 'text' ? '오늘 이야기 (100자)' : '사진에 한 줄 (선택)'}">${esc(st.text)}</textarea>
+        <div class="hp-sec">누가 봐요?</div>
+        <div class="hp-row"><label class="hp-chk"><input type="checkbox" checked disabled> 🎀 내 모임 전부</label><label class="hp-chk"><input type="checkbox" data-a="friends" ${st.friends ? 'checked' : ''}> 💞 친구</label></div>
+        <div class="hp-row"><button class="main" data-a="post">올리기 ✨</button></div><div class="hp-msg"></div></div>`;
+    };
+    draw();
+    document.body.appendChild(el);
+    el.oninput = (e) => {
+      if (e.target.dataset.i === 'text') st.text = e.target.value;
+    };
+    el.onclick = async (e) => {
+      const t = e.target.closest('button,input');
+      if (e.target === el || t?.dataset.a === 'close') return el.remove();
+      if (!t) return;
+      if (t.dataset.k) (st.kind = t.dataset.k), draw();
+      else if (t.dataset.e) (st.emoji = t.dataset.e), draw();
+      else if (t.dataset.p) (st.pose = t.dataset.p), draw();
+      else if (t.dataset.a === 'friends') st.friends = t.checked;
+      else if (t.dataset.a === 'room') {
+        el.remove();
+        if (g.mapId !== 'room') g.goRoom();
+        return g.openPhoto?.();
+      } else if (t.dataset.a === 'post') {
+        const msg = (m) => (el.querySelector('.hp-msg').textContent = m);
+        t.disabled = true;
+        const r = await this.post(st, msg);
+        t.disabled = false;
+        if (r) el.remove();
+      }
+    };
+  }
+  // 올리기 (사진이면 2팀 공통 길로 먼저 올림)
+  async post(st, msg) {
+    const g = this.game;
+    const s = { kind: st.kind, text: st.text.trim(), audience: { friends: st.friends, followers: false } };
+    if (st.kind === 'mood') Object.assign(s, { emoji: st.emoji, pose: st.pose });
+    if (st.kind === 'photo') {
+      const up = await uploadPhotoFlow({ purpose: 'story', reserve: net.storyPhotoReserve, title: '스토리에 올릴까요?', okLabel: '올리기', notice: { seen: !!g.state.photoNoticeSeen, onSeen: () => (g.state.photoNoticeSeen = true) } });
+      if (!up) return false;
+      if (up.error) return msg(up.error === 'daily_photo_limit' ? '오늘 올릴 수 있는 스토리 사진(10장)을 다 썼어요' : up.text || homeErrText(up.error)), false;
+      s.path = up.path;
+    }
+    return this.create(s, msg);
+  }
+  async create(s, msg = (t) => this.game.toast(t)) {
+    const r = await net.storyCreate(s);
+    if (r.error) {
+      msg(r.error === 'daily_limit' ? (s.kind === 'room' || s.kind === 'photo' ? '오늘 올릴 수 있는 스토리 사진(10장)을 다 썼어요' : '오늘 글·기분 스토리는 20개까지예요') : homeErrText(r.error));
+      return false;
+    }
+    this.game.toast('✨ 스토리를 올렸어요 (24시간 동안 보여요)');
+    this.game.dailyFirst?.('story');
+    if (s.kind === 'mood' && this.home.mine && this.home.data) {
+      this.home.data.mood = { emoji: s.emoji, pose: s.pose, text: s.text };
+      this.home.renderCard();
+    }
+    this.refresh();
+    return true;
+  }
+  // 📸 사진 모드 → 스토리 (방 사진 = kind 'room', 같은 하루 10장)
+  async shareRoomShot(dataUrl) {
+    const { prepPhoto } = await import('./photoPrep.js');
+    const { uploadPrepared } = await import('./photoUpload.js');
+    const prep = await prepPhoto(dataUrl);
+    const up = await uploadPrepared(prep, net.storyPhotoReserve);
+    if (up.error) return this.game.toast(up.error === 'daily_photo_limit' ? '오늘 올릴 수 있는 스토리 사진(10장)을 다 썼어요' : homeErrText(up.error)), false;
+    return this.create({ kind: 'room', path: up.path, text: '', audience: { friends: true, followers: false } });
+  }
+}

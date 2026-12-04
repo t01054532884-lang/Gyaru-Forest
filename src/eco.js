@@ -80,4 +80,4 @@ export const claimDailyFirst = (kind) => rawCall('claim_daily_first', { kind });
 export const claimFirst = (kind) => rawCall('claim_first', { kind });
 // 💗 찜 (schema-14): sku = room:/cloth:/hairstyle:/makeup: (가격표에 있는 것만, 최대 200)
 export const wishToggle = (sku) => rawCall('wish_toggle', { sku });
-export const myWishes = () => rawCall('my_wishes', {});
+export const myWishes = () => import('./homeNet.js').then((m) => m.callList('my_wishes')); // 배열 응답 (rawCall 은 배열을 오류로 봄)
