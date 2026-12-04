@@ -3,8 +3,9 @@
 //   MockDmApi   — 개발 서버(npm run dev) 또는 ?dmmock=1 에서만. localStorage + 가짜 친구·모임, 답장·입력 중 흉내
 //   ServerDmApi — 배포 빌드. Supabase 함수 + 방 서버 dm:<id>. 서버 함수가 아직 없으면 error 'not_ready'
 // 화면(dm.js · groups.js · phone.js)은 createDmApi(game) 가 준 것만 씀.
-import { getSession, rpc, blockUser, myBlocks, SB_URL, SB_KEY } from './auth.js';
+import { getSession, rpc, blockUser, myBlocks } from './auth.js';
 import { PLAZA_SERVER } from './config.js';
+import { storageUpload, signedUrls, cachedSignedUrl } from './photoUpload.js';
 
 export const REACTIONS = ['💗', '😂', '😮', '😢', '👏', '🔥'];
 export const MAX_TEXT = 300;
@@ -673,50 +674,16 @@ export class ServerDmApi extends Emitter {
     this.game = game;
     this.kind = 'server';
     this.reportOverWs = true;
-    this.signed = new Map(); // path → { url, until }
   }
   photoUrl(p) {
     if (!p || p.expired) return null;
-    if (p.url) return p.url;
-    const c = p.path && this.signed.get(p.path);
-    return c && c.until > Date.now() ? c.url : null;
+    return p.url || (p.path && cachedSignedUrl('dm', p.path)) || null;
   }
-  // 받은 메시지의 사진 path → 서명 주소. 새로 받은 게 있으면 true (화면이 다시 그림)
+  // 받은 메시지의 사진 path → 서명 주소(photoUpload.js). 새로 받은 게 있으면 true (화면이 다시 그림)
   async resolvePhotos(msgs) {
-    const need = [...new Set(msgs.filter((m) => m.photo?.path && !m.photo.expired && !this.photoUrl(m.photo)).map((m) => m.photo.path))];
+    const need = msgs.filter((m) => m.photo?.path && !m.photo.expired && !this.photoUrl(m.photo)).map((m) => m.photo.path);
     if (!need.length) return false;
-    const s = await getSession();
-    if (!s) return false;
-    const r = await fetch(`${SB_URL}/storage/v1/object/sign/dm`, {
-      method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ expiresIn: 3600, paths: need }),
-    }).catch(() => null);
-    if (!r?.ok) return false;
-    const list = await r.json().catch(() => []);
-    let got = false;
-    for (const x of Array.isArray(list) ? list : []) {
-      const u = x.signedURL || x.signedUrl;
-      if (!u || x.error) continue;
-      this.signed.set(x.path, { url: u.startsWith('http') ? u : `${SB_URL}/storage/v1${u}`, until: Date.now() + 55 * 60e3 });
-      got = true;
-    }
-    return got;
-  }
-  get me() {
-    return this.game.myUid;
-  }
-  async call(fn, body) {
-    const s = await getSession();
-    if (!s) return { error: 'offline' };
-    try {
-      const r = await rpc(s, fn, body);
-      return r ?? { ok: true };
-    } catch (e) {
-      const m = String(e.message || '');
-      if (/Could not find the function|does not exist|PGRST202/i.test(m)) return { error: 'not_ready' };
-      return { error: m in ERR_TEXT ? m : 'server' };
-    }
+    return (await signedUrls('dm', need)).size > 0;
   }
   attachNet(net) {
     if (!net?.on || net === this.net) return;
@@ -757,20 +724,8 @@ export class ServerDmApi extends Emitter {
     const mime = blob.type || 'image/jpeg';
     const r = await this.call('dm_photo_upload', { thread_id: tid, kind, bytes: blob.size, mime });
     if (r.error) return r;
-    const s = await getSession();
-    if (!s) return { error: 'offline' };
-    try {
-      const path = String(r.path).split('/').map(encodeURIComponent).join('/');
-      const up = await fetch(`${SB_URL}/storage/v1/object/${r.bucket || 'dm'}/${path}`, {
-        method: 'POST',
-        headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': mime, 'x-upsert': 'false' },
-        body: blob,
-      });
-      if (!up.ok) return { error: up.status === 413 ? 'too_big' : 'server' };
-    } catch {
-      return { error: 'server' };
-    }
-    return { key: r.key || r.path, path: r.path };
+    const e = await storageUpload(r.bucket || 'dm', r.path, blob);
+    return e ? { error: e } : { key: r.key || r.path, path: r.path };
   }
   connect(tid, onEvent) {
     let ws = null, closed = false, tries = 0, opened = false;

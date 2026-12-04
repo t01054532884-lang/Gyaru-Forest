@@ -6,6 +6,7 @@
 import { on } from './features.js';
 import { REACTIONS, STICKERS, MAX_TEXT, stickerEmoji, errText, checkText, previewText } from './dmApi.js';
 import { prepPhoto, PREP_ERR } from './photoPrep.js';
+import { photoNoticeCard, photoPreviewCard } from './photoUpload.js'; // 📷 사진 공통 길 (1팀 스토리도 같은 카드)
 import { esc, head, shortTime, clock, dayLabel, sheet, ask, onLongPress } from './phoneKit.js';
 
 const REPORTED_KEY = 'garu-dm-reported-v1';
@@ -655,24 +656,19 @@ export class DmApp {
     }
   }
 
-  // 내 폰 사진 첫 안내 카드 (만 14~18세는 매번, 기획 14·19)
-  async photoNotice() {
+  // 내 폰 사진 첫 안내 카드 (만 14~18세는 매번, 기획 14·19) — photoUpload.js 공통 카드
+  photoNotice() {
     const st = this.settingsCache || {};
-    if (st.photo_notice_at && !st.minor) return true;
-    const v = await ask(this.host, {
-      title: '📷 사진 보내기 전에 확인해요',
-      body: `<ul class="dm-notice">
-        <li>🙋 다른 사람 <b>얼굴</b>이 나오면 꼭 동의를 받아요</li>
-        <li>🏠 <b>집·학교</b> 이름표, 교복 명찰, <b>창밖 풍경</b>이 너무 자세하지 않나요?</li>
-        <li>📦 <b>택배 송장·차 번호판·전화번호</b>가 보이지 않나요?</li>
-        <li>📍 위치 정보(GPS)는 자동으로 지워요 · 사진은 90일 뒤 사라져요</li>
-        <li>🚫 불법 촬영물·성적인 사진은 바로 삭제되고 영구 정지돼요</li></ul>`,
-      buttons: [['no', '취소'], ['ok', '확인했어요', 'main']],
+    return photoNoticeCard({
+      host: this.host,
+      purpose: 'dm',
+      seen: !!st.photo_notice_at,
+      minor: st.minor !== false,
+      onSeen: async () => {
+        const r = await this.api.setSettings({ photo_notice_seen: true });
+        if (r && !r.error) this.settingsCache = r;
+      },
     });
-    if (v !== 'ok') return false;
-    const r = await this.api.setSettings({ photo_notice_seen: true });
-    if (r && !r.error) this.settingsCache = r;
-    return true;
   }
 
   async sendPhonePhoto(file) {
@@ -683,13 +679,7 @@ export class DmApp {
     } catch (e) {
       return this.toast(PREP_ERR[e.message] || '사진을 읽지 못했어요');
     }
-    const kb = Math.round(p.blob.size / 1024);
-    const v = await ask(this.host, {
-      title: '이 사진을 보낼까요?',
-      body: `<img class="dm-prev" src="${p.url}" alt="" /><small>📏 ${p.w}×${p.h} · ${kb}KB · 📍 위치 정보 지웠어요</small>`,
-      buttons: [['no', '취소'], ['ok', '보내기', 'main']],
-    });
-    if (v !== 'ok') return URL.revokeObjectURL(p.url);
+    if (!(await photoPreviewCard({ host: this.host, prep: p }))) return URL.revokeObjectURL(p.url);
     const up = await this.api.uploadPhoto(this.t.id, 'photo', p.blob);
     if (up.error) return this.toast(errText(up.error));
     this.sendNow({ kind: 'photo', photo: { key: up.key, path: up.path, w: p.w, h: p.h } }, p.url);
