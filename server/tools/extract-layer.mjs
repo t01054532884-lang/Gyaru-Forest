@@ -256,6 +256,43 @@ if (KIND === 'body') {
   const area = morph(clean, W, H, 14, false); // 덩어리 둘레 14px 까지
   const keep = new Uint8Array(W * H);
   for (let p = 0; p < W * H; p++) keep[p] = clean[p] || (area[p] && weak[p]) ? 1 : 0;
+  // 옷: 옷 안에 갇힌 작은 구멍(기본 몸과 같은 색이라 차이가 안 난 곳 — 예: 통굽 부츠 윗부분 = 기본 흰 양말 색)도 옷으로
+  if (KIND === 'item') {
+    const seen = new Uint8Array(W * H), q = new Int32Array(W * H);
+    let filled = 0;
+    for (let p0 = 0; p0 < W * H; p0++) {
+      if (keep[p0] || seen[p0]) continue;
+      let t = 0, h = 0, border = false;
+      q[t++] = p0;
+      seen[p0] = 1;
+      while (h < t) {
+        const c = q[h++], x = c % W, y = (c / W) | 0;
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1 || al[c * 4 + 3] < 20) border = true; // 그림 밖·투명과 이어짐 = 구멍 아님
+        for (const n of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, y > 0 ? c - W : -1, y < H - 1 ? c + W : -1]) if (n >= 0 && !keep[n] && !seen[n]) { seen[n] = 1; q[t++] = n; }
+      }
+      if (!border && t < 40000) { for (let k = 0; k < t; k++) keep[q[k]] = 1; filled += t; }
+    }
+    if (filled) console.error(`옷 안 구멍 메움: ${filled}px`);
+  }
+  // 고정 색 소품(곰 가방 등): 테두리 선 바깥은 버림 — 바깥 둘레에서 선을 넘지 않고 닿는 곳(배경 흰색·그림자·옷 위 잔여) = 바깥
+  if (KIND === 'fixed') {
+    // 바깥으로 번지는 건 흰~회~연보라(채도 낮고 밝은 색)만 — 곰 털 같은 갈색은 선에 틈이 있어도 안 넘어감
+    const lineAt = (p) => { const [, s2, v2] = hsv(al[p * 4], al[p * 4 + 1], al[p * 4 + 2]); return !(s2 < 0.22 && v2 > 0.55); };
+    const outside = new Uint8Array(W * H), q = [];
+    for (let p = 0; p < W * H; p++) {
+      if (!keep[p] || lineAt(p)) continue;
+      const x = p % W, y = (p / W) | 0;
+      const edge = [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1].some((n) => n < 0 || !keep[n]);
+      if (edge) { outside[p] = 1; q.push(p); }
+    }
+    while (q.length) {
+      const p = q.pop(), x = p % W, y = (p / W) | 0;
+      for (const n of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1]) if (n >= 0 && keep[n] && !outside[n] && !lineAt(n)) { outside[n] = 1; q.push(n); }
+    }
+    let cut = 0;
+    for (let p = 0; p < W * H; p++) if (outside[p]) { keep[p] = 0; cut++; }
+    console.error(`선 바깥 버림: ${cut}px`);
+  }
   // 3×3 평균으로 경계 부드럽게
   const softA = (p) => {
     const x = p % W, y = (p / W) | 0;

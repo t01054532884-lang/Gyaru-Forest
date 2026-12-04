@@ -14,6 +14,7 @@ $X --edit $E/H4-hair-buns.png --name hair_bun --kind hair
 for f in top-nana-crop top-basic-tee top-heart-tee bottom-nana-shorts bottom-basic-skirt bottom-heart-pleats shoes-nana-legwarmer shoes-basic-boots shoes-heart-platform; do
   $X --edit $E/$f.png --name $f --kind item
 done
+node server/tools/split-mask.mjs --name shoes-nana-legwarmer --below 1360  # 레그워머(위, 크림) / 통굽 부츠(아래, 갈색) 색 따로
 $X --edit $E/E1-eyes-basic.png --name eyes_basic --kind eyes
 $X --edit $E/E2-eyes-smile.png --name eyes_smile --kind eyes
 $X --edit $E/E3-eyes-wink.png --name eyes_wink --kind eyes

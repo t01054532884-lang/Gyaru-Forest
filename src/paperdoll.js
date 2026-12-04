@@ -83,7 +83,8 @@ const REAL = {
   items: {
     crop: R3('top-nana-crop'), tee: R3('top-basic-tee'), heart_tee: R3('top-heart-tee'),
     shorts: R3('bottom-nana-shorts'), skirt: R3('bottom-basic-skirt'), pleats: R3('bottom-heart-pleats'),
-    legwarmer: R3('shoes-nana-legwarmer'), boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
+    // 레그워머: mask = 털(옷 색, 크림) · mask2 = 통굽 부츠(color2, 기본 갈색) — split-mask.mjs 로 나눔
+    legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533' }, boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
   },
   eyes: { basic: R3('eyes_basic'), smile: R3('eyes_smile'), wink: R3('eyes_wink') },
   acc: { ribbon: { fixed: '/doll/acc_ribbons_fixed.png' }, ribbon_brown: { fixed: '/doll/acc_ribbons_fixed.png' } },
@@ -291,7 +292,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic
   const L = [];
   const item = (n, name, w) => {
     const p = real && REAL.items[w.id];
-    L.push({ n, name, part: p || PARTS[name](w.id, opt), color: w.color || '#ffffff' });
+    L.push({ n, name, part: p || PARTS[name](w.id, opt), color: w.color || '#ffffff', color2: w.color2 || p?.color2 });
   };
   // 1 뒷머리 (뒤 모습은 아직 코드 그림 — 몸 위에 덮음)
   if (front) L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
@@ -394,7 +395,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const ox = big ? 0 : SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s;
   const oy = big ? 0 : SMALL.foot[1] * (W / SMALL.w) - BIG.foot[1] * s;
   const layers = layersOf(outfit, { dir, frame, expr }).filter((l) => !only || only.includes(l.name));
-  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed) } : null)));
+  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed) } : null)));
   const skin = outfit?.skin || '#f6c7a8';
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -416,8 +417,11 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (!im) return;
     if (im.skin) ctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
     if (im.mask) ctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
+    if (im.mask2) ctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (im.fixed) ctx.drawImage(im.fixed, ox, oy, TW, TH);
     if (im.line) ctx.drawImage(im.line, ox, oy, TW, TH);
+    // 렌즈 '별 반짝': 실제 눈 그림 위 하이라이트에 별 (웃는 눈은 감은 눈이라 없음, 윙크는 뜬 눈만)
+    if (l.name === 'eyes' && expr !== 'smile' && withDefault(outfit?.makeup).lens.shape === 'star') starEyes(ctx, s, ox, oy, expr === 'wink');
   });
   return canvas;
 }

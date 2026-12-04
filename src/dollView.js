@@ -12,8 +12,8 @@ const SETS = {
   하트: { top: { id: 'heart_tee', color: '#ffffff' }, bottom: { id: 'pleats', color: '#ff7fbf' }, shoes: { id: 'platform', color: '#2b2230' } },
 };
 const EXPRS = [['basic', '🙂 기본'], ['smile', '😊 웃음'], ['wink', '😉 윙크']];
-// 나나 기본값: 트윈 금발 + 갈색 리본 + 나나 옷 + 파란 렌즈 + 태닝 피부
-const NANA = { hair: 'twin', hairColor: '#ffe38a', set: '나나', expr: 'basic', skin: '#b9784c', lens: '#4aa3ff' };
+// 나나 기본값: 트윈 금발 + 갈색 리본 + 나나 옷 + 파란 별 반짝 렌즈 + 태닝 피부
+const NANA = { hair: 'twin', hairColor: '#ffe38a', set: '나나', expr: 'basic', skin: '#c98b5e', lens: '#4aa3ff', lensShape: 'star' };
 
 export function runDollView() {
   const st = { ...NANA };
@@ -73,6 +73,7 @@ export function runDollView() {
   group('피부', 'skin', SKIN.map((c) => [c, c]), true);
   group('머리색', 'hairColor', HAIR_COLORS.map((c) => [c, c]), true);
   group('렌즈 색', 'lens', LENS.map((l) => [l.c, l.n]), true);
+  group('렌즈 모양', 'lensShape', [['basic', '기본'], ['star', '✨ 별 반짝']]);
   const tools = document.createElement('div');
   tools.className = 'tools';
   tools.innerHTML = '<button id="dv-nana">💖 나나 기본값</button><button id="dv-ref">🖼️ 참고 그림 열기</button><input id="dv-file" type="file" accept="image/*" hidden><button id="dv-png">PNG 내려받기</button>';
@@ -86,7 +87,7 @@ export function runDollView() {
     const off = document.createElement('canvas');
     off.width = BIG.w;
     off.height = BIG.h;
-    const outfit = { skin: st.skin, hair: st.hairColor, hairStyle: st.hair, makeup: { ...DEFAULT_MAKEUP, lens: { color: st.lens } }, ...SETS[st.set] };
+    const outfit = { skin: st.skin, hair: st.hairColor, hairStyle: st.hair, makeup: { ...DEFAULT_MAKEUP, lens: { shape: st.lensShape, color: st.lens } }, ...SETS[st.set] };
     await renderDoll(off, outfit, { size: 'big', expr: st.expr });
     if (my !== seq) return; // 더 새 요청이 있음
     const c = canvas.getContext('2d');

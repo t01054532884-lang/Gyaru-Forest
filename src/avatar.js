@@ -4,7 +4,8 @@ import { drawFace, withDefault, FW, FH } from './face.js';
 import { CHAR2D } from './paperdoll.js';
 import { buildDoll3D, animateDoll } from './doll3d.js';
 
-export const SKIN = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#b9784c', '#8a5533'];
+// 4번째 태닝은 나나 기본 피부 — #b9784c → #c98b5e 한 단계 밝게 (예전에 고른 #b9784c 저장도 그대로 그려짐, 칩 표시만 안 됨)
+export const SKIN = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#c98b5e', '#8a5533'];
 export const HAIR_COLORS = ['#ffe38a', '#fff3c4', '#ffb3d9', '#ff7fbf', '#c9a0ff', '#9ad8ff', '#b0703f', '#3a2a33', '#ffffff'];
 export const COLOR_NAMES = {
   '#ff7fbf': '핑크',

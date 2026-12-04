@@ -37,7 +37,7 @@ const BROW_POS = [9, 0, -9]; // 낮게(눈과 가깝게) · 보통 · 높게
 // shape: 모양 칩 / colors: 색 칩 / amount: 진하기 슬라이더 / size·pos: 3단계 / texture: 질감 / fade: 앞머리 흐림
 const opt = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v : v.name]));
 export const MAKEUP_CATS = [
-  { id: 'lens', name: '렌즈', icon: '👁️', price: 30, colors: LENS },
+  { id: 'lens', name: '렌즈', icon: '👁️', price: 30, shape: { basic: '기본', star: '별 반짝' }, colors: LENS },
   { id: 'shadow', name: '아이섀도', icon: '🎨', price: 25, shape: { none: '없음', soft: '은은하게', deep: '진하게' }, colors: SHADOW, amount: true },
   { id: 'liner', name: '아이라인', icon: '✒️', price: 20, shape: { none: '없음', basic: '기본', cat: '고양이 윙', gyaru: '갸루 풀라인' } },
   { id: 'lashes', name: '속눈썹', icon: '🦋', price: 30, shape: { basic: '기본', volume: '풍성', doll: '인형 속눈썹' } },
@@ -60,7 +60,7 @@ export const MAKEUP_OPTION_PRICES = {};
 
 // 맨얼굴 (클렌징 = 무료)
 export const BARE_MAKEUP = {
-  lens: { color: '#3a2a33' },
+  lens: { shape: 'basic', color: '#3a2a33' },
   shadow: { shape: 'none', color: '#ff9ec4', amount: 100 },
   liner: { shape: 'none' },
   lashes: { shape: 'basic' },
@@ -392,7 +392,16 @@ const STAGES = [
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(cx - out * 11, cy - 14, 10, 0, Math.PI * 2);
+      if (m.lens.shape === 'star') {
+        // 별 반짝: 위 하이라이트를 4갈래 별로 (참고 그림의 별 하이라이트)
+        const x0 = cx - out * 11, y0 = cy - 14;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 6 : 17;
+          ctx.lineTo(x0 + Math.cos(a) * rr, y0 + Math.sin(a) * rr);
+        }
+        ctx.closePath();
+      } else ctx.arc(cx - out * 11, cy - 14, 10, 0, Math.PI * 2);
+      ctx.moveTo(cx + out * 10 + 4.5, cy + 20);
       ctx.arc(cx + out * 10, cy + 20, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
