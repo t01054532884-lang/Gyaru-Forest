@@ -37,9 +37,11 @@ if (r.error) return toast(r.text || errText(r.error));
 - 받는 쪽: `const urls = await signedUrls('stories', paths)` → `urls.get(path)`. 1시간 안에는 다시 요청 안 함(캐시).
 
 ## 서버 — 스토리용 (✅ 관리자팀 schema-17, main docs/server-api.md '📷 스토리 사진')
-- 예약:  →  — 위 예시의  그대로
-- 하루 **10장** (DM 30장과 따로) → 오류  이면 화면 문구는 **"오늘 올릴 수 있는 스토리 사진(10장)을 다 썼어요"** 로 (dmApi 의 errText 는 DM 30장 문구라 스토리에선 직접 쓰기)
-- 보기: 올린 사람 + 친구 + 같은 모임 멤버만, **90일**까지 → - 신고:  →  ·  이면 즉시 아무도 못 봄. 신고한 사람 화면은 바로 - 안내 카드 '처음 한 번' 기록은  을 같이 씀 (위 예시 그대로)
+- 예약: `story_photo_upload(bytes, mime)` → `{ key, bucket:'stories', path:'<uid>/<32hex>.jpg', expires_in }` — 위 예시의 `reserve` 그대로
+- 하루 **10장** (DM 30장과 따로) → 오류 `daily_photo_limit` 이면 화면 문구는 **"오늘 올릴 수 있는 스토리 사진(10장)을 다 썼어요"** 로 (dmApi 의 errText 는 DM 30장 문구라 스토리에선 직접 쓰기)
+- 보기: 올린 사람 + 친구 + 같은 모임 멤버만, **90일**까지 → `signedUrls('stories', paths)`
+- 신고: `story_photo_report(path, reason, detail?)` → `{ ok, removed }` · `sexual` 이면 즉시 아무도 못 봄. 신고한 사람 화면은 바로 `markReported(imgEl)`
+- 안내 카드 '처음 한 번' 기록은 `dm_settings().photo_notice_at` 을 같이 씀 (위 예시 그대로)
 
 ## 기능 스위치
 - DM 내 폰 사진: `dm_photo` · 스토리 실제 사진: `photoUpload` (`src/features.js`, 토스 판은 둘 다 끔 권장)
