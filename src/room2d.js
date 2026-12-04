@@ -17,7 +17,7 @@ import { DEFAULT_MAKEUP } from './face.js';
 
 const N = 8, ROWS = 4;
 const KEY = 'garu-room2d-v1';
-const VW = 1280, VH = 900;
+let VW = 1280, VH = 900; // 바탕 그림이 있으면 그 크기 (room.json size)
 // 화면 좌표 (기본값 — room.json 으로 바꿀 수 있음)
 let G = { origin: [640, 300], tile: [128, 64], rowH: 60 };
 const TW = () => G.tile[0], TH = () => G.tile[1];
@@ -375,7 +375,7 @@ const TEMP = [
 const S = {
   defs: new Map(), items: [], uid: 1, undo: [],
   sel: null, placing: null, hover: null, drag: null,
-  bg: null, nana: { x: 4.5, z: 5.5, path: [], img: null, face: 1, t: 0 },
+  bg: null, wallBlock: new Set(), real: false, nana: { x: 4.5, z: 5.5, path: [], img: null, face: 1, t: 0 },
 };
 const def = (it) => S.defs.get(it.id);
 const kindOf = (it) => def(it)?.kind;
@@ -391,12 +391,12 @@ function pushUndo() {
 }
 function save() {
   const layout = { floor: 'dark_wood', wallpaper: 'pink_stripe', items: S.items };
-  localStorage.setItem(KEY, JSON.stringify(layout));
+  localStorage.setItem(KEY + (S.real ? '-art' : ''), JSON.stringify(layout));
   setMsg('💾 저장됨 (이 브라우저)');
 }
 function load() {
   try {
-    const l = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const l = JSON.parse(localStorage.getItem(KEY + (S.real ? '-art' : '')) || 'null');
     if (l?.items) {
       S.items = l.items.filter((it) => S.defs.has(it.id));
       S.uid = Math.max(0, ...S.items.map((i) => i.uid)) + 1;
@@ -405,8 +405,54 @@ function load() {
   } catch {}
   return false;
 }
+// 참고 방 예시 배치 (관리자팀 그림 소품) — 처음 열 때·'처음 방으로'
+function starterArt(add) {
+  const F = (id, x, z, flip = false) => add({ id, kind: 'furniture', x, z, flip, rot: flip ? 1 : 0 });
+  const W = (id, wall, u, v) => add({ id, kind: 'wall', wall, u, v });
+  const T = (id, host, dx = 0, dz = 0) => host && add({ id, kind: 'prop', on: host.uid, dx, dz, slot: dz * 4 + dx });
+  F('rug_zebra', 3, 3);
+  F('rug_heart', 1, 6);
+  F('rug_fur', 5, 5);
+  const bed = F('bed_heart', 0, 0);
+  const ns = F('nightstand', 3, 0);
+  const van = F('vanity_hollywood', 0, 5, true);
+  F('mirror_full', 0, 4);
+  F('rack_clothes', 7, 2, true);
+  F('plant_monstera', 7, 0);
+  F('beanbag', 5, 5);
+  const cake = F('side_table_cake', 6, 5);
+  F('shelf_cube', 0, 7);
+  W('neon_heart', 'back', 0, 2);
+  W('poster_bobo', 'back', 2, 2);
+  W('lamp_pendant', 'back', 3, 2);
+  W('frame_leopard', 'back', 7, 1);
+  W('neon_star', 'back', 5, 3);
+  W('fairy_lights', 'left', 1, 3);
+  W('poster_jelly', 'left', 7, 1);
+  T('plush_bobo', bed, 2, 1);
+  T('lamp_heart', ns);
+  T('perfume_tray', van, 0, 0);
+  T('palette', van, 0, 1);
+  T('laptop', cake);
+  add({ id: 'bag_shopping', kind: 'furniture', x: 4, z: 1 });
+  add({ id: 'heels', kind: 'furniture', x: 6, z: 7 });
+  add({ id: 'cushion_heart', kind: 'furniture', x: 3, z: 4 });
+  add({ id: 'bag_leopard', kind: 'furniture', x: 7, z: 4 });
+  S.nana.x = 4.5;
+  S.nana.z = 6.5;
+}
 function starter() {
-  const add = (o) => S.items.push({ uid: S.uid++, rot: o.flip ? 1 : 0, flip: false, ...o });
+  const add = (o) => {
+    if (!S.defs.has(o.id)) return null;
+    const it = { uid: S.uid++, rot: o.flip ? 1 : 0, flip: false, ...o };
+    S.items.push(it);
+    return it;
+  };
+  if (S.real) {
+    starterArt(add);
+    S.items = S.items.filter((it) => valid(it) || (console.warn('예시 배치 겹침', it.id), false));
+    return;
+  }
   add({ id: 'FUR_Bed_Heart_A', kind: 'furniture', x: 0, z: 0 });
   add({ id: 'FUR_Nightstand_A', kind: 'furniture', x: 2, z: 0 });
   add({ id: 'FUR_Vanity_Hollywood_A', kind: 'furniture', x: 3, z: 0 });
@@ -439,11 +485,12 @@ function valid(it) {
   if (k === 'wall') {
     const [w, h] = def(it).size;
     if (it.u < 0 || it.v < 0 || it.u + w > N || it.v + h > ROWS) return false;
+    if (!def(it).overDecor) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (S.wallBlock.has(`${it.wall}:${it.u + i}:${it.v + j}`)) return false;
     return !S.items.some((o) => o !== it && o.uid !== it.uid && kindOf(o) === 'wall' && o.wall === it.wall && o.u < it.u + w && it.u < o.u + def(o).size[0] && o.v < it.v + h && it.v < o.v + def(o).size[1]);
   }
   if (k === 'top') {
     const host = S.items.find((o) => o.uid === it.on);
-    if (!host || !def(host).surface) return false;
+    if (!host || !(def(host).surface || def(host).surfaceK)) return false;
     const [w, d] = dims(host);
     if (it.dx < 0 || it.dz < 0 || it.dx >= w || it.dz >= d) return false;
     return !S.items.some((o) => o.uid !== it.uid && kindOf(o) === 'top' && o.on === it.on && o.dx === it.dx && o.dz === it.dz);
@@ -513,6 +560,16 @@ function gridOverlay() {
   for (const wall of ['back', 'left']) for (let u = 0; u < N; u++) for (let v = 0; v < ROWS; v++) poly(ctx, [wallPt(wall, u, v), wallPt(wall, u + 1, v), wallPt(wall, u + 1, v + 1), wallPt(wall, u, v + 1)], null, '#ffffff', 1);
   ctx.restore();
 }
+// 가구 윗면 높이(px): 코드 그림 = surface, 실제 그림 = 그려진 높이 × surfaceK
+function surfaceOf(h) {
+  const D = def(h);
+  if (!D) return 0;
+  if (D.img && D.surfaceK) {
+    const [w0, d0] = D.size;
+    return ((w0 + d0) * TW() / 2) * (D.scale || 1) * (D.img.height / D.img.width) * D.surfaceK;
+  }
+  return D.surface || 0;
+}
 // 한 물건 그리기. 돌려줌: 대략 화면 사각형 (누르기 판정)
 function drawItem(it, ghost = null) {
   const D = def(it), k = D.kind;
@@ -524,7 +581,8 @@ function drawItem(it, ghost = null) {
     const c = wallPt(it.wall, it.u + w / 2, it.v + h / 2);
     const pw = w * TW() / 2 * (D.scale || 1), ph = h * G.rowH * (D.scale || 1);
     ctx.translate(c[0], c[1]);
-    ctx.transform(1, it.wall === 'back' ? 0.5 : -0.5, 0, 1, 0, 0);
+    const sl = D.shear === false ? 0 : TH() / TW(); // 정면 그림만 벽 기울기로 비스듬히 (이미 쿼터뷰로 그린 액자·선반·조명은 그대로)
+    ctx.transform(1, it.wall === 'back' ? sl : -sl, 0, 1, 0, 0);
     if (it.flip) ctx.scale(-1, 1);
     if (D.img) {
       const ih = (pw * D.img.height) / D.img.width;
@@ -538,7 +596,7 @@ function drawItem(it, ghost = null) {
       host = S.items.find((o) => o.uid === it.on);
       const [cx, cy] = iso(host.x + it.dx + 0.5, host.z + it.dz + 0.5);
       ax = cx;
-      ay = cy - def(host).surface;
+      ay = cy - surfaceOf(host);
     } else {
       const [w, d] = dims(it);
       [ax, ay] = iso(it.x + w, it.z + d);
@@ -548,7 +606,8 @@ function drawItem(it, ghost = null) {
     const [w0, d0] = D.size || [1, 1];
     if (D.img) {
       const isSmall = k === 'top' || k === 'small';
-      const pw = (isSmall ? 70 : (w0 + d0) * TW() / 2) * (D.scale || 1), ph = pw * D.img.height / D.img.width;
+      const fit = (k === 'top' ? 0.62 : 0.8) * TW() * (D.scale || 1); // 소품: 긴 변 = 칸 폭 × 0.62(위) / 0.8(바닥)
+      const pw = isSmall ? fit * Math.min(1, D.img.width / D.img.height) : (w0 + d0) * TW() / 2 * (D.scale || 1), ph = pw * D.img.height / D.img.width;
       const an = D.anchor ? [D.anchor[0] / D.img.width * pw, D.anchor[1] / D.img.height * ph] : isSmall ? [pw / 2, ph] : [pw * d0 / (w0 + d0), ph];
       ctx.drawImage(D.img, -an[0], -an[1], pw, ph);
       rect = [ax - (it.flip ? pw - an[0] : an[0]), ay - an[1], pw, ph];
@@ -582,7 +641,7 @@ function drawNana() {
   const n = S.nana;
   if (!n.img) return;
   const [sx, sy] = iso(n.x, n.z);
-  const s = 0.16;
+  const s = (1.75 * TW()) / 1390; // 나나 키 ≈ 칸 폭 × 1.75
   const bob = n.path.length ? Math.abs(Math.sin(n.t * 12)) * 4 : 0;
   ctx.save();
   // 그림자
@@ -680,8 +739,8 @@ function hostAt(px, py) {
   let best = null;
   for (const h of S.items) {
     const D = def(h);
-    if (h.kind !== 'furniture' || !D?.surface) continue;
-    const [cx, cz] = toCell(px, py + D.surface);
+    if (h.kind !== 'furniture' || !(D?.surface || D?.surfaceK)) continue;
+    const [cx, cz] = toCell(px, py + surfaceOf(h));
     const [w, d] = dims(h);
     const dx = Math.floor(cx) - h.x, dz = Math.floor(cz) - h.z;
     if (dx >= 0 && dz >= 0 && dx < w && dz < d && (!best || h.x + h.z > best.h.x + best.h.z)) best = { h, dx, dz };
@@ -796,9 +855,10 @@ function bind() {
   cv.addEventListener('pointermove', (e) => {
     const [px, py] = pt(e);
     if (S.drag) {
-      S.drag.moved = true;
       const g = placeAt(S.drag.base, px, py, S.drag.grab);
       if (g) S.drag.ghost = g;
+      // 칸이 실제로 바뀌었을 때만 '옮김' (손 떨림은 누르기로)
+      if (g && ['x', 'z', 'u', 'v', 'wall', 'on', 'dx', 'dz'].some((k) => g[k] !== S.drag.base[k])) S.drag.moved = true;
     } else if (S.placing) S.hover = placeAt({ uid: -1, id: S.placing, flip: S.placeFlip || false }, px, py);
     cv.style.cursor = S.placing ? 'copy' : hitItem(px, py) ? 'grab' : 'pointer';
   });
@@ -838,11 +898,18 @@ function bind() {
     const [cx, cz] = toCell(px, py);
     if (cx >= 0 && cz >= 0 && cx < N && cz < N) walkTo(Math.floor(cx), Math.floor(cz));
   });
-  cv.addEventListener('pointerup', () => {
+  cv.addEventListener('pointerup', (e) => {
     const d = S.drag;
     if (!d) return;
     S.drag = null;
-    if (!d.moved) return;
+    if (!d.moved) {
+      // 러그는 밟는 곳 — 끌지 않고 누르기만 하면 그 칸으로 걸어감 (고르기도 됨)
+      if (kindOf(d.base) === 'rug') {
+        const [cx, cz] = toCell(...pt(e));
+        if (cx >= 0 && cz >= 0 && cx < N && cz < N) walkTo(Math.floor(cx), Math.floor(cz));
+      }
+      return;
+    }
     const g = d.ghost;
     if (!valid(g)) return setMsg('여기엔 못 놓아요 — 원래 자리로');
     commit(() => {
@@ -931,19 +998,46 @@ async function loadImg(src) {
     im.src = src;
   });
 }
+// 관리자팀 그림 소품 맞춤 (그림 보고 잰 값): size = [x칸(오른쪽 아래), z칸(왼쪽 아래)] / 벽 [가로 칸, 세로 줄]
+// surfaceK = 그림 높이 중 윗면 비율(위에 올리기), shear:false = 이미 비스듬히 그린 벽 그림, overDecor = 창문·문 위에도 걸기
+const FIT = {
+  bed_heart: { size: [3, 2], surfaceK: 0.36 },
+  vanity_hollywood: { size: [2, 1], surfaceK: 0.4 },
+  mirror_full: { size: [1, 1], scale: 0.85 },
+  shelf_cube: { size: [1, 1], surfaceK: 0.97 },
+  rack_clothes: { size: [2, 1] },
+  nightstand: { size: [1, 1], surfaceK: 0.88 },
+  beanbag: { size: [1, 1] },
+  side_table_cake: { size: [1, 1], surfaceK: 0.5 },
+  plant_monstera: { size: [1, 1], scale: 0.9 },
+  rug_maze: { size: [3, 2] }, rug_zebra: { size: [2, 2] }, rug_fur: { size: [2, 2] }, rug_heart: { size: [2, 2] },
+  lamp_pendant: { size: [1, 2], shear: false, overDecor: true },
+  neon_heart: { size: [2, 2] }, neon_star: { size: [1, 1], scale: 1.6 },
+  fairy_lights: { size: [4, 1], overDecor: true },
+  poster_bobo: { size: [1, 2], scale: 1.8 }, poster_jelly: { size: [1, 2], scale: 1.8 }, polaroid_grid: { size: [2, 2], scale: 0.9 },
+  frame_leopard: { size: [1, 2], shear: false, scale: 1.3 }, wall_shelf: { size: [2, 1], shear: false },
+  lipstick_big: { scale: 1.2 }, bag_shopping: { scale: 1.05 }, bag_leopard: { scale: 1.05 },
+};
 async function loadAssets() {
-  for (const D of TEMP) S.defs.set(D.id, D);
-  // 관리자팀 그림 (있으면 같은 id 는 그림으로 바꿈)
+  // 관리자팀 그림이 있으면 그림 소품만, 없으면 임시 코드 소품
   try {
     const r = await fetch('/room2d/props.json', { cache: 'no-cache' });
     if (r.ok) {
-      const arr = await r.json();
+      const j = await r.json();
+      const arr = Array.isArray(j) ? j : j.items || [];
       await Promise.all(arr.map(async (p) => {
-        const img = p.img ? await loadImg(p.img) : null;
-        if (img) S.defs.set(p.id, { ...S.defs.get(p.id), ...p, img });
+        const src = p.img || (p.file ? '/room2d/' + p.file : null);
+        const img = src ? await loadImg(src) : null;
+        if (!img) return;
+        const fit = FIT[p.id] || {};
+        // 바닥·러그 anchor 는 자리 마름모 앞 꼭짓점 공식으로 (props.json 의 아래 가운데는 위·바닥 소품에만)
+        const anchor = p.kind === 'top' || p.kind === 'small' ? p.anchor : undefined;
+        S.defs.set(p.id, { ...p, size: p.size || p.cells || [1, 1], ...fit, anchor, img });
       }));
+      S.real = S.defs.size > 0;
     }
   } catch {}
+  if (!S.real) for (const D of TEMP) S.defs.set(D.id, D);
   try {
     const r = await fetch('/room2d/room.json', { cache: 'no-cache' });
     if (r.ok) {
@@ -952,6 +1046,8 @@ async function loadAssets() {
       if (img) {
         S.bg = { img };
         G = { origin: j.origin || G.origin, tile: j.tile || G.tile, rowH: j.rowH || G.rowH };
+        [VW, VH] = j.size || [img.width, img.height];
+        for (const [wall, cells] of Object.entries(j.block || {})) for (const [u, v] of cells) S.wallBlock.add(`${wall}:${u}:${v}`);
       }
     }
   } catch {}
@@ -974,7 +1070,7 @@ export async function runRoom2d() {
   const css = document.createElement('style');
   css.textContent = `
     #r2-stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#fff7fb,#ffe0ee)}
-    #r2-stage canvas{max-width:100%;max-height:100vh;aspect-ratio:${VW}/${VH};touch-action:none}
+    #r2-stage canvas{max-width:100%;max-height:100vh;touch-action:none;object-fit:contain}
     #r2-side{width:300px;flex:none;display:flex;flex-direction:column;background:#fff;border-left:2px solid #ffd1e6;box-sizing:border-box}
     #r2-side .hd{padding:12px 14px 6px}
     #r2-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px}
@@ -1022,6 +1118,10 @@ export async function runRoom2d() {
     starter();
   });
   await loadAssets();
+  // 바탕 그림 크기가 정해진 뒤 캔버스 크기 (비율이 어긋나지 않게)
+  cv.width = VW * Math.min(2, devicePixelRatio || 1);
+  cv.height = VH * Math.min(2, devicePixelRatio || 1);
+  cv.style.aspectRatio = `${VW}/${VH}`;
   if (!load()) starter();
   refreshPanel();
   bind();
