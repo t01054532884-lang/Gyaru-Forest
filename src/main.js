@@ -30,7 +30,9 @@ import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
-import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, ecoErrText } from './eco.js';
+import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText } from './eco.js';
+import { loadServerFeatures } from './features.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { MenuBar } from './menubar.js';
 import { Minimap, TravelUI } from './minimap.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
@@ -1048,6 +1050,7 @@ function attachRoomNet(n) {
   for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있으면 튜토리얼 방 구경 단계 켜기
   syncMyRoom();
   syncEconomy();
+  syncWishes();
   // 방 주인이 꾸미기를 저장하면 방 안 사람들은 다시 불러오기
   n.on('room-updated', async () => {
     if (!game.roomOwner || cur.id !== 'room') return;
@@ -1729,7 +1732,7 @@ function openGift(n) {
 let checkEl = null;
 function renderChecklist() {
   if (state.tut < TUT_DONE) return checkEl?.remove();
-  const done = (k) => !!(game.claims?.['first:' + k] || game.claims?.[k]);
+  const done = (k) => !!(game.claims?.['first:' + k] || game.claims?.[k] || (k === 'free:brow' && game.claims?.free?.brow));
   const left = CHECKLIST.filter(([, k]) => !done(k));
   if (!left.length || state.checklistHidden) return void (checkEl?.remove(), (checkEl = null));
   if (!checkEl) {
@@ -1757,15 +1760,40 @@ function renderChecklist() {
 }
 setInterval(renderChecklist, 5000);
 // 💗 찜 (결제 없이 갖고 싶어요 — 테스트 판단 기준 4번). 지금은 이 기기 + 진행 저장, 서버 함수가 나오면 같이 보냄
-game.isWished = (sku) => (state.wish || []).includes(sku);
-game.toggleWish = (sku, name) => {
-  state.wish ||= [];
-  const on = !state.wish.includes(sku);
-  state.wish = on ? [...state.wish, sku] : state.wish.filter((k) => k !== sku);
-  game.changed();
+// 서버(wish_toggle·my_wishes)가 기준, 혼자 하기면 이 기기(state.wish). 처음 서버에 붙으면 예전 state.wish 를 한 번 옮김
+let wishes = null; // 서버 찜 Set (null = 아직 못 받음)
+game.isWished = (sku) => (wishes ? wishes.has(sku) : (state.wish || []).includes(sku));
+game.toggleWish = async (sku, name) => {
+  let on;
+  if (isOnline(game) && wishes) {
+    const r = await wishToggle(sku);
+    if (r.error) return game.toast(r.error === 'too_many' ? '💗 찜은 200개까지예요' : '찜하지 못했어요 — 잠시 뒤 다시');
+    on = !!r.on;
+    if (on) wishes.add(sku);
+    else wishes.delete(sku);
+  } else {
+    state.wish ||= [];
+    on = !state.wish.includes(sku);
+    state.wish = on ? [...state.wish, sku] : state.wish.filter((k) => k !== sku);
+    game.changed();
+  }
   game.toast(on ? `💗 ${name} 찜! 세일·신상 소식 오면 알려 줄게` : `💔 ${name} 찜 뺐어요`);
-  game.onWish?.(sku, on); // 서버 기록 (관리자팀 함수 이름 정해지면)
 };
+game.wishList = () => (wishes ? [...wishes] : state.wish || []);
+async function syncWishes() {
+  const r = await myWishes();
+  if (r?.error || !Array.isArray(r)) return;
+  wishes = new Set(r);
+  const old = (state.wish || []).filter((k) => !wishes.has(k));
+  for (const k of old) {
+    const t = await wishToggle(k);
+    if (!t.error && t.on) wishes.add(k);
+  }
+  if (state.wish?.length) {
+    state.wish = [];
+    game.changed();
+  }
+}
 // 🎀 방 소품 산 수 → 꾸미기 목록의 가진 수
 game.roomOwned = (code) => getMap('room').owned?.[code] || 0;
 game.onRoomBought = (code, r) => {
@@ -1776,6 +1804,7 @@ game.onRoomBought = (code, r) => {
 };
 // 📸 방 사진 모드 (2D 방에서, 내 방·남의 방 모두 — 내 캐릭터만 찍힘)
 game.photo = new PhotoMode(game);
+loadServerFeatures(SUPABASE_URL, SUPABASE_ANON_KEY).then(() => game.chat?.updateAccess?.());
 game.openPhoto = () => {
   if (!CHAR2D || cur.id !== 'room' || game.mode !== 'play') return;
   moveTarget = null;

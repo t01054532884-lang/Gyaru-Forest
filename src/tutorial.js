@@ -19,7 +19,7 @@ export const READY = { 1: true, 2: true, 3: true, 4: true, 5: true };
 // ✨ 처음 해 보기 체크리스트 — [이름, claim_first 이름(다 했는지), 어디로]
 export const CHECKLIST = [
   ['🌷 정원: 데이지 심기 → 물 → 영양제 → 수확 → 납품', 'first_sell', 'garden'],
-  ['💄 첫 눈썹 바꾸기 (무료)', 'first_brow', 'makeup'],
+  ['💄 첫 눈썹 바꾸기 (무료)', 'free:brow', 'makeup'], // 첫 눈썹 무료를 쓰면 eco_state claims 에 'free:brow'
   ['🏠 방 이름·태그 정하기', 'room_info', 'roominfo'],
   ['🛒 상점에서 하나 사서 방에 놓기', 'first_buy', 'village'],
   ['🎀 이웃 방 구경 가기', 'first_visit', 'visit'],

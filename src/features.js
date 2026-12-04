@@ -46,3 +46,13 @@ export function applyServerFeatures(obj) {
   for (const fn of listeners) fn(FEATURES);
 }
 export const on = (k) => !!FEATURES[k];
+// 서버 설정 표 읽기: catalog_meta key 'features' = { web:{}, ios:{}, android:{}, toss:{roomChat:false} } (schema-14, 공개 읽기)
+export async function loadServerFeatures(url, anonKey) {
+  try {
+    const r = await fetch(`${url}/rest/v1/catalog_meta?key=eq.features&select=value`, { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } });
+    if (!r.ok) return;
+    const rows = await r.json();
+    const all = rows?.[0]?.value;
+    if (all && typeof all === 'object') applyServerFeatures(all[flavor] || {});
+  } catch {}
+}
