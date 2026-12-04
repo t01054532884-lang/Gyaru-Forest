@@ -3,8 +3,9 @@
 //   MockDmApi   — 개발 서버(npm run dev) 또는 ?dmmock=1 에서만. localStorage + 가짜 친구·모임, 답장·입력 중 흉내
 //   ServerDmApi — 배포 빌드. Supabase 함수 + 방 서버 dm:<id>. 서버 함수가 아직 없으면 error 'not_ready'
 // 화면(dm.js · groups.js · phone.js)은 createDmApi(game) 가 준 것만 씀.
-import { getSession, rpc, blockUser, myBlocks, SB_URL, SB_KEY } from './auth.js';
+import { getSession, rpc, blockUser, myBlocks } from './auth.js';
 import { PLAZA_SERVER } from './config.js';
+import { storageUpload, signedUrls, cachedSignedUrl } from './photoUpload.js';
 
 export const REACTIONS = ['💗', '😂', '😮', '😢', '👏', '🔥'];
 export const MAX_TEXT = 300;
@@ -33,6 +34,8 @@ export const ERR_TEXT = {
   group_full: `모임은 ${GROUP_MAX}명까지예요`,
   too_many_groups: '모임은 10개까지 들어갈 수 있어요',
   readonly: '지금은 읽기만 할 수 있는 대화방이에요',
+  not_owner: '👑 방장만 할 수 있어요',
+  not_found: '찾을 수 없어요 (만료됐거나 없어졌어요)',
   not_ready: '🛠️ DM 서버를 준비하고 있어요 — 조금만 기다려 주세요',
   server: '잠시 뒤 다시 해 주세요',
   offline: '서버에 연결되면 쓸 수 있어요',
@@ -502,7 +505,7 @@ export class MockDmApi extends Emitter {
     await this.wait();
     return this.db.groups
       .filter((g) => g.members.includes(ME))
-      .map((g) => ({ id: g.id, name: g.name, emoji: g.emoji, color: g.color, role: g.owner === ME ? 'owner' : 'member', member_count: g.members.length, thread_id: g.thread, pending_requests: 0 }));
+      .map((g) => ({ id: g.id, name: g.name, emoji: g.emoji, color: g.color, role: g.owner === ME ? 'owner' : 'member', member_count: g.members.length, thread_id: g.thread, pending_requests: g.owner === ME ? (g.requests || (g.members.includes('m-yuri') ? [] : [1])).length : 0 }));
   }
   async groupCreate(name, emoji, color) {
     await this.wait();
@@ -617,6 +620,41 @@ export class MockDmApi extends Emitter {
     this.emit('change');
     return { ok: true };
   }
+  // 초대 링크 흉내: 아무 8글자 코드 → '주말카페단' 미리보기 · 내 모임엔 요청 1개(유리)
+  async groupLinkPreview(code) {
+    await this.wait();
+    return code === 'EXPIRED0' ? { error: 'not_found' } : { name: '주말카페단', emoji: '☕', member_count: 3 };
+  }
+  async groupJoinRequest() {
+    await this.wait();
+    return { ok: 'requested' };
+  }
+  async groupRequests(gid) {
+    const g = this.groupOf(gid);
+    if (!g || g.owner !== ME) return { error: 'not_owner' };
+    return (g.requests ||= g.members.includes('m-yuri') ? [] : [{ uid: 'm-yuri', at: Date.now() - 3600e3 }]).map((r) => ({ ...r, nick: BOTS[r.uid].nick }));
+  }
+  async groupRequestRespond(gid, uid, accept) {
+    const g = this.groupOf(gid);
+    if (!g || g.owner !== ME) return { error: 'not_owner' };
+    g.requests = (g.requests || []).filter((r) => r.uid !== uid);
+    if (accept) {
+      if (g.members.length >= GROUP_MAX) return { error: 'group_full' };
+      g.members.push(uid);
+      this.sys(g, `${BOTS[uid].nick} 님이 모임에 들어왔어요`);
+    }
+    this.save();
+    this.emit('change');
+    return { ok: true };
+  }
+  async groupDelete(gid) {
+    const g = this.groupOf(gid);
+    if (!g || g.owner !== ME) return { error: 'not_owner' };
+    this.db.groups = this.db.groups.filter((x) => x !== g);
+    this.save();
+    this.emit('change');
+    return { ok: true };
+  }
   async groupLinkCreate(gid) {
     await this.wait();
     const code = Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -636,50 +674,16 @@ export class ServerDmApi extends Emitter {
     this.game = game;
     this.kind = 'server';
     this.reportOverWs = true;
-    this.signed = new Map(); // path → { url, until }
   }
   photoUrl(p) {
     if (!p || p.expired) return null;
-    if (p.url) return p.url;
-    const c = p.path && this.signed.get(p.path);
-    return c && c.until > Date.now() ? c.url : null;
+    return p.url || (p.path && cachedSignedUrl('dm', p.path)) || null;
   }
-  // 받은 메시지의 사진 path → 서명 주소. 새로 받은 게 있으면 true (화면이 다시 그림)
+  // 받은 메시지의 사진 path → 서명 주소(photoUpload.js). 새로 받은 게 있으면 true (화면이 다시 그림)
   async resolvePhotos(msgs) {
-    const need = [...new Set(msgs.filter((m) => m.photo?.path && !m.photo.expired && !this.photoUrl(m.photo)).map((m) => m.photo.path))];
+    const need = msgs.filter((m) => m.photo?.path && !m.photo.expired && !this.photoUrl(m.photo)).map((m) => m.photo.path);
     if (!need.length) return false;
-    const s = await getSession();
-    if (!s) return false;
-    const r = await fetch(`${SB_URL}/storage/v1/object/sign/dm`, {
-      method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ expiresIn: 3600, paths: need }),
-    }).catch(() => null);
-    if (!r?.ok) return false;
-    const list = await r.json().catch(() => []);
-    let got = false;
-    for (const x of Array.isArray(list) ? list : []) {
-      const u = x.signedURL || x.signedUrl;
-      if (!u || x.error) continue;
-      this.signed.set(x.path, { url: u.startsWith('http') ? u : `${SB_URL}/storage/v1${u}`, until: Date.now() + 55 * 60e3 });
-      got = true;
-    }
-    return got;
-  }
-  get me() {
-    return this.game.myUid;
-  }
-  async call(fn, body) {
-    const s = await getSession();
-    if (!s) return { error: 'offline' };
-    try {
-      const r = await rpc(s, fn, body);
-      return r ?? { ok: true };
-    } catch (e) {
-      const m = String(e.message || '');
-      if (/Could not find the function|does not exist|PGRST202/i.test(m)) return { error: 'not_ready' };
-      return { error: m in ERR_TEXT ? m : 'server' };
-    }
+    return (await signedUrls('dm', need)).size > 0;
   }
   attachNet(net) {
     if (!net?.on || net === this.net) return;
@@ -720,20 +724,8 @@ export class ServerDmApi extends Emitter {
     const mime = blob.type || 'image/jpeg';
     const r = await this.call('dm_photo_upload', { thread_id: tid, kind, bytes: blob.size, mime });
     if (r.error) return r;
-    const s = await getSession();
-    if (!s) return { error: 'offline' };
-    try {
-      const path = String(r.path).split('/').map(encodeURIComponent).join('/');
-      const up = await fetch(`${SB_URL}/storage/v1/object/${r.bucket || 'dm'}/${path}`, {
-        method: 'POST',
-        headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': mime, 'x-upsert': 'false' },
-        body: blob,
-      });
-      if (!up.ok) return { error: up.status === 413 ? 'too_big' : 'server' };
-    } catch {
-      return { error: 'server' };
-    }
-    return { key: r.key || r.path, path: r.path };
+    const e = await storageUpload(r.bucket || 'dm', r.path, blob);
+    return e ? { error: e } : { key: r.key || r.path, path: r.path };
   }
   connect(tid, onEvent) {
     let ws = null, closed = false, tries = 0, opened = false;
@@ -783,4 +775,9 @@ export class ServerDmApi extends Emitter {
   groupUpdate(gid, p) { return this.call('group_update', { group_id: gid, ...p }); }
   groupTransfer(gid, uid) { return this.call('group_transfer', { group_id: gid, uid }); }
   groupLinkCreate(gid) { return this.call('group_link_create', { group_id: gid }); }
+  groupLinkPreview(code) { return this.call('group_link_preview', { code }); }
+  groupJoinRequest(code) { return this.call('group_join_request', { code }); }
+  groupRequests(gid) { return this.call('group_requests', { group_id: gid }); }
+  groupRequestRespond(gid, uid, accept) { return this.call('group_request_respond', { group_id: gid, uid, accept }); }
+  groupDelete(gid) { return this.call('group_delete', { group_id: gid }); }
 }

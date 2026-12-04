@@ -222,3 +222,9 @@ body.closet-open .bar-sheet-bg, body.decor-open .bar-sheet-bg { display: none; }
 .gp-tabs button.on .gp-tab-dot { background: #fff; color: #ff3d6e; }
 .gp-seg.sm { margin: 8px 12px 4px; gap: 4px; }
 .gp-seg.sm button { padding: 6px 2px; font-size: 12px; white-space: nowrap; }
+
+/* 📷 사진 공통 길 (photoUpload.js): 폰 밖에서 쓰는 카드 자리 · 신고한 사진 흐림 */
+.gp-float { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.gp-float > * { pointer-events: auto; }
+.gp-float .gp-sheet-bg { position: fixed; }
+.ph-reported, .ph-reported img { filter: blur(14px); }
