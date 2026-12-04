@@ -1,11 +1,10 @@
 // 게임 코드에 흩어진 가격을 모아 서버 가격표(SQL)를 만든다.
 // 실행: node server/gen-catalog.mjs > docs/supabase-catalog.sql   (가격이 바뀌면 다시 실행해서 Supabase에 적용)
-import { CROPS } from '../src/farm.js';
 import { CLOTHES, HAIR_STYLES, BODY_PRICES } from '../src/avatar.js';
 import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, makeupSchema } from '../src/face.js';
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
-import { FRUITS, FIELD_EXPAND, ORES, EGGS, CHICKEN, FISH, CAMP_SHOP, PICKS, CRAFTS } from '../src/items.js';
+import { FISH, CAMP_SHOP } from '../src/items.js';
 
 const rows = []; // [sku, kind, price]
 const add = (sku, kind, price) => {
@@ -13,21 +12,15 @@ const add = (sku, kind, price) => {
 };
 
 // 사기 (buy)
-for (const [id, c] of Object.entries(CROPS)) add(`seed:${id}`, 'buy', c.seed);
 for (const [id, c] of Object.entries(CLOTHES)) if (c.price) add(`cloth:${id}`, 'buy', c.price);
-for (const [id, f] of Object.entries(FRUITS)) add(`sapling:${id}`, 'buy', f.sapling);
-FIELD_EXPAND.forEach((p, i) => add(`field:${i + 1}`, 'buy', p));
-add('chicken', 'buy', CHICKEN.price);
 for (const [id, c] of Object.entries(CAMP_SHOP)) add(`camp:${id}`, 'buy', c.price);
-PICKS.forEach((p, i) => p.fee && add(`pick:${i}`, 'buy', p.fee));
-for (const [id, c] of Object.entries(CRAFTS)) add(`craft:${id}`, 'buy', c.fee);
+// 예전 섬 버전 씨앗·묘목·밭·닭·곡괭이·공방 사기는 기획 13번대로 지움 (게임 코드도 지움). 정원 씨앗은 catalog_meta 'garden'
 // 🎀 리본룸 가구·소품·벽 장식·바닥·벽지 (기본 무료 바닥·벽지는 빼기) — 되팔기는 roomsell: (산 값의 30%)
 for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`room:${id}`, 'buy', it.price);
 
 // 팔기 (sell) — NPC 매입가
 // 농장·광산 팔기(crop·fruit·ore·egg·gemcraft)는 리본룸 전환으로 닫음: 서버가 가진 수를 모르는 상태라
 // 열어 두면 아무나 하루 상한까지 공짜로 돈을 받을 수 있음 (관리자팀 2026-12-04). 물고기는 하루 300 상한이 있어 유지
-void CROPS, FRUITS, ORES, EGGS;
 for (const [id, f] of Object.entries(FISH)) add(`fish:${id}`, 'sell', f.sell);
 for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`roomsell:${id}`, 'sell', Math.floor(it.price * RESELL_RATE));
 

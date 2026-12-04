@@ -1,6 +1,5 @@
-import { CROPS } from './farm.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
-import { FRUITS, ORES, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
+import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
@@ -99,29 +98,10 @@ export class UI {
     }
   }
 
-  // 핫바: 1~3 씨앗 칸 + 가방 버튼 (가방 속 내용은 가방을 열어야 보임)
+  // 핫바: 가방 버튼만 (예전 씨앗 칸은 기획 13번대로 지움 — 정원은 🌷 가든)
   renderHotbar() {
-    const s = this.game.state;
     const el = $('hotbar');
     el.innerHTML = '';
-    // 기본 3종은 늘 보이고, 새 씨앗은 가진 것만. 폰은 씨앗 칸 최대 3개(고른 씨앗은 꼭 보임, 나머지는 가방 씨앗 탭)
-    const ids = Object.keys(CROPS);
-    let show = ids.filter((id, k) => k < 3 || (s.inv['seed_' + id] || 0) > 0 || s.selectedSeed === id);
-    const max = innerWidth < 760 ? 3 : 6; // 폰은 3칸이어야 가방 칸이 행동 버튼에 안 가려짐
-    if (show.length > max) {
-      const owned = show.filter((id) => id === s.selectedSeed || (s.inv['seed_' + id] || 0) > 0);
-      show = [...new Set([s.selectedSeed, ...owned, ...show])].slice(0, max).sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
-    }
-    for (const id of show) {
-      const c = CROPS[id];
-      const i = ids.indexOf(id) + 1;
-      const b = document.createElement('button');
-      const n = s.inv['seed_' + id] || 0;
-      b.className = 'slot' + (s.selectedSeed === id ? ' selected' : '') + (n ? '' : ' empty');
-      b.innerHTML = `<span class="key">${i}</span><span class="emo">${c.emoji}</span><span class="lbl">${c.name}씨</span><span class="cnt">${n}</span>`;
-      b.onclick = () => this.game.selectSeed(id);
-      el.appendChild(b);
-    }
     const bag = document.createElement('button');
     bag.className = 'slot bag-btn';
     bag.innerHTML = '<span class="key">B</span><span class="emo">🎒</span><span class="lbl">가방</span>';
@@ -351,7 +331,7 @@ export class UI {
     $('bag-coins').textContent = `💰 ${s.coins.toLocaleString()}`;
     const tabs = $('bag-tabs');
     tabs.innerHTML = '';
-    for (const [id, label] of [['clothes', '👗 옷·소품'], ['seeds', '🌱 씨앗'], ['crops', '🧺 작물'], ['ores', '💎 광물']]) {
+    for (const [id, label] of [['clothes', '👗 옷·소품'], ['crops', '🧺 재료']]) {
       const b = document.createElement('button');
       b.className = 'tab' + (this.bagTab === id ? ' on' : '');
       b.textContent = label;
@@ -375,33 +355,15 @@ export class UI {
           fn: () => g.equip(it.uid),
         });
       }
-    } else if (this.bagTab === 'seeds') {
-      for (const [id, c] of Object.entries(CROPS)) {
-        const n = s.inv['seed_' + id] || 0;
-        if (!n) continue;
-        entries.push({
-          icon: c.emoji,
-          count: n,
-          on: s.selectedSeed === id,
-          info: `${c.name}씨 ${n}개 · ${c.days}일이면 수확 — 누르면 손에 들기`,
-          fn: () => { g.selectSeed(id); this.renderBag(); },
-        });
-      }
-    } else if (this.bagTab === 'crops') {
+    } else {
       const STARS = { star_piece: { name: STAR.name, emoji: STAR.emoji } };
       for (const [id, c] of Object.entries({ ...CROPS, ...FRUITS, ...EGGS, ...CAMP_SHOP, ...FISH, ...STARS })) {
         const n = s.inv[id] || 0;
         if (!n) continue;
         const bbq = GRILL[id] ? ` · 캠프에서 구우면 💗+${GRILL_ENERGY[id]}` : '';
         const eat = FOOD[id] ? { label: `😋 ${c.name} 먹기 💗+${FOOD[id]}`, fn: () => g.eat(id) } : null;
-        const where = FISH[id] ? '소라에게' : CAMP_SHOP[id] || STARS[id] ? null : '루루에게';
+        const where = FISH[id] ? '소라에게' : null; // 예전 작물·과일·달걀은 이제 못 팔아요 (기획 13번)
         entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개${where ? ` · ${where} 개당 ${c.sell}💰` : STARS[id] ? ' · 모으면 특별한 걸로 바꿀 수 있어요 (준비 중)' : ''}${FOOD[id] ? ` · 먹으면 💗+${FOOD[id]}` : ' · 못 먹어요'}${bbq}`, eat });
-      }
-    } else {
-      for (const [id, o] of Object.entries(ORES)) {
-        const n = s.inv[id] || 0;
-        if (!n) continue;
-        entries.push({ icon: o.emoji, count: n, color: o.color, info: `${o.name} ${n}개 · ${o.sell != null ? `광산 수레에서 개당 ${o.sell}💰` : '팔 수 없어요'}${o.gem ? ' · 액세서리 재료(준비 중)' : ''}` });
       }
     }
 

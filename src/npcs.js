@@ -77,7 +77,7 @@ export const NPC_DEFS = [
   },
 ];
 
-// 코코 (리본룸): 마을 광장의 방 구경 입구 안내원. 광산 1층 보석상(KOKO)은 광산과 함께 숨김
+// 코코: 마을 광장의 방 구경 입구 안내원 (예전 광산 보석상 역할은 기획 13번대로 지움)
 NPC_DEFS.push({
   id: 'koko_guide',
   name: '코코',
@@ -90,20 +90,6 @@ NPC_DEFS.push({
     makeup: { lens: '#8fe8ff', shadow: 'deep', shadowColor: '#c9a0ff', liner: 'gyaru', lashes: 'doll', blush: 'nose', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on', sticker: 'star' },
   },
 });
-
-// 광산 상인 (광산 1층 입구에만 있음, 광장 NPC 목록과 따로)
-export const KOKO = {
-  id: 'koko',
-  name: '코코',
-  role: '광산 보석상',
-  home: [6.3, 0, 6.2],
-  wander: 0.8,
-  look: {
-    skin: '#e0a47a', hair: '#9b6bff', hairStyle: 'bob', faceShape: 'vline',
-    top: { id: 'jersey', color: '#2b2230' }, bottom: { id: 'pleats', color: '#c9a0ff' }, shoes: { id: 'boots', color: '#ffd54a' }, acc: { id: 'tiara' },
-    makeup: { lens: '#8fe8ff', shadow: 'deep', shadowColor: '#c9a0ff', liner: 'gyaru', lashes: 'doll', blush: 'nose', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on', sticker: 'star' },
-  },
-};
 
 // 캠프 매점 (힐링캠프에만 있음)
 export const SORA = {

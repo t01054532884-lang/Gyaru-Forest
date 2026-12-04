@@ -2,9 +2,8 @@ import * as THREE from 'three';
 import './style.css';
 import { buildWorld } from './world.js';
 import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges } from './avatar.js';
-import { Farm, CROPS } from './farm.js';
 import { createNPCs, updateNPCs } from './npcs.js';
-import { talkTo, oreCart } from './dialogue.js';
+import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, migrateTutorial } from './tutorial.js';
 import { withDefault, normalizeMakeup } from './face.js';
@@ -20,7 +19,7 @@ import { SettingsUI, graphicsLevel } from './settings.js';
 import { Social } from './social.js';
 import { Friends } from './friends.js';
 import { textSprite, angleLerp, heartGeometry } from './util.js';
-import { plazaMap, farmMap, mineMap, campMap } from './maps.js';
+import { plazaMap, campMap } from './maps.js';
 import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT } from './roomNet.js';
@@ -28,8 +27,7 @@ import { READY } from './tutorial.js';
 import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, ecoErrText } from './eco.js';
 import { MenuBar } from './menubar.js';
 import { Minimap, TravelUI } from './minimap.js';
-import { PICKS } from './items.js';
-import { GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
+import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -69,22 +67,26 @@ let state = loadGame() || newGame();
 state.makeup = normalizeMakeup(state.makeup); // 💄 예전 평평한 화장 저장 → 레이어 모양 (다시 결제 없음)
 state.maps ||= {};
 if (typeof state.energy !== 'number') state.energy = ENERGY.max;
-for (const k of ['farm', 'mine', 'camp', 'room']) state.maps[k] ||= {};
+for (const k of ['camp', 'room']) state.maps[k] ||= {};
+// 🌷 기획 13번: 예전 섬 버전 밭·광산 저장은 안 씀 (리본 가든은 서버에)
+delete state.maps.farm;
+delete state.maps.mine;
+delete state.plots;
+delete state.selectedSeed;
+for (const k of Object.keys(state.inv || {})) if (k.startsWith('seed_')) delete state.inv[k];
 // 🎀 리본룸 전환: 예전 튜토리얼 저장 옮기기 + 게임은 항상 내 방에서 시작
 migrateTutorial(state);
 state.mapId = 'room';
 state.pos = [0.5, 0, 2.5];
 
-// ── 맵: 광장 섬(기존) + 농장 · 광산 · 힐링캠프 ──────────
+// ── 맵: 내 방 · 마을 · 힐링캠프 (농장·광산은 기획 13번대로 지움) ──────────
 const plazaRoot = new THREE.Group();
 const world = buildWorld(plazaRoot);
-const farm = new Farm(plazaRoot, world.farmOrigin, state);
 const npcs = createNPCs(plazaRoot);
 // 로딩 시간 줄이기: 처음엔 광장 + 지금 있는 맵만 만들고, 나머지는 처음 갈 때(텔레포트 페이드 중) 만든다.
 // 안 만든 맵에서 지난 날은 state.maps[id].pendingDays에 세어 두었다가 만들 때 그만큼 newDay를 돌린다
-// (밭은 물 준 날만 자라고, 과일·달걀은 하루씩 쌓이고, 광산은 다시 생김 → 여러 번 돌려도 맞음)
-const BUILDERS = { room: () => roomMap(state), farm: () => farmMap(state), mine: () => mineMap(state), camp: () => campMap(state) };
-const MAPS = { plaza: plazaMap(plazaRoot, world, farm, npcs) };
+const BUILDERS = { room: () => roomMap(state), camp: () => campMap(state) };
+const MAPS = { plaza: plazaMap(plazaRoot, world, npcs) };
 plazaRoot.visible = false;
 scene.add(plazaRoot);
 function getMap(id) {
@@ -94,10 +96,7 @@ function getMap(id) {
   m.root.visible = false;
   scene.add(m.root);
   const hold = state.maps[id];
-  for (let d = 0; d < (hold.pendingDays || 0); d++) {
-    for (const f of m.farms) f.newDay();
-    m.newDay(state);
-  }
+  for (let d = 0; d < (hold.pendingDays || 0); d++) m.newDay(state);
   hold.pendingDays = 0;
   return m;
 }
@@ -106,6 +105,7 @@ cur.root.visible = true;
 state.mapId = cur.id;
 const curNpcs = () => cur.npcs;
 
+// 예전 작물 색 (캠프 바베큐 재료 색에만)
 const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf', potato: '#c99a5e', corn: '#ffd54a', paprika: '#ff3d3d' };
 const player = createAvatar({ ...state.look });
 const ROOM_AVATAR_SCALE = 0.68;
@@ -167,7 +167,6 @@ const game = {
   get mapId() { return cur.id; },
   get curMap() { return cur; },
   player,
-  farm,
   npcs,
   get net() { return net; },
   houseDoor: world.houseDoor,
@@ -314,26 +313,10 @@ const game = {
     game.changed();
     game.claimFirst('first_outfit');
   },
-  // 손에 든 물건: 광산에선 곡괭이, 그 밖엔 고른 씨앗 주머니
+  // 손에 든 물건: 낚시할 땐 낚싯대, 그 밖엔 빈손 (예전 곡괭이·씨앗 주머니는 지움)
   updateHeld() {
     if (player.userData.swing > 0) return;
-    if (game.mode === 'camp') return setHeld(player, null);
-    if (game.mode === 'fish') return setHeld(player, { type: 'rod' });
-    if (cur.id === 'mine') return setHeld(player, { type: 'pick', color: PICKS[state.pick || 0].color });
-    setHeld(player, state.started ? { type: 'seed', color: SEED_COLOR[state.selectedSeed] } : null);
-  },
-  flashTool(type) {
-    setHeld(player, type === 'pick' ? { type, color: PICKS[state.pick || 0].color } : { type });
-    player.userData.swing = 0.6;
-    clearTimeout(game._toolT);
-    game._toolT = setTimeout(() => game.updateHeld(), 650);
-  },
-  selectSeed(id) {
-    state.selectedSeed = id;
-    game.updateHeld();
-    game.ui.renderHotbar();
-    const n = state.inv['seed_' + id] || 0;
-    game.toast(`${CROPS[id].emoji} ${CROPS[id].name}씨를 손에 들었어요 (${n}개)`);
+    setHeld(player, game.mode === 'fish' ? { type: 'rod' } : null);
   },
   toggleBag(show = game.mode !== 'bag') {
     if (show && game.mode !== 'play') return;
@@ -476,10 +459,7 @@ const game = {
     if (!obj?.pos) return;
     const dest = new THREE.Vector3(obj.pos.x, 0, obj.pos.z);
     waypoints = [];
-    if (obj.where === 'farm' && !insideFarm(player.position)) {
-      moveTarget = FARM_GATE.clone();
-      waypoints = [dest];
-    } else moveTarget = dest;
+    moveTarget = dest;
     pendingAct = obj.npc ? { npc: obj.npc } : null;
   },
   startTalk(npc) {
@@ -500,33 +480,15 @@ const game = {
   interact(tg = target) {
     if (game.mode !== 'play' || !tg) return;
     if (tg.type === 'npc') game.startTalk(tg.npc);
-    else if (tg.type === 'plot') doPlot(tg.farm, tg.i);
     else if (tg.t) tg.t.act(game);
   },
   askSleep(where = 'home') {
     game.mode = 'dialog';
     const title = where === 'camp' ? '⛺ 텐트' : '🏠 우리 집';
-    game.ui.dialog(title, `지금 ${state.day}일째 ${formatTime(state.time)}이에요. 오늘은 이만 잘까요?\n자고 나면 물 준 작물이 자라고, 광산 바위도 다시 생겨요.`, [
+    game.ui.dialog(title, `지금 ${state.day}일째 ${formatTime(state.time)}이에요. 오늘은 이만 잘까요?`, [
       { label: '잘래 💤', fn: () => sleep(false, where) },
       { label: '더 놀래', fn: () => game.endTalk() },
     ]);
-  },
-  // 광산 층 이동 (사다리·밧줄·엘리베이터)
-  goMineFloor(f) {
-    if (cur.id !== 'mine' || !cur.setFloor) return;
-    game.mode = 'fade';
-    moveTarget = null;
-    pendingAct = null;
-    game.ui.fade(() => {
-      cur.setFloor(f);
-      player.position.copy(cur.spawn);
-      player.rotation.y = cur.spawnRot;
-      camera.position.set(player.position.x, 11, player.position.z + 13);
-      lookCur.copy(player.position);
-      minimap.setMap(cur);
-      game.changed();
-      game.toast(f === 1 ? '⛏️ 광산 입구(1층)' : `⛏️ 광산 ${f}층${f === 10 ? ' · 가장 깊은 곳!' : ''}`);
-    }, () => (game.mode = 'play'));
   },
   // 🏠 내 방 ↔ 🏘️ 마을 (내 방이라 5초 카운트다운 없이 바로). 남의 방에서 [🏠 내 방] = 귀가
   goRoom() {
@@ -619,11 +581,6 @@ const game = {
       if (d < bd) { bd = d; best = [x, z]; }
     }
     if (best) p.set(best[0], 0, best[1]);
-  },
-  openOreCart() {
-    game.mode = 'dialog';
-    moveTarget = null;
-    oreCart(game);
   },
   // ── 맵 이동 (미니맵 → 월드맵 → 5초 뒤 텔레포트) ──
   openWorldMap() {
@@ -1043,7 +1000,6 @@ function attachRoomNet(n) {
 // ── 맵 바꾸기 ─────────────────────────────────
 function switchMap(id, pos, rot, quiet) {
   cur.root.visible = false;
-  for (const f of cur.farms) f.setCursor(-1);
   cur = getMap(id);
   cur.onEnter?.();
   cur.root.visible = true;
@@ -1086,11 +1042,7 @@ function newDay(passedOut, where) {
   state.energy = Math.max(ENERGY.morningMin, Math.min(ENERGY.max, state.energy + add));
   state.day++;
   state.time = DAY_START;
-  let grew = 0;
-  for (const m of Object.values(MAPS)) {
-    for (const f of m.farms) grew += f.newDay();
-    m.newDay(state);
-  }
+  for (const m of Object.values(MAPS)) m.newDay(state);
   for (const id of Object.keys(BUILDERS)) if (!MAPS[id]) state.maps[id].pendingDays = (state.maps[id].pendingDays || 0) + 1;
   if (where === 'camp' && !passedOut) {
     switchMap('camp', getMap('camp').tentWake, Math.PI * 0.75, true);
@@ -1114,20 +1066,6 @@ function sleep(passedOut = false, where = 'home') {
   game.mode = 'fade';
   moveTarget = null;
   game.ui.fade(() => newDay(passedOut, where), () => (game.mode = 'play'));
-}
-
-function doPlot(f, i) {
-  const c = f.plotCenter(i);
-  player.rotation.y = Math.atan2(c.x - player.position.x, c.z - player.position.z);
-  const kind = f.act(i, game);
-  if (kind) {
-    if (kind === 'till') game.flashTool('hoe');
-    else if (kind === 'water') game.flashTool('can');
-    else player.userData.swing = 0.6;
-    fx(kind, c);
-    game.changed();
-    game.tutEvent(kind);
-  }
 }
 
 // ── 이펙트 (하트·물방울·흙·반짝이) ──────────────────
@@ -1245,8 +1183,6 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     game.interact();
   }
-  const seedKeys = { Digit1: 'strawberry', Digit2: 'carrot', Digit3: 'tulip', Digit4: 'potato', Digit5: 'corn', Digit6: 'paprika' };
-  if (seedKeys[e.code]) game.selectSeed(seedKeys[e.code]);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -1340,19 +1276,13 @@ function tapAt(e) {
   // 작은 캐릭터도 누르기 쉽게: 땅을 눌러도 NPC 근처면 대화
   const near = ns.find((n) => n.group.position.distanceTo(p) < 1.1);
   if (near) return goAct({ npc: near }, near.group.position, 3.3);
-  for (const f of cur.farms) {
-    const i = f.plotAt(p);
-    if (i >= 0 && f.plotCenter(i).distanceTo(player.position) < 2.2) return doPlot(f, i);
-  }
   const t = cur.targets.find((t) => (!t.active || t.active()) && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) < 1.2);
   if (t) return goAct({ t }, t.pos, t.r + 0.4);
   moveTarget = new THREE.Vector3(p.x, 0, p.z);
   pendingAct = null;
 }
 let pendingAct = null; // 도착하면 할 일 {npc} | {t}
-let waypoints = []; // 자동 이동 경유지 (밭은 울타리 문으로 돌아 들어감)
-const FARM_GATE = new THREE.Vector3(6.8, 0, -6.0);
-const insideFarm = (p) => p.x > 3.2 && p.x < 10.3 && p.z > -11.8 && p.z < -6.9;
+let waypoints = []; // 자동 이동 경유지
 let stuckT = 0;
 const lastPos = new THREE.Vector3();
 
@@ -1443,7 +1373,6 @@ function pushOut(pos, x, z, r) {
 
 // ── 상호작용 대상 찾기 ──────────────────────────
 let target = null;
-const front = new THREE.Vector3();
 function findTarget() {
   const p = player.position;
   let best = null, bd = 2.1;
@@ -1459,15 +1388,6 @@ function findTarget() {
     if (d < t.r && d < btd) { bt = t; btd = d; }
   }
   if (bt) return { type: bt.type, t: bt, label: bt.label() };
-  front.set(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y)).multiplyScalar(1.05).add(p);
-  for (const f of cur.farms) {
-    let i = f.plotAt(front);
-    if (i < 0) i = f.plotAt(p);
-    if (i < 0) continue;
-    const label = f.actionLabel(i);
-    const icon = { '밭 갈기': '⛏️', '씨 심기': CROPS[state.selectedSeed].emoji, '물 주기': '💧', '수확하기': '🧺', '자라는 중': '🌱' }[label];
-    return { type: 'plot', farm: f, i, label: `${icon} ${label}` };
-  }
   return null;
 }
 
@@ -1655,14 +1575,12 @@ function tick() {
     updatePlayer(dt);
     updateTime(dt);
     target = findTarget();
-    for (const f of cur.farms) f.setCursor(target?.type === 'plot' && target.farm === f ? target.i : -1);
     game.ui.setAction(target?.label || null);
     updateGuide(t);
     saveTimer += dt;
     if (saveTimer > 10) { saveTimer = 0; game.save(); }
   } else {
     moving = false;
-    for (const f of cur.farms) f.setCursor(-1);
     game.ui.setAction(null);
     marker.visible = false;
     if (game.mode !== 'fade') game.ui.updateGuide(null, player.position);
@@ -1722,7 +1640,6 @@ function tick() {
     player.userData.body.position.y = -0.13;
   }
   if (cur.npcs.length) updateNPCs(cur.npcs, dt, t, player.position, game.talkingTo);
-  for (const f of cur.farms) f.update(t);
   cur.update(t, dt);
   if (cur.id === 'room') game.garden3d?.update(t);
   updateParticles(dt);

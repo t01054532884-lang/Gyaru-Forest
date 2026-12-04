@@ -19,13 +19,11 @@ export function newGame() {
     energy: 100, // 💗 기력 (최대 100)
     day: 1,
     time: 6 * 60,
-    inv: { seed_strawberry: 0, seed_carrot: 0, seed_tulip: 0 },
-    selectedSeed: 'strawberry',
-    plots: null,
+    inv: {}, // 캠프 재료·생선·별조각 (정원 가방은 서버)
     quests: {},
     pos: [0, 0, 4.5], // 지금 맵 안의 위치
-    mapId: 'plaza', // 지금 있는 맵: plaza | farm | mine | camp
-    maps: { farm: {}, mine: {}, camp: {} }, // 맵마다 따로 저장 (농장 밭·과일나무, 광산 바위)
+    mapId: 'room', // 지금 있는 맵: room | plaza | camp
+    maps: { camp: {}, room: {} }, // 맵마다 따로 저장
   };
 }
 

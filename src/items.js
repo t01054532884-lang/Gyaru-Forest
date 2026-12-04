@@ -1,32 +1,21 @@
-// 맵 확장으로 늘어난 아이템 (과일·광물·바베큐).
+// 아이템 데이터 (힐링캠프 바베큐·낚시·별조각 + 예전 재료 이름). 농장·광산·공방은 기획 13번대로 지움
 // 숫자는 기획팀 docs/plan/04-새-맵-경제.md 값 (2026-11-30 제작자 확정) — 바뀌면 여기만 고치면 된다.
 
-// 농장 과일나무: 묘목을 사서 심고 START_DAYS일 뒤부터 매일 1개 (나무에 최대 FRUIT_MAX개까지 쌓임)
+// 예전 섬 버전 작물·과일·달걀 — 밭·과일나무·닭장은 기획 13번대로 지움. 이름·색은 캠프 바베큐 재료·가방 표시에만 씀
+export const CROPS = {
+  strawberry: { name: '딸기', emoji: '🍓', days: 3, seed: 20, sell: 60 },
+  carrot: { name: '당근', emoji: '🥕', days: 2, seed: 10, sell: 30 },
+  tulip: { name: '튤립', emoji: '🌷', days: 2, seed: 15, sell: 45 },
+  // 새 작물 (기획 04 2번, 제작자 확정 가격) — 바베큐 재료
+  potato: { name: '감자', emoji: '🥔', days: 2, seed: 10, sell: 32 },
+  corn: { name: '옥수수', emoji: '🌽', days: 3, seed: 15, sell: 55 },
+  paprika: { name: '파프리카', emoji: '🫑', days: 4, seed: 25, sell: 90 },
+};
+
 export const FRUITS = {
   apple: { name: '사과', emoji: '🍎', sell: 30, sapling: 250, color: '#ff4d4d', leaf: '#6cc957' },
   peach: { name: '복숭아', emoji: '🍑', sell: 40, sapling: 300, color: '#ffb38a', leaf: '#8fd694' },
 };
-export const FRUIT_START_DAYS = 5;
-export const FRUIT_MAX = 3; // (개발 임시) 며칠 안 와도 3개까지는 모아 둠
-
-// 농장 밭: 처음 12칸 무료 → +12칸 500 → +12칸 1,200
-export const FIELD_COLS = 6, FIELD_ROWS = 6, FIELD_FREE_ROWS = 2;
-export const FIELD_EXPAND = [500, 1200]; // 2줄(12칸)씩
-
-// 광산 광물·원석: hp = 곡괭이질 횟수, w = 바위가 그 광물일 확률 가중치
-//   sell = NPC 매입가 (광산 수레·상인이 사 주는 값). null이면 팔 수 없음
-//   gem = 원석 (나중에 갸루 액세서리 재료로 씀 — 기획팀 값 나오면 sell만 고치면 됨)
-// (기획은 1~10층으로 나뉘지만 층 시스템 전까지는 한 층에 섞어서 나옴)
-export const ORES = {
-  ore_stone: { name: '돌', emoji: '🪨', sell: 2, hp: 1, w: 40, color: '#bdb6c9' },
-  ore_copper: { name: '구리 광석', emoji: '🥉', sell: 10, hp: 2, w: 24, color: '#e08a4a' },
-  ore_silver: { name: '은 광석', emoji: '🥈', sell: 20, hp: 3, w: 12, color: '#e8eef8' },
-  ore_gold: { name: '금 광석', emoji: '🥇', sell: 35, hp: 4, w: 7, color: '#ffd54a' },
-  ore_pink: { name: '분홍 수정', emoji: '💗', sell: 30, hp: 3, w: 8, color: '#ff8fd8', glow: true, gem: true },
-  ore_cubic: { name: '하늘 큐빅', emoji: '💎', sell: 50, hp: 4, w: 6, color: '#8fe8ff', glow: true, gem: true },
-  ore_ruby: { name: '루비', emoji: '❤️', sell: 120, hp: 5, w: 3, color: '#ff2d55', glow: true, gem: true },
-};
-
 // 힐링캠프 바베큐: 가방 속 작물·과일 → 구운 요리 (기력 시스템 전까지는 먹으면 하트만)
 // 기획 9종(마시멜로·소시지·감자·옥수수·생선…)은 재료가 생기면 추가
 export const GRILL = {
@@ -61,12 +50,6 @@ export const EGGS = {
   egg: { name: '달걀', emoji: '🥚', sell: 25, color: '#fff6ea' },
   egg_big: { name: '큰 달걀', emoji: '🥚', sell: 40, color: '#ffe9c2' },
 };
-export const CHICKEN = { price: 300, max: 4, bigChance: 0.4, names: ['꼬꼬', '삐약', '몽글', '뽀송'] };
-GRILL.egg = { name: '달걀 구이', emoji: '🍳' };
-GRILL.egg_big = { name: '큰 달걀 구이', emoji: '🍳' };
-GRILL_ENERGY.egg = 15;
-GRILL_ENERGY.egg_big = 15;
-
 // ── 🏕️ 힐링캠프 (기획 04 4번) ───────────────────────────
 // 🎣 낚시: 던지기 기력 1, 찌가 흔들릴 때 당기기. w = 확률(%)
 export const FISH = {
@@ -117,17 +100,3 @@ for (const r of Object.values(RECIPES)) {
   if (ks.length === 1 && ks[0] !== 'fish') { GRILL[ks[0]] = { name: r.name, emoji: r.emoji }; GRILL_ENERGY[ks[0]] = r.energy; }
 }
 
-// ⛏️ 곡괭이 업그레이드 (기획 04 3번, 제작자 확정): 단계마다 곡괭이질 1번 줄어듦 (최소 1번)
-export const PICKS = [
-  { name: '기본 곡괭이', color: '#c8cfe0' },
-  { name: '구리 곡괭이', color: '#e08a4a', need: { ore_copper: 15 }, fee: 300 },
-  { name: '은 곡괭이', color: '#f4f8ff', need: { ore_silver: 15 }, fee: 800 },
-];
-// 💅 미나 데코 공방 (기획 04 3번): 광산 원석으로만 만드는 소품. 공방비는 확정값, sellBack(미나 매입가)도 기획팀 확정값
-// 그림은 아직 임시 모양 (Higgsfield 승인 후 교체)
-export const CRAFTS = {
-  gem_earring: { need: { ore_pink: 3, ore_silver: 2 }, fee: 150, sellBack: 200 },
-  gem_nail: { need: { ore_cubic: 2, ore_pink: 2 }, fee: 200, sellBack: 250 },
-  gem_strap: { need: { ore_cubic: 1, ore_copper: 5 }, fee: 120, sellBack: 150 },
-  ruby_tiara: { need: { ore_ruby: 2, ore_gold: 5 }, fee: 600, sellBack: 700 },
-};
