@@ -44,6 +44,12 @@ export function applyEco(game, r) {
 let busy = false;
 export async function pay(game, fn, body, local) {
   if (!isOnline(game)) {
+    // 서버가 있는 게임(test·공개)에서 아직 닉네임 전이면: 브라우저에서 돈을 계산하지 않고 닉네임부터
+    // (전엔 여기서 혼자 하기처럼 깎아서, 연결되면 서버 값으로 덮이고 첫 눈썹 무료도 안 보였음)
+    if (game.serverOn) {
+      game.nickUI?.open('살 때·결제할 때 돈은 서버에 저장돼서 닉네임이 필요해요 💗');
+      return { error: 'login', msg: '✏️ 닉네임을 정하면 결제할 수 있어요 (돈은 서버에 저장돼요)' };
+    }
     const r = local ? local() : null;
     if (r?.error) return { ...r, msg: ecoErrText(r.error) };
     game.changed();

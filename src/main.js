@@ -224,7 +224,8 @@ const game = {
       },
       onCancel: () => game.closeMakeup(false),
       // 첫 눈썹 바꾸기 1회 무료 (온라인에서 서버 claims 로 판단)
-      freeBrow: isOnline(game) && !game.claims['free:brow'],
+      // 서버가 있는 게임이면 닉네임 전에도 '첫 눈썹 무료'를 보여 줌 (결제는 닉네임 정한 뒤 서버가 0원 처리)
+      freeBrow: game.serverOn && !game.claims['free:brow'],
     });
   },
   // pay=true: 쓴 화장품 값 내고 저장 / false: 취소(원래 얼굴로)
@@ -232,7 +233,8 @@ const game = {
     if (pay) {
       if (total > state.coins) return game.toast('💸 돈이 모자라요! 몇 개 빼고 다시 해 봐요');
       const draft = normalizeMakeup(game.makeupDraft);
-      const r = await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= total));
+      // 바꾼 게 없거나 지우기만이면(영수증 0줄) 서버 연결 전에도 그냥 닫기. 첫 눈썹 무료처럼 0💰라도 바꾼 게 있으면 닉네임부터
+      const r = !used.length && !isOnline(game) ? { ok: true, local: true } : await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= total));
       if (r.error) return game.toast(r.msg);
       if (r.free_brow_used) game.claims['free:brow'] = true;
       state.makeup = normalizeMakeup({ ...draft, ...(r.makeup || {}) });
@@ -823,6 +825,7 @@ game.roomInfoUI = new RoomInfoUI(game);
 game.roomBar = new RoomBar(game);
 game.roomBar.update(cur.id);
 game.nickUI = new NickUI(game);
+game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
 game.makeupPanel = new MakeupPanel(game);
 game.gardenUI = new GardenUI(game);
 game.garden3d = buildGarden(getMap('room').root); // 🌷 내 방 앞 베란다 화분
