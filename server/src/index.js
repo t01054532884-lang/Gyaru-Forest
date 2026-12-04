@@ -98,6 +98,7 @@ export default {
         if (!ok || ok.error) return json({ error: ok?.error || 'server' }, 403);
         room = `room:${chRaw}`;
         headers.set('X-Owner', chRaw);
+        headers.set('X-Talk', ok.can_talk === false ? '0' : '1'); // 방 말풍선: 방 주인·주인 친구만 (1차 범위)
       } else {
         const ch = Number(chRaw);
         if (!MAPS.has(map) || !(ch >= 1 && ch <= CHANNELS)) return json({ error: 'map/ch' }, 400);
@@ -250,7 +251,7 @@ export class Room extends DurableObject {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     // 연결에 붙는 정보는 2KB 제한이라 작게. 옷·토큰은 방 저장소에 따로.
-    const me = { uid, nick, room, x: 0, z: 4.5, rot: 0, win: 0, cnt: 0, lastChat: 0, lastGlobal: 0, recent: [] };
+    const me = { uid, nick, room, x: 0, z: 4.5, rot: 0, win: 0, cnt: 0, lastChat: 0, lastGlobal: 0, recent: [], talk: req.headers.get('X-Talk') !== '0' };
     server.serializeAttachment(me);
     await this.ctx.storage.put(`t:${uid}`, req.headers.get('X-Token'));
     server.send(JSON.stringify({ type: 'welcome', uid, peers: await this.peers(server) }));
@@ -318,6 +319,7 @@ export class Room extends DurableObject {
       // 맵 채팅: 이 방 사람에게만
       const text = cleanText(m.text);
       if (!text) return;
+      if (a.talk === false) return ws.send(JSON.stringify({ type: 'chat-blocked', reason: 'friends_only', chat: 'map' }));
       if (now - a.lastChat < CHAT_GAP_MS) return ws.send(JSON.stringify({ type: 'chat-blocked', reason: 'fast', chat: 'map' }));
       if (await this.screen(ws, a, text, 'map')) return;
       a.lastChat = now;
