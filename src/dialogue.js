@@ -95,7 +95,7 @@ function kindMenu(npc, game, kind) {
       label: ownedAcc ? `✔ ${c.icon} ${c.name} (가방에 있음)` : `${c.icon} ${c.name} · ${c.price}💰`,
       disabled: ownedAcc || s.coins < c.price,
       fn: () => {
-        if (kind === 'acc') buy(npc, game, id, c.color);
+        if (kind === 'acc') tryOn(npc, game, id, c.color);
         else colorMenu(npc, game, id);
       },
     });
@@ -106,9 +106,24 @@ function kindMenu(npc, game, kind) {
 
 function colorMenu(npc, game, id) {
   const c = CLOTHES[id];
-  const opts = CLOTH_COLORS.map((col) => ({ label: COLOR_NAMES[col], swatch: col, fn: () => buy(npc, game, id, col) }));
+  const opts = CLOTH_COLORS.map((col) => ({ label: COLOR_NAMES[col], swatch: col, fn: () => tryOn(npc, game, id, col) }));
   opts.push({ label: '↩ 다른 거 볼래', fn: () => kindMenu(npc, game, c.kind) });
   game.ui.dialog(npc.def.name, `${c.name}, 무슨 색으로 할래? (${c.price}💰)`, opts, { grid: true });
+}
+
+// 👗 사기 전에 입어 보기 (15번 전신 미리보기 — 결제는 그대로): 큰 그림에 입혀 보고 [사기] / [다른 색]
+function tryOn(npc, game, id, color) {
+  const c = CLOTHES[id];
+  game.previewOutfit?.({ kind: c.kind, id, color });
+  const back = () => {
+    game.previewOutfit?.(null);
+    if (c.kind === 'acc') kindMenu(npc, game, 'acc');
+    else colorMenu(npc, game, id);
+  };
+  game.ui.dialog(npc.def.name, `어때? 잘 어울린다~ 💕 (${c.name}${c.kind === 'acc' ? '' : ' · ' + COLOR_NAMES[color]} · ${c.price}💰)`, [
+    { label: `💳 살래 (${c.price}💰)`, disabled: game.state.coins < c.price, fn: () => { game.previewOutfit?.(null); buy(npc, game, id, color); } },
+    { label: c.kind === 'acc' ? '↩ 다른 거 볼래' : '🎨 다른 색', fn: back },
+  ]);
 }
 
 async function buy(npc, game, id, color) {

@@ -483,7 +483,13 @@ const game = {
     player.rotation.y = Math.atan2(p.x - player.position.x, p.z - player.position.z);
     talkTo(npc, game);
   },
+  // 👗 옷가게 입어 보기: 지금 모습 + 고른 옷 한 벌 → 큰 그림 (null 이면 닫기)
+  previewOutfit(part) {
+    if (!part) return updateDollStage(game.mode, game.outfit());
+    updateDollStage('tryon', { ...game.outfit(), [part.kind]: { id: part.id, color: part.color } });
+  },
   endTalk() {
+    game.previewOutfit(null);
     game.ui.closeDialog();
     game.talkingTo = null;
     game.mode = 'play';

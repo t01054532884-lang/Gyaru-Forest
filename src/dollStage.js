@@ -2,17 +2,23 @@
 // 패널(메이크업·옷장)은 그대로 쓰고, 3D 확대 대신 이 그림이 미리보기가 됨. 표정 버튼(기본·웃음·윙크)
 import { renderDoll, BIG, CHAR2D } from './paperdoll.js';
 
-let el = null, canvas = null, last = null, expr = 'basic', seq = 0;
+let el = null, canvas = null, last = null, expr = 'basic', dir = 'front', seq = 0;
 if (CHAR2D && typeof document !== 'undefined') document.body.classList.add('char2d'); // 가방 창 자리 옮기기 (style.css)
 function ensure() {
   if (el) return;
   el = document.createElement('div');
   el.id = 'doll-stage';
   el.className = 'hidden';
-  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button></div>`;
+  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" title="뒷모습">↻</button></div>`;
   document.body.appendChild(el);
   canvas = el.querySelector('canvas');
   el.querySelector('.ds-expr').onclick = (e) => {
+    const d = e.target.closest('[data-d]');
+    if (d) {
+      dir = dir === 'front' ? 'back' : 'front'; // 👗 전신 미리보기: 정면 ↔ 뒷모습
+      d.classList.toggle('on', dir === 'back');
+      return draw();
+    }
     const b = e.target.closest('[data-e]');
     if (!b) return;
     expr = b.dataset.e;
@@ -26,7 +32,7 @@ async function draw() {
   const off = document.createElement('canvas');
   off.width = BIG.w;
   off.height = BIG.h;
-  await renderDoll(off, last, { size: 'big', expr });
+  await renderDoll(off, last, { size: 'big', expr, dir });
   if (my !== seq) return; // 더 새 요청이 있음
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, BIG.w, BIG.h);
@@ -37,7 +43,8 @@ export function updateDollStage(mode, outfit) {
   if (!CHAR2D) return;
   ensure();
   // 큰 그림: 캐릭터 만들기(closet) · 메이크업 · 가방 창(옷 갈아입기)
-  const show = mode === 'makeup' || mode === 'closet' || mode === 'bag';
+  // tryon = 옷가게에서 사기 전에 입어 보기 (15번 전신 미리보기)
+  const show = mode === 'makeup' || mode === 'closet' || mode === 'bag' || mode === 'tryon';
   el.classList.toggle('hidden', !show);
   el.classList.toggle('bag', mode === 'bag');
   if (!show) return;
