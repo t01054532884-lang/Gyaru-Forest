@@ -147,7 +147,7 @@ body.phone-open #menubar { z-index: 23; }
 .dm-form { position: relative; display: flex; align-items: flex-end; gap: 2px; padding: 6px 6px 8px; }
 .dm-form > button[type=button] { border: none; background: none; font-size: 20px; width: 32px; height: 36px; padding: 0; cursor: pointer; flex: none; }
 .dm-form .dm-plus { font-size: 22px; color: #d6337f; }
-.dm-form textarea { flex: 1; min-width: 0; resize: none; border: 2px solid #ffd1e6; border-radius: 18px; padding: 7px 10px; font: inherit; font-size: 15px; max-height: 96px; outline: none; color: inherit; background: #fff8fc; }
+.dm-form textarea { flex: 1; min-width: 0; resize: none; border: 2px solid #ffd1e6; border-radius: 18px; padding: 7px 10px; font: inherit; font-size: 15px; max-height: 96px; overflow-y: hidden; outline: none; color: inherit; background: #fff8fc; }
 .dm-form textarea:focus { border-color: #ff7fbf; }
 .dm-send { flex: none; width: 36px; height: 36px; border-radius: 50%; border: none; background: linear-gradient(135deg, #ff7fbf, #ff4fa0); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
 .dm-count { position: absolute; right: 50px; top: -16px; font-size: 11px; opacity: 0.7; }

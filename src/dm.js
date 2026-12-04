@@ -296,7 +296,9 @@ export class DmApp {
       if (x) {
         x.reactions = m.reactions || {};
         if ('mine' in m) x.mine_reaction = m.mine;
+        const near = this.box.scrollHeight - this.box.scrollTop - this.box.clientHeight < 60;
         this.paint();
+        if (near) this.toBottom(true);
       }
     } else if (m.type === 'unsent') {
       this.msgs = this.msgs.filter((y) => y.seq !== m.seq);
@@ -518,6 +520,7 @@ export class DmApp {
     const grow = () => {
       ta.style.height = 'auto';
       ta.style.height = Math.min(ta.scrollHeight, 96) + 'px';
+      ta.style.overflowY = ta.scrollHeight > 96 ? 'auto' : 'hidden';
       const n = ta.value.length;
       count.textContent = n >= MAX_TEXT - 50 ? `${n}/${MAX_TEXT}` : '';
     };
