@@ -127,3 +127,9 @@ sku 이름: `seed:<작물>` `cloth:<옷id>` `sapling:<과일>` `field:1|2` `chic
 - 새 DM 알림: 대화방을 안 연 멤버에게 지금 있는 맵 방으로 `{ type:'dm-notify', thread_id, seq, from_nick, kind, preview }`.
 - `dm_settings()`의 `minor`는 나이 정보가 아직 없어 항상 true.
 - 모임 시스템 메시지("○○님이 들어왔어요")는 아직 없음(다음에 방 서버에서).
+
+## 📷 스토리 사진 (schema-17 — 2026-12-06)
+- `story_photo_upload(bytes, mime)` → `{ key, bucket:'stories', path:'<uid>/<32hex>.jpg', expires_in }` · 오류 `daily_photo_limit`(하루 10장, DM 30장과 따로) · `too_big` · `bad`
+- 올리기: `storage.from('stories').upload(path)` (10분 안, 내 폴더·예약한 key만) · 보기: `createSignedUrl(path)` — 올린 사람 + 친구 + 같은 모임 멤버만, 90일까지 (스토리 표의 공개 범위가 생기면 그 규칙으로 좁힘)
+- 신고: `story_photo_report(path, reason, detail?)` → `{ ok, removed }` — `sexual`이면 즉시 아무도 못 봄
+- 안내 카드 '처음 한 번'은 `dm_settings().photo_notice_at`·`dm_set_settings({p:{photo_notice_seen:true}})`를 같이 씀
