@@ -698,6 +698,159 @@
     284
    ],
    "src": "docs/art-ref/room/props/floor-09.png"
+  },
+  {
+   "id": "chair_heart",
+   "name": "하트 의자",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/chair_heart.png",
+   "w": 198,
+   "h": 308,
+   "anchor": [
+    99,
+    304
+   ],
+   "src": "docs/art-ref/room/props/launch-01.png"
+  },
+  {
+   "id": "desk_pink",
+   "name": "핑크 책상",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/desk_pink.png",
+   "w": 302,
+   "h": 303,
+   "anchor": [
+    151,
+    299
+   ],
+   "src": "docs/art-ref/room/props/launch-02.png"
+  },
+  {
+   "id": "bookshelf_plant",
+   "name": "화분 책장",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/bookshelf_plant.png",
+   "w": 225,
+   "h": 352,
+   "anchor": [
+    113,
+    348
+   ],
+   "src": "docs/art-ref/room/props/launch-03.png"
+  },
+  {
+   "id": "wardrobe_heart",
+   "name": "하트 옷장",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/wardrobe_heart.png",
+   "w": 219,
+   "h": 366,
+   "anchor": [
+    110,
+    362
+   ],
+   "src": "docs/art-ref/room/props/launch-04.png"
+  },
+  {
+   "id": "table_cloud",
+   "name": "구름 원탁",
+   "kind": "floor",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/table_cloud.png",
+   "w": 274,
+   "h": 211,
+   "anchor": [
+    137,
+    207
+   ],
+   "src": "docs/art-ref/room/props/launch-05.png"
+  },
+  {
+   "id": "clock_heart",
+   "name": "하트 벽시계",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/clock_heart.png",
+   "w": 168,
+   "h": 186,
+   "anchor": [
+    84,
+    182
+   ],
+   "src": "docs/art-ref/room/props/launch-06.png"
+  },
+  {
+   "id": "plant_hanging",
+   "name": "행잉 화분",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/plant_hanging.png",
+   "w": 150,
+   "h": 305,
+   "anchor": [
+    75,
+    301
+   ],
+   "src": "docs/art-ref/room/props/launch-07.png"
+  },
+  {
+   "id": "bookshelf_cube",
+   "name": "큐브 책장",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/bookshelf_cube.png",
+   "w": 260,
+   "h": 354,
+   "anchor": [
+    130,
+    350
+   ],
+   "src": "docs/art-ref/room/props/launch-08.png"
+  },
+  {
+   "id": "ribbon_wall",
+   "name": "큰 리본 벽장식",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/ribbon_wall.png",
+   "w": 205,
+   "h": 328,
+   "anchor": [
+    103,
+    324
+   ],
+   "src": "docs/art-ref/room/props/launch-09.png"
   }
  ]
 }

@@ -17,6 +17,9 @@ const L = [
  ['laptop','floor-01','핑크 노트북','top',[1,1]], ['headphones','floor-02','헤드폰','small',[1,1]], ['heels','floor-03','통굽 구두','small',[1,1]],
  ['bag_leopard','floor-04','호피 핸드백','small',[1,1]], ['bag_shopping','floor-05','쇼핑백','small',[1,1]], ['lipstick_big','floor-06','대형 립스틱','small',[1,1]],
  ['plush_bobo','floor-07','보보 인형','top',[1,1]], ['plush_jelly','floor-08','젤리 인형','top',[1,1]], ['box_storage','floor-09','수납 박스','small',[1,1]],
+ ['chair_heart','launch-01','하트 의자','floor',[1,1]], ['desk_pink','launch-02','핑크 책상','floor',[2,1]], ['bookshelf_plant','launch-03','화분 책장','floor',[1,1]],
+ ['wardrobe_heart','launch-04','하트 옷장','floor',[1,1]], ['table_cloud','launch-05','구름 원탁','floor',[2,2]], ['clock_heart','launch-06','하트 벽시계','wall',[1,1]],
+ ['plant_hanging','launch-07','행잉 화분','wall',[1,1]], ['bookshelf_cube','launch-08','큐브 책장','floor',[1,1]], ['ribbon_wall','launch-09','큰 리본 벽장식','wall',[1,1]],
 ];
 fs.mkdirSync(dst, { recursive: true });
 const items = [];
