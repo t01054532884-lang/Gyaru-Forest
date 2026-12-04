@@ -7,13 +7,13 @@ export class MenuBar {
     bar.id = 'menubar';
     const items = [
       ['home', '🏠', '내 방', 'H'],
-      ['visit', '💞', '이웃 둘러보기', 'V'],
+      ['visit', '💞', '이웃 구경', 'V', '이웃 둘러보기'], // 바에는 짧게 (낮은 창에서 두 줄로 꺾이지 않게), 풀 이름은 툴팁·창 제목
       ['closet', '👗', '옷장', 'C'],
       ['trinkets', '🎁', '소품함', 'I'],
       ['diary', '📔', '다이어리', 'J'],
       ['friends', '👭', '친구', 'F'],
     ];
-    bar.innerHTML = items.map(([id, ic, nm, key]) => `<button data-m="${id}" title="${nm} (${key})"><span class="ic">${ic}</span><span class="nm">${nm}</span></button>`).join('');
+    bar.innerHTML = items.map(([id, ic, nm, key, full]) => `<button data-m="${id}" title="${full || nm} (${key})"><span class="ic">${ic}</span><span class="nm">${nm}</span></button>`).join('');
     bar.onclick = (e) => {
       const id = e.target.closest('[data-m]')?.dataset.m;
       if (id) this.press(id);

@@ -596,7 +596,7 @@ body.ribbon #hotbar { display: none !important; }
 #menubar button { border: none; background: none; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 10px; border-radius: 16px; min-width: 62px; }
 #menubar button:hover { background: #ffe6f2; }
 #menubar .ic { font-size: 24px; line-height: 1.1; }
-#menubar .nm { font-size: 13px; color: var(--ink); }
+#menubar .nm { font-size: 13px; color: var(--ink); white-space: nowrap; }
 #btn-decor {
   position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; padding: 9px 22px; font-size: 17px; color: #fff;
   border: 3px solid #fff; border-radius: 999px; background: linear-gradient(135deg, #ff7fbf, #ff4fa0); box-shadow: 0 0 0 3px #ffd1e6, 0 5px 0 #d6337f;
