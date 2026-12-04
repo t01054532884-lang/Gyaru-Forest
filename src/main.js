@@ -1700,3 +1700,5 @@ if (import.meta.env.DEV) {
 if (new URLSearchParams(location.search).has('dolltest')) import('./dollTest.js').then((m) => m.runDollTest());
 // 🎎 2D 나나 큰 그림 보기 (?dollview=1) — 기획 15번 합격 기준 ⭐3 (참고 그림과 나란히 '나나 맞다' 판단)
 if (new URLSearchParams(location.search).has('dollview')) import('./dollView.js').then((m) => m.runDollView());
+// 🏠 2D 쿼터뷰 방 시험 (?room2d=1) — 기획 15번 7장
+if (new URLSearchParams(location.search).has('room2d')) import('./room2d.js').then((m) => m.runRoom2d());
