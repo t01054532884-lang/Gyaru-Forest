@@ -36,6 +36,7 @@ export const ERR_TEXT = {
   not_ready: '🛠️ DM 서버를 준비하고 있어요 — 조금만 기다려 주세요',
   server: '잠시 뒤 다시 해 주세요',
   offline: '서버에 연결되면 쓸 수 있어요',
+  login: '닉네임을 정하고 서버에 연결되면 쓸 수 있어요',
 };
 export const errText = (e) => ERR_TEXT[e] || ERR_TEXT.server;
 
@@ -691,13 +692,15 @@ export class ServerDmApi extends Emitter {
     return { key: r.key || r.path, path: r.path };
   }
   connect(tid, onEvent) {
-    let ws = null, closed = false, tries = 0;
+    let ws = null, closed = false, tries = 0, opened = false;
     const queue = [];
     const open = async () => {
       const s = await getSession();
       if (!s || closed) return onEvent({ type: 'send-fail', reason: 'offline' });
       ws = new WebSocket(`${PLAZA_SERVER.replace(/^http/, 'ws')}/dm/${encodeURIComponent(tid)}?token=${encodeURIComponent(s.access_token)}&invite=${encodeURIComponent(localStorage.getItem('garu-invite') || '')}`);
       ws.onopen = () => {
+        if (opened) ws.send(JSON.stringify({ type: 'hello', since: 0 })); // 다시 연결: 놓친 메시지 (화면이 seq 로 겹침 정리)
+        opened = true;
         tries = 0;
         while (queue.length) ws.send(JSON.stringify(queue.shift()));
       };
@@ -724,7 +727,10 @@ export class ServerDmApi extends Emitter {
   }
   groupsMine() { return this.call('groups_mine'); }
   groupCreate(name, emoji, color) { return this.call('group_create', { name, emoji, color }); }
-  groupMembers(gid) { return this.call('group_members', { group_id: gid }); }
+  async groupMembers(gid) {
+    const r = await this.call('group_members', { group_id: gid });
+    return Array.isArray(r) ? r.map((m) => ({ ...m, me: m.uid === this.me })) : r;
+  }
   groupInvite(gid, uids) { return this.call('group_invite', { group_id: gid, uids }); }
   groupInvitesMine() { return this.call('group_invites_mine'); }
   groupInviteRespond(id, accept) { return this.call('group_invite_respond', { invite_id: id, accept }); }
