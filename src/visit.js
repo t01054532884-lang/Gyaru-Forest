@@ -1,3 +1,4 @@
+import { on as featureOn } from './features.js'; // 하단 바 4칸(phone) 때 내 방 툴바에 👗·📦
 // 🎀 방 구경 화면 · 방 툴바 · 📒 방명록 · ⚙️ 방 설정 (기획 10번 4번, server-api 7번)
 // 화면은 game.mode = 'panel' 동안 열려 있고, Esc 는 game.panel.close()
 import { CHAR2D } from './paperdoll.js';
@@ -288,6 +289,8 @@ export class RoomBar {
       else if (a === 'hi') game.guestbook.open(game.roomOwner, game.roomOwnerName, false, true);
       else if (a === 'info') game.roomInfoUI.open(game.myRoomInfo);
       else if (a === 'photo') game.openPhoto?.();
+      else if (a === 'closet') game.state.lookChosen === false ? game.openCloset('first') : game.toggleBag(true); // 👗 하단 바에서 옮겨 옴 (C·B 키 그대로)
+      else if (a === 'trinkets') game.toast('🎀 소품함은 준비 중이에요');
     };
     this.el = el;
   }
@@ -298,6 +301,6 @@ export class RoomBar {
     const photo = CHAR2D ? '<button data-a="photo">📸 사진</button>' : ''; // 2D 방에서만
     this.el.innerHTML = this.game.roomOwner
       ? '<button data-a="gb">📒 방명록</button><button data-a="hi">👋 인사 스티커</button>' + photo
-      : '<button data-a="decor" class="main">🎀 꾸미기</button>' + photo + '<button data-a="garden">🌷 가든</button><button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
+      : '<button data-a="decor" class="main">🎀 꾸미기</button>' + (featureOn('phone') ? '<button data-a="closet">👗 옷장</button><button data-a="trinkets">📦 소품함</button>' : '') + photo + '<button data-a="garden">🌷 가든</button><button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
   }
 }

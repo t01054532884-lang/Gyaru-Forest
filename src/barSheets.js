@@ -1,0 +1,69 @@
+// 하단 바 4칸의 🏘️ 빌리지 · ➕ 스토리 시트 (관리자팀 확정 12/6, 개발 2팀)
+// 🏘️ 빌리지: 🚶 마을 가기 · 💞 이웃 둘러보기 · 📰 새 소식(준비 중) · 🏆 이달의 룸(준비 중)
+// ➕ 스토리: 😊 기분 올리기(준비 중) · 📸 방 사진 찍기 — 스토리 서버가 생기면 '올리기'로 바뀜
+import { esc } from './phoneKit.js';
+
+function openSheet(game, { title, items, note = '' }) {
+  document.querySelector('.bar-sheet-bg')?.remove();
+  const el = document.createElement('div');
+  el.className = 'bar-sheet-bg';
+  el.innerHTML = `<div class="bar-sheet" role="dialog" aria-label="${esc(title)}"><div class="bar-sheet-title">${esc(title)}</div>
+    <div class="bar-sheet-grid">${items.map((it, i) => `<button data-i="${i}" class="${it.soon ? 'soon' : ''}"><span class="ic">${it.ic}</span><b>${esc(it.label)}</b><small>${esc(it.sub || '')}</small></button>`).join('')}</div>
+    ${note ? `<p class="bar-sheet-note">${esc(note)}</p>` : ''}<button class="bar-sheet-x">닫기</button></div>`;
+  const close = () => {
+    el.remove();
+    removeEventListener('keydown', onKey, true);
+  };
+  const onKey = (e) => {
+    if (e.code === 'Escape') {
+      e.stopImmediatePropagation();
+      close();
+    }
+  };
+  addEventListener('keydown', onKey, true);
+  el.onclick = (e) => {
+    if (e.target === el || e.target.closest('.bar-sheet-x')) return close();
+    const i = e.target.closest('[data-i]')?.dataset.i;
+    if (i == null) return;
+    const it = items[+i];
+    if (it.soon) return game.toast(`🎀 ${it.label}은(는) 준비 중이에요`);
+    close();
+    it.fn();
+  };
+  document.body.appendChild(el);
+  return close;
+}
+
+export function openVillageSheet(game) {
+  const inVillage = game.mapId !== 'room';
+  openSheet(game, {
+    title: '🏘️ 빌리지',
+    items: [
+      { ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '빌리지 광장으로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
+      { ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
+      { ic: '📰', label: '새 소식', sub: '단짝·모임 새 기록', soon: true },
+      { ic: '🏆', label: '이달의 룸', sub: '예쁜 방 모아 보기', soon: true },
+    ],
+  });
+}
+
+export function openStorySheet(game) {
+  const myRoom = game.mapId === 'room' && !game.roomOwner;
+  openSheet(game, {
+    title: '➕ 스토리',
+    items: [
+      { ic: '😊', label: '기분 올리기', sub: '오늘의 기분 한 줄', soon: true },
+      {
+        ic: '📸',
+        label: '방 사진 찍기',
+        sub: myRoom ? '지금 내 방을 찍어요' : '내 방으로 가서 찍어요',
+        fn: () => {
+          if (game.mapId === 'room') return game.openPhoto?.();
+          game.goRoom();
+          game.toast('📸 내 방에 오면 툴바의 [📸 사진]으로 찍어요');
+        },
+      },
+    ],
+    note: '스토리 올리기는 곧 열려요. 지금 찍은 방 사진은 📱 폰 → 🖼️ 사진첩에 모이고 💬 DM으로 보낼 수 있어요.',
+  });
+}

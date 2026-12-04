@@ -197,3 +197,22 @@ body.phone-open #menubar { z-index: 23; }
 @media (max-width: 760px) {
   #menubar.four button { min-width: 0; flex: 1; }
 }
+
+/* 🏘️ 빌리지 · ➕ 스토리 시트 (하단 바 위로) */
+.bar-sheet-bg { position: fixed; inset: 0; z-index: 21; background: rgba(60, 30, 60, 0.22); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 92px; }
+.bar-sheet { width: min(420px, calc(100vw - 20px)); background: #fff8fc; border: 3px solid #ff7fbf; border-radius: 26px; padding: 14px 14px 10px; box-shadow: 0 0 0 3px #fff, 0 10px 26px rgba(255, 79, 160, 0.3); animation: gp-up 0.18s ease-out; color: var(--ink, #6b3a5a); }
+.bar-sheet-title { text-align: center; font-weight: 700; font-size: 17px; margin-bottom: 10px; color: #d6337f; }
+.bar-sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bar-sheet-grid button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 18px; border: 2px solid #ffd1e6; background: #fff; cursor: pointer; color: inherit; }
+.bar-sheet-grid button:hover { background: #fff0f7; }
+.bar-sheet-grid .ic { font-size: 30px; }
+.bar-sheet-grid b { font-size: 14px; }
+.bar-sheet-grid small { font-size: 11px; opacity: 0.7; }
+.bar-sheet-grid button.soon { opacity: 0.55; }
+.bar-sheet-grid button.soon b::after { content: ' · 준비 중'; font-weight: 400; font-size: 11px; }
+.bar-sheet-note { font-size: 12px; opacity: 0.8; margin: 10px 4px 0; line-height: 1.5; text-align: center; }
+.bar-sheet-x { display: block; margin: 10px auto 0; border: none; background: #fff0f7; padding: 7px 22px; border-radius: 999px; cursor: pointer; color: inherit; }
+body.closet-open .bar-sheet-bg, body.decor-open .bar-sheet-bg { display: none; }
+@media (max-width: 760px) {
+  .bar-sheet-bg { padding-bottom: 74px; }
+}

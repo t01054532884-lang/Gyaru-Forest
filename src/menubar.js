@@ -1,9 +1,10 @@
 // 하단 메뉴 바 (리본룸, 참고 이미지 01): 내 방 · 방 구경 · 옷장 · 소품함 · 다이어리 · 친구
 // 없는 기능은 '준비 중'. 내 방 안에서는 첫 칸이 [🏘️ 마을]로 바뀌고, 위쪽에 [🎀 꾸미기] 버튼
-// 📱 기능 스위치 phone 이 켜지면 (기획 11·19번, 12/6 승인) 4칸: 🏠 내 홈피 · 🏘️ 빌리지 · ➕ 스토리 · 📱 폰 (개발 2팀)
-//   하루로그·모임·DM·설정은 📱 갸루 폰 안으로. 튜토리얼 '옷장' 단계 동안만 👗 옷장 칸을 잠깐 보여 줌
+// 📱 기능 스위치 phone 이 켜지면 (기획 11·19번, 관리자팀 확정) 4칸: 🏠 내 홈피 · 🏘️ 빌리지 · ➕ 스토리 · 📱 폰 (개발 2팀)
+//   마을·이웃 둘러보기 → 🏘️ 빌리지 시트 · 옷장·소품함 → 내 방 툴바(visit.js RoomBar) · 다이어리 → 📱 📔 하루로그 · 친구 → 📱 👭 친구·모임
+//   단축키: H 내 홈피 · V 빌리지 · P 폰 · J 하루로그 · C·B 옷장(가방) · F 친구 창 그대로
 import { on } from './features.js';
-import { TUT_DONE } from './tutorial.js';
+import { openVillageSheet, openStorySheet } from './barSheets.js';
 
 export class MenuBar {
   constructor(game) {
@@ -16,7 +17,6 @@ export class MenuBar {
       ['village', '🏘️', '빌리지', 'V', '빌리지 (이웃 둘러보기)'],
       ['story', '➕', '스토리', '', '스토리 올리기'],
       ['phone', '📱', '폰', 'P', '갸루 폰 (DM·하루로그·친구·모임)'],
-      ['closet', '👗', '옷장', 'C'],
     ] : [
       ['home', '🏠', '내 방', 'H'],
       ['visit', '💞', '이웃 구경', 'V', '이웃 둘러보기'], // 바에는 짧게 (낮은 창에서 두 줄로 꺾이지 않게), 풀 이름은 툴팁·창 제목
@@ -40,18 +40,7 @@ export class MenuBar {
     document.body.appendChild(decor);
     this.decorBtn = decor;
     document.body.classList.add('ribbon'); // 씨앗 핫바 숨김 (자리는 메뉴 바가 씀)
-    if (this.four) {
-      bar.classList.add('four');
-      this.syncCloset();
-      setInterval(() => this.syncCloset(), 1500);
-    }
-  }
-
-  // 4칸 바: 튜토리얼 옷장 단계(내 모습 고르기)일 때만 👗 칸
-  syncCloset() {
-    const s = this.game.state;
-    const show = !!s && (s.lookChosen === false || s.tut === 1) && (s.tut ?? 0) < TUT_DONE;
-    this.bar.querySelector('[data-m=closet]')?.classList.toggle('hidden', !show);
+    if (this.four) bar.classList.add('four');
   }
 
   // 지금 맵에 맞게 첫 칸·꾸미기 버튼 바꾸기
@@ -76,11 +65,9 @@ export class MenuBar {
       if (id === 'visit') id = 'village';
       if (id === 'diary') return g.phone?.open('haru');
       if (id === 'home') return g.mapId === 'room' && !g.roomOwner ? g.toast('🏠 여기가 내 홈피예요') : g.goRoom();
-      if (id === 'village') {
-        if (g.needNick) return g.nickUI.open();
-        return g.serverOn ? g.openVisit() : g.goVillage();
-      }
-      if (id === 'story') return g.phone?.open('story');
+      if (id === 'village') return openVillageSheet(g);
+      if (id === 'story') return openStorySheet(g);
+      if (id === 'trinkets') return g.toast('🎀 소품함은 준비 중이에요');
     }
     if (id === 'home') return g.mapId === 'room' && !g.roomOwner ? g.goVillage() : g.goRoom();
     if ((id === 'visit' || id === 'friends') && g.needNick) return g.nickUI.open();
