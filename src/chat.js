@@ -12,7 +12,7 @@ const BLOCKED = {
   link: '⚠️ 링크는 보낼 수 없어요',
   fast: '⏳ 조금 천천히 말해요 (1.5초)',
   'fast-global': '⏳ 전체 채팅은 10초에 한 번만 보낼 수 있어요',
-  friends_only: '💬 이 방에선 방 주인과 단짝(서로 친구)만 말할 수 있어요 — 구경·방명록·💗은 돼요',
+  friends_only: '💬 이 방에선 방 주인과 주인의 친구만 말할 수 있어요 — 구경·방명록·💗은 돼요',
 };
 // 귓속말 실패: 차단·설정·거절은 모두 같은 말 (차단 사실이 들키지 않게, 기획 01 6번)
 const WHISPER_FAIL = {
@@ -234,7 +234,7 @@ export class ChatBox {
     if (g && on('globalChat')) { tab = 'global'; t = g[1]; }
     else if (w && on('oldWhisper')) { tab = 'whisper'; to = w[1]; t = w[2]; }
     if ((tab === 'global' && !on('globalChat')) || (tab === 'whisper' && !on('oldWhisper'))) tab = 'map';
-    if (tab === 'map' && !this.canTalk()) return this.game.toast('💬 이 방에선 방 주인과 단짝만 말할 수 있어요 — 구경·방명록·💗은 돼요');
+    if (tab === 'map' && !this.canTalk()) return this.game.toast('💬 이 방에선 방 주인과 주인의 친구만 말할 수 있어요 — 구경·방명록·💗은 돼요');
     let ok;
     if (tab === 'global') ok = this.net.sendGlobal(t);
     else if (tab === 'whisper') {
