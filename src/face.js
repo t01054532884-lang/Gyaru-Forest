@@ -45,6 +45,9 @@ export const MAKEUP_CATS = [
     id: 'brow', name: '눈썹', icon: '〰️', price: 15, shape: opt(BROW_SHAPES), colors: BROW, amount: true,
     size: ['얇게', '보통', '두껍게'], pos: ['낮게', '보통', '높게'],
     texture: { pencil: '펜슬', powder: '파우더', mascara: '브로우 마스카라' }, fade: '앞머리 흐림',
+    // 작은 얼굴(512, 방·피드 아바타)에서만 쓰는 보정 (기획 12번 3번): 두께 +1단계(두껍게는 ×1.3)·조금 아래로·모양 과장·최소 진하기
+    // offsetY 12: 방 카메라(위에서 사선)로 보면 얼굴 그림 y≈125~170 줄만 앞머리 아래로 보임 → 눈썹 가운데를 ≈148 로 (눈 위 170 과 안 겹침)
+    small: { thick: 1, offsetY: 12, exaggerate: 1.3, minAmount: 60 },
   },
   { id: 'blush', name: '블러셔', icon: '🌸', price: 20, shape: { none: '없음', round: '동글', slant: '사선', nose: '갸루 코블러셔' }, colors: BLUSH, amount: true },
   { id: 'lip', name: '립', icon: '💄', price: 25, shape: { basic: '기본', matte: '풀립 매트', gradient: '그라데이션', glossy: '글로시' }, colors: LIP, amount: true },
@@ -195,18 +198,22 @@ const INK = '#2b2230';
 
 // ── 아이브로우 (모양·두께·높이·진하기·질감·앞머리 흐림) ──
 // cx: 눈 가운데, out: -1 왼쪽 눈 / 1 오른쪽 눈, by: 눈썹 기준 높이
-export function drawBrow(ctx, cx, out, b, by = BROW_Y) {
+// small: 작은 얼굴 보정값 (CAT.brow.small) — 512 캔버스일 때만 넘어옴. 1024 확대 화면은 그대로
+export function drawBrow(ctx, cx, out, b, by = BROW_Y, small = null) {
   const sh = BROW_SHAPES[b.shape] || BROW_SHAPES.natural;
-  const a = b.amount / 100;
+  const a = (small ? Math.max(b.amount, small.minAmount) : b.amount) / 100;
   if (a <= 0) return;
   const L = 74 * sh.len, x0 = cx - out * 30;
-  const base = 11 * BROW_SIZE[b.size];
-  const y0 = by + BROW_POS[b.pos];
+  const si = small ? b.size + small.thick : b.size;
+  const base = 11 * (si > 2 ? BROW_SIZE[2] * 1.3 : BROW_SIZE[si]);
+  const y0 = by + BROW_POS[b.pos] + (small ? small.offsetY : 0);
+  const ex = small ? small.exaggerate : 1;
+  const shapeY = (t) => sh.y(0) + (sh.y(t) - sh.y(0)) * ex; // 아치 높이·꼬리 각도 과장
   const N = 24;
   const P = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N;
-    P.push({ t, x: x0 + out * L * t, y: y0 + sh.y(t), hw: (base * sh.w(t)) / 2 });
+    P.push({ t, x: x0 + out * L * t, y: y0 + shapeY(t), hw: (base * sh.w(t)) / 2 });
   }
   const fadeK = (t) => (b.fade ? 0.22 + 0.78 * Math.min(1, t / 0.42) : 1);
   const outline = () => {
@@ -289,8 +296,8 @@ const STAGES = [
       softBlob(ctx, FW / 2, 282, 60, 26, color, 0.55 * a);
     }
   }],
-  ['brow', (ctx, m) => {
-    for (const [cx, out] of EYES) drawBrow(ctx, cx, out, m.brow);
+  ['brow', (ctx, m, small) => {
+    for (const [cx, out] of EYES) drawBrow(ctx, cx, out, m.brow, BROW_Y, small ? CAT.brow.small : null);
   }],
   ['shadow', (ctx, m) => {
     const { shape, color } = m.shadow, a = m.shadow.amount / 100;
@@ -473,7 +480,7 @@ export function drawFace(canvas, makeup) {
   const m = normalizeMakeup(makeup);
   for (const [, draw] of STAGES) {
     ctx.save();
-    draw(ctx, m);
+    draw(ctx, m, s < 1.5); // 512 캔버스 = 작은 얼굴 보정
     ctx.restore();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
