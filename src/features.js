@@ -8,8 +8,11 @@ const BASE = {
   roomChat: true, // 방 말풍선·방 채팅 (1차: 방 주인 + 주인의 단짝만 말할 수 있음)
   mapChat: false, // 마을(맵) 채팅 — 2차
   globalChat: false, // 전체 확성기 — 2차
-  dm: false, // 1:1 귓속말 — 2차
-  groupChat: false, // 모임 채팅 — 2차
+  phone: true, // 📱 갸루 폰 + 하단 바 4칸 (🏠·🏘️·➕·📱, 기획 19번 1장) — 개발 2팀
+  dm: true, // 💬 DM 앱 (단짝 1:1, 기획 19번) — 제작자 결정으로 1차. ⚠️ 예전엔 옛 귓속말 탭 키였음 → oldWhisper
+  dm_photo: true, // 📷 DM 내 폰 사진 (400KB·EXIF 제거·안내 카드)
+  groupChat: true, // 👭 모임 + 모임 단체방
+  oldWhisper: false, // 옛 채팅창 '💌 귓속말' 탭 (DM으로 대체, 코드는 남김)
   storyComments: false, // 스토리 댓글
   photoUpload: false, // 실제 사진 올리기 — 2차
   externalLinks: false, // 외부 링크
@@ -20,7 +23,7 @@ const FLAVORS = {
   web: {},
   ios: {},
   android: {},
-  toss: { roomChat: false }, // 앱인토스: 19세 항목 피하기 — 구경·방명록·반응만
+  toss: { roomChat: false, dm: false, dm_photo: false, groupChat: false }, // 앱인토스: 19세 항목 피하기 — 구경·방명록·반응만
 };
 const env = typeof import.meta !== 'undefined' ? import.meta.env || {} : {};
 const flavor = env.VITE_FLAVOR || 'web';
