@@ -7,7 +7,7 @@ import { on, onFeatures } from './features.js';
 import { createDmApi } from './dmApi.js';
 import { esc, head, soon, ask, clock } from './phoneKit.js';
 import { DmApp } from './dm.js';
-import { PeopleApp, NotiApp, takeJoinFromUrl, pendingJoin } from './groups.js';
+import { PeopleApp, NotiApp, takeJoinFromUrl, pendingJoin, notiItems, notiCount } from './groups.js';
 
 const APPS = [
   ['dm', '💬', 'DM'],
@@ -246,12 +246,9 @@ export class Phone {
   async refreshBadges() {
     if (!this.api) return this.paintBadges();
     try {
-      if (on('dm')) {
-        const ts = await this.api.threads();
-        if (Array.isArray(ts)) this.badges.dm = ts.filter((t) => !t.hidden).reduce((n, t) => n + (t.unread || 0), 0);
-      } else this.badges.dm = 0;
-      const inv = on('groupChat') ? await this.api.groupInvitesMine() : [];
-      this.badges.noti = (Array.isArray(inv) ? inv.length : 0) + (this.apps.people.fData().incoming.length || 0);
+      const n = await notiItems(this);
+      this.badges.dm = on('dm') ? n.unread.reduce((a, t) => a + (t.unread || 0), 0) : 0;
+      this.badges.noti = notiCount(n);
     } catch {}
     this.paintBadges();
   }
