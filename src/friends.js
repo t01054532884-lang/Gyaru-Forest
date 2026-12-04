@@ -98,6 +98,7 @@ export class Friends {
       this.btn.textContent = this.incoming.length ? `💗 ${this.incoming.length}` : '💗';
       this.btn.classList.toggle('has-new', this.incoming.length > 0);
       if (this.isOpen) this.render();
+      this.game.phone?.refreshBadges?.(); // 📱 숫자 점 (받은 신청)
     } catch (e) {
       console.warn('친구 목록을 못 불러왔어요', e);
     }
@@ -121,11 +122,21 @@ export class Friends {
   }
 
   toggle() {
+    if (this.viaPhone) {
+      const ph = this.game.phone;
+      return ph.isOpen && ph.cur.app === 'people' ? ph.close() : this.open();
+    }
     if (this.isOpen) this.close();
     else this.open();
   }
 
+  // 📱 폰이 켜진 판(phone 스위치)에서는 친구 화면이 폰 👭 친구 탭 하나뿐 (관리자팀 12/6 — 같은 화면 두 곳 관리 안 함)
+  get viaPhone() {
+    return featureOn('phone') && !!this.game.phone;
+  }
+
   open() {
+    if (this.viaPhone) return this.game.phone.open('people', { tab: 'friends' });
     if (!this.net || this.game.mode !== 'play') return;
     this.game.social?.close();
     this.panel.classList.remove('hidden');
@@ -216,6 +227,21 @@ export class Friends {
       this.game.toast(SEND_RESULT[r] || SEND_RESULT.invalid);
       if (r === 'now_friends') this.game.fx('harvest', this.game.player.position.clone().setY(1.8));
       await this.load();
+    } catch (e) {
+      this.game.toast('⚠️ ' + e.message);
+    }
+  }
+
+  // 👭 폰 친구 탭 '찾기': 닉네임 정확히 → 친구 신청
+  async requestByNick(nick) {
+    try {
+      const s = await getSession();
+      if (!s) throw new Error('로그인이 필요해요');
+      const rows = await rest(s, `profiles?nickname=eq.${encodeURIComponent(nick)}&select=id,nickname`);
+      const p = rows?.[0];
+      if (!p) return this.game.toast('그런 닉네임이 없어요');
+      if (p.id === s.uid) return this.game.toast('나에게는 친구 신청을 할 수 없어요');
+      return this.request(p.id, p.nickname);
     } catch (e) {
       this.game.toast('⚠️ ' + e.message);
     }

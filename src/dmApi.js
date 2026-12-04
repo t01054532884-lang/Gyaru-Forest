@@ -1,6 +1,6 @@
 // 💬 DM · 👭 모임 서버 길 (기획 19번 · 요청서 docs/dev2-api-request.md)
 // 같은 모양의 두 구현:
-//   MockDmApi   — 개발 서버(npm run dev) 또는 ?dmmock=1 에서만. localStorage + 가짜 단짝·모임, 답장·입력 중 흉내
+//   MockDmApi   — 개발 서버(npm run dev) 또는 ?dmmock=1 에서만. localStorage + 가짜 친구·모임, 답장·입력 중 흉내
 //   ServerDmApi — 배포 빌드. Supabase 함수 + 방 서버 dm:<id>. 서버 함수가 아직 없으면 error 'not_ready'
 // 화면(dm.js · groups.js · phone.js)은 createDmApi(game) 가 준 것만 씀.
 import { getSession, rpc, blockUser, myBlocks, SB_URL, SB_KEY } from './auth.js';
@@ -288,6 +288,50 @@ export class MockDmApi extends Emitter {
   async blocks() {
     return [...this.db.blocks];
   }
+  // 👭 친구 신청 흉내 (서버판은 friends.js 가 함)
+  get freq() {
+    return (this.db.freq ||= { incoming: [{ uid: 'm-sora', message: '같이 방 꾸미자!' }], outgoing: [] });
+  }
+  friendData() {
+    const pres = (u) => ['m-mimi', 'm-hana'].includes(u);
+    return {
+      list: this.db.friends.filter((u) => !this.blocked(u)).map((uid) => ({ uid, nick: BOTS[uid].nick, emoji: BOTS[uid].emoji, online: pres(uid) })),
+      incoming: this.freq.incoming.map((r) => ({ ...r, nick: BOTS[r.uid]?.nick || '?' })),
+      outgoing: this.freq.outgoing.map((r) => ({ ...r, nick: BOTS[r.uid]?.nick || '?' })),
+    };
+  }
+  async friendAct(kind, x) {
+    await this.wait();
+    const f = this.freq;
+    let t = '';
+    if (kind === 'accept' || kind === 'reject') {
+      f.incoming = f.incoming.filter((r) => r.uid !== x.uid);
+      if (kind === 'accept' && !this.db.friends.includes(x.uid)) this.db.friends.push(x.uid);
+      t = kind === 'accept' ? `💗 ${x.nick} 님과 이제 친구예요!` : '거절했어요';
+    } else if (kind === 'cancel') {
+      f.outgoing = f.outgoing.filter((r) => r.uid !== x.uid);
+      t = '신청을 취소했어요';
+    } else if (kind === 'remove') {
+      this.db.friends = this.db.friends.filter((u) => u !== x.uid);
+      t = '친구를 삭제했어요';
+    } else if (kind === 'find') {
+      const uid = Object.keys(BOTS).find((u) => BOTS[u].nick === x);
+      if (!uid) t = '그런 닉네임이 없어요';
+      else if (this.db.friends.includes(uid)) t = '이미 친구예요 💗';
+      else if (f.outgoing.some((r) => r.uid === uid)) t = '이미 신청했어요';
+      else if (f.incoming.some((r) => r.uid === uid)) {
+        f.incoming = f.incoming.filter((r) => r.uid !== uid);
+        this.db.friends.push(uid);
+        t = '💗 이제 친구예요!';
+      } else {
+        f.outgoing.push({ uid });
+        t = '👋 친구 신청을 보냈어요';
+      }
+    }
+    this.save();
+    this.emit('change');
+    return t;
+  }
   async block(uid) {
     if (!this.db.blocks.includes(uid)) this.db.blocks.push(uid);
     this.save();
@@ -495,7 +539,7 @@ export class MockDmApi extends Emitter {
     for (const u of uids) {
       if (g.members.length >= GROUP_MAX) { skipped.push('group_full'); continue; }
       if (!this.db.friends.includes(u) || g.members.includes(u)) { skipped.push('unavailable'); continue; }
-      // 가짜: 초대받은 단짝은 2초 뒤 바로 수락
+      // 가짜: 초대받은 친구는 2초 뒤 바로 수락
       sent++;
       setTimeout(() => {
         if (g.members.includes(u) || g.members.length >= GROUP_MAX) return;

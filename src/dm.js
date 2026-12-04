@@ -1,5 +1,5 @@
 // 💬 DM (기획 19번 2·3장) — 📱 갸루 폰 안 앱
-// 화면: 대화 목록(검색·고정·숨기기) · 새 대화(단짝·같은 모임 멤버) · 대화방 · DM 설정
+// 화면: 대화 목록(검색·고정·숨기기) · 새 대화(친구·같은 모임 멤버) · 대화방 · DM 설정
 // 대화방: 글 300자 · 😊 스티커 · 📸 내 방 사진 카드([🏠 놀러 가기]) · 📷 내 폰 사진(dm_photo, 400KB·EXIF 제거·안내 카드)
 //         읽음(1:1 '읽음 ✓' / 단체 '읽음 n명', 끄기) · 입력 중 · 꾹 → 반응 6개·보내기 취소·신고·차단
 // 서버 모양: docs/dev2-api-request.md (dmApi.js)
@@ -18,8 +18,8 @@ const REPORT_REASONS = [
   ['etc', '🤔 기타'],
 ];
 const POLICY = [
-  ['friends_groups', '단짝·모임'],
-  ['friends', '단짝만'],
+  ['friends_groups', '친구·모임'],
+  ['friends', '친구만'],
   ['nobody', '받지 않음'],
 ];
 const loadReported = () => {
@@ -127,9 +127,9 @@ export class DmApp {
       <span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small>${t.unread ? `<i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i>` : ''}</span></button>`;
     el.innerHTML = shown.length
       ? shown.map(row).join('')
-      : `<div class="gp-empty">${q ? '찾는 대화가 없어요' : '아직 대화가 없어요 💌<br/><small>✏️ 를 눌러 단짝에게 먼저 말 걸어 봐요</small>'}</div>`;
+      : `<div class="gp-empty">${q ? '찾는 대화가 없어요' : '아직 대화가 없어요 💌<br/><small>✏️ 를 눌러 친구에게 먼저 말 걸어 봐요</small>'}</div>`;
     if (hidden.length && !q && !pick) el.insertAdjacentHTML('beforeend', `<button class="dm-hidden-toggle" data-a="toggle-hidden">${this.showHidden ? '숨긴 대화 접기' : `🙈 숨긴 대화 ${hidden.length}개 보기`}</button>`);
-    if (!pick) el.insertAdjacentHTML('beforeend', '<p class="gp-note">💡 DM은 💞 단짝과 같은 🎀 모임 멤버끼리만 할 수 있어요. 대화를 꾹 누르면 고정·숨기기</p>');
+    if (!pick) el.insertAdjacentHTML('beforeend', '<p class="gp-note">💡 DM은 💞 친구와 같은 🎀 모임 멤버끼리만 할 수 있어요. 대화를 꾹 누르면 고정·숨기기</p>');
   }
   rowMenu(id) {
     const t = this.threads?.find((x) => x.id === id);
@@ -143,13 +143,13 @@ export class DmApp {
     });
   }
 
-  // ───────── 새 대화: 단짝 + 같은 모임 멤버 ─────────
+  // ───────── 새 대화: 친구 + 같은 모임 멤버 ─────────
   async renderNew() {
     const s = this.screen;
     s.innerHTML = `${head('✏️ 새 대화')}<div class="dm-list"><div class="gp-empty">불러오는 중…</div></div>`;
     const [friends, groups, blocks] = await Promise.all([this.api.friends(), on('groupChat') ? this.api.groupsMine() : [], this.api.blocks()]);
     const people = new Map();
-    for (const f of friends || []) people.set(f.uid, { ...f, tag: '💞 단짝' });
+    for (const f of friends || []) people.set(f.uid, { ...f, tag: '💞 친구' });
     if (Array.isArray(groups))
       for (const g of groups) {
         const ms = await this.api.groupMembers(g.id);
@@ -161,9 +161,9 @@ export class DmApp {
     const groupRows = Array.isArray(groups) && groups.length
       ? `<div class="gp-sec">🎀 모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${esc(g.emoji)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
       : '';
-    el.innerHTML = `<div class="gp-sec">💞 단짝 · 같은 모임 멤버</div>${people.size
+    el.innerHTML = `<div class="gp-sec">💞 친구 · 같은 모임 멤버</div>${people.size
       ? [...people.values()].map((p) => `<button class="dm-row" data-u="${esc(p.uid)}"><span class="dm-av">${esc(p.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(p.nick)}</b><small>${esc(p.tag)}</small></span></button>`).join('')
-      : '<div class="gp-empty">아직 단짝이 없어요<br/><small>방에 놀러 가서 친구 신청을 해 봐요 💗</small></div>'}${groupRows}`;
+      : '<div class="gp-empty">아직 친구가 없어요<br/><small>방에 놀러 가서 친구 신청을 해 봐요 💗</small></div>'}${groupRows}`;
     el.onclick = async (e) => {
       const th = e.target.closest('[data-th]')?.dataset.th;
       if (th) return this.phone.push('dm', { thread: th });

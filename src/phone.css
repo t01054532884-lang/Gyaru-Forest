@@ -216,3 +216,9 @@ body.closet-open .bar-sheet-bg, body.decor-open .bar-sheet-bg { display: none; }
 @media (max-width: 760px) {
   .bar-sheet-bg { padding-bottom: 74px; }
 }
+
+/* 👭 친구 탭 */
+.gp-tab-dot { display: inline-block; min-width: 16px; height: 16px; padding: 0 4px; margin-left: 3px; border-radius: 8px; background: #ff3d6e; color: #fff; font: 700 10px/16px sans-serif; font-style: normal; vertical-align: 1px; }
+.gp-tabs button.on .gp-tab-dot { background: #fff; color: #ff3d6e; }
+.gp-seg.sm { margin: 8px 12px 4px; gap: 4px; }
+.gp-seg.sm button { padding: 6px 2px; font-size: 12px; white-space: nowrap; }

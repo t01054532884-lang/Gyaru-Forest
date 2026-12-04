@@ -41,7 +41,7 @@ export function openVillageSheet(game) {
     items: [
       { ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '빌리지 광장으로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
       { ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
-      { ic: '📰', label: '새 소식', sub: '단짝·모임 새 기록', soon: true },
+      { ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', soon: true },
       { ic: '🏆', label: '이달의 룸', sub: '예쁜 방 모아 보기', soon: true },
     ],
   });
