@@ -48,7 +48,7 @@ export class NickUI {
     this.err.textContent = v ? (nameError(v) ? '⚠️ ' + nameError(v) : '') : '';
   }
 
-  open(why = '친구들에게 보일 이름이에요. 정하면 방 구경·친구·채팅이 열려요 💗', onDone) {
+  open(why = '친구들에게 보일 이름이에요. 정하면 이웃 둘러보기·친구·채팅이 열려요 💗', onDone) {
     const g = this.game;
     if (g.mode !== 'play' && g.mode !== 'dialog') return;
     if (g.mode === 'dialog') g.endTalk();

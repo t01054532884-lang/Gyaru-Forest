@@ -7,7 +7,7 @@ export class MenuBar {
     bar.id = 'menubar';
     const items = [
       ['home', '🏠', '내 방', 'H'],
-      ['visit', '💞', '방 구경', 'V'],
+      ['visit', '💞', '이웃 둘러보기', 'V'],
       ['closet', '👗', '옷장', 'C'],
       ['trinkets', '🎁', '소품함', 'I'],
       ['diary', '📔', '다이어리', 'J'],
@@ -53,7 +53,7 @@ export class MenuBar {
       if (g.friends?.ready) return g.friends.open();
       return g.toast('💗 친구는 서버에 연결되면 열려요');
     }
-    const name = { visit: '방 구경', trinkets: '소품함', diary: '다이어리' }[id];
+    const name = { visit: '이웃 둘러보기', trinkets: '소품함', diary: '다이어리' }[id];
     g.toast(`🎀 ${name}은(는) 준비 중이에요`);
   }
 }

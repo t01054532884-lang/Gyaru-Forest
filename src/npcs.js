@@ -81,7 +81,7 @@ export const NPC_DEFS = [
 NPC_DEFS.push({
   id: 'koko_guide',
   name: '코코',
-  role: '방 구경 안내',
+  role: '이웃 둘러보기 안내',
   home: [-3.4, 0, 4.4],
   wander: 0.7,
   look: {

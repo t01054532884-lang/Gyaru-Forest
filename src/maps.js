@@ -9,7 +9,7 @@ import { createNPC, SORA } from './npcs.js';
 import { STAR } from './items.js';
 
 export const MAP_INFO = {
-  room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 리본룸' },
+  room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸' },
   plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을' },
   camp: { name: '힐링캠프', emoji: '🔥', desc: '밤하늘 아래 불멍 · 바베큐' },
 };

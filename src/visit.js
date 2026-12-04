@@ -52,7 +52,7 @@ export class VisitUI extends Panel {
     this.tab = 'new';
     this.tag = null;
     this.el.innerHTML = `<div class="card vs-card">
-      <div class="vs-head"><b>🎀 방 구경</b><button class="x" data-close>✕</button></div>
+      <div class="vs-head"><b>🏘️ 이웃 둘러보기</b><button class="x" data-close>✕</button></div>
       <div class="vs-tabs"></div><div class="vs-tags"></div><div class="vs-list"></div></div>`;
     this.el.querySelector('.vs-tabs').onclick = (e) => {
       const t = e.target.closest('[data-t]')?.dataset.t;
@@ -79,7 +79,7 @@ export class VisitUI extends Panel {
   }
 
   open() {
-    if (!this.game.net?.ws) return this.game.toast('💞 방 구경은 서버에 연결되면 열려요');
+    if (!this.game.net?.ws) return this.game.toast('💞 이웃 둘러보기는 서버에 연결되면 열려요');
     if (!this.show()) return;
     this.load();
   }
@@ -127,7 +127,7 @@ export class VisitUI extends Panel {
       <button class="vs-fav ${this.favs.has(r.owner) ? 'on' : ''}" data-fav="${r.owner}" title="찜 (주인에게 알림 없음)">${this.favs.has(r.owner) ? '♥' : '♡'}</button>
       <div class="vs-photo" style="background:linear-gradient(135deg,hsl(${hue} 90% 88%),hsl(${(hue + 40) % 360} 90% 93%))">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : '🎀'}</div>
       <div class="vs-nick">🙂 ${esc(r.nick)}</div>
-      <div class="vs-name">${esc(r.name || `${r.nick}의 리본룸`)}</div>
+      <div class="vs-name">${esc(r.name || `${r.nick}의 룸`)}</div>
       <div class="vs-meta">👥 ${n}/${CAP} ${r.visibility === 'friends' ? '💗' : ''} <span>${tags}</span></div>
       <button class="big vs-go" data-go="${r.owner}" data-nick="${esc(r.nick)}" ${full ? 'disabled' : ''}>${full ? '가득 찼어요' : '방문하기 ▶'}</button>
     </div>`;

@@ -282,7 +282,7 @@ const game = {
     game.claims['first:' + kind] = true;
     applyEco(game, r);
     game.changed();
-    const name = { first_prop: '첫 소품', first_save: '첫 저장', room_info: '방 소개', first_visit: '첫 방 구경', first_sticker: '첫 인사 스티커', first_outfit: '첫 코디', first_diary: '첫 다이어리', first_plant: '첫 씨앗 심기', first_harvest: '첫 수확', first_sell: '첫 납품', first_buy: '첫 구매' }[kind];
+    const name = { first_prop: '첫 소품', first_save: '첫 저장', room_info: '방 소개', first_visit: '첫 이웃 방문', first_sticker: '첫 인사 스티커', first_outfit: '첫 코디', first_diary: '첫 다이어리', first_plant: '첫 씨앗 심기', first_harvest: '첫 수확', first_sell: '첫 납품', first_buy: '첫 구매' }[kind];
     game.toast(`🎁 ${name} 보상 +${r.amount}💰`);
     fx('coin', player.position.clone().setY(1.2));
   },
@@ -401,7 +401,7 @@ const game = {
     setTimeout(() => game.tutPrompt(), 1800);
   },
   // 지금 방 이름 (남의 방 들어가기 붙이면 주인 닉네임으로)
-  roomTitle: () => `${game.roomOwnerName || state.name || '나'}의 리본룸`,
+  roomTitle: () => `${game.roomOwnerName || state.name || '나'}의 룸`,
   roomVisText: () => VIS_TEXT[game.roomInfo?.visibility || 'public'],
   objective: () => getObjective(game),
   objectiveText: () => stepText(state.tut),
@@ -428,14 +428,14 @@ const game = {
     if (game.mode !== 'play') return;
     if (state.tut === 1) {
       game.mode = 'dialog';
-      return game.ui.dialog('🎀 리본룸', '어서 와! 여기가 너의 리본룸이야 💗\n먼저 내 모습(피부·머리·기본 옷 색)을 골라 볼까? 처음 한 번은 무료야', [
+      return game.ui.dialog('🎀 내 룸', '어서 와! 여기가 너의 룸이야 💗\n먼저 내 모습(피부·머리·기본 옷 색)을 골라 볼까? 처음 한 번은 무료야', [
         { label: '👗 내 모습 고르기', fn: () => { game.endTalk(); game.openCloset('first'); } },
         { label: '나중에', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
     if (state.tut >= 5 && state.tut <= 8 && game.needNick) {
       game.mode = 'dialog';
-      return game.ui.dialog('✏️ 닉네임', '이제 친구들 방에 놀러 가 볼까? 💞\n방 구경·방명록·친구는 닉네임을 정하면 열려요', [
+      return game.ui.dialog('✏️ 닉네임', '이제 친구들 방에 놀러 가 볼까? 💞\n이웃 둘러보기·방명록·친구는 닉네임을 정하면 열려요', [
         { label: '✏️ 닉네임 정하기', fn: () => { game.endTalk(); game.nickUI.open(); } },
         { label: '나중에 (튜토리얼 끝내기)', fn: () => { game.endTalk(); state.tut = TUT_DONE; game.changed(); game.tutFinish(); } },
       ]);
@@ -557,7 +557,7 @@ const game = {
       room.rebuild();
       enterFails = 0;
       switchMap('room', null, null, true);
-      game.toast(`💗 ${game.roomOwnerName}의 리본룸에 놀러 왔어요!`);
+      game.toast(`💗 ${game.roomOwnerName}의 룸에 놀러 왔어요!`);
     }, () => {
       game.mode = 'play';
       game.tutEvent('visit');

@@ -260,7 +260,7 @@ function soraSell(npc, game, msg) {
 // ── 코코 (마을): 방 구경 입구 안내원 — "오늘의 방" 추천은 방 구경(list_rooms) 붙이면 열림
 function kokoGuide(npc, game) {
   game.ui.dialog(npc.def.name, pick(['어머 손님~ 반짝반짝한 방 보러 갈래? ✨', '오늘의 방 추천은 코코한테 맡겨! 💎', '남의 방 구경하다 보면 꾸미기 아이디어가 막 생긴다구~']), [
-    { label: '💞 방 구경 가기', fn: () => { game.endTalk(); game.toast('💞 방 구경은 곧 열려요! (아래 [💞 방 구경] 버튼)'); } },
+    { label: '💞 이웃 둘러보기', fn: () => { game.endTalk(); game.openVisit?.(); } },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(['방 구경 갈 땐 인사 스티커 하나만 남겨도 주인이 엄청 좋아해 💌', '반짝이는 건 다 좋아! 네온 하트 단 방은 꼭 들어가 봐야 해 ✨', '조용히 구경하기도 돼~ 아무도 모르게 쓱 보고 나오기!']), [{ label: '오호~ 💡', fn: () => kokoGuide(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);

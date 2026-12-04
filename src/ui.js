@@ -62,7 +62,7 @@ export class UI {
   updateHUD() {
     const s = this.game.state;
     // 리본룸: 방 안 = "OO의 리본룸" + 공개 방·n/8명, 마을 = 닉네임 (+💰). 시계는 캠프에서만
-    $('hud-name').textContent = this.game.mapId === 'room' ? this.game.roomTitle() : s.name || '갸루의 숲';
+    $('hud-name').textContent = this.game.mapId === 'room' ? this.game.roomTitle() : s.name || '갸루 빌리지';
     $('hud-coins').textContent = s.coins.toLocaleString();
     this.updateEnergy();
     const b = this.game.buff?.();
@@ -303,7 +303,7 @@ export class UI {
     const done = $('closet-done');
     if (kind === 'first') {
       rc.classList.add('hidden');
-      done.textContent = '완성! 리본룸으로 ✨';
+      done.textContent = '완성! 내 룸으로 ✨';
       done.disabled = !!this.nameError();
       return;
     }
