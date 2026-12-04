@@ -180,13 +180,19 @@ function sunja(npc, game) {
   const hi = s.tut < TUT_DONE ? `어서 오렴~ 할미 카페는 처음이지? ☕\n지금은 "${game.objectiveText()}" 차례구나. 천천히 하렴.` : pick(['어서 오렴~ 따뜻한 코코아 한 잔 하고 가렴 ☕', '방은 꾸민 사람을 닮는단다. 네 방도 구경 가고 싶구나 🎀', '친구 방에 놀러 가면 방명록도 남겨 주렴~']);
   game.ui.dialog(npc.def.name, hi, [
     {
-      label: '☕ 출석 도장',
-      fn: async () => {
-        const r = await game.attendance();
-        const days = r.streak || 1;
-        const card = '도장판: ' + Array.from({ length: 7 }, (_, i) => (i < days ? '💮' : '⚪')).join('');
-        const text = r.error ? r.msg : `쾅! 오늘의 도장이란다 💮 +${r.amount}💰\n${card} (연속 ${days}일)${r.amount > 80 ? '\n7일 다 모았구나! 보너스 250💰까지 주마 🎉' : '\n하루 한 번 들르면 80💰, 7일 연속이면 250💰 더 주마 💕'}`;
-        game.ui.dialog(npc.def.name, text, [{ label: r.error ? '네~' : '고마워요 할머니! 💕', fn: () => game.endTalk() }]);
+      // 🌞 출석 도장 대신 '오늘 첫 활동' (18번 G): 방 저장·정원 수확을 하면 자동으로
+      label: '🌞 오늘 첫 활동',
+      fn: () => {
+        const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+        const d = s.daily?.date === today ? s.daily : null;
+        const week = Math.min(5, d?.weekDays || 0);
+        const card = '이번 주: ' + Array.from({ length: 5 }, (_, i) => (i < week ? '💮' : '⚪')).join('');
+        const text = d?.got ? `오늘 몫은 벌써 받았구나~ 잘했다 💮
+${card}` : `방을 꾸며 💾 저장하거나 정원에서 ✂️ 수확하면
+그날 첫 번째로 +80💰·🧪1을 자동으로 받는단다 ☕
+월~일 중 5일 채우면 +250💰·🧪3 더 주마 💕
+${card}`;
+        game.ui.dialog(npc.def.name, text, [{ label: '고마워요 할머니! 💕', fn: () => game.endTalk() }]);
       },
     },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(['우리 마을에 너 같은 아이가 와서 할미는 참 좋다~', '옛날엔 이 카페에서 카세트 틀어 놓고 춤도 췄단다 📼', '루루네 팬시숍 소품이 요즘 아주 곱더구나', '베란다 정원은 잘 크고 있니? 할미는 장미가 제일 좋더라 🌹']), [{ label: '헤헤 💕', fn: () => sunja(npc, game) }]) },

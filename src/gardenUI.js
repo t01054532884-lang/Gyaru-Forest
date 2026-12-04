@@ -293,6 +293,7 @@ export class GardenUI {
     const names = got.map((x) => GARDEN_CROPS[x.crop]?.icon + (x.shiny ? '✨' : '')).join('');
     this.game.toast(`✂️ 수확! ${names}${r.bonus_boost ? ' · 수확 10번 보너스 🧪+1' : ''}`);
     this.game.claimFirst('first_harvest');
+    this.game.dailyFirst?.('harvest'); // 🌞 하루 첫 활동
     this.sel = -1;
     this.render();
     this.tutorialStep();

@@ -30,7 +30,7 @@ import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
-import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, ecoErrText } from './eco.js';
+import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, ecoErrText } from './eco.js';
 import { MenuBar } from './menubar.js';
 import { Minimap, TravelUI } from './minimap.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
@@ -287,6 +287,23 @@ const game = {
     game.toast(`🎁 ${name} 보상 +${r.amount}💰`);
     fx('coin', player.position.clone().setY(1.2));
   },
+  // 🌞 하루 첫 활동 (방 저장·정원 수확 직후 자동): +80💰 + 🧪1, 월~일 중 5일째 +250 + 🧪3. 출석 도장과 같은 날짜 칸 (하루 둘 중 하나)
+  async dailyFirst(kind) {
+    if (!isOnline(game)) return;
+    const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 한국 날짜
+    if (state.daily?.date === today && state.daily.got) return;
+    const r = await claimDailyFirst(kind);
+    if (r.error) {
+      if (r.error === 'already') state.daily = { ...(state.daily || {}), date: today, got: true };
+      return;
+    }
+    state.daily = { date: today, got: true, weekDays: r.week_days || 0 };
+    const st = await ecoState(); // 코인·영양제는 서버 값으로
+    if (!st.error) applyEco(game, st);
+    game.changed();
+    game.toast(`🌞 오늘 첫 활동 +${r.amount}💰 · 🧪+${r.boosts_added || 1}${r.week_bonus ? ` · 이번 주 5일 달성! 🎉` : ` · 이번 주 ${r.week_days || 1}/5일`}`);
+    fx('coin', player.position.clone().setY(1.2));
+  },
   // ☕ 순자 카페 출석 도장 (하루 80, 7일째 +250)
   async attendance() {
     if (!isOnline(game)) return { error: 'login', msg: '출석 도장은 서버에 연결되면 받을 수 있단다~' };
@@ -354,12 +371,19 @@ const game = {
     if (kind !== 'first' && pay) {
       const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft);
       const total = ch.reduce((a, c) => a + c.price, 0);
-      if (total > state.coins) return game.toast('💸 돈이 모자라요!');
+      const freeLook = Date.now() - (state.lookChosenAt || 0) < 24 * 3600 * 1000; // 서버: eco_start 후 24시간 0💰
+      if (total > state.coins && !freeLook) return game.toast('💸 돈이 모자라요!');
       const draft = game.lookDraft;
       if (total) {
         const nb = { skin: draft.skin, hair: draft.hair, hairStyle: draft.hairStyle, faceShape: draft.faceShape };
-        const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= total));
+        const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= freeLook ? 0 : total));
         if (r.error) return game.toast(r.msg);
+        if (r.free_period) {
+          state.look = draft;
+          game.toast('💇 처음 24시간은 무료! 0💰로 바꿨어요 ✨');
+          fx('harvest', player.position.clone().setY(1.5));
+          return game.closeCloset(false);
+        }
       }
       state.look = draft;
       if (total) {
@@ -410,7 +434,7 @@ const game = {
   },
   // 지금 방 이름 (남의 방 들어가기 붙이면 주인 닉네임으로)
   roomTitle: () => `${game.roomOwnerName || state.name || '나'}의 룸`,
-  roomVisText: () => VIS_TEXT[game.roomInfo?.visibility || 'public'],
+  roomVisText: () => VIS_TEXT[game.roomInfo?.visibility || 'private'],
   objective: () => getObjective(game),
   objectiveText: () => stepText(state.tut),
   // 튜토리얼 (기획 10번 7번 표): 다음 준비된 단계로, 다 끝나면 "마을에도 가 볼래?"
@@ -915,7 +939,7 @@ async function syncMyRoom(force) {
   const r = await getRoom(uid);
   const room = getMap('room');
   room.version = r?.version ?? 0;
-  game.myRoomInfo = r || { visibility: 'public' };
+  game.myRoomInfo = r || { visibility: 'private' }; // 새 방 기본 = 나만 (schema-12)
   const target = game.roomOwner ? null : room;
   if (!game.roomOwner) game.roomInfo = game.myRoomInfo;
   if (r?.layout?.items && (r.layout.items.length || force)) {
@@ -997,6 +1021,7 @@ async function saveMyRoom(layout, { force } = {}) {
   if (res.ok) {
     room.version = res.version;
     conflictVersion = null;
+    setTimeout(() => game.dailyFirst('room_save'), 900);
     net.send?.({ type: 'room-updated', version: res.version });
     setTimeout(async () => {
       await game.claimFirst('first_save');

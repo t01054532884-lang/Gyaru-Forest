@@ -75,4 +75,6 @@ export const ecoStart = (body, outfit) => rawCall('eco_start', { body, outfit })
 export const saveProgress = (data) => rawCall('save_progress', { data });
 export const loadProgress = () => rawCall('load_progress', {}).then((r) => (r?.error ? null : r));
 export const claimAttendance = () => rawCall('claim_attendance', {});
+// 🌞 하루 첫 활동 보상 (18번 G, schema-13): kind = 'room_save' | 'harvest' | 'story' → {amount, boosts_added, week_days, week_bonus}
+export const claimDailyFirst = (kind) => rawCall('claim_daily_first', { kind });
 export const claimFirst = (kind) => rawCall('claim_first', { kind });
