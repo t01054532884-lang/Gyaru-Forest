@@ -1059,7 +1059,6 @@ function newDay(passedOut, where) {
   game.changed();
   game.toast(passedOut ? '😵 너무 늦게까지 놀았어요… 집에서 눈을 떴어요' : `☀️ ${state.day}일째 아침! 굿모닝~`);
   setTimeout(() => game.toast(`💗 기력 ${eBefore} → ${Math.round(state.energy)}${passedOut ? ' (쓰러져서 조금만 찼어요)' : ''}`), 600);
-  if (grew) setTimeout(() => game.toast(`🌱 물 준 작물 ${grew}칸이 자랐어요`), 1200);
   game.tutEvent('sleep');
 }
 

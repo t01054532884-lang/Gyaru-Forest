@@ -121,6 +121,7 @@ export class UI {
   // 길 안내 버튼: 화면 기준 방향 화살표 + 거리
   updateGuide(obj, playerPos) {
     const btn = $('guide-btn');
+    if (!btn) return; // (?dolltest 화면처럼 게임 UI 가 없을 때)
     let show = false;
     if (obj && obj.pos) {
       const dx = obj.pos.x - playerPos.x, dz = obj.pos.z - playerPos.z;
