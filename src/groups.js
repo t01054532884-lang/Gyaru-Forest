@@ -1,5 +1,5 @@
 // 👭 친구·모임 + 🔔 알림 (기획 11번 2·3장 · 19번 1장) — 📱 갸루 폰 안 앱
-// 단짝 목록(💬 DM · 🏠 놀러 가기) · 모임 목록 · 새 모임(이름 12자·이모지·색) · 모임 정보(멤버·초대·나가기·방장 기능)
+// 친구 목록(💬 DM · 🏠 놀러 가기) · 모임 목록 · 새 모임(이름 12자·이모지·색) · 모임 정보(멤버·초대·나가기·방장 기능)
 // 모임을 만들면 모임 단체방이 자동으로 생김(서버). 카톡 초대 링크는 기능 스위치 kakaoInvite.
 import { on } from './features.js';
 import { errText, GROUP_MAX } from './dmApi.js';
@@ -41,9 +41,11 @@ export class PeopleApp {
 
   async renderRoot() {
     const s = this.screen;
-    const tabs = [['friends', '💞 단짝'], ...(on('groupChat') ? [['groups', '🎀 모임']] : [])];
+    const fd = this.fData();
+    const nIn = fd.incoming.length;
+    const tabs = [['friends', `👭 친구${nIn ? ` <i class="gp-tab-dot">${nIn}</i>` : ''}`], ...(on('groupChat') ? [['groups', '🎀 모임']] : [])];
     if (!on('groupChat')) this.tab = 'friends';
-    s.innerHTML = `${head('👭 친구·모임', { right: this.game.friends?.ready ? '<button class="gp-ib" data-a="manage" title="친구 신청 관리">💗</button>' : '' })}
+    s.innerHTML = `${head('👭 친구·모임')}
       <div class="gp-tabs">${tabs.map(([id, n]) => `<button data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="pp-body"><div class="gp-empty">불러오는 중…</div></div>`;
     s.querySelector('.gp-tabs').onclick = (e) => {
@@ -53,38 +55,158 @@ export class PeopleApp {
         this.renderRoot();
       }
     };
-    s.querySelector('[data-a=manage]')?.addEventListener('click', () => this.phone.leaveThen(() => this.game.friends.open()));
     const body = s.querySelector('.pp-body');
-    if (this.tab === 'friends') {
-      const fs = await this.api.friends();
-      if (this.screen !== s) return;
-      body.innerHTML = `<button class="dm-row official" data-app="official"><span class="dm-av">🎀</span><span class="dm-mid"><b>공식 갸루 <small>📌</small></b><small>공식 계정 방·스토리</small></span></button>
-        ${fs?.length ? fs.map((f) => `<div class="dm-row"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(f.nick)}</b><small>💞 단짝</small></span>
-          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="DM">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="놀러 가기">🏠</button></span></div>`).join('')
-          : '<div class="gp-empty">아직 단짝이 없어요<br/><small>이웃 방에 놀러 가서 💗 친구 신청을 해 봐요 (서로 수락하면 단짝)</small></div>'}`;
-      body.onclick = (e) => {
-        const d = e.target.closest('[data-dm]')?.dataset.dm;
-        if (d) return this.phone.dmWith(d);
-        const v = e.target.closest('[data-visit]');
-        if (v) return this.visit(v.dataset.visit, v.dataset.nick);
-      };
-      return;
-    }
+    if (this.tab === 'friends') return this.renderFriends(body, s);
     const [gs, inv] = await Promise.all([this.api.groupsMine(), this.api.groupInvitesMine()]);
     if (this.screen !== s) return;
     if (gs?.error) return (body.innerHTML = `<div class="gp-empty">${esc(errText(gs.error))}</div>`);
-    body.innerHTML = `${Array.isArray(inv) && inv.length ? `<button class="pp-banner" data-app="noti">💌 받은 모임 초대 ${inv.length}개</button>` : ''}
-      <button class="gp-wide main" data-a="create">＋ 새 모임 만들기</button>
+    const invites = Array.isArray(inv) ? inv : [];
+    body.innerHTML = `<button class="gp-wide main" data-a="create">＋ 새 모임 만들기</button>
+      <div class="gp-sec">💌 받은 모임 초대 ${invites.length}</div>
+      ${invites.length ? invites.map((i) => `<div class="dm-row"><span class="dm-av grp" style="--gc:${esc(i.group.color || '#ff7fbf')}">${esc(i.group.emoji)}</span>
+        <span class="dm-mid"><b>${esc(i.group.name)}</b><small>${esc(i.from_nick)}님이 초대했어요 · ${i.group.member_count}명 · ${shortTime(i.at)}</small></span>
+        <span class="pp-acts"><button class="main" data-ok="${esc(i.id)}">수락</button><button data-no="${esc(i.id)}">거절</button></span></div>`).join('')
+        : '<div class="gp-empty sm">받은 초대가 없어요</div>'}
+      <div class="gp-sec">🎀 내 모임 ${gs.length}</div>
       ${gs.length ? gs.map((g) => `<button class="dm-row" data-g="${esc(g.id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${esc(g.emoji)}</span>
         <span class="dm-mid"><b>${esc(g.name)} ${g.role === 'owner' ? '<small>👑</small>' : ''}</b><small>${g.member_count}/${GROUP_MAX}명${g.pending_requests ? ` · 참여 요청 ${g.pending_requests}` : ''}</small></span><span class="dm-right">›</span></button>`).join('')
-        : '<div class="gp-empty">아직 들어간 모임이 없어요<br/><small>친한 친구들과 모임을 만들면 단체방이 자동으로 생겨요 🎀</small></div>'}
+        : '<div class="gp-empty sm">아직 들어간 모임이 없어요<br/><small>친한 친구들과 모임을 만들면 💬 단체방이 자동으로 생겨요 🎀</small></div>'}
       <p class="gp-note">💡 모임은 최대 ${GROUP_MAX}명. 모임을 나가도 다른 멤버에게 알림이 가지 않아요.</p>`;
-    body.onclick = (e) => {
+    body.onclick = async (e) => {
       if (e.target.closest('[data-a=create]')) return this.phone.push('people', { create: true });
+      const ok = e.target.closest('[data-ok]')?.dataset.ok;
+      const no = e.target.closest('[data-no]')?.dataset.no;
+      if (ok || no) {
+        const r = await this.api.groupInviteRespond(ok || no, !!ok);
+        if (r?.error) return this.toast(errText(r.error));
+        this.toast(ok ? '🎀 모임에 들어갔어요! 단체방이 열렸어요' : '초대를 거절했어요 (상대에게 알림은 가지 않아요)');
+        this.phone.refreshBadges();
+        return this.renderRoot();
+      }
       const g = e.target.closest('[data-g]')?.dataset.g;
       if (g) this.phone.push('people', { group: g });
     };
     this.offChange = this.api.on('change', () => this.screen === s && this.tab === 'groups' && this.phone.cur.app === 'people' && !this.phone.cur.arg?.group && this.renderRoot());
+  }
+
+  // ───────── 👭 친구 (옛 💗 친구 창이 여기로: 목록 · 받은 신청 · 보낸 신청 · 찾기) ─────────
+  // 데이터: 서버판 = game.friends(friends.js, 30초마다 새로 받음) · 개발 mock = MockDmApi 친구 신청 흉내
+  fData() {
+    const F = this.game.friends;
+    if (this.api?.kind === 'mock') return { ready: true, ...this.api.friendData() };
+    if (!F?.ready) return { ready: false, list: [], incoming: [], outgoing: [] };
+    return {
+      ready: true,
+      list: F.list.map((f) => ({ uid: f.uid, nick: f.nickname, online: !!F.presence.get(f.uid)?.online })),
+      incoming: F.incoming.map((r) => ({ uid: r.from_user, nick: r.nick, message: r.message })),
+      outgoing: F.outgoing.map((r) => ({ uid: r.to_user, nick: r.nick })),
+    };
+  }
+  async fAct(kind, x) {
+    const F = this.game.friends;
+    if (this.api.kind === 'mock') {
+      const t = await this.api.friendAct(kind, x);
+      if (t) this.toast(t);
+    } else if (kind === 'accept' || kind === 'reject') await F.respond({ from_user: x.uid, nick: x.nick }, kind === 'accept');
+    else if (kind === 'cancel') await F.cancel({ to_user: x.uid });
+    else if (kind === 'find') await F.requestByNick(x);
+    else if (kind === 'remove') {
+      try {
+        await F.call('remove_friend', { target: x.uid });
+        this.toast('친구를 삭제했어요');
+        await F.load();
+      } catch (e) {
+        this.toast('⚠️ ' + e.message);
+      }
+    }
+    this.phone.refreshBadges();
+    if (this.phone.cur.app === 'people' && !this.phone.cur.arg?.group) this.renderRoot();
+  }
+
+  async renderFriends(body, s) {
+    const fd = this.fData();
+    if (!fd.ready) {
+      body.innerHTML = `<div class="gp-empty">${this.game.needNick ? '✏️ 닉네임을 정하면 친구를 사귈 수 있어요' : '서버에 연결되면 친구를 볼 수 있어요 💗'}</div>
+        ${this.game.needNick ? '<button class="gp-wide main" data-a="nick">✏️ 닉네임 정하기</button>' : ''}`;
+      body.querySelector('[data-a=nick]')?.addEventListener('click', () => this.phone.leaveThen(() => this.game.nickUI.open()));
+      return;
+    }
+    if (this.game.friends?.ready && !this.loadedOnce) {
+      this.loadedOnce = true;
+      this.game.friends.load().then(() => this.screen === s && this.tab === 'friends' && this.renderRoot());
+      this.game.net?.requestPresence?.();
+    }
+    const sub = this.fsub || 'list';
+    const subs = [['list', `친구 ${fd.list.length}`], ['in', `받은 신청 ${fd.incoming.length}`], ['out', `보낸 신청 ${fd.outgoing.length}`], ['find', '＋ 찾기']];
+    let html = `<div class="gp-seg sm">${subs.map(([id, n]) => `<button data-sub="${id}" class="${sub === id ? 'on' : ''}">${n}${id === 'in' && fd.incoming.length ? ' •' : ''}</button>`).join('')}</div>`;
+    if (sub === 'list') {
+      const sorted = [...fd.list].sort((a, b) => b.online - a.online || a.nick.localeCompare(b.nick, 'ko'));
+      html += `<button class="dm-row official" data-app="official"><span class="dm-av">🎀</span><span class="dm-mid"><b>공식 갸루 <small>📌</small></b><small>공식 계정 방·스토리</small></span></button>`;
+      html += sorted.length
+        ? sorted.map((f) => `<div class="dm-row"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}</small></span>
+          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="DM">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="놀러 가기">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>`).join('')
+        : '<div class="gp-empty">아직 친구가 없어요<br/><small>[＋ 찾기]에서 닉네임으로 신청하거나, 이웃 방에서 👋 신청해 봐요<br/>서로 수락하면 친구가 돼요 💗</small></div>';
+    } else if (sub === 'in') {
+      html += fd.incoming.length
+        ? fd.incoming.map((r) => `<div class="dm-row"><span class="dm-av">🙂</span><span class="dm-mid"><b>${esc(r.nick)}</b><small>${r.message ? `"${esc(r.message)}"` : '친구 신청'}</small></span>
+          <span class="pp-acts"><button class="main" data-accept="${esc(r.uid)}">수락</button><button data-reject="${esc(r.uid)}">거절</button></span></div>`).join('')
+        : '<div class="gp-empty">받은 친구 신청이 없어요</div>';
+    } else if (sub === 'out') {
+      html += fd.outgoing.length
+        ? fd.outgoing.map((r) => `<div class="dm-row"><span class="dm-av">🙂</span><span class="dm-mid"><b>${esc(r.nick)}</b><small>⏳ 신청 중</small></span><span class="pp-acts"><button data-cancel="${esc(r.uid)}">취소</button></span></div>`).join('')
+        : '<div class="gp-empty">보낸 친구 신청이 없어요</div>';
+    } else {
+      html += `<div class="pp-form"><label class="gp-sec">닉네임으로 친구 신청</label>
+        <input class="gp-input" maxlength="8" placeholder="친구 닉네임 (정확히)" />
+        <button class="gp-wide main" data-a="find">👋 친구 신청 보내기</button>
+        <p class="gp-note">닉네임을 정확히 써야 찾을 수 있어요. 상대가 수락하면 친구가 되고 💬 DM·🏠 놀러 가기를 할 수 있어요.<br/>받는 사람이 신청을 막아 두었으면 "지금은 친구 신청을 받을 수 없는 상대예요"만 보여요.</p></div>`;
+    }
+    body.innerHTML = html;
+    const find = async () => {
+      const v = body.querySelector('.gp-input')?.value.trim();
+      if (!v) return this.toast('닉네임을 써 주세요');
+      await this.fAct('find', v);
+    };
+    body.querySelector('.gp-input')?.addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && find());
+    body.onclick = (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      const d = t.dataset;
+      const who = (list, uid) => list.find((x) => x.uid === uid);
+      if (d.sub) {
+        this.fsub = d.sub;
+        return this.renderRoot();
+      }
+      if (d.a === 'find') return find();
+      if (d.dm) return this.phone.dmWith(d.dm);
+      if (d.visit) return this.visit(d.visit, d.nick);
+      if (d.more) return this.friendMenu(who(fd.list, d.more));
+      if (d.accept) return this.fAct('accept', who(fd.incoming, d.accept));
+      if (d.reject) return this.fAct('reject', who(fd.incoming, d.reject));
+      if (d.cancel) return this.fAct('cancel', who(fd.outgoing, d.cancel));
+    };
+  }
+
+  friendMenu(f) {
+    if (!f) return;
+    const S = this.game.social;
+    const mock = this.api.kind === 'mock';
+    sheet(this.host, {
+      title: f.nick,
+      items: [
+        { label: '💔 친구 삭제 (상대에게 알림 없음)', fn: async () => {
+          const v = await ask(this.host, { title: `${f.nick}님을 친구에서 삭제할까요?`, body: '지난 DM은 읽기만 할 수 있어요. 상대에게 알림은 가지 않아요.', buttons: [['no', '취소'], ['yes', '삭제', 'danger']] });
+          if (v === 'yes') this.fAct('remove', f);
+        } },
+        { label: '🚫 차단하기', cls: 'danger', fn: async () => {
+          if (mock) await this.api.block(f.uid);
+          else await S.block({ uid: f.uid, nick: f.nick });
+          if (!mock) await this.game.friends.load();
+          this.renderRoot();
+        } },
+        { label: '🚨 신고하기', cls: 'danger', fn: () => (mock ? this.toast('🧪 (가짜 데이터) 신고 창은 서버판에서 열려요') : this.phone.leaveThen(() => S.reportForm({ uid: f.uid, nick: f.nick }))) },
+      ],
+    });
   }
 
   visit(uid, nick) {
@@ -159,11 +281,11 @@ export class PeopleApp {
     s.innerHTML = `${head(`${esc(g.emoji)} ${esc(g.name)}`, { right: owner ? '<button class="gp-ib" data-a="edit" title="바꾸기">✏️</button>' : '' })}
       <div class="pp-group">
         <div class="pp-hero" style="--gc:${esc(g.color)}"><span class="dm-av grp big" style="--gc:${esc(g.color)}">${esc(g.emoji)}</span><b>${esc(g.name)}</b><small>${ms.length}/${GROUP_MAX}명</small></div>
-        <div class="gp-row-btns">${on('dm') ? '<button class="main" data-a="chat">💬 단체방</button>' : ''}<button data-a="invite" ${ms.length >= GROUP_MAX ? 'disabled' : ''}>💌 단짝 초대</button>
+        <div class="gp-row-btns">${on('dm') ? '<button class="main" data-a="chat">💬 단체방</button>' : ''}<button data-a="invite" ${ms.length >= GROUP_MAX ? 'disabled' : ''}>💌 친구 초대</button>
           ${on('kakaoInvite') && owner ? '<button data-a="link">🔗 카톡 초대</button>' : ''}</div>
         <div class="gp-sec">👥 멤버</div>
         <div class="pp-members">${ms.map((m) => `<button class="dm-row" data-m="${esc(m.uid)}"><span class="dm-av">${esc(m.emoji || '🙂')}</span>
-          <span class="dm-mid"><b>${esc(m.nick)}${m.me ? ' <small>(나)</small>' : ''} ${m.role === 'owner' ? '👑' : ''}</b><small>${m.is_friend ? '💞 단짝' : '🎀 모임 멤버'}</small></span></button>`).join('')}</div>
+          <span class="dm-mid"><b>${esc(m.nick)}${m.me ? ' <small>(나)</small>' : ''} ${m.role === 'owner' ? '👑' : ''}</b><small>${m.is_friend ? '💞 친구' : '🎀 모임 멤버'}</small></span></button>`).join('')}</div>
         <button class="gp-wide soft danger" data-a="leave">🚪 모임 나가기</button>
         <p class="gp-note">모임을 나가면 단체방에서도 나가요. 다른 멤버에게 알림은 가지 않아요.</p></div>`;
     s.querySelector('.pp-group').onclick = async (e) => {
@@ -229,23 +351,23 @@ export class PeopleApp {
     else navigator.clipboard?.writeText(r.url).then(() => this.toast('링크를 복사했어요'));
   }
 
-  // ───────── 단짝 초대 ─────────
+  // ───────── 친구 초대 ─────────
   async renderInvite(gid) {
     const s = this.screen;
-    s.innerHTML = `${head('💌 단짝 초대')}<div class="gp-empty">불러오는 중…</div>`;
+    s.innerHTML = `${head('💌 친구 초대')}<div class="gp-empty">불러오는 중…</div>`;
     const [fs, ms] = await Promise.all([this.api.friends(), this.api.groupMembers(gid)]);
     if (this.screen !== s) return;
     const inGroup = new Set(Array.isArray(ms) ? ms.map((m) => m.uid) : []);
     const list = (fs || []).filter((f) => !inGroup.has(f.uid));
     const room = GROUP_MAX - inGroup.size;
-    s.innerHTML = `${head('💌 단짝 초대')}<div class="pp-form">
-      <p class="gp-note">💞 단짝만 바로 초대할 수 있어요 · 남은 자리 ${room}명 · 초대받은 사람이 수락하면 들어와요</p>
+    s.innerHTML = `${head('💌 친구 초대')}<div class="pp-form">
+      <p class="gp-note">💞 친구만 바로 초대할 수 있어요 · 남은 자리 ${room}명 · 초대받은 사람이 수락하면 들어와요</p>
       <div class="pp-checks">${list.length ? list.map((f) => `<label class="dm-row"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(f.nick)}</b></span><input type="checkbox" value="${esc(f.uid)}" /></label>`).join('')
-        : '<div class="gp-empty">초대할 수 있는 단짝이 없어요</div>'}</div>
+        : '<div class="gp-empty">초대할 수 있는 친구가 없어요</div>'}</div>
       <button class="gp-wide main" data-a="send" ${list.length ? '' : 'disabled'}>초대 보내기</button></div>`;
     s.querySelector('[data-a=send]').onclick = async () => {
       const uids = [...s.querySelectorAll('input:checked')].map((c) => c.value);
-      if (!uids.length) return this.toast('초대할 단짝을 골라 주세요');
+      if (!uids.length) return this.toast('초대할 친구를 골라 주세요');
       if (uids.length > room) return this.toast(errText('group_full'));
       const r = await this.api.groupInvite(gid, uids);
       if (r?.error) return this.toast(errText(r.error));
@@ -269,17 +391,20 @@ export class NotiApp {
     s.innerHTML = `${head('🔔 알림')}<div class="gp-empty">불러오는 중…</div>`;
     const inv = on('groupChat') ? await this.api.groupInvitesMine() : [];
     if (this.screen !== s || this.phone.cur.app !== 'noti') return;
-    const fr = this.game.friends?.incoming || [];
+    const fr = this.phone.apps.people.fData().incoming;
     const invites = Array.isArray(inv) ? inv : [];
     s.innerHTML = `${head('🔔 알림')}<div class="noti">
-      ${fr.length ? `<button class="pp-banner" data-a="friends">💗 단짝 신청 ${fr.length}개 — 눌러서 보기</button>` : ''}
+      ${fr.length ? `<button class="pp-banner" data-a="friends">💗 친구 신청 ${fr.length}개 — 눌러서 보기</button>` : ''}
       ${invites.length ? `<div class="gp-sec">💌 모임 초대</div>${invites.map((i) => `<div class="dm-row"><span class="dm-av grp" style="--gc:${esc(i.group.color || '#ff7fbf')}">${esc(i.group.emoji)}</span>
         <span class="dm-mid"><b>${esc(i.group.name)}</b><small>${esc(i.from_nick)}님이 초대했어요 · ${i.group.member_count}명 · ${shortTime(i.at)}</small></span>
         <span class="pp-acts"><button class="main" data-ok="${esc(i.id)}">수락</button><button data-no="${esc(i.id)}">거절</button></span></div>`).join('')}` : ''}
       ${!fr.length && !invites.length ? '<div class="gp-empty">새 알림이 없어요 🔕</div>' : ''}
       <p class="gp-note">💗 예쁘다 · 📒 방명록 · 📢 공지 알림도 곧 여기로 모여요</p></div>`;
     s.querySelector('.noti').onclick = async (e) => {
-      if (e.target.closest('[data-a=friends]')) return this.phone.leaveThen(() => this.game.friends.open());
+      if (e.target.closest('[data-a=friends]')) {
+        this.phone.apps.people.fsub = 'in';
+        return this.phone.go('people', { tab: 'friends' });
+      }
       const ok = e.target.closest('[data-ok]')?.dataset.ok;
       const no = e.target.closest('[data-no]')?.dataset.no;
       if (!ok && !no) return;

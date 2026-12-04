@@ -190,7 +190,7 @@ export class Phone {
   }
 
   off(title, text) {
-    return `${head(title)}<div class="gp-soon"><div class="gp-soon-ic">🔒</div><b>${esc(text)}</b><p>단짝과의 이야기는 방에 놀러 가서 말풍선으로 나눠요 💬</p></div>`;
+    return `${head(title)}<div class="gp-soon"><div class="gp-soon-ic">🔒</div><b>${esc(text)}</b><p>친구와의 이야기는 방에 놀러 가서 말풍선으로 나눠요 💬</p></div>`;
   }
 
   renderHome() {
@@ -248,7 +248,7 @@ export class Phone {
         if (Array.isArray(ts)) this.badges.dm = ts.filter((t) => !t.hidden).reduce((n, t) => n + (t.unread || 0), 0);
       } else this.badges.dm = 0;
       const inv = on('groupChat') ? await this.api.groupInvitesMine() : [];
-      this.badges.noti = (Array.isArray(inv) ? inv.length : 0) + (this.game.friends?.incoming?.length || 0);
+      this.badges.noti = (Array.isArray(inv) ? inv.length : 0) + (this.apps.people.fData().incoming.length || 0);
     } catch {}
     this.paintBadges();
   }
