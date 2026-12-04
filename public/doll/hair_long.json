@@ -1,0 +1,44 @@
+{
+  "name": "hair_long",
+  "kind": "hair",
+  "base": "docs/art-ref/nana-base-body-v2.png",
+  "edit": "docs/art-ref/v2-hair-long.png",
+  "template": {
+    "scale": 0.5429,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 92.59
+  },
+  "hairRef": {
+    "v10": 0.498,
+    "v90": 0.745
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 671,
+    "eyes": [
+      [
+        415,
+        509
+      ],
+      [
+        606,
+        509
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/hair_long_front_mask.png",
+    "public/doll/hair_long_front_fixed.png",
+    "public/doll/hair_long_back_mask.png",
+    "public/doll/hair_long_back_fixed.png"
+  ]
+}

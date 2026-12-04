@@ -12,7 +12,7 @@ export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
 // 3등신 템플릿: 머리 위 y≈90 · 턱 y≈650 · 어깨 y≈675 · 허리 y≈830 · 엉덩이 y≈885 · 무릎 y≈1180 · 발바닥 y=1480
 // 눈·머리 위치 = 실제 기본 몸 그림(docs/art-ref/nana-base-body-v1.png → server/tools/extract-layer.mjs 가 잰 값, public/doll/hair_twin.json)
-export const EYES = { L: [419, 511], R: [603, 511] };
+export const EYES = { L: [415, 509], R: [606, 509] }; // 기본 몸 v2 (public/doll/body_v2.json)
 // 2D 켜기: 주소에 ?char=2d (3D 코드는 그대로 남김 — 시험 실패면 3D)
 export const CHAR2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('char') === '2d';
 
@@ -73,9 +73,21 @@ const BANG_LINES = 'M560 118 Q480 200 452 370 M560 118 Q610 220 628 396 M420 128
 const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 600], [276, 520], [284, 440]]);
 
 // 🖼️ 실제 그림 부품 — server/tools/extract-layer.mjs 로 뽑은 PNG (mask = 머리색 곱하기, fixed = 선·리본)
+const R2 = (name) => ({ mask: `/doll/${name}_mask.png`, fixed: `/doll/${name}_fixed.png`, line: null });
+const RH = (h) => ({ back: R2(`hair_${h}_back`), front: R2(`hair_${h}_front`) });
 const REAL = {
-  hair_twin: { back: { mask: '/doll/hair_twin_back_mask.png', fixed: '/doll/hair_twin_back_fixed.png', line: null }, front: { mask: '/doll/hair_twin_front_mask.png', fixed: '/doll/hair_twin_front_fixed.png', line: null } },
+  // 기본 몸 v2 (반팔 티·바이크 쇼츠·흰 양말 + 눈·입이 그려진 얼굴) — 피부는 mask 로 5색
+  body: R2('body_v2'),
+  hair_twin: RH('twin'),
+  hair_long: RH('long'),
+  hair_bob: RH('bob'),
+  // 나나 세트 한 장 (크롭탑·반바지·털 레그워머+부츠·곰인형 가방, 원래 색 고정)
+  outfit_nana: { mask: null, fixed: '/doll/outfit_nana_fixed.png', line: null },
 };
+// 실제 그림 몸을 쓰나 (앞 모습만 — 뒤 모습은 아직 코드 그림)
+const realBody = (dir) => dir === 'front' && !!REAL.body;
+// 나나 세트 옷 id 묶음 → 한 장짜리 실제 그림
+const NANA_SET = { top: 'crop', bottom: 'shorts', shoes: 'legwarmer' };
 export const useReal = (key) => !!REAL[key];
 
 const PARTS = {
@@ -274,17 +286,23 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand' } = {}) {
   const top = o.top || { id: 'tee', color: '#ffffff' }, bottom = o.bottom || { id: 'skirt', color: '#ffffff' }, shoes = o.shoes || { id: 'boots', color: '#ffffff' };
   const L = [];
   if (dir === 'front') L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
-  L.push({ n: 2, name: 'body', part: PARTS.body(null, opt), color: o.skin || '#f6c7a8' });
-  L.push({ n: 3, name: 'bottom', part: PARTS.bottom(bottom.id, opt), color: bottom.color || '#ffffff' });
-  L.push({ n: 4, name: 'top', part: PARTS.top(top.id, opt), color: top.color || '#ffffff' });
-  L.push({ n: 5, name: 'shoes', part: PARTS.shoes(shoes.id, opt), color: shoes.color || '#ffffff' });
+  const real = realBody(dir);
+  L.push({ n: 2, name: 'body', part: real ? REAL.body : PARTS.body(null, opt), color: o.skin || '#f6c7a8' });
+  // 나나 세트를 다 입었으면 실제 그림 한 장 (앞 모습)
+  const nanaSet = real && top.id === NANA_SET.top && bottom.id === NANA_SET.bottom && shoes.id === NANA_SET.shoes;
+  if (nanaSet) L.push({ n: 4, name: 'top', part: REAL.outfit_nana, color: '#ffffff' });
+  else {
+    L.push({ n: 3, name: 'bottom', part: PARTS.bottom(bottom.id, opt), color: bottom.color || '#ffffff' });
+    L.push({ n: 4, name: 'top', part: PARTS.top(top.id, opt), color: top.color || '#ffffff' });
+    L.push({ n: 5, name: 'shoes', part: PARTS.shoes(shoes.id, opt), color: shoes.color || '#ffffff' });
+  }
   if (dir === 'front') {
-    L.push({ n: 6, name: 'face' }); // 6 눈 바탕 + 7 화장 = 메이크업 v2 drawFace 그대로
+    L.push({ n: 6, name: 'face', real }); // 6 눈 바탕 + 7 화장 = 메이크업 v2 drawFace (실제 그림 몸이면 눈은 그림 것, 화장은 볼·립·포인트만)
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
   } else L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
   const realBows = dir === 'front' && REAL['hair_' + hs] && /^ribbon/.test(o.acc?.id || '');
   if (o.acc?.id && !realBows) L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
-  if (o.hand?.id) {
+  if (o.hand?.id && !(nanaSet && o.hand.id === 'bear_bag')) {
     const p = PARTS.hand(o.hand.id, opt); // 뒤 모습이면 없음
     if (p) L.push({ n: 10, name: 'hand', part: p, color: '#ffffff' });
   }
@@ -293,13 +311,13 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand' } = {}) {
 
 // 얼굴(메이크업 v2) 캔버스 → 템플릿 눈 위치에 맞춤. 큰 그림은 2배(1024) 얼굴, 작은 그림은 512 얼굴(작은 얼굴 보정)
 const faceCanvases = {};
-function faceCanvas(makeup, big, expr) {
+function faceCanvas(makeup, big, expr, real) {
   const k = big ? 'big' : 'small';
   const c = (faceCanvases[k] ||= document.createElement('canvas'));
   c.width = FW * (big ? 2 : 1);
   c.height = FH * (big ? 2 : 1);
-  drawFace(c, makeup);
-  if (expr === 'wink' || expr === 'smile') {
+  drawFace(c, makeup, real ? { only: REAL_FACE_STAGES } : {});
+  if (!real && (expr === 'wink' || expr === 'smile')) {
     // 표정 자리표시: 웃음 = 두 눈 ^^, 윙크 = 오른눈만 ^
     const x = c.getContext('2d');
     const s = c.width / FW;
@@ -317,6 +335,8 @@ function faceCanvas(makeup, big, expr) {
   }
   return c;
 }
+// 실제 그림 몸(눈·눈썹·입이 그려져 있음) 위엔 겹치지 않는 화장만 — 얼굴 비운 기본 몸이 오면 전부 그림
+const REAL_FACE_STAGES = ['blush', 'lip', 'point'];
 // 얼굴 캔버스(512×448 좌표) → 템플릿: 눈 (142,220)·(370,220) → (412,560)·(612,560)
 const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 const FACE_X = EYES.L[0] - 142 * FACE_S, FACE_Y = EYES.L[1] - 220 * FACE_S;
@@ -369,10 +389,12 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const TW = Math.round(BIG.w * s), TH = Math.round(BIG.h * s);
   layers.forEach((l, i) => {
     if (l.name === 'face') {
-      const fc = faceCanvas(outfit?.makeup, big, expr);
+      const fc = faceCanvas(outfit?.makeup, big, expr, l.real);
       ctx.drawImage(fc, ox + FACE_X * s, oy + FACE_Y * s, FW * FACE_S * s, FH * FACE_S * s);
-      bigEyes(ctx, fc, s, ox, oy);
-      if (expr !== 'smile') starEyes(ctx, s, ox, oy, expr === 'wink');
+      if (!l.real) {
+        bigEyes(ctx, fc, s, ox, oy);
+        if (expr !== 'smile') starEyes(ctx, s, ox, oy, expr === 'wink');
+      }
       return;
     }
     const im = imgs[i];

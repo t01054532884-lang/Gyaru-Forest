@@ -1,0 +1,33 @@
+{
+  "name": "body_v2",
+  "kind": "body",
+  "base": "docs/art-ref/nana-base-body-v2.png",
+  "edit": null,
+  "template": {
+    "scale": 0.5429,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "skinRef": 0.894,
+  "face": {
+    "headTop": 196,
+    "chin": 671,
+    "eyes": [
+      [
+        415,
+        509
+      ],
+      [
+        606,
+        509
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/body_v2_mask.png",
+    "public/doll/body_v2_fixed.png"
+  ]
+}

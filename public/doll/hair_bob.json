@@ -1,0 +1,44 @@
+{
+  "name": "hair_bob",
+  "kind": "hair",
+  "base": "docs/art-ref/nana-base-body-v2.png",
+  "edit": "docs/art-ref/v2-hair-bob.png",
+  "template": {
+    "scale": 0.5429,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.89
+  },
+  "hairRef": {
+    "v10": 0.137,
+    "v90": 0.6
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 671,
+    "eyes": [
+      [
+        415,
+        509
+      ],
+      [
+        606,
+        509
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/hair_bob_front_mask.png",
+    "public/doll/hair_bob_front_fixed.png",
+    "public/doll/hair_bob_back_mask.png",
+    "public/doll/hair_bob_back_fixed.png"
+  ]
+}

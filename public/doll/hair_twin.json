@@ -1,45 +1,44 @@
 {
   "name": "hair_twin",
-  "base": "docs/art-ref/nana-base-body-v1.png",
-  "edit": "docs/art-ref/nana-hair-edit-v1.png",
-  "align": {
-    "scale": 0.98,
-    "tx": 0.9,
-    "ty": 8,
-    "overlap": 99.64
-  },
+  "kind": "hair",
+  "base": "docs/art-ref/nana-base-body-v2.png",
+  "edit": "docs/art-ref/v2-hair-twin.png",
   "template": {
-    "scale": 0.5544,
+    "scale": 0.5429,
     "headTop": 196,
     "foot": [
       512,
       1480
     ]
   },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.86
+  },
+  "hairRef": {
+    "v10": 0.608,
+    "v90": 0.984
+  },
   "face": {
-    "headX": [
-      280,
-      743
-    ],
     "headTop": 196,
-    "chin": 670,
+    "chin": 671,
     "eyes": [
       [
-        419,
-        511
+        415,
+        509
       ],
       [
-        603,
-        511
+        606,
+        509
       ]
     ]
   },
-  "hairRef": 0.988,
   "files": [
-    "public\\doll\\hair_twin_front_mask.png",
-    "public\\doll\\hair_twin_front_fixed.png",
-    "public\\doll\\hair_twin_back_mask.png",
-    "public\\doll\\hair_twin_back_fixed.png",
-    "public\\doll\\base_body.png"
+    "public/doll/hair_twin_front_mask.png",
+    "public/doll/hair_twin_front_fixed.png",
+    "public/doll/hair_twin_back_mask.png",
+    "public/doll/hair_twin_back_fixed.png"
   ]
 }

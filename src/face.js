@@ -471,14 +471,16 @@ const STAGES = [
 export const STAGE_ORDER = STAGES.map(([id]) => id);
 
 // 캔버스 크기가 512×448의 몇 배든 같은 좌표로 그림 (확대 화면 = 2배)
-export function drawFace(canvas, makeup) {
+// opts.only: 그릴 단계만 (예: 실제 그림 몸처럼 눈이 이미 그려져 있으면 ['blush','lip','point'])
+export function drawFace(canvas, makeup, opts = {}) {
   const ctx = canvas.getContext('2d');
   const s = canvas.width / FW;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(s, 0, 0, s, 0, 0);
   const m = normalizeMakeup(makeup);
-  for (const [, draw] of STAGES) {
+  for (const [id, draw] of STAGES) {
+    if (opts.only && !opts.only.includes(id)) continue;
     ctx.save();
     draw(ctx, m, s < 1.5); // 512 캔버스 = 작은 얼굴 보정
     ctx.restore();

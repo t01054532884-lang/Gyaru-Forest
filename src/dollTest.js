@@ -54,10 +54,20 @@ export async function runDollTest() {
         const small = document.createElement('canvas');
         small.width = small.height = SMALL.w;
         await renderDoll(small, outfit, { size: 'small' });
-        const mb = measure(big), ms = measure(small);
+        // 기준선·가운데는 몸 레이어로 잼 (통굽 밑창처럼 옷이 발 아래로 조금 내려오는 건 정상 — 아래 '밑창' 칸에 따로 적음)
+        const bodyBig = document.createElement('canvas');
+        bodyBig.width = BIG.w;
+        bodyBig.height = BIG.h;
+        await renderDoll(bodyBig, outfit, { size: 'big', only: ['body'] });
+        const bodySmall = document.createElement('canvas');
+        bodySmall.width = bodySmall.height = SMALL.w;
+        await renderDoll(bodySmall, outfit, { size: 'small', only: ['body'] });
+        const mb = measure(bodyBig), ms = measure(bodySmall), full = measure(big);
         const layers = layersOf(outfit).map((l) => l.name);
-        const need = ['hairBack', 'body', 'bottom', 'top', 'shoes', 'face', 'hairFront'];
+        // 옷은 한 장짜리(실제 그림 나나 세트)일 수 있어서 top 만 있어도 됨
+        const need = ['hairBack', 'body', 'top', 'face', 'hairFront'];
         const missing = need.filter((n) => !layers.includes(n));
+        const sole = full.bottom - BIG.foot[1];
         const errs = [];
         if (Math.abs(mb.bottom - BIG.foot[1]) > 2) errs.push(`큰 발바닥 y=${mb.bottom}`);
         if (Math.abs(mb.center - BIG.foot[0]) > 2) errs.push(`큰 가운데 x=${mb.center.toFixed(1)}`);
@@ -75,7 +85,7 @@ export async function runDollTest() {
         const sm = document.createElement('canvas');
         sm.width = sm.height = 64;
         sm.getContext('2d').drawImage(small, 0, 0, 64, 64);
-        cell.append(thumb, sm, Object.assign(document.createElement('div'), { textContent: `${oname}·${hs}·${skin}` }), Object.assign(document.createElement('div'), { textContent: errs.length ? '❌ ' + errs.join(' / ') : '✅', style: `color:${errs.length ? '#e0306e' : '#2fae5f'}` }));
+        cell.append(thumb, sm, Object.assign(document.createElement('div'), { textContent: `${oname}·${hs}·${skin}${sole > 2 ? ` · 밑창 +${sole}px` : ''}` }), Object.assign(document.createElement('div'), { textContent: errs.length ? '❌ ' + errs.join(' / ') : '✅', style: `color:${errs.length ? '#e0306e' : '#2fae5f'}` }));
         grid.appendChild(cell);
         // 한 장짜리
         const col = i % 15, row = Math.floor(i / 15);
