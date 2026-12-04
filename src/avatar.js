@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mat, heartGeometry } from './util.js';
-import { drawFace, DEFAULT_MAKEUP, FW, FH } from './face.js';
+import { drawFace, withDefault, FW, FH } from './face.js';
 
 export const SKIN = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#b9784c', '#8a5533'];
 export const HAIR_COLORS = ['#ffe38a', '#fff3c4', '#ffb3d9', '#ff7fbf', '#c9a0ff', '#9ad8ff', '#b0703f', '#3a2a33', '#ffffff'];
@@ -103,6 +103,24 @@ export const DEFAULT_LOOK = { skin: '#f6c7a8', hair: '#ffe38a', hairStyle: 'long
 
 const FALLBACK = { top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#ffffff' }, shoes: { id: 'boots', color: '#ffffff' } };
 
+// 얼굴 그림 해상도: 1 = 512×448 (걸어다니는 아바타), 2 = 1024×896 (메이크업 확대 화면에서만)
+// WebGL 텍스처는 크기를 못 바꿔서 새 캔버스·텍스처로 갈아 끼움
+export function setFaceScale(g, scale) {
+  const old = g.userData.faceCanvas;
+  if (old && old.width === FW * scale) return;
+  const fc = document.createElement('canvas');
+  fc.width = FW * scale;
+  fc.height = FH * scale;
+  const tex = new THREE.CanvasTexture(fc);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  g.userData.faceTex?.dispose();
+  g.userData.faceCanvas = fc;
+  g.userData.faceTex = tex;
+  g.userData.faceMat.map = tex;
+  g.userData.faceMat.needsUpdate = true;
+}
+
 export function createAvatar(outfit) {
   const g = new THREE.Group();
   const body = new THREE.Group();
@@ -203,7 +221,7 @@ export function buildAvatar(g, outfit) {
   add(shapeHead(new THREE.SphereGeometry(0.3, 32, 24), L.faceShape, 0.3), L.skin, 0, 0, 0, head);
   // 얼굴: 메이크업이 그려진 캔버스 텍스처를 머리 앞에 씌움
   const fc = g.userData.faceCanvas;
-  drawFace(fc, { ...DEFAULT_MAKEUP, ...(L.makeup || {}) });
+  drawFace(fc, withDefault(L.makeup));
   g.userData.faceTex.needsUpdate = true;
   const face = new THREE.Mesh(
     shapeHead(new THREE.SphereGeometry(0.303, 40, 28, Math.PI / 2 - 0.8, 1.6, Math.PI * 0.3, Math.PI * 0.45), L.faceShape, 0.303),

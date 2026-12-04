@@ -2,7 +2,8 @@
 // 실행: node server/gen-catalog.mjs > docs/supabase-catalog.sql   (가격이 바뀌면 다시 실행해서 Supabase에 적용)
 import { CROPS } from '../src/farm.js';
 import { CLOTHES, HAIR_STYLES, BODY_PRICES } from '../src/avatar.js';
-import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES } from '../src/face.js';
+import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, makeupSchema } from '../src/face.js';
+import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { FRUITS, FIELD_EXPAND, ORES, EGGS, CHICKEN, FISH, CAMP_SHOP, PICKS, CRAFTS } from '../src/items.js';
 
 const rows = []; // [sku, kind, price]
@@ -19,6 +20,8 @@ add('chicken', 'buy', CHICKEN.price);
 for (const [id, c] of Object.entries(CAMP_SHOP)) add(`camp:${id}`, 'buy', c.price);
 PICKS.forEach((p, i) => p.fee && add(`pick:${i}`, 'buy', p.fee));
 for (const [id, c] of Object.entries(CRAFTS)) add(`craft:${id}`, 'buy', c.fee);
+// 🎀 리본룸 가구·소품·벽 장식·바닥·벽지 (기본 무료 바닥·벽지는 빼기) — 되팔기는 roomsell: (산 값의 30%)
+for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`room:${id}`, 'buy', it.price);
 
 // 팔기 (sell) — NPC 매입가
 for (const [id, c] of Object.entries(CROPS)) add(`crop:${id}`, 'sell', c.sell);
@@ -27,6 +30,7 @@ for (const [id, o] of Object.entries(ORES)) if (o.sell != null) add(`ore:${id}`,
 for (const [id, e] of Object.entries(EGGS)) add(`egg:${id}`, 'sell', e.sell);
 for (const [id, f] of Object.entries(FISH)) add(`fish:${id}`, 'sell', f.sell);
 for (const [id, c] of Object.entries(CRAFTS)) add(`gemcraft:${id}`, 'sell', c.sellBack);
+for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`roomsell:${id}`, 'sell', Math.floor(it.price * RESELL_RATE));
 
 // 몸 꾸미기 (body) / 헤어스타일 / 메이크업 카테고리
 add('body:hair', 'body', BODY_PRICES.hair);
@@ -34,15 +38,18 @@ add('body:skin', 'body', BODY_PRICES.skin);
 add('body:faceShape', 'body', BODY_PRICES.faceShape);
 for (const [id, h] of Object.entries(HAIR_STYLES)) add(`hairstyle:${id}`, 'body', h.price);
 for (const c of MAKEUP_CATS) add(`makeup:${c.id}`, 'makeup', c.price);
+// 특별 옵션 추가금: makeup:<카테고리>:<옵션> (v1 은 없음, v2 펄·글리터·붙임 속눈썹부터)
+for (const [cat, o] of Object.entries(MAKEUP_OPTION_PRICES)) for (const [k, p] of Object.entries(o)) add(`makeup:${cat}:${k}`, 'makeup', p);
 
-// 메이크업 카테고리 → 필드 목록, 맨얼굴 값 (서버가 바뀐 카테고리를 셀 때 씀)
-const makeupFields = Object.fromEntries(MAKEUP_CATS.map((c) => [c.id, c.fields.map((f) => f.key)]));
+// 메이크업 (레이어 v2): 카테고리 → 그 카테고리 값 묶음 안의 키 목록, 허용 값(스키마), 맨얼굴·기본·지우기 값
+// 서버 eco_makeup 은 new_makeup->카테고리->키 를 비교해 '바뀐 카테고리 수 + 추가금'을 계산하고, 숫자는 스키마 범위로 자름
+const makeupFields = Object.fromEntries(MAKEUP_CATS.map((c) => [c.id, Object.keys(BARE_MAKEUP[c.id])]));
 
 const esc = (s) => String(s).replace(/'/g, "''");
 console.log('-- 자동 생성: node server/gen-catalog.mjs (손으로 고치지 말 것)');
 console.log('truncate public.catalog;');
 console.log('insert into public.catalog (sku, kind, price) values');
 console.log(rows.map(([s, k, p]) => `  ('${esc(s)}', '${k}', ${p})`).join(',\n') + ';');
-console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
+console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 console.error(`가격 ${rows.length}개`);

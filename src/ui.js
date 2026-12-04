@@ -1,6 +1,5 @@
 import { CROPS } from './farm.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
-import { MAKEUP_CATS, DEFAULT_MAKEUP, BARE_MAKEUP, usedCosmetics } from './face.js';
 import { FRUITS, ORES, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
 
@@ -440,92 +439,7 @@ export class UI {
     }
   }
 
-  // ── 메이크업 (세라 샵) ──────────────────────
-  showMakeup(show) {
-    $('makeup').classList.toggle('hidden', !show);
-    document.body.classList.toggle('makeup-open', show);
-    if (!show) return;
-    this.mkTab = this.mkTab || 'lens';
-    $('mk-cancel').onclick = () => this.game.closeMakeup(false);
-    $('mk-pay').onclick = () => this.game.closeMakeup(true);
-    $('mk-clean').onclick = () => {
-      Object.assign(this.game.makeupDraft, BARE_MAKEUP);
-      this.game.refreshAvatar();
-      this.renderMakeup();
-      this.toast('🧼 클렌징 완료! 지우는 건 무료예요');
-    };
-    this.renderMakeup();
-  }
-
-  renderMakeup() {
-    const g = this.game;
-    const draft = g.makeupDraft;
-    const base = { ...DEFAULT_MAKEUP, ...g.state.makeup };
-    const used = usedCosmetics(base, draft);
-    const usedIds = new Set(used.map((u) => u.cat.id));
-
-    const tabs = $('mk-tabs');
-    tabs.innerHTML = '';
-    for (const cat of MAKEUP_CATS) {
-      const b = document.createElement('button');
-      b.className = 'mk-tab' + (this.mkTab === cat.id ? ' on' : '') + (usedIds.has(cat.id) ? ' used' : '');
-      b.innerHTML = `<span class="ic">${cat.icon}</span>${cat.name}`;
-      b.onclick = () => { this.mkTab = cat.id; this.renderMakeup(); };
-      tabs.appendChild(b);
-    }
-
-    const cat = MAKEUP_CATS.find((c) => c.id === this.mkTab);
-    const body = $('mk-body');
-    body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (지우기는 무료)</div>`;
-    const set = (key, val) => {
-      draft[key] = val;
-      g.refreshAvatar();
-      this.renderMakeup();
-    };
-    for (const f of cat.fields) {
-      const sec = document.createElement('div');
-      sec.className = 'sec';
-      sec.innerHTML = `<div class="sec-title">${f.type === 'style' ? '스타일' : '색'}</div>`;
-      const row = document.createElement('div');
-      row.className = 'row';
-      if (f.type === 'style') {
-        for (const [v, name] of Object.entries(f.options)) {
-          const b = document.createElement('button');
-          b.className = 'chip' + (draft[f.key] === v ? ' on' : '');
-          b.textContent = name;
-          b.onclick = () => set(f.key, v);
-          row.appendChild(b);
-        }
-      } else {
-        for (const o of f.options) {
-          const b = document.createElement('button');
-          b.className = 'sw' + (draft[f.key] === o.c ? ' on' : '');
-          b.style.background = o.c;
-          b.title = o.n;
-          b.onclick = () => set(f.key, o.c);
-          row.appendChild(b);
-        }
-        const nm = document.createElement('span');
-        nm.className = 'hint';
-        nm.textContent = f.options.find((o) => o.c === draft[f.key])?.n || '';
-        row.appendChild(nm);
-      }
-      sec.appendChild(row);
-      body.appendChild(sec);
-    }
-
-    // 영수증: 쓴 화장품 개수만큼 계산
-    const total = used.reduce((a, u) => a + u.cat.price, 0);
-    const short = total > g.state.coins;
-    $('mk-receipt').innerHTML = used.length
-      ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${u.label}</span><span>${u.cat.price}💰</span></div>`).join('') +
-        `<div class="total"><span>쓴 화장품 ${used.length}개</span><b>${total}💰</b></div>` +
-        (short ? `<div class="short">보유 ${g.state.coins}💰 · ${total - g.state.coins}💰 모자라요</div>` : '')
-      : '아직 바른 화장품이 없어요. 마음껏 발라보세요 💕';
-    const pay = $('mk-pay');
-    pay.disabled = short;
-    pay.textContent = total ? `${total}💰 결제` : '완료';
-  }
+  // 메이크업 화면은 src/makeupPanel.js (독립 패널)
 
   // ── 시작 / 도움말 / 페이드 ─────────────────
   showStart(onStart) {

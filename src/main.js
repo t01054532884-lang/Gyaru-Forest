@@ -7,7 +7,9 @@ import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo, oreCart } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, migrateTutorial } from './tutorial.js';
-import { DEFAULT_MAKEUP, usedCosmetics } from './face.js';
+import { withDefault, normalizeMakeup } from './face.js';
+import { MakeupPanel } from './makeupPanel.js';
+import { setFaceScale } from './avatar.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
 import { startOnline, ENABLED as SERVER_ON } from './multiplayer.js';
@@ -62,6 +64,7 @@ const faceLight = new THREE.DirectionalLight('#fff4f8', 0);
 scene.add(faceLight, faceLight.target);
 
 let state = loadGame() || newGame();
+state.makeup = normalizeMakeup(state.makeup); // 💄 예전 평평한 화장 저장 → 레이어 모양 (다시 결제 없음)
 state.maps ||= {};
 if (typeof state.energy !== 'number') state.energy = ENERGY.max;
 for (const k of ['farm', 'mine', 'camp', 'room']) state.maps[k] ||= {};
@@ -199,29 +202,42 @@ const game = {
   },
   // ── 메이크업 (세라 샵) ──
   makeupDraft: null,
+  // 💄 독립 메이크업 패널 (makeupPanel.js) — 확대 화면에서만 얼굴 1024×896
   openMakeup() {
     game.mode = 'makeup';
     moveTarget = null;
     pickCloseDir(5.5); // 얼굴 카메라는 화면 크기에 따라 3~5m 뒤까지 감
-    game.makeupDraft = { ...DEFAULT_MAKEUP, ...state.makeup };
+    game.makeupDraft = withDefault(state.makeup);
     if (player.userData.tag) player.userData.tag.visible = false;
-    game.ui.showMakeup(true);
+    setFaceScale(player, 2);
+    game.refreshAvatar();
+    game.makeupPanel.open({
+      base: withDefault(state.makeup),
+      onPreview: (m) => {
+        game.makeupDraft = m;
+        game.refreshAvatar();
+      },
+      onDone: (draft, used, total) => {
+        game.makeupDraft = draft;
+        game.closeMakeup(true, used, total);
+      },
+      onCancel: () => game.closeMakeup(false),
+    });
   },
   // pay=true: 쓴 화장품 값 내고 저장 / false: 취소(원래 얼굴로)
-  async closeMakeup(pay) {
+  async closeMakeup(pay, used = [], total = 0) {
     if (pay) {
-      const used = usedCosmetics({ ...DEFAULT_MAKEUP, ...state.makeup }, game.makeupDraft);
-      const total = used.reduce((a, u) => a + u.cat.price, 0);
       if (total > state.coins) return game.toast('💸 돈이 모자라요! 몇 개 빼고 다시 해 봐요');
-      const draft = game.makeupDraft;
+      const draft = normalizeMakeup(game.makeupDraft);
       const r = await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= total));
       if (r.error) return game.toast(r.msg);
-      state.makeup = { ...draft, ...(r.makeup || {}) };
+      state.makeup = normalizeMakeup({ ...draft, ...(r.makeup || {}) });
       game.toast(total ? `💄 화장품 ${used.length}개 · ${total}💰 결제 완료! 완전 예뻐 💖` : '💄 메이크업 완료!');
       fx('harvest', player.position.clone().setY(1.2));
     }
     game.makeupDraft = null;
-    game.ui.showMakeup(false);
+    game.makeupPanel.close();
+    setFaceScale(player, 1);
     if (player.userData.tag) player.userData.tag.visible = true;
     game.mode = 'play';
     game.refreshAvatar();
@@ -837,6 +853,7 @@ game.roomInfoUI = new RoomInfoUI(game);
 game.roomBar = new RoomBar(game);
 game.roomBar.update(cur.id);
 game.nickUI = new NickUI(game);
+game.makeupPanel = new MakeupPanel(game);
 if (SERVER_ON) for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있으면 방 구경 단계 (닉네임은 그때 정함)
 game.menu.update(cur.id);
 game.friends = new Friends(game);

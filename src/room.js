@@ -30,6 +30,8 @@ const SLOTS = {
   FUR_Shelf_Arch_A: [[0, 0.5, 0.06], [0, 1.2, 0.06], [0, 2.02, 0]],
   FUR_Bookcase_Plant_A: [[-0.48, 0.52, 0.06], [0.48, 0.52, 0.06], [-0.48, 1.2, 0.06], [0.48, 1.2, 0.06]],
   FUR_Table_Cloud_A: [[-0.38, 0.56, 0], [0.38, 0.56, 0]],
+  FUR_Vanity_Hollywood_A: [[-0.66, 0.8, 0.12], [-0.22, 0.8, 0.16], [0.22, 0.8, 0.16], [0.66, 0.8, 0.12]],
+  FUR_NailTable_A: [[-0.58, 0.76, 0.02], [0, 0.76, -0.12], [0.58, 0.76, 0.02]],
 };
 
 const C = { pink: '#ff9ec4', hot: '#ff4fa0', cream: '#fff6ea', white: '#ffffff', brown: '#b0703f', mint: '#bfe8d0', green: '#6cc957', sky: '#9ad8ff', lilac: '#c9a0ff', yellow: '#ffe38a' };
@@ -200,6 +202,31 @@ function buildModel(id) {
       glow(S(0.1), '#fff3a8', 0, 1.5, 0);
       bow(0.08, 0.16, C.hot, 0, 1.4, 0.3);
       break;
+    case 'FUR_Vanity_Hollywood_A': {
+      add(B(1.9, 0.08, 0.8), C.white, 0, 0.76, 0);
+      add(B(1.9, 0.7, 0.7), '#fff0f6', 0, 0.38, -0.02);
+      for (const x of [-0.48, 0.48]) {
+        add(B(0.86, 0.26, 0.04), C.pink, x, 0.52, 0.33);
+        add(S(0.035), '#ffd54a', x, 0.52, 0.36);
+      }
+      // 거울 + 전구 테두리 (빛)
+      add(B(1.5, 1.05, 0.08), C.white, 0, 1.38, -0.32);
+      glow(B(1.32, 0.88, 0.02), '#eaf7ff', 0, 1.38, -0.27);
+      for (let i = 0; i < 6; i++) for (const y of [0.87, 1.89]) glow(S(0.055), '#fff3a8', -0.62 + i * 0.248, y, -0.26);
+      for (let j = 1; j < 4; j++) for (const x of [-0.72, 0.72]) glow(S(0.055), '#fff3a8', x, 0.87 + j * 0.255, -0.26);
+      heart(0.22, 0.04, C.hot, 0, 2.0, -0.28);
+      break;
+    }
+    case 'FUR_NailTable_A':
+      add(B(1.9, 0.07, 0.75), '#ffe3ef', 0, 0.74, 0);
+      for (const x of [-0.85, 0.85]) for (const z of [-0.3, 0.3]) add(Cy(0.03, 0.03, 0.72, 8), C.white, x, 0.36, z);
+      add(B(0.5, 0.03, 0.34), C.white, 0, 0.785, 0.14); // 손 받침 쿠션
+      add(Cy(0.12, 0.12, 0.08, 16), '#ffb3d1', 0, 0.82, 0.14).scale.set(1.6, 1, 1);
+      for (let k = 0; k < 5; k++) {
+        add(Cy(0.025, 0.03, 0.08, 8), ['#ff4f7a', '#ff9ec4', '#c9a0ff', '#7fd0ff', '#ffd54a'][k], 0.55 + (k % 3) * 0.08, 0.82, -0.25 + Math.floor(k / 3) * 0.09);
+        add(Cy(0.012, 0.012, 0.05, 6), '#3a2a33', 0.55 + (k % 3) * 0.08, 0.885, -0.25 + Math.floor(k / 3) * 0.09);
+      }
+      break;
     // ── 작은 소품 (높이 0.1~0.4m)
     case 'PROP_Memo_Strawberry_A':
       add(B(0.2, 0.06, 0.2), C.white, 0, 0.03, 0);
@@ -313,6 +340,33 @@ function buildModel(id) {
       add(Cy(0.1, 0.12, 0.04, 14), C.pink, 0, 0.02, 0);
       add(Cy(0.015, 0.015, 0.36, 6), C.white, 0, 0.2, 0);
       add(new THREE.ConeGeometry(0.16, 0.16, 14, 1, true), C.hot, 0, 0.4, 0);
+      break;
+    case 'PROP_Cosme_Acrylic_A': {
+      // 투명 수납함 안에 립·팔레트가 보임 (큰 소품: 자리 2칸)
+      const box = glow(B(0.5, 0.3, 0.22), '#ffffff', 0, 0.15, 0);
+      box.material.transparent = true;
+      box.material.opacity = 0.35;
+      for (const y of [0.1, 0.2]) add(B(0.48, 0.01, 0.2), '#f4f4ff', 0, y, 0);
+      for (let k = 0; k < 6; k++) add(Cy(0.018, 0.018, 0.08, 8), ['#ff4f7a', '#e0607e', '#ff6fb5', '#c4123a', '#d9a08a', '#8a3a8a'][k], -0.18 + k * 0.07, 0.04, 0.02);
+      for (let k = 0; k < 3; k++) add(B(0.12, 0.02, 0.08), ['#ffb38a', '#c9a0ff', '#ff9ec4'][k], -0.15 + k * 0.15, 0.115, 0);
+      for (let k = 0; k < 4; k++) add(Cy(0.02, 0.02, 0.07, 8), C.white, -0.15 + k * 0.1, 0.24, 0);
+      break;
+    }
+    case 'PROP_HairIron_A':
+      add(B(0.05, 0.04, 0.28), C.pink, -0.03, 0.02, 0);
+      add(B(0.05, 0.04, 0.28), C.pink, 0.03, 0.03, 0.01).rotation.y = 0.12;
+      add(Cy(0.015, 0.015, 0.12, 6), '#3a2a33', 0, 0.02, -0.18).rotation.x = Math.PI / 2;
+      heart(0.05, 0.01, C.white, 0, 0.055, 0.08).rotation.x = -Math.PI / 2;
+      break;
+    case 'PROP_Perfume_Collection_A':
+      add(B(0.5, 0.02, 0.2), '#ffe3ef', 0, 0.01, 0);
+      for (let k = 0; k < 4; k++) {
+        const col = ['#ffc2e0', '#c9a0ff', '#bfe8d0', '#ffe38a'][k], x = -0.18 + k * 0.12, h = 0.1 + (k % 2) * 0.04;
+        const bt = glow(k % 2 ? Cy(0.04, 0.045, h, 10) : B(0.07, h, 0.06), col, x, 0.02 + h / 2, 0);
+        bt.material.transparent = true;
+        bt.material.opacity = 0.8;
+        add(Cy(0.015, 0.015, 0.03, 8), '#ffd54a', x, 0.035 + h, 0);
+      }
       break;
     case 'PROP_CookieBox_Heart_A':
       heart(0.16, 0.07, C.cream, 0, 0.0, 0).rotation.x = -Math.PI / 2;
@@ -568,6 +622,7 @@ export function roomMap() {
     decor.clear();
     m.models.clear();
     m.colliders.length = 0;
+    m.targets.length = 0;
     const byUid = new Map(room.items.map((it) => [it.uid, it]));
     for (const it of room.items) {
       const d = def(it.id);
@@ -577,6 +632,12 @@ export function roomMap() {
         pos = furnitureCenter(it);
         rotY = it.rot * (Math.PI / 2);
         if (!d.rug) for (const [cx, cz] of cellsOf(it)) m.colliders.push({ x: -HALF + cx + 0.5, z: -HALF + cz + 0.5, r: 0.5 });
+        if (d.tap === 'makeup') {
+          // 앞(+z 방향, 회전 반영) 1m 지점에 서면 행동 버튼
+          const fwd = new THREE.Vector3(Math.sin(rotY), 0, Math.cos(rotY));
+          const p = pos.clone().addScaledVector(fwd, 1.0);
+          m.targets.push({ type: 'act', pos: p, r: 1.1, label: () => '💄 메이크업 미리보기', act: (g) => g.openMakeup() });
+        }
       } else if (it.kind === 'prop') {
         const host = byUid.get(it.on);
         pos = host && propWorld(host, it);

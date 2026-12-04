@@ -2,6 +2,7 @@
 // - 온라인: eco_* 호출 → 성공하면 state.coins = 서버 값
 // - 혼자 하기(서버 없음): local() 로 브라우저 저장에서만 계산 (예전 방식)
 import { getSession, rpc } from './auth.js';
+import { normalizeMakeup } from './face.js';
 
 const ECO_ERR = {
   no_money: '💸 돈이 모자라요!',
@@ -36,7 +37,7 @@ export function applyEco(game, r) {
   const s = game.state;
   if (typeof r.coins === 'number') s.coins = r.coins;
   if (r.body && typeof r.body === 'object') s.look = { ...s.look, ...r.body };
-  if (r.makeup && typeof r.makeup === 'object') s.makeup = { ...s.makeup, ...r.makeup };
+  if (r.makeup && typeof r.makeup === 'object') s.makeup = normalizeMakeup({ ...s.makeup, ...r.makeup }); // 서버가 예전 모양이어도 맞춤
 }
 
 // 돈이 바뀌는 행동 하나. 돌려줌: {ok, item?, local?} 또는 {error, msg}

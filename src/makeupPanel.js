@@ -1,0 +1,240 @@
+// 💄 메이크업 패널 (기획 12번 1번 '메이크업샵 화면') — 어디서든 열 수 있는 독립 패널
+// 지금은 세라 메이크업샵에서 열고, 셋로그 전환 뒤엔 메뉴 상점에서도 같은 패널을 씀.
+// 열기: panel.open({ base, coins, onPreview(draft), onDone(draft, used, total), onCancel })
+//   - 미리보기는 무료, [결제] 때 바뀐 카테고리 수만큼 (지우기·맨얼굴 무료)
+//   - 진하기 슬라이더 · 3단계(두께·높이) · 질감 · 앞머리 흐림 · 전/후 비교 · 되돌리기(30) · 화장 저장 3칸
+import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon } from './face.js';
+
+const UNDO_MAX = 30;
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export class MakeupPanel {
+  constructor(game) {
+    this.game = game;
+    this.el = document.getElementById('makeup');
+    this.el.innerHTML = `
+      <div class="closet-head">💄 세라 메이크업 <span>발라보고 마음에 들면 결제</span></div>
+      <div id="mk-tabs"></div>
+      <div id="mk-body"></div>
+      <div class="mk-slots"></div>
+      <div id="mk-receipt"></div>
+      <div class="mk-actions">
+        <button class="soft" data-a="undo" title="되돌리기">↶</button>
+        <button class="soft" data-a="compare" title="전/후 비교">◐ 전/후</button>
+        <button class="soft" data-a="clean">🧼 클렌징</button>
+        <button class="soft" data-a="cancel">취소</button>
+        <button class="big" data-a="pay">결제</button>
+      </div>`;
+    this.tab = 'brow';
+    this.el.querySelector('.mk-actions').onclick = (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (a) this[a]();
+    };
+    this.el.querySelector('.mk-slots').onclick = (e) => {
+      const b = e.target.closest('[data-slot]');
+      if (b) this.slot(Number(b.dataset.slot), b.dataset.op);
+    };
+  }
+
+  get isOpen() {
+    return !this.el.classList.contains('hidden');
+  }
+
+  open({ base, onPreview, onDone, onCancel }) {
+    this.base = normalizeMakeup(base);
+    this.draft = clone(this.base);
+    this.undoStack = [];
+    this.comparing = false;
+    this.cb = { onPreview, onDone, onCancel };
+    this.el.classList.remove('hidden');
+    document.body.classList.add('makeup-open');
+    this.render();
+  }
+
+  close() {
+    this.el.classList.add('hidden');
+    document.body.classList.remove('makeup-open');
+  }
+
+  preview() {
+    this.cb.onPreview?.(this.comparing ? this.base : this.draft);
+  }
+
+  // 값 바꾸기 (되돌리기 기록 → 미리보기)
+  change(fn, { rerender = true, record = true } = {}) {
+    if (record) {
+      this.undoStack.push(clone(this.draft));
+      if (this.undoStack.length > UNDO_MAX) this.undoStack.shift();
+    }
+    fn(this.draft[this.tab]);
+    this.comparing = false;
+    this.preview();
+    if (rerender) this.render();
+    else this.renderReceipt();
+  }
+
+  undo() {
+    const s = this.undoStack.pop();
+    if (!s) return this.game.toast('더 되돌릴 게 없어요');
+    this.draft = s;
+    this.comparing = false;
+    this.preview();
+    this.render();
+  }
+
+  // ◐ 누를 때마다 바르기 전 ↔ 지금 바꾸기
+  compare() {
+    this.comparing = !this.comparing;
+    this.preview();
+    this.el.querySelector('[data-a=compare]').classList.toggle('on', this.comparing);
+    this.el.querySelector('[data-a=compare]').textContent = this.comparing ? '◑ 바르기 전' : '◐ 전/후';
+  }
+
+  clean() {
+    this.undoStack.push(clone(this.draft));
+    this.draft = clone(BARE_MAKEUP);
+    this.comparing = false;
+    this.preview();
+    this.render();
+    this.game.toast('🧼 클렌징 완료! 지우는 건 무료예요');
+  }
+
+  cancel() {
+    this.close();
+    this.cb.onCancel?.();
+  }
+
+  pay() {
+    const used = usedCosmetics(this.base, this.draft);
+    const total = used.reduce((a, u) => a + u.price, 0);
+    this.cb.onDone?.(normalizeMakeup(this.draft), used, total);
+  }
+
+  // 💾 화장 저장 3칸: 저장된 칸 누르면 불러오기(지금과 다른 카테고리만 결제), 💾 = 지금 화장 저장
+  slot(i, op) {
+    const s = this.game.state;
+    s.makeupSlots ||= [null, null, null];
+    if (op === 'save') {
+      s.makeupSlots[i] = { name: `내 화장 ${i + 1}`, makeup: normalizeMakeup(this.draft) };
+      this.game.changed();
+      this.game.toast(`💾 내 화장 ${i + 1}에 저장했어요 (결제는 [결제] 때만)`);
+    } else {
+      const sl = s.makeupSlots[i];
+      if (!sl) return this.game.toast('비어 있어요 — 💾로 지금 화장을 저장해요');
+      this.undoStack.push(clone(this.draft));
+      this.draft = normalizeMakeup(sl.makeup);
+      this.comparing = false;
+      this.preview();
+      this.game.toast(`📂 ${sl.name}을 불러왔어요 · 지금과 다른 화장품만 결제`);
+    }
+    this.render();
+  }
+
+  render() {
+    const used = usedCosmetics(this.base, this.draft);
+    const usedIds = new Set(used.map((u) => u.cat.id));
+    const tabs = this.el.querySelector('#mk-tabs');
+    tabs.innerHTML = MAKEUP_CATS.map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}${c.id === 'brow' ? '<i class="new">NEW</i>' : ''}</button>`).join('');
+    tabs.onclick = (e) => {
+      const t = e.target.closest('[data-tab]')?.dataset.tab;
+      if (t) {
+        this.tab = t;
+        this.render();
+      }
+    };
+    this.renderBody();
+    this.renderSlots();
+    this.renderReceipt(used);
+  }
+
+  renderBody() {
+    const cat = MAKEUP_CATS.find((c) => c.id === this.tab);
+    const v = this.draft[cat.id];
+    const body = this.el.querySelector('#mk-body');
+    body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (몇 번을 바꿔도 1번 · 지우기는 무료)</div>`;
+    const sec = (title) => {
+      const d = document.createElement('div');
+      d.className = 'sec';
+      d.innerHTML = `<div class="sec-title">${title}</div><div class="row"></div>`;
+      body.appendChild(d);
+      return d.querySelector('.row');
+    };
+    const chips = (title, options, cur, set) => {
+      const row = sec(title);
+      for (const [val, name] of options) {
+        const b = document.createElement('button');
+        b.className = 'chip' + (cur === val ? ' on' : '');
+        b.textContent = name;
+        b.onclick = () => this.change((c) => set(c, val));
+        row.appendChild(b);
+      }
+      return row;
+    };
+    if (cat.shape) {
+      if (cat.id === 'brow') {
+        // 눈썹 모양은 그림 칩
+        const row = sec('✏️ 모양');
+        for (const [val, name] of Object.entries(cat.shape)) {
+          const b = document.createElement('button');
+          b.className = 'chip brow-chip' + (v.shape === val ? ' on' : '');
+          const cv = document.createElement('canvas');
+          cv.width = 88;
+          cv.height = 40;
+          drawBrowIcon(cv, val, v.color);
+          b.append(cv, Object.assign(document.createElement('span'), { textContent: name }));
+          b.onclick = () => this.change((c) => (c.shape = val));
+          row.appendChild(b);
+        }
+      } else chips('✏️ 스타일', Object.entries(cat.shape), v.shape, (c, x) => (c.shape = x));
+    }
+    if (cat.colors) {
+      const row = sec('🎨 색');
+      for (const o of cat.colors) {
+        const b = document.createElement('button');
+        b.className = 'sw' + (v.color === o.c ? ' on' : '');
+        b.style.background = o.c;
+        b.title = o.n;
+        b.onclick = () => this.change((c) => (c.color = o.c));
+        row.appendChild(b);
+      }
+      row.insertAdjacentHTML('beforeend', `<span class="hint">${esc(cat.colors.find((o) => o.c === v.color)?.n || '')}</span>`);
+    }
+    if (cat.amount) {
+      const row = sec('💧 진하기');
+      row.innerHTML = `<input type="range" class="mk-amount" min="0" max="100" step="5" value="${v.amount}"><b class="mk-amount-v">${v.amount}</b>`;
+      const rng = row.querySelector('input');
+      let first = true;
+      rng.oninput = () => {
+        this.change((c) => (c.amount = Number(rng.value)), { rerender: false, record: first });
+        first = false;
+        row.querySelector('.mk-amount-v').textContent = rng.value;
+      };
+      rng.onchange = () => (first = true);
+    }
+    if (cat.size) chips('📏 두께', cat.size.map((n, i) => [i, n]), v.size, (c, x) => (c.size = x));
+    if (cat.pos) chips('↕️ 높이', cat.pos.map((n, i) => [i, n]), v.pos, (c, x) => (c.pos = x));
+    if (cat.texture) chips('✨ 질감', Object.entries(cat.texture), v.texture, (c, x) => (c.texture = x));
+    if (cat.fade) chips('🌫️ ' + cat.fade, [[false, '끄기'], [true, '켜기']], v.fade, (c, x) => (c.fade = x));
+  }
+
+  renderSlots() {
+    const sl = this.game.state.makeupSlots || [null, null, null];
+    this.el.querySelector('.mk-slots').innerHTML = [0, 1, 2].map((i) => `<span class="mk-slot${sl[i] ? ' full' : ''}"><button data-slot="${i}" data-op="load">${sl[i] ? '📂 ' + esc(sl[i].name) : `빈 칸 ${i + 1}`}</button><button data-slot="${i}" data-op="save" title="지금 화장 저장">💾</button></span>`).join('');
+  }
+
+  renderReceipt(used = usedCosmetics(this.base, this.draft)) {
+    const coins = this.game.state.coins;
+    const total = used.reduce((a, u) => a + u.price, 0);
+    const short = total > coins;
+    this.el.querySelector('#mk-receipt').innerHTML = used.length
+      ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${esc(u.label)}</span><span>${u.price}💰</span></div>`).join('') +
+        `<div class="total"><span>쓴 화장품 ${used.length}개</span><b>${total}💰</b></div>` +
+        (short ? `<div class="short">보유 ${coins}💰 · ${total - coins}💰 모자라요</div>` : '')
+      : '아직 바른 화장품이 없어요. 마음껏 발라보세요 💕';
+    const pay = this.el.querySelector('[data-a=pay]');
+    pay.disabled = short;
+    pay.textContent = total ? `${total}💰 결제` : '완료';
+    this.el.querySelectorAll('.mk-tab').forEach((b) => b.classList.toggle('used', used.some((u) => u.cat.id === b.dataset.tab)));
+  }
+}

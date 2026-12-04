@@ -10,7 +10,7 @@ export const MAX_FURNITURE = 4;
 export const MAX_PROP = 10;
 
 export const ROOM_ITEMS = {
-  // 🪑 가구 12
+  // 🪑 가구 12 (+화장대·뷰티 2)
   FUR_Bed_Heart_A: { kind: 'furniture', name: '하트 체크 침대', w: 2, d: 3, slots: 0, price: 400, colors: ['핑크', '크림'], sit: true, start: 1 },
   FUR_Nightstand_A: { kind: 'furniture', name: '하트 협탁', w: 1, d: 1, slots: 1, price: 120, colors: ['크림'], start: 1 },
   FUR_Desk_Pink_A: { kind: 'furniture', name: '하트 책상', w: 2, d: 1, slots: 3, price: 250, colors: ['핑크', '크림'], start: 1 },
@@ -23,7 +23,10 @@ export const ROOM_ITEMS = {
   FUR_Table_Cloud_A: { kind: 'furniture', name: '구름 원형 테이블', w: 2, d: 2, slots: 2, price: 200, colors: ['크림'] },
   FUR_Cushion_Flower_A: { kind: 'furniture', name: '플라워 쿠션', w: 1, d: 1, slots: 0, price: 80, colors: ['연두'], sit: true },
   FUR_Lamp_Ribbon_A: { kind: 'furniture', name: '리본 스탠드 조명', w: 1, d: 1, slots: 0, price: 180, colors: ['크림', '갈색'] },
-  // 🎁 작은 소품 24
+  // 💄 화장대·뷰티 v1 (기획 12번 5번) — tap: 방에서 앞에 서면 행동 버튼
+  FUR_Vanity_Hollywood_A: { kind: 'furniture', name: '할리우드 조명 화장대', w: 2, d: 1, slots: 4, price: 600, colors: ['화이트', '핑크'], light: true, tap: 'makeup' },
+  FUR_NailTable_A: { kind: 'furniture', name: '네일 테이블', w: 2, d: 1, slots: 3, price: 350, colors: ['핑크', '화이트'] },
+  // 🎁 작은 소품 24 (+화장대·뷰티 3)
   PROP_Memo_Strawberry_A: { kind: 'prop', name: '딸기 메모지', size: 's', price: 20, colors: ['핑크'], start: 1 },
   PROP_Cup_Heart_A: { kind: 'prop', name: '하트 라떼컵', size: 's', price: 30, colors: ['크림'], start: 1 },
   PROP_PencilCup_Check_A: { kind: 'prop', name: '체크 연필꽂이', size: 's', price: 30, colors: ['핑크'], start: 1 },
@@ -48,6 +51,9 @@ export const ROOM_ITEMS = {
   PROP_Notebook_Deco_A: { kind: 'prop', name: '다꾸 노트', size: 's', price: 40, colors: ['연보라'] },
   PROP_Lamp_Desk_A: { kind: 'prop', name: '데스크 램프', size: 'l', price: 90, colors: ['핑크'] },
   PROP_CookieBox_Heart_A: { kind: 'prop', name: '하트 쿠키 상자', size: 's', price: 50, colors: ['크림'] },
+  PROP_Cosme_Acrylic_A: { kind: 'prop', name: '아크릴 화장품 수납함', size: 'l', price: 120, colors: ['투명'] },
+  PROP_HairIron_A: { kind: 'prop', name: '고데기 세트', size: 's', price: 70, colors: ['핑크'] },
+  PROP_Perfume_Collection_A: { kind: 'prop', name: '향수 컬렉션', size: 'l', price: 110, colors: ['파스텔'] },
   // 🖼️ 벽 장식 8
   WALL_Poster_Heart_A: { kind: 'wall', name: '하트 포스터', w: 1, h: 2, price: 60, colors: ['핑크'], start: 1 },
   WALL_Board_Polaroid_A: { kind: 'wall', name: '폴라로이드 보드', w: 2, h: 2, price: 150, colors: ['크림'] },

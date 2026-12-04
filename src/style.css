@@ -690,7 +690,7 @@ body.ribbon #hud .energy, body.ribbon .energy-help { display: none; }
 #room-bar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; display: flex; gap: 8px; }
 #room-bar button { background: #fff8ef; border: 3px solid var(--pink2); border-radius: 999px; padding: 7px 14px; font-size: 15px; box-shadow: 0 3px 0 rgba(255, 79, 160, 0.25); white-space: nowrap; }
 #room-bar button.main { color: #fff; border-color: #fff; background: linear-gradient(135deg, #ff7fbf, #ff4fa0); box-shadow: 0 0 0 3px #ffd1e6, 0 4px 0 #d6337f; }
-body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-bar, body.bag-open #room-bar { display: none; }
+body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-bar, body.bag-open #room-bar, body.makeup-open #room-bar { display: none; }
 /* 방 구경 · 방명록 · 방 설정 */
 #visit, #guestbook, #roominfo { z-index: 25; }
 .vs-card, .gb-card, .ri-card { width: min(860px, 94vw); max-height: 86vh; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 3px solid var(--pink2); box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd1e6; }
@@ -746,3 +746,19 @@ body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-ba
 .nick-card .nick-input { width: 100%; box-sizing: border-box; font-size: 17px; }
 #nick-chip { display: block; margin-top: 6px; border: 2px solid var(--pink2); background: #fff0f6; color: var(--pink); border-radius: 999px; padding: 5px 10px; font-size: 13px; white-space: nowrap; }
 #nick-chip.hidden { display: none; }
+/* 💄 메이크업 패널 v1 (makeupPanel.js): 그림 칩 · 진하기 · 화장 저장 3칸 · 5버튼 */
+#makeup .mk-actions { grid-template-columns: 0.6fr 1fr 1fr 0.9fr 1.5fr; }
+#makeup .mk-actions button { white-space: nowrap; padding-left: 2px; padding-right: 2px; }
+#makeup .mk-actions .on { background: #ffe0ef; border-color: var(--pink); }
+.mk-tab .new { position: absolute; top: -7px; left: -4px; font-style: normal; font-size: 8px; background: #ff4fa0; color: #fff; border-radius: 6px; padding: 0 3px; }
+.brow-chip { display: inline-flex; flex-direction: column; align-items: center; gap: 0; padding: 2px 6px 4px; }
+.brow-chip canvas { width: 66px; height: 30px; }
+.brow-chip span { font-size: 11px; }
+.mk-amount { flex: 1; accent-color: #ff6fb5; min-width: 120px; }
+.mk-amount-v { width: 30px; text-align: right; color: var(--pink); }
+.mk-slots { display: flex; gap: 4px; margin: 4px 0; }
+.mk-slot { flex: 1; display: flex; border: 2px solid #f3c2da; border-radius: 10px; overflow: hidden; background: #fff; }
+.mk-slot.full { border-color: var(--pink2); background: #fff3f8; }
+.mk-slot button { border: none; background: none; font-size: 11px; padding: 5px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-slot button:first-child { flex: 1; text-align: left; }
+.mk-slot button:last-child { border-left: 1px solid #f3c2da; }
