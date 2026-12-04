@@ -1,0 +1,34 @@
+// 🌷 리본 가든 게임 데이터 (기획 13번 3장). 서버 가격·시간은 server/gen-catalog.mjs 가 이 파일에서 만든다.
+// 숫자를 바꾸면: node server/gen-catalog.mjs > docs/supabase-catalog.sql 다시 실행 → Supabase 적용 (관리자팀)
+// min = 자라는 시간(분) · seed = 씨앗값 · sell = 납품가 · unlock = 누적 수확 몇 번에 열리는지 (0 = 처음부터)
+export const GARDEN_CROPS = {
+  daisy:      { name: '데이지',   icon: '🌼', type: 'flower', min: 30,  seed: 4,  sell: 6,  unlock: 0,  use: '토너' },
+  mint:       { name: '민트',     icon: '🌿', type: 'herb',   min: 30,  seed: 5,  sell: 7,  unlock: 0,  use: '쿨링 미스트' },
+  rose:       { name: '장미',     icon: '🌹', type: 'flower', min: 120, seed: 10, sell: 20, unlock: 0,  use: '장미 립' },
+  strawberry: { name: '딸기',     icon: '🍓', type: 'fruit',  min: 120, seed: 10, sell: 20, unlock: 0,  use: '딸기 틴트' },
+  lavender:   { name: '라벤더',   icon: '💜', type: 'flower', min: 120, seed: 12, sell: 22, unlock: 10, use: '향수' },
+  aloe:       { name: '알로에',   icon: '🌵', type: 'herb',   min: 120, seed: 11, sell: 21, unlock: 10, use: '수분 젤' },
+  sakura:     { name: '벚꽃',     icon: '🌸', type: 'flower', min: 180, seed: 15, sell: 31, unlock: 30, use: '블러셔' },
+  cherry:     { name: '체리',     icon: '🍒', type: 'fruit',  min: 180, seed: 16, sell: 32, unlock: 30, use: '체리 립' },
+  sunflower:  { name: '해바라기', icon: '🌻', type: 'flower', min: 180, seed: 14, sell: 30, unlock: 30, use: '하이라이터 펄' },
+  greentea:   { name: '녹차',     icon: '🍵', type: 'herb',   min: 180, seed: 15, sell: 31, unlock: 30, use: '진정 팩' },
+  hydrangea:  { name: '수국',     icon: '💙', type: 'flower', min: 480, seed: 20, sell: 44, unlock: 60, use: '블루 섀도' },
+  peach:      { name: '복숭아',   icon: '🍑', type: 'fruit',  min: 480, seed: 22, sell: 46, unlock: 60, use: '피치 블러셔' },
+};
+
+// 정원 규칙 (서버도 같은 값을 catalog_meta 'garden' 으로 받음)
+export const GARDEN_RULES = {
+  slotsPerLevel: 6,        // 처음 6칸 → 12 → 18
+  expand: [300, 800],      // 넓히기 비용 (1번, 2번)
+  shinyRate: 0.05,         // 반짝 꽃 (납품가 같음, 수집용)
+  water: 0.7,              // 물 주기: 남은 시간 × 0.7 (심을 때마다 칸당 1번, 무료)
+  boostMin: 60,            // 영양제: 남은 시간 −60분
+  boostPerPlot: 2,         // 칸당 영양제 2번까지
+  boostPerDay: 10,         // 하루 쓰기 10개까지
+  boostPrice: 40,          // 코스메 공방 영양제 40💰 (현금 판매 없음)
+  boostBuyPerDay: 5,       // 하루 구매 5개까지
+  boostEveryHarvest: 10,   // 수확 10번마다 영양제 1개
+  sellCapPerDay: 500,      // 정원 납품 하루 상한 (한국 시간 자정 초기화)
+  tutorialCrop: 'daisy',   // 튜토리얼 첫 씨앗
+  tutorialMin: 1,          // 튜토리얼 씨앗은 1분
+};

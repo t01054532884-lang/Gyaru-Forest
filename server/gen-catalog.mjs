@@ -4,6 +4,7 @@ import { CROPS } from '../src/farm.js';
 import { CLOTHES, HAIR_STYLES, BODY_PRICES } from '../src/avatar.js';
 import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, makeupSchema } from '../src/face.js';
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
+import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
 import { FRUITS, FIELD_EXPAND, ORES, EGGS, CHICKEN, FISH, CAMP_SHOP, PICKS, CRAFTS } from '../src/items.js';
 
 const rows = []; // [sku, kind, price]
@@ -49,5 +50,9 @@ console.log('truncate public.catalog;');
 console.log('insert into public.catalog (sku, kind, price) values');
 console.log(rows.map(([s, k, p]) => `  ('${esc(s)}', '${k}', ${p})`).join(',\n') + ';');
 console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('room_start', '${esc(JSON.stringify(Object.fromEntries(Object.entries(ROOM_ITEMS).filter(([,i])=>i.start).map(([k,i])=>[k,i.start]))))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
+console.log('on conflict (key) do update set value = excluded.value;');
+// 🌷 리본 가든: 작물(시간·씨앗·납품가·열림)과 규칙. 서버 garden_* 함수가 이 값만 믿음 (13 문서 5장)
+const gcrops = Object.fromEntries(Object.entries(GARDEN_CROPS).map(([k, c]) => [k, { min: c.min, seed: c.seed, sell: c.sell, unlock: c.unlock }]));
+console.log(`insert into public.catalog_meta (key, value) values ('garden', '${esc(JSON.stringify({ crops: gcrops, ...GARDEN_RULES }))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 console.error(`가격 ${rows.length}개`);
