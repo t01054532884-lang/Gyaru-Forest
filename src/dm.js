@@ -262,12 +262,14 @@ export class DmApp {
       const keep = this.box.scrollHeight - this.box.scrollTop;
       const seen = new Set(this.msgs.map((x) => x.seq));
       const add = m.msgs.filter((x) => !seen.has(x.seq));
-      this.msgs = m.older ? [...add, ...this.msgs] : [...this.msgs, ...add];
+      const older = m.older || this.loadingOld; // 서버는 older 표시가 없어서 '위로 불러오는 중'으로 구분
+      this.msgs = older ? [...add, ...this.msgs] : [...this.msgs, ...add];
       this.msgs.sort((a, b) => a.seq - b.seq);
       this.more = !!m.more;
       if ('reads' in m) this.reads = m.reads;
+      this.fillPhotos(add);
       this.paint();
-      if (m.older) {
+      if (older) {
         this.box.scrollTop = this.box.scrollHeight - keep;
         this.loadingOld = false;
       } else this.toBottom(true);
@@ -276,6 +278,8 @@ export class DmApp {
       const x = m.msg;
       if (x.cid) this.pending.delete(x.cid);
       if (!this.msgs.some((y) => y.seq === x.seq)) this.msgs.push(x);
+      else this.msgs = this.msgs.map((y) => (y.seq === x.seq ? x : y)); // 신고로 사진 만료 등 바뀐 메시지
+      this.fillPhotos([x]);
       this.typers.delete(x.nick);
       this.paintTyping();
       const near = this.box.scrollHeight - this.box.scrollTop - this.box.clientHeight < 120;
@@ -311,10 +315,21 @@ export class DmApp {
       if (m.on) this.typers.set(m.nick, Date.now());
       else this.typers.delete(m.nick);
       this.paintTyping();
+    } else if (m.type === 'report-ok') {
+      this.reportWait?.(m);
     } else if (m.type === 'protect') {
       this.protectUntil = m.until;
       this.toast(errText('temp_protect'));
     }
+  }
+
+  // 서버 판: 사진 path → 서명 주소 받아서 다시 그림
+  async fillPhotos(list) {
+    if (!this.api.resolvePhotos) return;
+    const id = this.openThread;
+    if (!(await this.api.resolvePhotos(list)) || this.openThread !== id) return;
+    for (const x of this.msgs) if (x.photo && !x.photo.url) x.photo = { ...x.photo, url: this.api.photoUrl(x.photo) };
+    this.paint();
   }
 
   markRead() {
@@ -470,7 +485,7 @@ export class DmApp {
       sh.el.addEventListener('click', (e) => (e.target === sh.el || e.target.dataset.i === 'x') && ok(null));
     });
     if (!reason) return;
-    const r = await this.api.report(this.t.id, seq, reason, '');
+    const r = this.api.reportOverWs ? await this.reportWs(seq, reason) : await this.api.report(this.t.id, seq, reason, '');
     if (r?.error) return this.toast(errText(r.error));
     this.reported.add(`${this.t.id}:${seq}`);
     try {
@@ -480,6 +495,23 @@ export class DmApp {
     if (r?.protected) this.toast('🛡️ 여러 명이 신고해서 이 대화방을 잠시 멈췄어요');
     const v = await ask(this.host, { title: '신고했어요 🙏', body: '운영자가 신고된 메시지와 앞뒤 대화만 확인해요.<br/>이 사람을 <b>차단</b>도 할까요?', buttons: [['no', '괜찮아요'], ['block', '🚫 차단하기', 'danger']] });
     if (v === 'block') this.blockFlow(who, true);
+  }
+
+  reportWs(seq, reason) {
+    if (!this.conn) return { error: 'offline' };
+    return new Promise((ok) => {
+      const t = setTimeout(() => {
+        this.reportWait = null;
+        ok({ error: 'server' });
+      }, 8000);
+      this.reportWait = (m) => {
+        if (m.seq !== seq) return;
+        clearTimeout(t);
+        this.reportWait = null;
+        ok(m.ok === false ? { error: m.reason || 'server' } : { ok: true, protected: !!m.protected });
+      };
+      this.conn.send({ type: 'report', seq, reason, detail: '' });
+    });
   }
 
   async blockFlow(who, sure) {
@@ -617,7 +649,7 @@ export class DmApp {
       const p = await prepPhoto(dataUrl);
       const up = await this.api.uploadPhoto(this.t.id, 'roomshot', p.blob);
       if (up.error) return this.toast(errText(up.error));
-      this.sendNow({ kind: 'roomshot', photo: { key: up.key, w: p.w, h: p.h }, room: { owner: this.api.me } }, p.url);
+      this.sendNow({ kind: 'roomshot', photo: { key: up.key, path: up.path, w: p.w, h: p.h }, room: { owner: this.api.me, nick: this.game.state?.name } }, p.url);
     } catch (e) {
       this.toast(PREP_ERR[e.message] || '사진을 보내지 못했어요');
     }
@@ -660,7 +692,7 @@ export class DmApp {
     if (v !== 'ok') return URL.revokeObjectURL(p.url);
     const up = await this.api.uploadPhoto(this.t.id, 'photo', p.blob);
     if (up.error) return this.toast(errText(up.error));
-    this.sendNow({ kind: 'photo', photo: { key: up.key, w: p.w, h: p.h } }, p.url);
+    this.sendNow({ kind: 'photo', photo: { key: up.key, path: up.path, w: p.w, h: p.h } }, p.url);
   }
 
   // 입력 중 (3초에 한 번만 알리고, 4초 쉬면 끔)

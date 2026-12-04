@@ -3,7 +3,7 @@
 //   MockDmApi   — 개발 서버(npm run dev) 또는 ?dmmock=1 에서만. localStorage + 가짜 단짝·모임, 답장·입력 중 흉내
 //   ServerDmApi — 배포 빌드. Supabase 함수 + 방 서버 dm:<id>. 서버 함수가 아직 없으면 error 'not_ready'
 // 화면(dm.js · groups.js · phone.js)은 createDmApi(game) 가 준 것만 씀.
-import { getSession, rpc, blockUser, myBlocks } from './auth.js';
+import { getSession, rpc, blockUser, myBlocks, SB_URL, SB_KEY } from './auth.js';
 import { PLAZA_SERVER } from './config.js';
 
 export const REACTIONS = ['💗', '😂', '😮', '😢', '👏', '🔥'];
@@ -182,8 +182,12 @@ export class MockDmApi extends Emitter {
       this.db = seed();
     }
     if (this.db.v !== 1) this.db = seed();
-    // 새 DM 알림 흉내: 25초 뒤 미미가 한 번 (대화방을 안 열고 있으면 폰 버튼 숫자)
-    setTimeout(() => this.botSay('t-mimi', 'm-mimi', '지금 뭐 해? 🎀'), 25000);
+    // 새 DM 알림 흉내: 처음 한 번만, 25초 뒤 미미가 (대화방을 안 열고 있으면 폰 버튼 숫자)
+    if (!this.db.pinged)
+      setTimeout(() => {
+        this.db.pinged = true;
+        this.botSay('t-mimi', 'm-mimi', '지금 뭐 해? 🎀');
+      }, 25000);
   }
   get myNick() {
     return this.game.state?.name || '나';
@@ -576,13 +580,46 @@ export class MockDmApi extends Emitter {
 }
 
 // ───────────────────────────── 진짜 서버 ─────────────────────────────
-// 함수 이름·모양: docs/dev2-api-request.md. 서버 함수가 아직 없으면 'not_ready'
+// 함수 이름·모양: docs/dev2-api-request.md + 관리자팀 차이점(docs/server-api.md 'DM · 모임', schema-15·16):
+//  · 사진: dm_photo_upload → { path } → Supabase Storage 'dm' 에 직접 올림, 볼 때 서명 주소(1시간, 멤버만)
+//  · 신고: 방 서버 WS { type:'report', seq, reason, detail } → { type:'report-ok', seq, ok }
+//  · dm_set_settings({ p: {...} }) · 접속 주소에 &invite=
+// 서버 함수가 아직 없으면 'not_ready'
 export class ServerDmApi extends Emitter {
   constructor(game) {
     super();
     this.game = game;
     this.kind = 'server';
-    this.photoUrl = (p) => (p?.expired ? null : p?.url || null);
+    this.reportOverWs = true;
+    this.signed = new Map(); // path → { url, until }
+  }
+  photoUrl(p) {
+    if (!p || p.expired) return null;
+    if (p.url) return p.url;
+    const c = p.path && this.signed.get(p.path);
+    return c && c.until > Date.now() ? c.url : null;
+  }
+  // 받은 메시지의 사진 path → 서명 주소. 새로 받은 게 있으면 true (화면이 다시 그림)
+  async resolvePhotos(msgs) {
+    const need = [...new Set(msgs.filter((m) => m.photo?.path && !m.photo.expired && !this.photoUrl(m.photo)).map((m) => m.photo.path))];
+    if (!need.length) return false;
+    const s = await getSession();
+    if (!s) return false;
+    const r = await fetch(`${SB_URL}/storage/v1/object/sign/dm`, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 3600, paths: need }),
+    }).catch(() => null);
+    if (!r?.ok) return false;
+    const list = await r.json().catch(() => []);
+    let got = false;
+    for (const x of Array.isArray(list) ? list : []) {
+      const u = x.signedURL || x.signedUrl;
+      if (!u || x.error) continue;
+      this.signed.set(x.path, { url: u.startsWith('http') ? u : `${SB_URL}/storage/v1${u}`, until: Date.now() + 55 * 60e3 });
+      got = true;
+    }
+    return got;
   }
   get me() {
     return this.game.myUid;
@@ -616,7 +653,7 @@ export class ServerDmApi extends Emitter {
   }
   markRead(id, seq) { return this.call('dm_mark_read', { thread_id: id, seq }); }
   settings() { return this.call('dm_settings'); }
-  setSettings(p) { return this.call('dm_set_settings', p); }
+  setSettings(p) { return this.call('dm_set_settings', { p }); }
   async friends() {
     return (this.game.friends?.list || []).map((f) => ({ uid: f.uid, nick: f.nickname, emoji: null }));
   }
@@ -630,19 +667,28 @@ export class ServerDmApi extends Emitter {
     this.emit('change');
     return e;
   }
-  report(tid, seq, reason, detail = '') {
-    return this.call('dm_report', { thread_id: tid, seq, reason, detail });
+  // 신고는 방 서버로 (dm.js 가 연결로 보냄). 혹시 연결 없이 부르면 실패
+  report() {
+    return { error: 'server' };
   }
   async uploadPhoto(tid, kind, blob) {
-    const r = await this.call('dm_photo_upload', { thread_id: tid, kind, bytes: blob.size, mime: blob.type || 'image/jpeg' });
+    const mime = blob.type || 'image/jpeg';
+    const r = await this.call('dm_photo_upload', { thread_id: tid, kind, bytes: blob.size, mime });
     if (r.error) return r;
+    const s = await getSession();
+    if (!s) return { error: 'offline' };
     try {
-      const up = await fetch(r.put_url, { method: 'PUT', headers: { 'Content-Type': blob.type || 'image/jpeg' }, body: blob });
-      if (!up.ok) return { error: 'server' };
+      const path = String(r.path).split('/').map(encodeURIComponent).join('/');
+      const up = await fetch(`${SB_URL}/storage/v1/object/${r.bucket || 'dm'}/${path}`, {
+        method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': mime, 'x-upsert': 'false' },
+        body: blob,
+      });
+      if (!up.ok) return { error: up.status === 413 ? 'too_big' : 'server' };
     } catch {
       return { error: 'server' };
     }
-    return { key: r.key };
+    return { key: r.key || r.path, path: r.path };
   }
   connect(tid, onEvent) {
     let ws = null, closed = false, tries = 0;
@@ -650,7 +696,7 @@ export class ServerDmApi extends Emitter {
     const open = async () => {
       const s = await getSession();
       if (!s || closed) return onEvent({ type: 'send-fail', reason: 'offline' });
-      ws = new WebSocket(`${PLAZA_SERVER.replace(/^http/, 'ws')}/dm/${encodeURIComponent(tid)}?token=${encodeURIComponent(s.access_token)}`);
+      ws = new WebSocket(`${PLAZA_SERVER.replace(/^http/, 'ws')}/dm/${encodeURIComponent(tid)}?token=${encodeURIComponent(s.access_token)}&invite=${encodeURIComponent(localStorage.getItem('garu-invite') || '')}`);
       ws.onopen = () => {
         tries = 0;
         while (queue.length) ws.send(JSON.stringify(queue.shift()));
