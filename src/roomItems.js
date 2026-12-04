@@ -141,19 +141,13 @@ for (const [art, code, kind2d, size2d, name, price, start, fit] of R2D) {
     ROOM_ITEMS[code] = base;
   }
 }
-// 2D 방 처음 배치 (시작 지급 8개, 저장 형식 v:2) — 새 이용자·빈 방
+// 2D 방 처음 배치 (저장 형식 v:2) — 침대 + 러그만 (13번 6장 '작은 기본 방'). 나머지 시작 지급은 🎁 선물 3개로 받아 직접 놓음
 export function startLayout2D() {
   return {
     v: 2, floor: 'FLR_Tile_Pink', wallpaper: 'WP_Pink_Plain',
     items: [
       { uid: 1, id: 'RUG_Heart_A', kind: 'furniture', x: 3, z: 4, rot: 0, flip: false },
       { uid: 2, id: 'FUR_Bed_Heart_A', kind: 'furniture', x: 0, z: 0, rot: 0, flip: false },
-      { uid: 3, id: 'FUR_Nightstand_A', kind: 'furniture', x: 3, z: 0, rot: 0, flip: false },
-      { uid: 4, id: 'FUR_Table_Cake_A', kind: 'furniture', x: 6, z: 5, rot: 0, flip: false },
-      { uid: 5, id: 'SMALL_Bag_Shopping_A', kind: 'furniture', x: 1, z: 3, rot: 0, flip: false },
-      { uid: 6, id: 'PROP_Bear_Plush_A', kind: 'prop', on: 2, dx: 2, dz: 1, slot: 5 },
-      { uid: 7, id: 'PROP_Lamp_Heart_A', kind: 'prop', on: 3, dx: 0, dz: 0, slot: 0 },
-      { uid: 8, id: 'WALL_Poster_Bobo_A', kind: 'wall', wall: 'back', u: 1, v: 2, flip: false },
     ],
   };
 }

@@ -206,7 +206,9 @@ export class UI {
   // ── 몸 꾸미기: 처음 만들기(first) / 헤어살롱(hair) / 태닝샵(skin) / 뷰티클리닉(face) ──
   showCloset(show, kind = 'first') {
     this.closetKind = kind;
-    if (show) this.firstOutfit = kind === 'first' ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' } : null;
+    // 💇 무료 다시 고르기 (튜토리얼 중·24시간) = 처음 만들기 화면을 다시 — 기본 옷 선물은 한 번만
+    this.closetRepick = show && kind === 'first' && !!this.game.state.lookChosen;
+    if (show) this.firstOutfit = kind === 'first' && !this.closetRepick ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' } : null;
     this.nameDraft = null;
     if (!show) this.firstOutfit = null;
     $('closet').classList.toggle('hidden', !show);
@@ -271,22 +273,45 @@ export class UI {
       }
     };
 
+    if (kind === 'first' && fo) {
+      // 👗 코디 3개 중 하나 (13번 6장 ①) — 누르면 기본 옷 색·머리가 한 번에
+      const PRESETS = [
+        ['🎀 리본 핑크', { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' }, { hair: '#ffe38a', hairStyle: 'twin' }],
+        ['🖤 블랙 갸루', { top: '#2b2230', bottom: '#2b2230', shoes: '#ffffff' }, { hair: '#fff3c4', hairStyle: 'long' }],
+        ['✨ Y2K 반짝이', { top: '#c9a0ff', bottom: '#9ad8ff', shoes: '#ffb3d9' }, { hair: '#ffb3d9', hairStyle: 'bob' }],
+      ];
+      const row = section('👗 오늘의 코디 (하나 골라 봐)');
+      for (const [name, clothes, hair] of PRESETS) {
+        const b = document.createElement('button');
+        const on = fo.top === clothes.top && fo.bottom === clothes.bottom && fo.shoes === clothes.shoes;
+        b.className = 'chip' + (on ? ' on' : '');
+        b.textContent = name;
+        b.onclick = () => {
+          Object.assign(fo, clothes);
+          Object.assign(L, hair);
+          rerender();
+        };
+        row.appendChild(b);
+      }
+    }
     if (kind === 'first') {
       // 이름 칸 없음: 닉네임은 ✏️ 닉네임 정하기(nick.js)에서 따로
       chips('얼굴형', FACE_SHAPES, 'faceShape');
       swatches('피부톤', SKIN, () => L.skin, (c) => (L.skin = c));
       swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
       chips('헤어스타일', HAIR_STYLES, 'hairStyle');
-      const note = document.createElement('div');
-      note.className = 'first-note';
-      note.innerHTML = '🎁 <b>기본 옷 선물!</b> 색을 고르면 완성할 때 가방에 넣어줄게요';
-      body.appendChild(note);
-      swatches('👕 기본 티셔츠', CLOTH_COLORS, () => fo.top, (c) => (fo.top = c));
-      swatches('👗 기본 치마', CLOTH_COLORS, () => fo.bottom, (c) => (fo.bottom = c));
-      swatches('👢 기본 부츠', CLOTH_COLORS, () => fo.shoes, (c) => (fo.shoes = c));
+      if (fo) {
+        const note = document.createElement('div');
+        note.className = 'first-note';
+        note.innerHTML = '🎁 <b>기본 옷 선물!</b> 색을 고르면 완성할 때 가방에 넣어줄게요';
+        body.appendChild(note);
+        swatches('👕 기본 티셔츠', CLOTH_COLORS, () => fo.top, (c) => (fo.top = c));
+        swatches('👗 기본 치마', CLOTH_COLORS, () => fo.bottom, (c) => (fo.bottom = c));
+        swatches('👢 기본 부츠', CLOTH_COLORS, () => fo.shoes, (c) => (fo.shoes = c));
+      }
       const warn = document.createElement('p');
       warn.className = 'hint';
-      warn.textContent = '⚠️ 얼굴형·피부톤·머리는 완성 후엔 뷰티클리닉·태닝샵·헤어살롱에서 돈 내고 바꿔야 해요';
+      warn.textContent = '💇 튜토리얼이 끝날 때까지(또는 처음 고른 뒤 24시간) 몇 번이든 무료로 다시 고를 수 있어요. 그 뒤엔 뷰티클리닉·태닝샵·헤어살롱에서 바꿔요';
       body.appendChild(warn);
     } else if (kind === 'hair') {
       swatches(`머리색 (염색 ${BODY_PRICES.hair}💰)`, HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
@@ -329,6 +354,17 @@ export class UI {
   renderBag() {
     const g = this.game;
     const s = g.state;
+    // 💇 외모 무료 다시 고르기 (튜토리얼 중·24시간)
+    let rp = document.getElementById('bag-repick');
+    if (g.canRepickLook?.()) {
+      if (!rp) {
+        rp = document.createElement('button');
+        rp.id = 'bag-repick';
+        rp.textContent = '💇 외모 다시 고르기 (무료)';
+        rp.onclick = () => { g.toggleBag(false); g.openCloset('first'); };
+        document.querySelector('#bag .bag-head')?.after(rp);
+      }
+    } else rp?.remove();
     $('bag-coins').textContent = `💰 ${s.coins.toLocaleString()}`;
     const tabs = $('bag-tabs');
     tabs.innerHTML = '';

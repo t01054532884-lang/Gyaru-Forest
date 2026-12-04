@@ -1040,6 +1040,7 @@ function bind() {
         S.items.push(it);
         S.sel = it.uid;
       });
+      S.embed?.onPlace?.(S.items.at(-1), def(S.items.at(-1)));
       if (!e.shiftKey) {
         S.placing = null;
         S.hover = null;

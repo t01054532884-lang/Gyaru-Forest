@@ -5,7 +5,7 @@ import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCAL
 import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
-import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, migrateTutorial } from './tutorial.js';
+import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT_VERSION, migrateTutorial, GIFTS, CHECKLIST } from './tutorial.js';
 import { withDefault, normalizeMakeup } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
 import { GardenUI } from './gardenUI.js';
@@ -367,6 +367,12 @@ const game = {
         fx('harvest', player.position.clone().setY(1.5));
       }
     }
+    if (kind === 'first' && state.lookChosen && game.ui.closetRepick) {
+      // 💇 무료 다시 고르기: 서버 몸도 바꿈 (무료 기간이 아니면 서버가 거절 → 그대로)
+      const d = game.lookDraft;
+      const r = await ecoPay(game, 'eco_body', { new_body: { skin: d.skin, hair: d.hair, hairStyle: d.hairStyle, faceShape: d.faceShape } }, () => {});
+      if (r.error) return game.toast(r.msg || '지금은 다시 고를 수 없어요');
+    }
     if (kind === 'first') state.look = game.lookDraft; // 처음 만든 몸으로 확정
     game.lookDraft = null;
     game.ui.showCloset(false);
@@ -380,6 +386,7 @@ const game = {
         if (worn) worn.color = fo[slot];
         else state.wear[slot] = game.addItem(id, fo[slot]).uid;
       }
+      if (!state.lookChosen) state.lookChosenAt = Date.now();
       state.lookChosen = true;
       if (state.tut <= 1) state.tut = nextReady(2); // 튜토리얼 1(내 모습)은 여기서 끝
       game.toast('💖 완성! 기본 옷도 고른 색으로 바꿨어요');
@@ -434,35 +441,36 @@ const game = {
         { label: '나중에', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
-    if (state.tut >= 5 && state.tut <= 8 && game.needNick) {
+    // ② 🎁 선물 3개 (내 룸): 하나씩 열기 → 꾸미기 안내
+    if (state.tut === 2 && cur.id === 'room' && !game.roomOwner) return openGift(0);
+    if (state.tut === 3 && cur.id === 'room' && !game.roomOwner) {
       game.mode = 'dialog';
-      return game.ui.dialog('✏️ 닉네임', '이제 친구들 방에 놀러 가 볼까? 💞\n이웃 둘러보기·방명록·친구는 닉네임을 정하면 열려요', [
-        { label: '✏️ 닉네임 정하기', fn: () => { game.endTalk(); game.nickUI.open(); } },
-        { label: '나중에 (튜토리얼 끝내기)', fn: () => { game.endTalk(); state.tut = TUT_DONE; game.changed(); game.tutFinish(); } },
-      ]);
-    }
-    if ((state.tut === 5 || state.tut === 6) && cur.id === 'room' && !game.roomOwner && game.net?.opts) {
-      game.mode = 'dialog';
-      const first = state.tut === 5;
-      return game.ui.dialog('🌷 리본 가든', first ? '방 앞 베란다에 내 정원이 생겼어 🌷\n데이지 하나 심어 볼까? 처음 한 번은 1분컷 ✌️' : '정원에 핀 꽃을 따서 코스메 공방에 납품해 보자 💐', [
-        { label: '🌷 가든 열기', fn: () => { game.endTalk(); game.gardenUI.open(); } },
+      return game.ui.dialog('🎀 꾸미기', `${stepBubble(3)} 💗\n위 [🎀 꾸미기]를 눌러 케이크 테이블을 놓고, 하트 스탠드를 테이블 위에 올려 봐`, [
+        { label: '🎀 꾸미기 열기', fn: () => { game.endTalk(); game.openDecor(); } },
         { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
-    if (state.tut !== 2 || cur.id !== 'room') return;
-    game.mode = 'dialog';
-    game.ui.dialog('🎁 시작 선물', `${stepBubble(2)} 💗\n이사 선물 상자가 도착했어요. 열어 볼까요?`, [
-      { label: '🎁 열기', fn: () => { game.endTalk(); game.toast('🎀 시작 세트를 받았어요! 침대·책상·러그… 방에 벌써 놓여 있어요'); game.tutAdvance(); } },
-      { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
-    ]);
+    // ③ 📸 방 사진
+    if (state.tut === 5 && cur.id === 'room' && !game.roomOwner) {
+      game.mode = 'dialog';
+      return game.ui.dialog('📸 방 사진', `${stepBubble(5)}\n포즈 하나·스티커 하나 골라서 저장하면 끝!`, [
+        { label: '📸 사진 찍기', fn: () => { game.endTalk(); game.openPhoto(); } },
+        { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
+      ]);
+    }
   },
   tutFinish() {
-    if (game.mode !== 'play') return game.toast('🎉 튜토리얼 완료! 마을 순자 할머니 카페에서 출석 도장도 받아 봐요 ☕');
+    renderChecklist();
+    if (game.mode !== 'play') return game.toast('🎉 다 했어 ✨ 이제 하고 싶은 거 골라서 해 봐! (✨ 처음 해 보기)');
     game.mode = 'dialog';
-    game.ui.dialog('🎉 튜토리얼 완료!', '이제 내 방은 네 마음대로 꾸미면 돼 💗\n마을에도 가 볼래? 순자 할머니 카페에서 하루 한 번 출석 도장을 받을 수 있어 ☕', [
+    game.ui.dialog('🎉 다 했어 ✨', '이제 하고 싶은 거 골라서 해 봐!\n왼쪽 [✨ 처음 해 보기]에 정원·눈썹·쇼핑·이웃 구경이 있어. 하면 보상도 받아 💰', [
+      { label: '✨ 좋아', fn: () => game.endTalk() },
       { label: '🏘️ 마을 구경', fn: () => { game.endTalk(); game.goVillage(); } },
-      { label: '나중에', fn: () => game.endTalk() },
     ]);
+  },
+  // 💇 튜토리얼이 끝날 때까지(또는 처음 고른 뒤 24시간) 외모 무료 다시 고르기 (18번 B — 서버 eco_body 가 같은 기준으로 무료)
+  canRepickLook() {
+    return !!state.lookChosen && (state.tut < TUT_DONE || Date.now() - (state.lookChosenAt || 0) < 24 * 3600 * 1000);
   },
   followGuide() {
     if (game.mode !== 'play') return;
@@ -1658,6 +1666,50 @@ function update2DRoom() {
     room2d.setLayout(room.room);
   }
 }
+// 🎁 튜토리얼 ② 선물 3개 — 하나씩 열면 안에 든 것 보여 주기 (시작 지급 세트 그대로, 상자만)
+function openGift(n) {
+  if (n >= GIFTS.length) {
+    game.toast('🎀 선물 다 열었어! [🎀 꾸미기]에서 놓아 봐');
+    return game.tutAdvance();
+  }
+  const [title, inside] = GIFTS[n];
+  game.mode = 'dialog';
+  game.ui.dialog(`${title} (${n + 1}/3)`, n === 0 ? `${stepBubble(2)}\n이사 선물이 3개 도착했어 💗` : '다음 선물도 열어 볼까?', [
+    { label: '🎁 열기', fn: () => { game.endTalk(); game.toast(`✨ ${inside} 받았어!`); setTimeout(() => openGift(n + 1), 500); } },
+    { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
+  ]);
+}
+// ✨ 처음 해 보기 체크리스트 (튜토리얼 뒤, 다 하면 사라짐) — 보상은 그 행동의 claim_first
+let checkEl = null;
+function renderChecklist() {
+  if (state.tut < TUT_DONE) return checkEl?.remove();
+  const done = (k) => !!(game.claims?.['first:' + k] || game.claims?.[k]);
+  const left = CHECKLIST.filter(([, k]) => !done(k));
+  if (!left.length || state.checklistHidden) return void (checkEl?.remove(), (checkEl = null));
+  if (!checkEl) {
+    checkEl = document.createElement('div');
+    checkEl.id = 'checklist';
+    document.body.appendChild(checkEl);
+    checkEl.onclick = (e) => {
+      const go = e.target.closest('[data-go]')?.dataset.go;
+      if (e.target.closest('[data-x]')) {
+        state.checklistHidden = true;
+        game.changed();
+        return renderChecklist();
+      }
+      if (e.target.closest('.ck-head')) return checkEl.classList.toggle('open');
+      if (!go || game.mode !== 'play') return;
+      if (go === 'garden') return game.gardenUI?.open();
+      if (go === 'makeup') return game.openMakeup();
+      if (go === 'roominfo') return game.roomInfoUI?.open(game.myRoomInfo);
+      if (go === 'visit') return game.openVisit();
+      if (go === 'village') return game.goVillage();
+    };
+  }
+  checkEl.innerHTML = `<div class="ck-head">✨ 처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}<button data-x title="숨기기">✕</button></div>` +
+    CHECKLIST.map(([t, k, go]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}">${done(k) ? '✅' : '⬜'} ${t}</button>`).join('');
+}
+setInterval(renderChecklist, 5000);
 // 📸 방 사진 모드 (2D 방에서, 내 방·남의 방 모두 — 내 캐릭터만 찍힘)
 game.photo = new PhotoMode(game);
 game.openPhoto = () => {
@@ -1682,9 +1734,11 @@ function openDecor2D() {
   room2d.edit({
     layout: room.room,
     owned: room.owned,
+    onPlace: (it, d) => d?.kind === 'top' && game.tutEvent('prop'),
     onSave: async (layout) => {
       const res = await saveMyRoom(layout);
       if (res.ok) {
+        game.tutEvent('save');
         room.room = sanitizeRoom(layout);
         room.rebuild();
         room.saveLocal();
@@ -1697,6 +1751,7 @@ function openDecor2D() {
       r2Layout = null;
       room2d.view(view2DOpts());
       game.unstuck();
+      setTimeout(() => game.tutPrompt(), 400); // 튜토리얼 다음 단계 안내 (📸 사진)
     },
   });
 }
@@ -1809,7 +1864,7 @@ if (state.started && state.tut >= 1) {
     state.wear.shoes = game.addItem('boots', '#ff7fbf').uid;
   }
   state.tut = 1;
-  state.tutVersion = 3;
+  state.tutVersion = TUT_VERSION;
   state.lookChosen = false;
   game.mode = 'play';
   game.refreshAvatar();

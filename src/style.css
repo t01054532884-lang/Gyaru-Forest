@@ -845,3 +845,14 @@ body.dialog-open #chat { display: none; }
   #photo-mode .ph-stage { flex: none; height: 52vh; }
   #photo-mode .ph-side { width: auto; flex: 1; }
 }
+
+/* ✨ 처음 해 보기 체크리스트 (튜토리얼 뒤) */
+#checklist { position: fixed; left: 12px; top: 130px; z-index: 5; width: 250px; background: #fff8ef; border: 3px solid var(--pink2); border-radius: 18px; padding: 8px; box-shadow: 0 4px 0 rgba(255, 79, 160, 0.2); }
+#checklist .ck-head { font-weight: bold; color: var(--pink); display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+#checklist .ck-head button { border: none; background: #ffe6f2; border-radius: 50%; width: 24px; height: 24px; }
+#checklist .ck-row { display: none; width: 100%; text-align: left; border: none; background: #fff; border-radius: 10px; padding: 6px 8px; margin-top: 4px; font-size: 13px; }
+#checklist.open .ck-row { display: block; }
+#checklist .ck-row.done { opacity: 0.55; }
+body.decor-open #checklist, body.photo-open #checklist, body.closet-open #checklist, body.bag-open #checklist { display: none; }
+@media (max-width: 760px) { #checklist { top: auto; bottom: 200px; width: 220px; } }
+#bag-repick { margin: 6px 0; border: 2px solid #f3c2da; background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
