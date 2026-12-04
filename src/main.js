@@ -25,7 +25,7 @@ import { plazaMap, campMap } from './maps.js';
 import { roomMap, RoomEditor, sanitizeRoom } from './room.js';
 import { room2d, toRoom2D } from './room2d.js';
 import { CHAR2D } from './paperdoll.js';
-import { startLayout, startLayout2D } from './roomItems.js';
+import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT } from './roomNet.js';
 import { READY } from './tutorial.js';
@@ -992,6 +992,14 @@ async function saveMyRoom(layout, { force } = {}) {
   if (res.error === 'conflict') {
     conflictVersion = res.version ?? null;
     return { conflict: true };
+  }
+  // 놓은 수 > 가진 수 (서버 save_room 검사, schema-10): {error:'not_owned', items:{code:{placed,owned}}} → 무엇을 몇 개 치워야 하는지
+  if (res.error === 'not_owned' && res.items && typeof res.items === 'object') {
+    const list = Object.entries(res.items).map(([code, n]) => `${ROOM_ITEMS[code]?.name || code} ${Math.max(0, (n?.placed | 0) - (n?.owned | 0))}개`);
+    // 서버 기준 가진 수로 맞춤 (꾸미기 목록의 남은 개수도 같이 바로잡힘)
+    for (const [code, n] of Object.entries(res.items)) if (Number.isInteger(n?.owned)) room.owned[code] = n.owned;
+    room.saveLocal();
+    return { ok: false, message: `📦 가진 것보다 많이 놓았어요 — ${list.join(', ')} 치우고 다시 저장해 주세요 (더 놓으려면 팬시숍에서)` };
   }
   return { ok: false, message: `저장 못 했어요: ${errText(res.error)}` };
 }
