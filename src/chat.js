@@ -30,7 +30,7 @@ const TABS = [
 ];
 const MAX_LINES = 60;
 // 켜진 탭만 (기능 스위치: 전체 = globalChat, 귓속말 = dm). 맵 탭은 방 안에선 '방'
-const tabsNow = (game) => TABS.filter(([id]) => (id === 'global' ? on('globalChat') : id === 'whisper' ? on('dm') : true)).map(([id, n]) => (id === 'map' && game?.mapId === 'room' ? [id, '💬 방'] : [id, n]));
+const tabsNow = (game) => TABS.filter(([id]) => (id === 'global' ? on('globalChat') : id === 'whisper' ? on('oldWhisper') : true)).map(([id, n]) => (id === 'map' && game?.mapId === 'room' ? [id, '💬 방'] : [id, n]));
 
 export class ChatBox {
   constructor(net, game) {
@@ -146,7 +146,7 @@ export class ChatBox {
   }
   // 말할 수 있는 곳이 없으면 채팅창 자체를 숨김 (전체·귓속말이 켜진 판이면 보임)
   updateAccess() {
-    const show = this.canTalk() || on('globalChat') || on('dm');
+    const show = this.canTalk() || on('globalChat') || on('oldWhisper');
     if (show !== this.shown) {
       this.shown = show;
       this.box.classList.toggle('chat-off', !show);
@@ -232,8 +232,8 @@ export class ChatBox {
     const g = t.match(/^\/전\s+(.+)/);
     const w = t.match(/^\/귓\s+(\S+)\s+(.+)/);
     if (g && on('globalChat')) { tab = 'global'; t = g[1]; }
-    else if (w && on('dm')) { tab = 'whisper'; to = w[1]; t = w[2]; }
-    if ((tab === 'global' && !on('globalChat')) || (tab === 'whisper' && !on('dm'))) tab = 'map';
+    else if (w && on('oldWhisper')) { tab = 'whisper'; to = w[1]; t = w[2]; }
+    if ((tab === 'global' && !on('globalChat')) || (tab === 'whisper' && !on('oldWhisper'))) tab = 'map';
     if (tab === 'map' && !this.canTalk()) return this.game.toast('💬 이 방에선 방 주인과 단짝만 말할 수 있어요 — 구경·방명록·💗은 돼요');
     let ok;
     if (tab === 'global') ok = this.net.sendGlobal(t);

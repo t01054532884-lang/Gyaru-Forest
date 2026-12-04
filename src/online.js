@@ -157,7 +157,7 @@ export class OnlineNet {
       if (p) this.showBubble(p, m.text);
     } else if (m.type === 'chat-blocked') {
       this.emit('chat-blocked', m.reason, m.chat);
-    } else if (m.type === 'global' || m.type === 'whisper' || m.type === 'whisper-fail' || m.type === 'presence' || m.type === 'room-updated' || m.type === 'kicked') {
+    } else if (m.type === 'global' || m.type === 'whisper' || m.type === 'whisper-fail' || m.type === 'presence' || m.type === 'room-updated' || m.type === 'kicked' || m.type === 'dm-notify') {
       this.emit(m.type, m);
     }
   }

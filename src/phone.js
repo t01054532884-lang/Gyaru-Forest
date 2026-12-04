@@ -1,0 +1,287 @@
+// 📱 갸루 폰 (기획 19번 1장) — 하단 바 [📱 폰] · P 키로 열기
+// 앱 8개: 💬 DM · 📔 하루로그 · 📷 스토리 · 🖼️ 사진첩 · 👭 친구·모임 · 🔔 알림 · 🎀 공식 갸루 · ⚙️ 설정
+// 아직 없는 앱은 '준비 중'. 새 DM·알림이 있으면 하단 바 📱 에 숫자 점.
+// 화면 안 이동: 스택(뒤로 ‹ · Esc). 게임은 뒤에 그대로 (game.mode = 'phone' 동안 걷기·단축키 멈춤)
+import './phone.css';
+import { on, onFeatures } from './features.js';
+import { createDmApi } from './dmApi.js';
+import { esc, head, soon, ask, clock } from './phoneKit.js';
+import { DmApp } from './dm.js';
+import { PeopleApp, NotiApp } from './groups.js';
+
+const APPS = [
+  ['dm', '💬', 'DM'],
+  ['haru', '📔', '하루로그'],
+  ['story', '📷', '스토리'],
+  ['album', '🖼️', '사진첩'],
+  ['people', '👭', '친구·모임'],
+  ['noti', '🔔', '알림'],
+  ['official', '🎀', '공식 갸루'],
+  ['settings', '⚙️', '설정'],
+];
+const SHOTS_KEY = 'garu-roomshots-v1'; // 📸 사진 모드 보관함 (photoMode.js)
+
+export class Phone {
+  constructor(game) {
+    this.game = game;
+    this.api = createDmApi(game);
+    this.stack = [];
+    this.badges = { dm: 0, noti: 0 };
+    this.apps = { dm: new DmApp(this), people: new PeopleApp(this), noti: new NotiApp(this) };
+    this.build();
+    this.bindKeys();
+    if (this.api) {
+      this.api.on('change', () => this.refreshBadges());
+      this.api.on('notify', (m) => this.onNotify(m));
+      this.refreshBadges();
+      // 서버 판: 온라인 연결(OnlineNet)이 생기면 'dm-notify' 를 받음. 연결이 바뀌어도 다시 붙음
+      if (this.api.attachNet) setInterval(() => this.api.attachNet(game.net), 2000);
+      setInterval(() => !this.isOpen && this.refreshBadges(), 60000);
+    }
+    onFeatures(() => this.isOpen && this.render());
+  }
+
+  get isOpen() {
+    return !this.el.classList.contains('hidden');
+  }
+  get cur() {
+    return this.stack.at(-1) || { app: 'home' };
+  }
+
+  build() {
+    const el = document.createElement('div');
+    el.id = 'gphone';
+    el.className = 'hidden';
+    el.innerHTML = `<div class="gp-shell" role="dialog" aria-label="갸루 폰">
+      <div class="gp-status"><span class="gp-time"></span><b>갸루 폰</b><span>📶 🔋</span></div>
+      <div class="gp-screen"></div>
+      <button class="gp-handle" aria-label="폰 닫기"><i></i></button></div>`;
+    document.body.appendChild(el);
+    this.el = el;
+    this.screen = el.querySelector('.gp-screen');
+    this.shell = el.querySelector('.gp-shell');
+    el.addEventListener('click', (e) => {
+      if (e.target === el) return this.close(); // 바깥(어두운 곳) 누르면 닫기
+      if (e.target.closest('.gp-handle')) return this.close();
+      const nav = e.target.closest('[data-nav]')?.dataset.nav;
+      if (nav === 'back') return this.back();
+      const app = e.target.closest('[data-app]')?.dataset.app;
+      if (app) this.go(app);
+    });
+    // 손잡이를 아래로 쓸면 닫기
+    let y0 = null;
+    const handle = el.querySelector('.gp-handle');
+    handle.addEventListener('pointerdown', (e) => (y0 = e.clientY));
+    addEventListener('pointerup', (e) => {
+      if (y0 != null && e.clientY - y0 > 40) this.close();
+      y0 = null;
+    });
+    // 폰 안 입력이 게임 단축키로 새지 않게
+    el.addEventListener('keydown', (e) => e.code !== 'Escape' && e.stopPropagation());
+  }
+
+  bindKeys() {
+    addEventListener(
+      'keydown',
+      (e) => {
+        if (this.isOpen && e.code === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (this.el.querySelector('.gp-sheet-bg')) return this.el.querySelector('.gp-sheet-bg').remove();
+          return this.back();
+        }
+        const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+        if (e.code === 'KeyP' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && on('phone')) {
+          if (this.isOpen) this.close();
+          else if (this.game.mode === 'play') this.open();
+        }
+      },
+      true,
+    );
+  }
+
+  open(app, arg) {
+    const g = this.game;
+    if (!this.isOpen) {
+      if (g.mode !== 'play') return;
+      g.mode = 'phone';
+      this.el.classList.remove('hidden');
+      document.body.classList.add('phone-open');
+      this.stack = [];
+      this.clock = setInterval(() => this.tick(), 15000);
+      this.tick();
+    }
+    if (app && app !== 'home') this.go(app, arg, true);
+    else {
+      this.stack = [];
+      this.render();
+    }
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.unmountCur();
+    this.el.classList.add('hidden');
+    document.body.classList.remove('phone-open');
+    clearInterval(this.clock);
+    this.el.querySelectorAll('.gp-sheet-bg').forEach((x) => x.remove());
+    if (this.game.mode === 'phone') this.game.mode = 'play';
+    this.refreshBadges();
+  }
+
+  toggle() {
+    this.isOpen ? this.close() : this.open();
+  }
+
+  // 폰 닫고 게임 쪽 일 하기 (놀러 가기·설정 열기)
+  leaveThen(fn) {
+    this.close();
+    setTimeout(fn, 0);
+  }
+
+  tick() {
+    this.el.querySelector('.gp-time').textContent = clock(Date.now()).replace(/^오[전후] /, '');
+  }
+
+  go(app, arg, fromOutside) {
+    if (app === 'settings') return this.leaveThen(() => this.game.settings.open());
+    if (fromOutside) this.stack = [];
+    this.unmountCur();
+    this.stack.push({ app, arg });
+    this.render();
+  }
+
+  // 앱 안 화면 바꾸기 (같은 앱에서 대화방 열기 등)
+  push(app, arg) {
+    this.go(app, arg);
+  }
+
+  back() {
+    const c = this.apps[this.cur.app];
+    if (c?.back?.()) return; // 앱이 스스로 처리 (예: 열린 시트)
+    this.unmountCur();
+    this.stack.pop();
+    this.render();
+  }
+
+  unmountCur() {
+    const c = this.apps[this.cur.app];
+    c?.unmount?.();
+  }
+
+  render() {
+    const { app, arg } = this.cur;
+    this.screen.className = `gp-screen app-${app}`;
+    const c = this.apps[app];
+    if (app !== 'home' && c) {
+      if (app === 'dm' && !on('dm')) return (this.screen.innerHTML = this.off('💬 DM', '이 버전에서는 DM을 쓸 수 없어요'));
+      if (!this.api) return (this.screen.innerHTML = this.off(app === 'dm' ? '💬 DM' : '👭 친구·모임', '서버에 연결되면 쓸 수 있어요 💗'));
+      return c.mount(this.screen, arg || {});
+    }
+    if (app === 'home') return this.renderHome();
+    if (app === 'album') return this.renderAlbum(arg);
+    const a = APPS.find(([id]) => id === app);
+    const hint = {
+      haru: '날짜별 다이어리가 여기에 생겨요 📔',
+      story: '방 사진은 내 방 툴바의 [📸 사진]에서 찍을 수 있어요',
+      official: '공식 갸루의 방·스토리 바로가기가 생겨요 🎀',
+    }[app];
+    this.screen.innerHTML = soon(a?.[2] || app, a?.[1] || '🎀', hint);
+  }
+
+  off(title, text) {
+    return `${head(title)}<div class="gp-soon"><div class="gp-soon-ic">🔒</div><b>${esc(text)}</b><p>단짝과의 이야기는 방에 놀러 가서 말풍선으로 나눠요 💬</p></div>`;
+  }
+
+  renderHome() {
+    const badge = (id) => (this.badges[id] ? `<i class="gp-dot">${this.badges[id] > 99 ? '99+' : this.badges[id]}</i>` : '');
+    this.screen.innerHTML = `<div class="gp-home">
+      <div class="gp-hello">💗 ${esc(this.game.state?.name || '갸루')}의 폰</div>
+      <div class="gp-grid">${APPS.map(([id, ic, nm]) => {
+        const offApp = id === 'dm' && !on('dm');
+        return `<button class="gp-app${offApp ? ' off' : ''}" data-app="${id}"><span class="gp-ic">${ic}${badge(id)}</span><span>${nm}</span></button>`;
+      }).join('')}</div></div>`;
+  }
+
+  // 🖼️ 사진첩: 📸 사진 모드 보관함(이 기기 최근 12장) · 크게 보기 · 📱 폰에 저장 · 💬 DM으로 보내기
+  shots() {
+    try {
+      return JSON.parse(localStorage.getItem(SHOTS_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+  renderAlbum(arg = {}) {
+    const list = this.shots();
+    if (arg.view != null && list[arg.view]) {
+      const s = list[arg.view];
+      this.screen.innerHTML = `${head('🖼️ 사진')}<div class="gp-photo-view"><img src="${s.url}" alt="방 사진" />
+        <small>${new Date(s.at).toLocaleString('ko-KR')}</small>
+        <div class="gp-row-btns"><button data-a="save">📱 폰에 저장</button>${on('dm') && this.api ? '<button class="main" data-a="dm">💬 DM으로 보내기</button>' : ''}</div></div>`;
+      this.screen.querySelector('[data-a=save]').onclick = () => {
+        const a = document.createElement('a');
+        a.download = `gyaru-village-${new Date(s.at).toISOString().slice(0, 10)}.jpg`;
+        a.href = s.url;
+        a.click();
+      };
+      const d = this.screen.querySelector('[data-a=dm]');
+      if (d) d.onclick = () => this.go('dm', { pickFor: { roomshot: s.url } });
+      return;
+    }
+    this.screen.innerHTML = `${head('🖼️ 사진첩')}
+      <div class="gp-sec">📸 내 방 사진 <small>이 기기에 최근 12장</small></div>
+      ${list.length ? `<div class="gp-album">${list.map((s, i) => `<button data-i="${i}"><img src="${s.url}" alt="" loading="lazy" /></button>`).join('')}</div>`
+        : '<div class="gp-empty">아직 찍은 방 사진이 없어요<br/><small>내 방 툴바의 [📸 사진]에서 찍어 봐요</small></div>'}
+      <p class="gp-note">💡 DM으로 받은 사진은 90일 뒤 사라져요. 남기고 싶은 사진은 [📱 폰에 저장]으로!</p>`;
+    this.screen.querySelector('.gp-album')?.addEventListener('click', (e) => {
+      const i = e.target.closest('[data-i]')?.dataset.i;
+      if (i != null) this.go('album', { view: +i });
+    });
+  }
+
+  // ── 숫자 점 ──
+  async refreshBadges() {
+    if (!this.api) return this.paintBadges();
+    try {
+      if (on('dm')) {
+        const ts = await this.api.threads();
+        if (Array.isArray(ts)) this.badges.dm = ts.filter((t) => !t.hidden).reduce((n, t) => n + (t.unread || 0), 0);
+      } else this.badges.dm = 0;
+      const inv = on('groupChat') ? await this.api.groupInvitesMine() : [];
+      this.badges.noti = (Array.isArray(inv) ? inv.length : 0) + (this.game.friends?.incoming?.length || 0);
+    } catch {}
+    this.paintBadges();
+  }
+  paintBadges() {
+    const n = this.badges.dm + this.badges.noti;
+    const btn = document.querySelector('#menubar [data-m=phone] .ic');
+    if (btn) {
+      let dot = btn.querySelector('.mb-dot');
+      if (!dot) {
+        dot = document.createElement('i');
+        dot.className = 'mb-dot';
+        btn.appendChild(dot);
+      }
+      dot.textContent = n > 99 ? '99+' : n;
+      dot.hidden = !n;
+    }
+    if (this.isOpen && this.cur.app === 'home') this.renderHome();
+  }
+  onNotify(m) {
+    const inRoom = this.isOpen && this.cur.app === 'dm' && this.apps.dm.openThread === m.thread_id;
+    if (!inRoom) this.game.toast(`💬 ${m.from_nick}: ${m.kind === 'text' ? m.preview : '사진·스티커를 보냈어요'}`);
+    this.refreshBadges();
+  }
+
+  // 다른 곳(친구 화면·방)에서 바로 1:1 DM 열기
+  async dmWith(uid) {
+    if (!this.api || !on('dm')) return this.game.toast('💬 이 버전에서는 DM을 쓸 수 없어요');
+    if (!this.isOpen) this.open();
+    if (!this.isOpen) return;
+    const r = await this.api.openPair(uid);
+    if (r?.error) return ask(this.el.querySelector('.gp-shell'), { title: '지금은 DM을 보낼 수 없는 상대예요' });
+    this.unmountCur();
+    this.stack = [{ app: 'dm', arg: {} }];
+    this.go('dm', { thread: r.thread_id });
+  }
+}
