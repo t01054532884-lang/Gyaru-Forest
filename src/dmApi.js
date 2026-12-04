@@ -33,6 +33,8 @@ export const ERR_TEXT = {
   group_full: `모임은 ${GROUP_MAX}명까지예요`,
   too_many_groups: '모임은 10개까지 들어갈 수 있어요',
   readonly: '지금은 읽기만 할 수 있는 대화방이에요',
+  not_owner: '👑 방장만 할 수 있어요',
+  not_found: '찾을 수 없어요 (만료됐거나 없어졌어요)',
   not_ready: '🛠️ DM 서버를 준비하고 있어요 — 조금만 기다려 주세요',
   server: '잠시 뒤 다시 해 주세요',
   offline: '서버에 연결되면 쓸 수 있어요',
@@ -502,7 +504,7 @@ export class MockDmApi extends Emitter {
     await this.wait();
     return this.db.groups
       .filter((g) => g.members.includes(ME))
-      .map((g) => ({ id: g.id, name: g.name, emoji: g.emoji, color: g.color, role: g.owner === ME ? 'owner' : 'member', member_count: g.members.length, thread_id: g.thread, pending_requests: 0 }));
+      .map((g) => ({ id: g.id, name: g.name, emoji: g.emoji, color: g.color, role: g.owner === ME ? 'owner' : 'member', member_count: g.members.length, thread_id: g.thread, pending_requests: g.owner === ME ? (g.requests || (g.members.includes('m-yuri') ? [] : [1])).length : 0 }));
   }
   async groupCreate(name, emoji, color) {
     await this.wait();
@@ -613,6 +615,41 @@ export class MockDmApi extends Emitter {
     const g = this.groupOf(gid);
     if (!g || g.owner !== ME || !g.members.includes(uid)) return { error: 'not_member' };
     g.owner = uid;
+    this.save();
+    this.emit('change');
+    return { ok: true };
+  }
+  // 초대 링크 흉내: 아무 8글자 코드 → '주말카페단' 미리보기 · 내 모임엔 요청 1개(유리)
+  async groupLinkPreview(code) {
+    await this.wait();
+    return code === 'EXPIRED0' ? { error: 'not_found' } : { name: '주말카페단', emoji: '☕', member_count: 3 };
+  }
+  async groupJoinRequest() {
+    await this.wait();
+    return { ok: 'requested' };
+  }
+  async groupRequests(gid) {
+    const g = this.groupOf(gid);
+    if (!g || g.owner !== ME) return { error: 'not_owner' };
+    return (g.requests ||= g.members.includes('m-yuri') ? [] : [{ uid: 'm-yuri', at: Date.now() - 3600e3 }]).map((r) => ({ ...r, nick: BOTS[r.uid].nick }));
+  }
+  async groupRequestRespond(gid, uid, accept) {
+    const g = this.groupOf(gid);
+    if (!g || g.owner !== ME) return { error: 'not_owner' };
+    g.requests = (g.requests || []).filter((r) => r.uid !== uid);
+    if (accept) {
+      if (g.members.length >= GROUP_MAX) return { error: 'group_full' };
+      g.members.push(uid);
+      this.sys(g, `${BOTS[uid].nick} 님이 모임에 들어왔어요`);
+    }
+    this.save();
+    this.emit('change');
+    return { ok: true };
+  }
+  async groupDelete(gid) {
+    const g = this.groupOf(gid);
+    if (!g || g.owner !== ME) return { error: 'not_owner' };
+    this.db.groups = this.db.groups.filter((x) => x !== g);
     this.save();
     this.emit('change');
     return { ok: true };
@@ -783,4 +820,9 @@ export class ServerDmApi extends Emitter {
   groupUpdate(gid, p) { return this.call('group_update', { group_id: gid, ...p }); }
   groupTransfer(gid, uid) { return this.call('group_transfer', { group_id: gid, uid }); }
   groupLinkCreate(gid) { return this.call('group_link_create', { group_id: gid }); }
+  groupLinkPreview(code) { return this.call('group_link_preview', { code }); }
+  groupJoinRequest(code) { return this.call('group_join_request', { code }); }
+  groupRequests(gid) { return this.call('group_requests', { group_id: gid }); }
+  groupRequestRespond(gid, uid, accept) { return this.call('group_request_respond', { group_id: gid, uid, accept }); }
+  groupDelete(gid) { return this.call('group_delete', { group_id: gid }); }
 }

@@ -7,7 +7,7 @@ import { on, onFeatures } from './features.js';
 import { createDmApi } from './dmApi.js';
 import { esc, head, soon, ask, clock } from './phoneKit.js';
 import { DmApp } from './dm.js';
-import { PeopleApp, NotiApp } from './groups.js';
+import { PeopleApp, NotiApp, takeJoinFromUrl, pendingJoin } from './groups.js';
 
 const APPS = [
   ['dm', '💬', 'DM'],
@@ -39,6 +39,9 @@ export class Phone {
       setInterval(() => !this.isOpen && this.refreshBadges(), 60000);
     }
     onFeatures(() => this.isOpen && this.render());
+    // 👭 모임 초대 링크(?group=코드)로 들어왔으면: 닉네임·로그인 뒤 게임 화면에서 미리보기를 한 번 엶
+    takeJoinFromUrl();
+    this.joinTimer = setInterval(() => this.checkJoin(), 2000);
   }
 
   get isOpen() {
@@ -271,6 +274,16 @@ export class Phone {
     const inRoom = this.isOpen && this.cur.app === 'dm' && this.apps.dm.openThread === m.thread_id;
     if (!inRoom) this.game.toast(`💬 ${m.from_nick}: ${m.kind === 'text' ? m.preview : '사진·스티커를 보냈어요'}`);
     this.refreshBadges();
+  }
+
+  checkJoin() {
+    const code = pendingJoin();
+    if (!code || !on('groupChat')) return clearInterval(this.joinTimer);
+    const g = this.game;
+    const ready = this.api && g.mode === 'play' && (this.api.kind === 'mock' || (!g.needNick && g.myUid));
+    if (!ready || this.isOpen) return;
+    clearInterval(this.joinTimer);
+    this.open('people', { join: code });
   }
 
   // 다른 곳(친구 화면·방)에서 바로 1:1 DM 열기
