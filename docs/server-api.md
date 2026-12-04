@@ -96,3 +96,21 @@ sku 이름: `seed:<작물>` `cloth:<옷id>` `sapling:<과일>` `field:1|2` `chic
 **방 실시간**: `net.connect({..., map:'room', ch: 주인uid})` → 서버가 `can_enter_room`으로 확인(비공개·친구만·차단), 정원 8명, 주인에게 내보내지면 24시간 못 들어옴(close code 4001, `'kicked'` 메시지). 방 주인만 `net.send({type:'kick', uid})`. 꾸미기 저장 뒤 주인이 `net.send({type:'room-updated', version})` 보내면 방 안 사람에게 `'room-updated'` → 다시 `get_room`. 마을·캠프는 기존 `map:'plaza'|'camp'`.
 **지금 대화 중 인원**: `GET <서버>/rooms-online` → `{주인uid: 인원}`.
 배치 JSON: 기획 10번 9-1 형식(물건마다 uid, 소품은 `{on: 가구uid, slot}`).
+
+## 🌷 리본 가든 (08-garden.sql, 2026-12-04)
+모두 `rpc(이름, 인자)`. 실패하면 `{error: ...}`, 성공하면 `{ok: true, ...}`. 남은 시간은 **응답의 `now`·`ready_at`** 으로 계산 (기기 시계 안 믿음).
+| 함수 | 인자 | 돌려주는 것 · 오류 |
+|---|---|---|
+| `garden_state` | — | now, coins, plots[{plot, crop, planted_at, ready_at, ready, watered, boosts, shiny(다 자란 칸만)}], level, slots, bag{daisy, "daisy*"(반짝)}, harvests, unlocked[], boosts, boost_used_today, boost_bought_today, sell_today, sell_left, tutorial{seed, boost} |
+| `garden_plant` | plot, crop | plots, coins · unknown_crop, bad_plot, locked{need}, occupied, coins |
+| `garden_tutorial_seed` | plot(기본 0) | 데이지 1분, 씨앗값 0 · already, bad_plot, occupied |
+| `garden_water` | plot | ready_at, now · empty, ready, already |
+| `garden_boost` | plot | ready_at, ready, now, boosts, boost_used_today · empty, ready, plot_max, day_max, no_boost |
+| `garden_buy_boost` | qty(1~5) | coins, boosts · qty, day_max{left}, coins |
+| `garden_tutorial_boost` | — | boosts · already |
+| `garden_harvest` / `garden_harvest_all` | plot / — | got[{plot, crop, shiny}], bonus_boost(10번마다), bag, harvests, boosts · not_ready |
+| `garden_sell` | crop, qty, shiny(기본 false) | coins, gain, bag, sell_left · not_owned{have}, garden_cap{left, price}, daily_cap, unknown_crop |
+| `garden_expand` | — | coins, level, slots · max, coins{cost} |
+| `claim_first` | 'first_plant' 30 · 'first_harvest' 50 · 'first_sell' 50 · 'first_buy' 50 (추가) | 실제 기록 있을 때만 · not_yet, already |
+- 작물·규칙 숫자는 `src/garden.js` (서버와 같은 값). 바꾸면 관리자팀이 gen-catalog 로 서버에 다시 적용.
+- 아직 없음: 스토리 보상에서 영양제 +1 / 7일 연속 +3 (스토리 서버 만들 때).
