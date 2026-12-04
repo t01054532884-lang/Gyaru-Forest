@@ -11,7 +11,8 @@ import { drawFace, FW, FH } from './face.js';
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
 // 3등신 템플릿: 머리 위 y≈90 · 턱 y≈650 · 어깨 y≈675 · 허리 y≈830 · 엉덩이 y≈885 · 무릎 y≈1180 · 발바닥 y=1480
-export const EYES = { L: [400, 455], R: [624, 455] };
+// 눈·머리 위치 = 실제 기본 몸 그림(docs/art-ref/nana-base-body-v1.png → server/tools/extract-layer.mjs 가 잰 값, public/doll/hair_twin.json)
+export const EYES = { L: [419, 511], R: [603, 511] };
 // 2D 켜기: 주소에 ?char=2d (3D 코드는 그대로 남김 — 시험 실패면 3D)
 export const CHAR2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('char') === '2d';
 
@@ -53,7 +54,7 @@ function smooth(pts) {
 const legOff = (frame) => (frame === 'walkL' ? [[-8, -20], [6, 10]] : frame === 'walkR' ? [[-6, 10], [8, -20]] : [[0, 0], [0, 0]]);
 
 // ── 몸 기준 모양 (옷은 이 몸 외곽선에 맞춤) ──
-const HEAD = smooth([[512, 196], [640, 214], [748, 300], [770, 420], [742, 540], [660, 622], [512, 652], [364, 622], [282, 540], [254, 420], [276, 300], [384, 214]]);
+const HEAD = smooth([[512, 196], [640, 212], [718, 300], [730, 420], [706, 540], [640, 628], [512, 670], [384, 628], [318, 540], [294, 420], [306, 300], [384, 212]]);
 const NECK = 'M476 620 L548 620 L552 690 L472 690 Z';
 const TORSO = 'M440 672 Q512 664 584 672 L632 690 Q650 700 646 720 L612 762 L602 830 Q606 858 622 886 L402 886 Q418 858 422 830 L412 762 L378 720 Q374 700 392 690 Z';
 const ARM_L = 'M398 694 Q330 778 250 850 L176 922 Q160 950 186 962 Q204 966 220 950 L270 900 Q340 836 424 746 Z';
@@ -71,9 +72,16 @@ const BANGS = smooth([[248, 480], [226, 330], [290, 186], [420, 118], [560, 108]
 const BANG_LINES = 'M560 118 Q480 200 452 370 M560 118 Q610 220 628 396 M420 128 Q350 240 362 400 M700 166 Q730 280 712 412 M560 118 Q520 220 494 290';
 const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 600], [276, 520], [284, 440]]);
 
+// 🖼️ 실제 그림 부품 — server/tools/extract-layer.mjs 로 뽑은 PNG (mask = 머리색 곱하기, fixed = 선·리본)
+const REAL = {
+  hair_twin: { back: { mask: '/doll/hair_twin_back_mask.png', fixed: '/doll/hair_twin_back_fixed.png', line: null }, front: { mask: '/doll/hair_twin_front_mask.png', fixed: '/doll/hair_twin_front_fixed.png', line: null } },
+};
+export const useReal = (key) => !!REAL[key];
+
 const PARTS = {
   hairBack(style, { dir }) {
     const back = dir === 'back';
+    if (!back && REAL['hair_' + style]) return REAL['hair_' + style].back;
     let mask = '', line = '', fixed = '';
     if (style === 'twin') {
       mask = both(fill(TAIL_L) + fill(TAIL_L_SHADE, SHADE)) + fill(DOME) + (back ? '' : fill('M260 470 Q512 560 764 470 L764 520 L260 520 Z', SHADE));
@@ -103,6 +111,7 @@ const PARTS = {
     return { mask: svg(mask), line: svg(line), fixed: fixed ? svg(fixed) : null };
   },
   hairFront(style) {
+    if (REAL['hair_' + style]) return REAL['hair_' + style].front;
     const lock = style === 'bun' ? '' : both(fill(SIDE_LOCK));
     return {
       mask: svg(fill(BANGS) + lock + fill('M300 240 Q420 180 560 140 L590 200 Q450 230 330 300 Z', SHADE)),
@@ -115,13 +124,13 @@ const PARTS = {
     const [l, r] = legOff(frame);
     const legs = shift(l, fill(LEG_L)) + shift(r, mirror(fill(LEG_L)));
     const legLines = shift(l, stroke(LEG_L, 6)) + shift(r, mirror(stroke(LEG_L, 6)));
-    const ears = dir === 'front' ? both(ell(262, 450, 30, 42) + ell(268, 452, 14, 22, SHADE)) : '';
+    const ears = dir === 'front' ? both(ell(292, 527, 30, 46) + ell(298, 529, 14, 24, SHADE)) : '';
     const shade = dir === 'front'
       ? fill('M470 640 Q512 680 554 640 L552 690 L472 690 Z', SHADE) + both(fill('M402 700 Q350 770 300 820 L320 830 Q370 780 420 730 Z', SHADE)) + shift(l, fill('M404 880 L430 880 L440 1170 L418 1170 Z', SHADE)) + shift(r, mirror(fill('M404 880 L430 880 L440 1170 L418 1170 Z', SHADE)))
       : both(fill('M402 700 Q350 770 300 820 L320 830 Q370 780 420 730 Z', SHADE));
     return {
       mask: svg(legs + both(fill(ARM_L)) + fill(NECK) + fill(TORSO) + ears + fill(HEAD) + shade),
-      line: svg(legLines + both(stroke(ARM_L, 6)) + (dir === 'front' ? both(ellL(262, 450, 30, 42, 6)) : '') + stroke(HEAD) + stroke('M600 820 Q512 840 424 820', 4)),
+      line: svg(legLines + both(stroke(ARM_L, 6)) + (dir === 'front' ? both(ellL(292, 527, 30, 46, 6)) : '') + stroke(HEAD) + stroke('M600 820 Q512 840 424 820', 4)),
       fixed: dir === 'front' ? svg(ell(512, 838, 7, 5, 'rgba(90,51,38,0.5)')) : null, // 배꼽
     };
   },
@@ -229,7 +238,7 @@ function loadSvg(str) {
       const im = new Image();
       im.onload = () => res(im);
       im.onerror = () => res(null);
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+      im.src = str.startsWith('/') || str.startsWith('http') ? str : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
     });
     imgCache.set(str, p);
   }
@@ -273,7 +282,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand' } = {}) {
     L.push({ n: 6, name: 'face' }); // 6 눈 바탕 + 7 화장 = 메이크업 v2 drawFace 그대로
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
   } else L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
-  if (o.acc?.id) L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
+  const realBows = dir === 'front' && REAL['hair_' + hs] && /^ribbon/.test(o.acc?.id || '');
+  if (o.acc?.id && !realBows) L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   if (o.hand?.id) {
     const p = PARTS.hand(o.hand.id, opt); // 뒤 모습이면 없음
     if (p) L.push({ n: 10, name: 'hand', part: p, color: '#ffffff' });
@@ -312,7 +322,7 @@ const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 const FACE_X = EYES.L[0] - 142 * FACE_S, FACE_Y = EYES.L[1] - 220 * FACE_S;
 
 // 👀 큰 눈: 얼굴 캔버스에서 눈 둘레(눈썹 아래 ~ 애교살)만 잘라 눈 가운데 기준 EYE_ZOOM 배로 다시 그림
-const EYE_ZOOM = 1.3;
+const EYE_ZOOM = 1.55; // 실제 기본 몸의 큰 눈 크기에 맞춤
 function bigEyes(ctx, fc, s, ox, oy) {
   const k = fc.width / FW; // 얼굴 캔버스 배율 (큰 그림 2, 작은 그림 1)
   for (const [ex, tx] of [[142, EYES.L[0]], [370, EYES.R[0]]]) {

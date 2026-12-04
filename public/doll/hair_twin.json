@@ -1,0 +1,45 @@
+{
+  "name": "hair_twin",
+  "base": "docs/art-ref/nana-base-body-v1.png",
+  "edit": "docs/art-ref/nana-hair-edit-v1.png",
+  "align": {
+    "scale": 0.98,
+    "tx": 0.9,
+    "ty": 8,
+    "overlap": 99.64
+  },
+  "template": {
+    "scale": 0.5544,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "face": {
+    "headX": [
+      280,
+      743
+    ],
+    "headTop": 196,
+    "chin": 670,
+    "eyes": [
+      [
+        419,
+        511
+      ],
+      [
+        603,
+        511
+      ]
+    ]
+  },
+  "hairRef": 0.988,
+  "files": [
+    "public\\doll\\hair_twin_front_mask.png",
+    "public\\doll\\hair_twin_front_fixed.png",
+    "public\\doll\\hair_twin_back_mask.png",
+    "public\\doll\\hair_twin_back_fixed.png",
+    "public\\doll\\base_body.png"
+  ]
+}
