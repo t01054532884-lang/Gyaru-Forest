@@ -60,6 +60,7 @@ export async function pay(game, fn, body, local) {
   }
   applyEco(game, r);
   game.changed();
+  if (fn === 'eco_buy') game.claimFirst?.('first_buy'); // 🎁 첫 구매 50 (서버가 eco_log 로 확인)
   return { ok: true, ...r };
 }
 

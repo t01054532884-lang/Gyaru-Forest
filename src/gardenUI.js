@@ -1,0 +1,392 @@
+// 🌷 리본 가든 화면 (기획 13번 3장·6장·9장, 서버 docs/server-api.md '리본 가든')
+// - 남은 시간은 서버 응답의 now·ready_at 기준 + 받은 뒤 흐른 시간(performance.now) — 기기 시계는 안 씀
+// - 반짝 여부는 다 자라기 전엔 서버가 null → 화면도 모름
+// - 납품은 가방에 있는 개수까지만 (서버가 다시 확인)
+// - 튜토리얼 5단계(심기→물→영양제)·6단계(수확→납품)는 이 화면 안 말풍선·반짝 버튼으로 안내
+import { getSession, rpc } from './auth.js';
+import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (ms) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
+};
+// 9장 오류 문구
+const ERR = {
+  unknown_crop: '모르는 씨앗이에요', bad_plot: '아직 안 열린 칸이에요', occupied: '이미 심겨 있어요', coins: '💸 돈이 모자라요',
+  empty: '빈 화분이에요', ready: '벌써 다 폈어! ✂️ 수확하자', not_ready: '아직 덜 폈어요 🌱',
+  plot_max: '이 칸엔 영양제 다 썼어 (2/2)', no_boost: '영양제가 없어 — 🛒 40💰에 살 수 있어',
+  not_owned: '가방에 그만큼 없어요', garden_cap: '오늘 납품 끝 💐 남은 꽃은 가방에 넣어 둘게', daily_cap: '오늘은 더 팔 수 없어요',
+  max: '정원이 최대(18칸)예요', qty: '개수가 이상해요', login: '서버에 연결되면 정원이 열려요',
+};
+async function call(fn, body = {}) {
+  const s = await getSession();
+  if (!s) return { error: 'login' };
+  try {
+    const r = await rpc(s, fn, body);
+    return r && typeof r === 'object' ? r : { error: String(r || 'empty') };
+  } catch (e) {
+    return { error: String(e?.message || 'server') };
+  }
+}
+
+export class GardenUI {
+  constructor(game) {
+    this.game = game;
+    this.st = null;
+    this.sel = -1;
+    this.busy = false;
+    const el = document.createElement('div');
+    el.id = 'garden';
+    el.className = 'hidden';
+    el.innerHTML = `<div class="gd-head"><b>🌷 리본 가든</b><span class="gd-info"></span><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
+      <div class="gd-tip hidden"></div>
+      <div class="gd-pots"></div>
+      <div class="gd-sheet"></div>
+      <div class="gd-foot"><button class="soft gd-all">✂️ 다 수확</button><button class="big gd-sell">💐 납품하기</button></div>`;
+    document.body.appendChild(el);
+    this.el = el;
+    const q = (s) => el.querySelector(s);
+    q('.gd-x').onclick = () => this.close();
+    q('.gd-help').onclick = () => this.help();
+    q('.gd-all').onclick = () => this.act('garden_harvest_all', {}, (r) => this.afterHarvest(r));
+    q('.gd-sell').onclick = () => this.sellSheet();
+    q('.gd-pots').onclick = (e) => {
+      const b = e.target.closest('[data-pot]');
+      if (!b) return;
+      if (b.dataset.pot === 'expand') return this.expand();
+      this.select(Number(b.dataset.pot));
+    };
+    q('.gd-sheet').onclick = (e) => {
+      const b = e.target.closest('[data-do]');
+      if (b && !b.disabled) this.doAction(b.dataset.do, b.dataset);
+    };
+  }
+
+  get isOpen() {
+    return !this.el.classList.contains('hidden');
+  }
+
+  async open() {
+    const g = this.game;
+    if (g.needNick) return g.nickUI.open('정원은 서버에 내 화분을 기록해서 닉네임이 필요해요 🌷');
+    if (!g.net?.opts) return g.toast('🌷 정원은 서버에 연결되면 열려요');
+    if (g.mode !== 'play' || g.mapId !== 'room' || g.roomOwner) return;
+    g.mode = 'garden';
+    g.curMap.gardenView = true;
+    document.body.classList.add('garden-open');
+    this.el.classList.remove('hidden');
+    await this.refresh();
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.tick(), 500);
+    this.tutorialStep();
+  }
+
+  close() {
+    this.el.classList.add('hidden');
+    document.body.classList.remove('garden-open');
+    clearInterval(this.timer);
+    const g = this.game;
+    if (g.curMap) g.curMap.gardenView = false;
+    if (g.mode === 'garden') g.mode = 'play';
+    this.sel = -1;
+    if (g.garden3d) g.garden3d.selected = -1;
+  }
+
+  // ── 서버 시각 기준 남은 시간 ──
+  remain(i) {
+    const p = this.plot(i);
+    if (!p?.crop) return 0;
+    return Date.parse(p.ready_at) - (this.serverNow + (performance.now() - this.t0));
+  }
+  total(i) {
+    const p = this.plot(i);
+    return p?.crop ? Date.parse(p.ready_at) - Date.parse(p.planted_at) : 1;
+  }
+  plot(i) {
+    return (this.st?.plots || []).find((p) => p.plot === i && p.crop);
+  }
+
+  async refresh() {
+    const st = await call('garden_state');
+    if (st.error) {
+      this.game.toast('🌷 ' + (ERR[st.error] || '정원을 못 불러왔어요'));
+      return;
+    }
+    this.setState(st);
+  }
+
+  setState(st) {
+    this.st = st;
+    this.serverNow = Date.parse(st.now);
+    this.t0 = performance.now();
+    if (typeof st.coins === 'number') {
+      this.game.state.coins = st.coins;
+      this.game.ui.updateHUD();
+    }
+    this.render();
+  }
+
+  // 1초마다: 남은 시간 글자·3D 모양만 다시
+  tick() {
+    if (!this.st) return;
+    this.el.querySelectorAll('[data-rem]').forEach((s) => {
+      const r = this.remain(Number(s.dataset.rem));
+      s.textContent = r > 0 ? fmt(r) : '다 폈다! 🌼';
+    });
+    // 막 다 자란 칸이 생기면 (서버가 반짝 여부를 알려 주도록) 다시 불러오기
+    const justReady = (this.st.plots || []).some((p) => p.crop && !p.ready && this.remain(p.plot) <= 0);
+    if (justReady && !this.busy && performance.now() - (this.lastAuto || 0) > 3000) {
+      this.lastAuto = performance.now();
+      this.refresh().then(() => this.tutorialStep());
+    }
+    this.sync3d();
+  }
+
+  sync3d() {
+    const g3 = this.game.garden3d;
+    if (!g3) return;
+    g3.selected = this.sel;
+    g3.sync(this.st, (i) => this.remain(i), (i) => this.total(i));
+  }
+
+  render() {
+    const st = this.st;
+    if (!st) return;
+    const bagN = Object.values(st.bag || {}).reduce((a, n) => a + n, 0);
+    this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · 💐 오늘 ${st.sell_left ?? R.sellCapPerDay}💰 남음`;
+    const pots = [];
+    for (let i = 0; i < st.slots; i++) {
+      const p = this.plot(i);
+      const c = p && GARDEN_CROPS[p.crop];
+      const rem = this.remain(i);
+      pots.push(`<button class="gd-pot${this.sel === i ? ' on' : ''}${p && rem <= 0 ? ' ready' : ''}${this.glowPot === i ? ' tut-glow' : ''}" data-pot="${i}">
+        <span class="ic">${c ? c.icon : '🪴'}</span><span class="nm">${c ? c.name + (p.shiny ? ' ✨' : '') : '빈 화분'}</span>
+        <small>${c ? `<span data-rem="${i}">${rem > 0 ? fmt(rem) : '다 폈다! 🌼'}</span>${p.watered ? ' 💧' : ''}` : '+ 심기'}</small></button>`);
+    }
+    if (st.slots < 18) pots.push(`<button class="gd-pot lock" data-pot="expand"><span class="ic">🔒</span><span class="nm">칸 넓히기</span><small>${R.expand[st.slots / R.slotsPerLevel - 1]}💰 · +6칸</small></button>`);
+    this.el.querySelector('.gd-pots').innerHTML = pots.join('');
+    this.renderSheet();
+    this.sync3d();
+  }
+
+  select(i) {
+    this.sel = this.sel === i ? -1 : i;
+    this.render();
+  }
+
+  // 고른 화분의 할 일 (9장 '버튼 옆 남은 시간 → 줄어든 시간')
+  renderSheet() {
+    const sh = this.el.querySelector('.gd-sheet');
+    const st = this.st;
+    const i = this.sel;
+    if (i < 0) {
+      sh.innerHTML = '<p class="gd-hint">화분을 눌러서 심고, 물 주고, 수확해요 🌷</p>';
+      return;
+    }
+    const p = this.plot(i);
+    if (!p) {
+      // 심기: 열린 작물 + 잠긴 작물(수확 몇 번)
+      const open = new Set(st.unlocked || []);
+      const tutSeed = this.tut === 'plant' && !st.tutorial?.seed;
+      sh.innerHTML = `<div class="gd-title">🪴 ${i + 1}번 화분 · 뭐 심을까?</div><div class="gd-crops">` +
+        (tutSeed ? `<button class="gd-crop tut-glow" data-do="tutseed"><span class="ic">🌼</span>데이지<small>처음이라 1분컷 ✌️ · 0💰</small></button>` : '') +
+        Object.entries(GARDEN_CROPS).map(([id, c]) => {
+          const ok = open.has(id);
+          return `<button class="gd-crop${ok ? '' : ' lock'}" data-do="plant" data-crop="${id}" ${ok ? '' : 'disabled'}><span class="ic">${ok ? c.icon : '🔒'}</span>${c.name}<small>${ok ? `${c.min >= 60 ? c.min / 60 + '시간' : c.min + '분'} · ${c.seed}💰 → ${c.sell}💰` : `수확 ${c.unlock}번이면 열려`}</small></button>`;
+        }).join('') + '</div>';
+      return;
+    }
+    const c = GARDEN_CROPS[p.crop];
+    const rem = this.remain(i);
+    if (rem <= 0) {
+      sh.innerHTML = `<div class="gd-title">${c.icon} ${c.name}${p.shiny ? ' ✨ 반짝!' : ''}</div><button class="big gd-act${this.tut === 'harvest' ? ' tut-glow' : ''}" data-do="harvest">✂️ 수확 · 다 폈다! 🌼</button>`;
+      return;
+    }
+    // 💧 물
+    const wTo = rem * R.water;
+    const water = p.watered
+      ? `<button class="soft gd-act" disabled>💧 물 주기</button><small>이번엔 물 줬어! 다음 심을 때 또 💧</small>`
+      : `<button class="soft gd-act${this.tut === 'water' ? ' tut-glow' : ''}" data-do="water">💧 물 주기</button><small>${fmt(rem)} → ${fmt(wTo)} · 공짜 💧</small>`;
+    // 🧪 영양제
+    const left = R.boostPerDay - (st.boost_used_today || 0);
+    const bTo = Math.max(0, rem - R.boostMin * 60000);
+    let boost;
+    if ((p.boosts || 0) >= R.boostPerPlot) boost = `<button class="soft gd-act" disabled>🧪 영양제</button><small>이 칸엔 영양제 다 썼어 (2/2)</small>`;
+    else if (left <= 0) boost = `<button class="soft gd-act" disabled>🧪 영양제</button><small>오늘 영양제 끝! 내일 또 쓰자 🌙</small>`;
+    else if ((st.boosts || 0) > 0 || this.tut === 'boost') boost = `<button class="soft gd-act${this.tut === 'boost' ? ' tut-glow' : ''}" data-do="boost">🧪 영양제 ×${st.boosts || (this.tut === 'boost' ? 1 : 0)}</button><small>${bTo <= 0 ? `${fmt(rem)} → 바로 펴짐! 🌼` : `${fmt(rem)} → ${fmt(bTo)}`} · 오늘 ${left}개 더 쓸 수 있어</small>`;
+    else {
+      const buyLeft = R.boostBuyPerDay - (st.boost_bought_today || 0);
+      boost = buyLeft > 0
+        ? `<button class="soft gd-act" data-do="buy">🛒 영양제 40💰에 사기</button><small>오늘 ${buyLeft}개 더 살 수 있어</small>`
+        : `<button class="soft gd-act" disabled>🛒 영양제</button><small>오늘은 더 못 사. 수확 10번마다 1개 생겨 ✨</small>`;
+    }
+    sh.innerHTML = `<div class="gd-title">${c.icon} ${c.name} · 다 자라기까지 <span data-rem="${i}">${fmt(rem)}</span></div>
+      <div class="gd-row">${water}</div><div class="gd-row">${boost}</div>`;
+  }
+
+  // 서버 호출 공통: 연타 막기 + 오류 문구 + 상태 새로 받기
+  async act(fn, body, then) {
+    if (this.busy) return;
+    this.busy = true;
+    const r = await call(fn, body);
+    this.busy = false;
+    if (r.error) {
+      let msg = ERR[r.error] || '잠시 뒤 다시 해 주세요 🥲';
+      if (r.error === 'locked' && r.need) msg = `수확 ${r.need}번이면 열려요`;
+      if (r.error === 'already') msg = fn === 'garden_water' ? '이번엔 물 줬어! 다음 심을 때 또 💧' : '이미 받았어요';
+      if (r.error === 'day_max') msg = fn === 'garden_buy_boost' ? '오늘은 더 못 사. 수확 10번마다 1개 생겨 ✨' : '오늘 영양제 끝! 내일 또 쓰자 🌙';
+      if (r.error === 'coins' && r.cost) msg = `💸 ${r.cost}💰가 필요해요`;
+      if (r.error === 'garden_cap') msg = ERR.garden_cap + (r.left ? ` (오늘 ${r.left}💰 남음)` : '');
+      this.game.toast('🌷 ' + msg);
+      return r;
+    }
+    await this.refresh();
+    then?.(r);
+    return r;
+  }
+
+  doAction(what, d) {
+    const i = this.sel;
+    const g = this.game;
+    if (what === 'plant') return this.act('garden_plant', { plot: i, crop: d.crop }, () => {
+      g.claimFirst('first_plant');
+      g.toast(`🌱 ${GARDEN_CROPS[d.crop].name} 심었어! 나갔다 와도 알아서 큼 😴`);
+    });
+    if (what === 'tutseed') return this.act('garden_tutorial_seed', { plot: i }, () => {
+      g.claimFirst('first_plant');
+      this.tutorialStep();
+    });
+    if (what === 'water') return this.act('garden_water', { plot: i }, () => {
+      g.toast('💧 촉촉! 남은 시간이 줄었어 ✨');
+      this.tutorialStep();
+    });
+    if (what === 'boost') return this.boost(i);
+    if (what === 'buy') return this.act('garden_buy_boost', { qty: 1 }, () => g.toast('🧪 영양제 1개 샀어!'));
+    if (what === 'harvest') return this.act('garden_harvest', { plot: i }, (r) => this.afterHarvest(r));
+    if (what === 'sell') return this.act('garden_sell', { crop: d.crop, qty: Number(d.qty), shiny: d.shiny === '1' }, (r) => {
+      g.toast(`💐 납품 완료! +${r.gain}💰`);
+      g.claimFirst('first_sell');
+      g.tutEvent('sell');
+      this.sel = -1;
+      this.render();
+    });
+  }
+
+  // 튜토리얼 무료 영양제(계정당 1번)를 먼저 받고 쓰기
+  async boost(i) {
+    if (this.tut === 'boost' && !this.st.tutorial?.boost && !(this.st.boosts > 0)) {
+      const t = await call('garden_tutorial_boost');
+      if (t.error && t.error !== 'already') return this.game.toast('🌷 ' + (ERR[t.error] || '영양제를 못 받았어요'));
+    }
+    return this.act('garden_boost', { plot: i }, (r) => {
+      this.game.toast(r.ready ? '🧪 와 바로 폈다 🌼 이제 따 보자' : '🧪 쑥! 1시간 줄었어');
+      this.tutorialStep();
+    });
+  }
+
+  afterHarvest(r) {
+    const got = r.got || [];
+    if (!got.length) return this.game.toast('🌷 아직 다 핀 꽃이 없어요');
+    const names = got.map((x) => GARDEN_CROPS[x.crop]?.icon + (x.shiny ? '✨' : '')).join('');
+    this.game.toast(`✂️ 수확! ${names}${r.bonus_boost ? ' · 수확 10번 보너스 🧪+1' : ''}`);
+    this.game.claimFirst('first_harvest');
+    this.sel = -1;
+    this.render();
+    this.tutorialStep();
+  }
+
+  // 💐 납품: 가방(보통·반짝 따로) → 한 종류씩 전부 (하루 남은 한도 안에서)
+  sellSheet() {
+    const st = this.st;
+    const bag = Object.entries(st?.bag || {}).filter(([, n]) => n > 0);
+    const sh = this.el.querySelector('.gd-sheet');
+    this.sel = -1;
+    this.el.querySelectorAll('.gd-pot.on').forEach((b) => b.classList.remove('on'));
+    if (!bag.length) {
+      sh.innerHTML = '<p class="gd-hint">가방이 비었어. 다 핀 꽃을 ✂️ 수확해 와! 🧺</p>';
+      return;
+    }
+    const left = st.sell_left ?? R.sellCapPerDay;
+    sh.innerHTML = `<div class="gd-title">💐 코스메 공방에 납품 · 오늘 ${left}💰 남음</div><div class="gd-crops">` + bag.map(([k, n]) => {
+      const shiny = k.endsWith('*');
+      const id = shiny ? k.slice(0, -1) : k;
+      const c = GARDEN_CROPS[id];
+      if (!c) return '';
+      const qty = Math.max(0, Math.min(n, Math.floor(left / c.sell)));
+      return `<button class="gd-crop${this.tut === 'sell' ? ' tut-glow' : ''}" data-do="sell" data-crop="${id}" data-qty="${qty}" data-shiny="${shiny ? 1 : 0}" ${qty ? '' : 'disabled'}><span class="ic">${c.icon}${shiny ? '✨' : ''}</span>${c.name} ×${n}<small>${qty ? `${qty}개 → +${qty * c.sell}💰` : '오늘 납품 끝 💐'}</small></button>`;
+    }).join('') + '</div>';
+  }
+
+  async expand() {
+    const st = this.st;
+    const cost = R.expand[(st.slots / R.slotsPerLevel) - 1];
+    if (cost == null) return this.game.toast('🌷 ' + ERR.max);
+    if (!confirm(`정원을 6칸 넓힐까요? (${cost}💰)`)) return;
+    this.act('garden_expand', {}, () => this.game.toast(`🌷 정원이 ${this.st.slots}칸이 됐어!`));
+  }
+
+  help() {
+    this.game.toast('❔ 정원 사용법은 위 말풍선을 봐 주세요');
+    this.showTip(`🌷 정원 사용법
+🌱 보통 2~3시간이면 다 자라. 나갔다 와도 알아서 큼! (30분짜리, 자기 전에 심는 8시간짜리도 있어)
+💧 물은 심을 때마다 1번 공짜 → 남은 시간 30% ↓
+🧪 영양제는 1개에 1시간 ↓ · 한 칸에 2개, 하루 10개까지
+🛒 영양제는 게임 돈(💰)으로만 살 수 있어 (하루 5개)
+🌼 다 핀 꽃은 안 시들어. 편할 때 와서 따면 됨
+💐 코스메 공방에 납품하면 💰 · 하루 500💰까지 (남은 건 가방에 쏙)
+✨ 가끔 반짝 꽃이 피는데 도감에 모아 봐!`, true);
+  }
+
+  showTip(text, closable) {
+    const t = this.el.querySelector('.gd-tip');
+    t.innerHTML = esc(text).replace(/\n/g, '<br>') + (closable ? ' <button class="link gd-tipx">닫기</button>' : '');
+    t.classList.toggle('hidden', !text);
+    const x = t.querySelector('.gd-tipx');
+    if (x) x.onclick = () => t.classList.add('hidden');
+  }
+
+  // ── 튜토리얼 5단계(심기→물→영양제) · 6단계(수확→납품) — 9장 말풍선 ──
+  tutorialStep() {
+    const tut = this.game.state.tut;
+    this.tut = null;
+    this.glowPot = -1;
+    this.el.querySelector('.gd-sell').classList.remove('tut-glow');
+    if (!this.isOpen || !this.st || (tut !== 5 && tut !== 6)) return this.render();
+    const p0 = this.plot(0);
+    if (tut === 5) {
+      if (!p0) {
+        this.tut = 'plant';
+        this.glowPot = 0;
+        if (this.sel !== 0) this.sel = 0;
+        this.showTip('여기가 내 정원 🌷 데이지 하나 심어 볼까?');
+      } else if (this.remain(0) > 0 && !p0.watered) {
+        this.tut = 'water';
+        this.sel = 0;
+        this.showTip('원래는 2~3시간 걸리는데 처음이라 1분컷 ✌️\n물 주면 남은 시간 30% 줄어들어 💧 심을 때마다 한 번, 공짜!');
+      } else if (this.remain(0) > 0) {
+        this.tut = 'boost';
+        this.sel = 0;
+        this.showTip('봐봐 벌써 줄었지? ✨\n이건 영양제 🧪 1시간 줄여 줌! 첫 개는 선물이야 🎁');
+      } else {
+        this.game.tutEvent('garden');
+        return setTimeout(() => this.tutorialStep(), 700);
+      }
+    } else if (tut === 6) {
+      const bagN = Object.values(this.st.bag || {}).reduce((a, n) => a + n, 0);
+      if (p0 && this.remain(0) <= 0) {
+        this.tut = 'harvest';
+        this.sel = 0;
+        this.showTip('와 바로 폈다 🌼 톡 누르면 수확! 다 핀 꽃은 안 시드니까 천천히 와도 돼 💗');
+      } else if (bagN > 0) {
+        this.tut = 'sell';
+        this.showTip('코스메 공방에 납품하면 💰 들어옴! 이 꽃으로 화장품 만든대 💄  → 아래 [💐 납품하기]');
+        this.el.querySelector('.gd-sell').classList.add('tut-glow');
+      } else {
+        this.showTip('');
+      }
+    }
+    this.render();
+  }
+}

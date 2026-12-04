@@ -763,3 +763,39 @@ body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-ba
 .mk-slot button:first-child { flex: 1; text-align: left; }
 .mk-slot button:last-child { border-left: 1px solid #f3c2da; }
 .mk-free { color: #2fae5f; }
+/* 🌷 리본 가든 (gardenUI.js) — PC 오른쪽 패널 / 폰 아래 시트 */
+#garden { position: fixed; right: 12px; top: 12px; bottom: 12px; width: 380px; z-index: 12; display: flex; flex-direction: column; gap: 8px; background: #fff8ef; border: 3px solid var(--pink2); border-radius: 22px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffd1e6; padding: 12px; overflow: hidden; }
+#garden.hidden { display: none; }
+body.garden-open #menubar, body.garden-open #room-bar, body.garden-open #hud .card:not(.stats), body.garden-open #quest, body.garden-open #action-btn, body.garden-open #chat, body.garden-open #btn-settings { display: none !important; }
+.gd-head { display: flex; align-items: center; gap: 6px; color: var(--pink); font-size: 18px; }
+.gd-head .gd-info { flex: 1; font-size: 11px; color: #8a5a7a; text-align: right; }
+.gd-head button { border: none; background: #ffe6f2; border-radius: 50%; width: 30px; height: 30px; font-size: 14px; flex: none; }
+.gd-tip { background: #fff; border: 2px dashed var(--pink2); border-radius: 14px; padding: 8px 10px; font-size: 13px; line-height: 1.45; }
+.gd-pots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; overflow-y: auto; max-height: 40%; }
+.gd-pot { border: 2px solid #f3c2da; background: #fff; border-radius: 14px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.gd-pot .ic { font-size: 24px; }
+.gd-pot .nm { font-size: 12px; }
+.gd-pot small { font-size: 11px; color: #8a5a7a; }
+.gd-pot.on { border-color: var(--pink); box-shadow: 0 0 0 3px #ffd1e6; }
+.gd-pot.ready { background: #fffbe6; border-color: #ffd54a; }
+.gd-pot.lock { background: #f7f2f5; }
+.gd-sheet { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.gd-title { font-size: 14px; font-weight: bold; }
+.gd-hint { opacity: 0.7; font-size: 13px; text-align: center; margin: 8px 0; }
+.gd-crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gd-crop { border: 2px solid #f3c2da; background: #fff; border-radius: 12px; padding: 5px 2px; font-size: 12px; display: flex; flex-direction: column; align-items: center; }
+.gd-crop .ic { font-size: 22px; }
+.gd-crop small { font-size: 10px; color: #8a5a7a; text-align: center; }
+.gd-crop.lock { opacity: 0.55; }
+.gd-row { display: flex; align-items: center; gap: 8px; }
+.gd-row small { font-size: 12px; color: #8a5a7a; }
+.gd-act { white-space: nowrap; padding: 8px 12px; }
+.gd-foot { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px; }
+.tut-glow { animation: tutGlow 1s ease-in-out infinite; border-color: #ff4fa0 !important; }
+@keyframes tutGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 79, 160, 0.7); } 50% { box-shadow: 0 0 0 7px rgba(255, 79, 160, 0); } }
+@media (max-width: 760px) {
+  #garden { top: auto; left: 8px; right: 8px; width: auto; height: 56vh; bottom: 8px; padding: 10px; }
+  .gd-pots { grid-template-columns: repeat(6, 1fr); max-height: 34%; }
+  .gd-pot .nm { display: none; }
+  .gd-pot .ic { font-size: 20px; }
+}

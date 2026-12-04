@@ -6,6 +6,7 @@ export function mat(color) {
   let m = cache.get(color);
   if (!m) {
     m = new THREE.MeshToonMaterial({ color });
+    m.userData.shared = true;
     cache.set(color, m);
   }
   return m;

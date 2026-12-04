@@ -9,6 +9,8 @@ import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, migrateTutorial } from './tutorial.js';
 import { withDefault, normalizeMakeup } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
+import { GardenUI } from './gardenUI.js';
+import { buildGarden } from './gardenScene.js';
 import { setFaceScale } from './avatar.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
@@ -272,7 +274,7 @@ const game = {
     game.claims['first:' + kind] = true;
     applyEco(game, r);
     game.changed();
-    const name = { first_prop: '첫 소품', first_save: '첫 저장', room_info: '방 소개', first_visit: '첫 방 구경', first_sticker: '첫 인사 스티커', first_outfit: '첫 코디', first_diary: '첫 다이어리' }[kind];
+    const name = { first_prop: '첫 소품', first_save: '첫 저장', room_info: '방 소개', first_visit: '첫 방 구경', first_sticker: '첫 인사 스티커', first_outfit: '첫 코디', first_diary: '첫 다이어리', first_plant: '첫 씨앗 심기', first_harvest: '첫 수확', first_sell: '첫 납품', first_buy: '첫 구매' }[kind];
     game.toast(`🎁 ${name} 보상 +${r.amount}💰`);
     fx('coin', player.position.clone().setY(1.2));
   },
@@ -443,6 +445,14 @@ const game = {
       return game.ui.dialog('✏️ 닉네임', '이제 친구들 방에 놀러 가 볼까? 💞\n방 구경·방명록·친구는 닉네임을 정하면 열려요', [
         { label: '✏️ 닉네임 정하기', fn: () => { game.endTalk(); game.nickUI.open(); } },
         { label: '나중에 (튜토리얼 끝내기)', fn: () => { game.endTalk(); state.tut = TUT_DONE; game.changed(); game.tutFinish(); } },
+      ]);
+    }
+    if ((state.tut === 5 || state.tut === 6) && cur.id === 'room' && !game.roomOwner && game.net?.opts) {
+      game.mode = 'dialog';
+      const first = state.tut === 5;
+      return game.ui.dialog('🌷 리본 가든', first ? '방 앞 베란다에 내 정원이 생겼어 🌷\n데이지 하나 심어 볼까? 처음 한 번은 1분컷 ✌️' : '정원에 핀 꽃을 따서 코스메 공방에 납품해 보자 💐', [
+        { label: '🌷 가든 열기', fn: () => { game.endTalk(); game.gardenUI.open(); } },
+        { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
     if (state.tut !== 2 || cur.id !== 'room') return;
@@ -857,6 +867,8 @@ game.roomBar = new RoomBar(game);
 game.roomBar.update(cur.id);
 game.nickUI = new NickUI(game);
 game.makeupPanel = new MakeupPanel(game);
+game.gardenUI = new GardenUI(game);
+game.garden3d = buildGarden(getMap('room').root); // 🌷 내 방 앞 베란다 화분
 if (SERVER_ON) for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있으면 방 구경 단계 (닉네임은 그때 정함)
 game.menu.update(cur.id);
 game.friends = new Friends(game);
@@ -1182,6 +1194,7 @@ addEventListener('keydown', (e) => {
     else if (game.mode === 'play') game.settings.open();
     else if (game.mode === 'dialog') game.endTalk();
     else if (game.mode === 'panel') game.panel?.close();
+    else if (game.mode === 'garden') game.gardenUI.close();
     else if (game.mode === 'closet' && game.ui.closetKind !== 'first') game.closeCloset(false);
     else if (game.mode === 'help') game.ui.showHelp(false);
     else if (game.mode === 'bag') game.toggleBag(false);
@@ -1711,6 +1724,7 @@ function tick() {
   if (cur.npcs.length) updateNPCs(cur.npcs, dt, t, player.position, game.talkingTo);
   for (const f of cur.farms) f.update(t);
   cur.update(t, dt);
+  if (cur.id === 'room') game.garden3d?.update(t);
   updateParticles(dt);
   updateLighting();
   updateCamera(dt);

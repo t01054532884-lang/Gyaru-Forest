@@ -282,6 +282,7 @@ export class RoomBar {
       if (!a || game.mode !== 'play') return;
       const own = !game.roomOwner;
       if (a === 'decor') game.openDecor();
+      else if (a === 'garden') game.gardenUI.open();
       else if (a === 'gb') game.guestbook.open(game.roomOwner || game.myUid, game.roomOwnerName, own);
       else if (a === 'hi') game.guestbook.open(game.roomOwner, game.roomOwnerName, false, true);
       else if (a === 'info') game.roomInfoUI.open(game.myRoomInfo);
@@ -294,6 +295,6 @@ export class RoomBar {
     if (!inRoom) return;
     this.el.innerHTML = this.game.roomOwner
       ? '<button data-a="gb">📒 방명록</button><button data-a="hi">👋 인사 스티커</button>'
-      : '<button data-a="decor" class="main">🎀 꾸미기</button><button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
+      : '<button data-a="decor" class="main">🎀 꾸미기</button><button data-a="garden">🌷 가든</button><button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
   }
 }

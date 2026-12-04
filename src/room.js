@@ -555,6 +555,21 @@ export function roomMap() {
   m.fixedCam = (pos, look, aspect) => {
     let k = aspect < 0.6 ? 2.5 : aspect < 0.8 ? 2.1 : aspect < 1.2 ? 1.35 : 1;
     if (m.zoomNear) k *= 0.62;
+    if (m.gardenView) {
+      // 🌷 가든: 앞쪽 베란다 화분을 내려다봄 (폰은 아래 패널만큼 화분이 위쪽에 오게)
+      const phone = aspect < 0.8;
+      // PC 는 오른쪽 패널만큼 화분을 왼쪽 빈 곳으로 (보는 점을 오른쪽으로 옮김)
+      if (phone) {
+        // 폰: 아래 56% 는 패널 → 화분 줄이 상태 카드와 패널 사이에 오게 정면 위에서 멀리
+        pos.set(0, 14, 19);
+        look.set(0, -7.5, 3.6);
+        return;
+      }
+      const sx = 2.1;
+      pos.set(sx + 1.6 * k, 5.2 * k, 6.1 + 4.6 * k);
+      look.set(sx, 0, 6.3);
+      return;
+    }
     pos.set(5.7 * k, 7.3 * k, 7.4 * k);
     look.set(-0.5, 0.5, -0.5);
   };
