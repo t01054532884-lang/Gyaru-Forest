@@ -4,6 +4,7 @@
 // 접속: wss://<worker>/ws?map=plaza&ch=1&token=<Supabase 로그인 토큰>&invite=<초대 코드>
 import { DurableObject } from 'cloudflare:workers';
 import { checkChat } from './filter.js';
+export { DmRoom } from './dm.js';
 
 const MAPS = new Set(['plaza', 'farm', 'mine', 'camp']);
 const CHANNELS = 5;
@@ -78,6 +79,26 @@ export default {
       const out = {};
       for (const [k, n] of Object.entries(rooms)) if (k.startsWith('room:')) out[k.slice(5)] = n;
       return json(out);
+    }
+
+    // 💬 DM 대화방: wss://<worker>/dm/<thread_id>?token=&invite= (멤버·단짝·차단은 Supabase dm_member_check가 판단)
+    const dmm = url.pathname.match(/^\/dm\/([0-9a-f-]{36})$/);
+    if (dmm) {
+      if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket only' }, 426);
+      if (env.INVITE_CODE && url.searchParams.get('invite') !== env.INVITE_CODE) return json({ error: '초대 코드가 달라요' }, 403);
+      const token = url.searchParams.get('token');
+      const me = await whoIs(env, token);
+      if (!me) return json({ error: '로그인이 필요해요' }, 401);
+      if (!me.nick) return json({ error: '닉네임을 먼저 정해요' }, 403);
+      const chk = await rpc(env, token, 'dm_member_check', { thread_id: dmm[1] });
+      if (!chk || chk.error) return json({ error: chk?.error || 'server' }, 403);
+      const headers = new Headers(req.headers);
+      headers.set('X-Thread', dmm[1]);
+      headers.set('X-Uid', me.uid);
+      headers.set('X-Nick', encodeURIComponent(me.nick));
+      headers.set('X-Token', token);
+      headers.set('X-Meta', JSON.stringify({ can_send: chk.can_send, me: chk.me, members: chk.members }));
+      return env.DMS.get(env.DMS.idFromName('dm:' + dmm[1])).fetch(new Request(req.url, { headers }));
     }
 
     if (url.pathname === '/ws') {

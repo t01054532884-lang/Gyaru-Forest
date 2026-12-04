@@ -5,9 +5,9 @@
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "DMS", "class_name": "DmRoom" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["DmRoom"] }],
   "vars": {
     "SUPABASE_URL": "https://eahxqdqdrnjwegoxaaos.supabase.co",
     "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhaHhxZHFkcm5qd2Vnb3hhYW9zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NjIwMDAsImV4cCI6MjExMTUzODAwMH0.QJcSwggs2Q0dGCSGH0g6xOkTpAtwC7E8d-SlT9f7ZEY"

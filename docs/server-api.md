@@ -114,3 +114,16 @@ sku 이름: `seed:<작물>` `cloth:<옷id>` `sapling:<과일>` `field:1|2` `chic
 | `claim_first` | 'first_plant' 30 · 'first_harvest' 50 · 'first_sell' 50 · 'first_buy' 50 (추가) | 실제 기록 있을 때만 · not_yet, already |
 - 작물·규칙 숫자는 `src/garden.js` (서버와 같은 값). 바꾸면 관리자팀이 gen-catalog 로 서버에 다시 적용.
 - 아직 없음: 스토리 보상에서 영양제 +1 / 7일 연속 +3 (스토리 서버 만들 때).
+
+## 💬 DM · 👭 모임 (schema-15·16, 방 서버 dm.js — 2026-12-06)
+2팀 요청서(`docs/dev2-api-request.md`, dev2-dm 브랜치)의 이름·모양을 그대로 따름. 다른 점만 적음.
+- **사진 올리기**: `dm_photo_upload(thread_id, kind, bytes, mime)` → `{ key, bucket:'dm', path, expires_in }` (put_url 아님).
+  화면이 Supabase Storage에 직접 올림: `supabase.storage.from('dm').upload(path, blob, { contentType })` — 10분 안, 내가 받은 path만 됨(저장소 규칙).
+  메시지 보내기: `{ type:'send', kind:'roomshot'|'photo', photo:{ path, w, h }, room?:{ owner, nick } }`.
+  받을 때 `photo.url`은 null → 화면이 `storage.from('dm').createSignedUrl(path, 3600)`로 받음(대화방 멤버만 됨). 90일 지나면 `photo.expired:true, path:null`.
+  R2는 결제 등록 뒤 옮길 예정(그때 path 모양 유지).
+- **신고**: Supabase 함수가 아니라 방 서버로 `{ type:'report', seq, reason, detail }` → `{ type:'report-ok', seq, ok }`. 서버가 앞뒤 20개를 붙여 `dm_report` 기록, 단체방 3명이면 `protect`, `sexual`이면 사진을 '만료'로 바꿈.
+- 접속: `wss://gyaru-forest-plaza.choose-c.workers.dev/dm/<thread_id>?token=<access token>&invite=<초대 코드>` (초대 코드는 지금 방 연결과 같음).
+- 새 DM 알림: 대화방을 안 연 멤버에게 지금 있는 맵 방으로 `{ type:'dm-notify', thread_id, seq, from_nick, kind, preview }`.
+- `dm_settings()`의 `minor`는 나이 정보가 아직 없어 항상 true.
+- 모임 시스템 메시지("○○님이 들어왔어요")는 아직 없음(다음에 방 서버에서).
