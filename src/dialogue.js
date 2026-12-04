@@ -26,15 +26,48 @@ const LULU_CHAT = [
 ];
 // 🎀 루루 팬시숍 (가구·소품·벽 장식·바닥·벽지). 사고팔기는 서버 eco_buy/eco_sell 붙이면 열림
 const SHOP_KINDS = [['furniture', '🪑 가구'], ['prop', '🎁 작은 소품'], ['wall', '🖼️ 벽 장식'], ['floor', '🧱 바닥'], ['wallpaper', '🧱 벽지']];
-function fancyShop(npc, game) {
-  const lines = SHOP_KINDS.map(([k, n]) => {
-    const list = Object.values(ROOM_ITEMS).filter((d) => d.kind === k && d.price > 0);
-    const ps = list.map((d) => d.price);
-    return `${n} ${list.length}종 · ${Math.min(...ps)}~${Math.max(...ps)}💰`;
-  });
-  game.ui.dialog(npc.def.name, `우리 가게 물건이야! 💖\n${lines.join('\n')}\n사고팔기는 곧 열려~ 지금은 [🎀 꾸미기]에서 🔒 붙은 걸 미리 구경해 봐!`, [
+// 🎀 루루 팬시숍 = 2D 방 소품 (그림 있는 것). 사기 = 서버 eco_buy 'room:<code>' (보유 수 +1) · 💗 찜 = 결제 없이 갖고 싶어요 (13번 3-2)
+const FANCY_KINDS = [['floor', '🪑 가구'], ['rug', '🧶 러그'], ['wall', '🖼️ 벽 장식'], ['top', '🎁 위에 올리는 소품'], ['small', '👜 바닥 소품']];
+function fancyShop(npc, game, msg) {
+  game.ui.dialog(npc.def.name, msg || `뭐 볼래? 💖 (지금 ${game.state.coins}💰)\n산 건 [🎀 꾸미기]에서 바로 놓을 수 있어!`, [
+    ...FANCY_KINDS.map(([k, n]) => ({ label: n, fn: () => fancyList(npc, game, k) })),
+    { label: '💗 내 찜 목록', fn: () => wishList(npc, game) },
     { label: '↩ 돌아가기', fn: () => lulu(npc, game) },
+  ], { grid: true });
+}
+function fancyList(npc, game, kind) {
+  const list = Object.entries(ROOM_ITEMS).filter(([, d]) => d.art && d.kind2d === kind && d.price > 0);
+  game.ui.dialog(npc.def.name, `골라골라~ (지금 ${game.state.coins}💰)`, [
+    ...list.map(([code, d]) => ({ label: `${game.isWished?.(code) ? '💗 ' : ''}${d.name} · ${d.price}💰`, fn: () => fancyItem(npc, game, code) })),
+    { label: '↩ 돌아가기', fn: () => fancyShop(npc, game) },
+  ], { grid: true });
+}
+function fancyItem(npc, game, code) {
+  const d = ROOM_ITEMS[code];
+  const have = game.roomOwned?.(code) || 0;
+  game.ui.dialog(npc.def.name, `${d.name} · ${d.price}💰${have ? ` (지금 ${have}개 있음)` : ''}\n방에 놓으면 완전 예쁠걸? ✨`, [
+    { label: `💳 살래 (${d.price}💰)`, disabled: game.state.coins < d.price, fn: () => buyRoom(npc, game, code) },
+    { label: game.isWished?.(code) ? '💔 찜 빼기' : '💗 찜', fn: () => { game.toggleWish?.(code, d.name); fancyItem(npc, game, code); } },
+    { label: '↩ 다른 거 볼래', fn: () => fancyList(npc, game, d.kind2d) },
   ]);
+}
+async function buyRoom(npc, game, code) {
+  const d = ROOM_ITEMS[code];
+  if (game.state.coins < d.price) return fancyShop(npc, game, '앗 돈이 모자라~ 🥲');
+  const r = await pay(game, 'eco_buy', { sku: `room:${code}`, qty: 1 }, () => void (game.state.coins -= d.price));
+  if (r.error) return fancyShop(npc, game, r.msg);
+  game.onRoomBought?.(code, r);
+  game.fx('harvest', game.player.position);
+  game.changed();
+  game.claimFirst?.('first_buy');
+  fancyShop(npc, game, `${d.name} 득템! 💖 [🎀 꾸미기]에서 놓아 봐`);
+}
+function wishList(npc, game) {
+  const list = (game.state.wish || []).filter((k) => ROOM_ITEMS[k] || CLOTHES[k.split(':')[1]]);
+  game.ui.dialog(npc.def.name, list.length ? '💗 찜해 둔 것들! 세일·신상 소식 오면 알려 줄게' : '아직 찜한 게 없어~ 마음에 드는 거 💗 눌러 둬!', [
+    ...list.filter((k) => ROOM_ITEMS[k]).map((k) => ({ label: `💗 ${ROOM_ITEMS[k].name} · ${ROOM_ITEMS[k].price}💰`, fn: () => fancyItem(npc, game, k) })),
+    { label: '↩ 돌아가기', fn: () => fancyShop(npc, game) },
+  ], { grid: true });
 }
 
 function lulu(npc, game) {
@@ -122,6 +155,7 @@ function tryOn(npc, game, id, color) {
   };
   game.ui.dialog(npc.def.name, `어때? 잘 어울린다~ 💕 (${c.name}${c.kind === 'acc' ? '' : ' · ' + COLOR_NAMES[color]} · ${c.price}💰)`, [
     { label: `💳 살래 (${c.price}💰)`, disabled: game.state.coins < c.price, fn: () => { game.previewOutfit?.(null); buy(npc, game, id, color); } },
+    { label: game.isWished?.(`cloth:${id}`) ? '💔 찜 빼기' : '💗 찜', fn: () => { game.toggleWish?.(`cloth:${id}`, c.name); tryOn(npc, game, id, color); } },
     { label: c.kind === 'acc' ? '↩ 다른 거 볼래' : '🎨 다른 색', fn: back },
   ]);
 }

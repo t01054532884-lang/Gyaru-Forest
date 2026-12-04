@@ -28,7 +28,7 @@ import { PhotoMode } from './photoMode.js';
 import { CHAR2D } from './paperdoll.js';
 import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
-import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT } from './roomNet.js';
+import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
 import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, ecoErrText } from './eco.js';
 import { MenuBar } from './menubar.js';
@@ -1666,6 +1666,27 @@ function update2DRoom() {
     room2d.setLayout(room.room);
   }
 }
+// 🔒 첫 방은 '나만 보기' (서버 기본값 private) → 첫 저장 때 한 번만 "친구에게 보여 줄까?" (11번 F)
+function askShareOnce() {
+  if (state.askedShare || !isOnline(game)) return;
+  state.askedShare = true;
+  game.changed();
+  setTimeout(() => {
+    if (game.mode !== 'decor' && game.mode !== 'play') return;
+    const vis = game.myRoomInfo?.visibility || 'private';
+    if (vis !== 'private') return;
+    game.ui.dialog('💗 내 룸 공개', '예쁘게 꾸몄다! 친구에게 보여 줄까?\n지금은 나만 볼 수 있어 🔒 (나중에 [⚙️ 방 설정]에서도 바꿀 수 있어)', [
+      { label: '💗 친구에게 보여 주기', fn: async () => {
+        game.ui.closeDialog();
+        const r = await setRoomInfo({ vis: 'friends' });
+        if (r?.error) return game.toast('바꾸지 못했어요 — [⚙️ 방 설정]에서 다시 해 봐요');
+        game.onRoomInfoSaved({ visibility: 'friends' });
+        game.toast('💗 이제 친구가 놀러 올 수 있어요');
+      } },
+      { label: '🔒 아직 나만', fn: () => game.ui.closeDialog() },
+    ]);
+  }, 700);
+}
 // 🎁 튜토리얼 ② 선물 3개 — 하나씩 열면 안에 든 것 보여 주기 (시작 지급 세트 그대로, 상자만)
 function openGift(n) {
   if (n >= GIFTS.length) {
@@ -1710,6 +1731,24 @@ function renderChecklist() {
     CHECKLIST.map(([t, k, go]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}">${done(k) ? '✅' : '⬜'} ${t}</button>`).join('');
 }
 setInterval(renderChecklist, 5000);
+// 💗 찜 (결제 없이 갖고 싶어요 — 테스트 판단 기준 4번). 지금은 이 기기 + 진행 저장, 서버 함수가 나오면 같이 보냄
+game.isWished = (sku) => (state.wish || []).includes(sku);
+game.toggleWish = (sku, name) => {
+  state.wish ||= [];
+  const on = !state.wish.includes(sku);
+  state.wish = on ? [...state.wish, sku] : state.wish.filter((k) => k !== sku);
+  game.changed();
+  game.toast(on ? `💗 ${name} 찜! 세일·신상 소식 오면 알려 줄게` : `💔 ${name} 찜 뺐어요`);
+  game.onWish?.(sku, on); // 서버 기록 (관리자팀 함수 이름 정해지면)
+};
+// 🎀 방 소품 산 수 → 꾸미기 목록의 가진 수
+game.roomOwned = (code) => getMap('room').owned?.[code] || 0;
+game.onRoomBought = (code, r) => {
+  const room = getMap('room');
+  if (r?.room_items && typeof r.room_items === 'object') room.owned = { ...r.room_items };
+  else room.owned[code] = (room.owned[code] || 0) + 1;
+  room.saveLocal();
+};
 // 📸 방 사진 모드 (2D 방에서, 내 방·남의 방 모두 — 내 캐릭터만 찍힘)
 game.photo = new PhotoMode(game);
 game.openPhoto = () => {
@@ -1739,6 +1778,7 @@ function openDecor2D() {
       const res = await saveMyRoom(layout);
       if (res.ok) {
         game.tutEvent('save');
+        askShareOnce();
         room.room = sanitizeRoom(layout);
         room.rebuild();
         room.saveLocal();
