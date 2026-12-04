@@ -375,7 +375,7 @@ const TEMP = [
 const S = {
   defs: new Map(), items: [], uid: 1, undo: [],
   sel: null, placing: null, hover: null, drag: null,
-  bg: null, wallBlock: new Set(), real: false, nana: { x: 4.5, z: 5.5, path: [], img: null, face: 1, t: 0 },
+  bg: null, wallBlock: new Set(), real: false, nana: { x: 4.5, z: 5.5, path: [], img: null, k: 1, face: 1, t: 0 }, people: [],
 };
 const def = (it) => S.defs.get(it.id);
 const kindOf = (it) => def(it)?.kind;
@@ -637,8 +637,7 @@ function drawItem(it, ghost = null) {
   }
   return rect;
 }
-function drawNana() {
-  const n = S.nana;
+function drawNana(n = S.nana) {
   if (!n.img) return;
   const [sx, sy] = iso(n.x, n.z);
   const s = (1.75 * TW()) / 1390; // 나나 키 ≈ 칸 폭 × 1.75
@@ -650,8 +649,9 @@ function drawNana() {
   ctx.ellipse(sx, sy, 34, 13, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.translate(sx, sy - bob);
-  ctx.scale(n.face * s, s);
-  ctx.drawImage(n.img, -BIG.foot[0], -BIG.foot[1]);
+  // 미리 줄인 그림(n.k = 큰 그림 1px 당 줄인 그림 px) — 매 프레임 1024×1536 을 줄이지 않게
+  ctx.scale((n.face * s) / n.k, s / n.k);
+  ctx.drawImage(n.img, -BIG.foot[0] * n.k, -BIG.foot[1] * n.k);
   ctx.restore();
 }
 // 앞뒤 순서: 자리 상자끼리 — A 가 x 나 z 쪽으로 B 보다 완전히 뒤면 먼저. 같은 자리(가구와 그 위 소품)면 층 순서
@@ -698,10 +698,12 @@ function render() {
       list.push({ it, b: [it.x, it.x + w, it.z, it.z + d], rank: RANK[k] });
     }
   }
-  const nx = Math.floor(S.nana.x), nz = Math.floor(S.nana.z);
-  list.push({ nana: true, b: [nx, nx + 1, nz, nz + 1], rank: 3.5 });
+  for (const p of S.people) {
+    const nx = Math.floor(p.x), nz = Math.floor(p.z);
+    list.push({ nana: p, b: [nx, nx + 1, nz, nz + 1], rank: 3.5 });
+  }
   for (const e of sortDepth(list)) {
-    if (e.nana) drawNana();
+    if (e.nana) drawNana(e.nana);
     else hits.push([e.it, drawItem(e.it)]);
   }
   // 고르는 중·옮기는 중 미리보기
@@ -767,10 +769,10 @@ function placeAt(base, px, py, grab = [0, 0]) {
 }
 
 // ── 걷기 (칸 BFS, 가구 돌아감) ──
-function walkTo(tx, tz) {
+function walkTo(tx, tz, n = S.nana, quiet = false) {
   const b = blocked();
-  const n = S.nana, sx = Math.floor(n.x), sz = Math.floor(n.z);
-  if (b.has(`${tx},${tz}`)) return setMsg('거긴 가구가 있어요');
+  const sx = Math.floor(n.x), sz = Math.floor(n.z);
+  if (b.has(`${tx},${tz}`)) return quiet || setMsg('거긴 가구가 있어요');
   const prev = new Map([[`${sx},${sz}`, null]]), q = [[sx, sz]];
   while (q.length) {
     const [x, z] = q.shift();
@@ -782,14 +784,20 @@ function walkTo(tx, tz) {
       q.push([nx, nz]);
     }
   }
-  if (!prev.has(`${tx},${tz}`)) return setMsg('갈 수 있는 길이 없어요');
+  if (!prev.has(`${tx},${tz}`)) return quiet || setMsg('갈 수 있는 길이 없어요');
   const path = [];
   for (let c = [tx, tz]; c; c = prev.get(c.join(','))) path.unshift([c[0] + 0.5, c[1] + 0.5]);
   n.path = path.slice(1);
 }
-function step(dt) {
-  const n = S.nana;
-  if (!n.path.length) return;
+function step(dt, n = S.nana) {
+  if (!n.path.length) {
+    // 함께 있는 사람(시험용 crowd): 잠깐 쉬다가 아무 빈칸으로
+    if (n.wander && (n.idle = (n.idle || 0) - dt) <= 0) {
+      n.idle = 0.8 + Math.random() * 2.5;
+      walkTo(Math.floor(Math.random() * N), Math.floor(Math.random() * N), n, true);
+    }
+    return;
+  }
   n.t += dt;
   const [tx, tz] = n.path[0];
   const dx = tx - n.x, dz = tz - n.z, dist = Math.hypot(dx, dz), sp = 3.2 * dt;
@@ -1052,16 +1060,44 @@ async function loadAssets() {
     }
   } catch {}
 }
-async function makeNana() {
+// 큰 그림 1장 그려서 방에서 쓸 크기(화면 배율 2배까지)로 줄여 둠
+async function makeDoll(outfit) {
   const c = document.createElement('canvas');
   c.width = BIG.w;
   c.height = BIG.h;
-  const outfit = {
-    skin: '#c98b5e', hair: '#ffe38a', hairStyle: 'twin', makeup: { ...DEFAULT_MAKEUP, lens: { shape: 'star', color: '#4aa3ff' } },
-    top: { id: 'crop', color: '#8a5533' }, bottom: { id: 'shorts', color: '#8a5533' }, shoes: { id: 'legwarmer', color: '#fff3c4' }, acc: { id: 'ribbon_brown', color: '#8a5533' }, hand: { id: 'bear_bag' },
-  };
   await renderDoll(c, outfit, { size: 'big' });
-  S.nana.img = c;
+  const k = Math.min(1, ((1.75 * TW()) / 1390) * (cv.width / VW) * 1.25);
+  const sm = document.createElement('canvas');
+  sm.width = Math.ceil(BIG.w * k);
+  sm.height = Math.ceil(BIG.h * k);
+  const g = sm.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(c, 0, 0, sm.width, sm.height);
+  return { img: sm, k };
+}
+const NANA_LOOK = {
+  skin: '#c98b5e', hair: '#ffe38a', hairStyle: 'twin', makeup: { ...DEFAULT_MAKEUP, lens: { shape: 'star', color: '#4aa3ff' } },
+  top: { id: 'crop', color: '#8a5533' }, bottom: { id: 'shorts', color: '#8a5533' }, shoes: { id: 'legwarmer', color: '#fff3c4' }, acc: { id: 'ribbon_brown', color: '#8a5533' }, hand: { id: 'bear_bag' },
+};
+async function makeNana() {
+  Object.assign(S.nana, await makeDoll(NANA_LOOK));
+}
+// 성능 시험: ?room2d=1&crowd=8 → 나나 포함 8명이 방 안을 돌아다님
+async function makeCrowd(n) {
+  const SK = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#c98b5e', '#8a5533'], HC = ['#ffe38a', '#3a2a33', '#b0703f', '#ff7fbf', '#c9a0ff'], HS = ['twin', 'long', 'bob', 'bun'];
+  const SETS = [
+    { top: { id: 'tee', color: '#ff7fbf' }, bottom: { id: 'skirt', color: '#ffffff' }, shoes: { id: 'boots', color: '#ff7fbf' } },
+    { top: { id: 'heart_tee', color: '#ffffff' }, bottom: { id: 'pleats', color: '#ff7fbf' }, shoes: { id: 'platform', color: '#2b2230' } },
+    { top: NANA_LOOK.top, bottom: NANA_LOOK.bottom, shoes: NANA_LOOK.shoes },
+  ];
+  const b = blocked();
+  for (let i = 1; i < n; i++) {
+    const look = { skin: SK[i % 5], hair: HC[i % 5], hairStyle: HS[i % 4], makeup: DEFAULT_MAKEUP, ...SETS[i % 3] };
+    let x, z;
+    do { x = Math.floor(Math.random() * N); z = Math.floor(Math.random() * N); } while (b.has(`${x},${z}`));
+    const p = { x: x + 0.5, z: z + 0.5, path: [], face: 1, t: 0, wander: true, idle: Math.random() * 2, ...(await makeDoll(look)) };
+    S.people.push(p);
+  }
 }
 
 export async function runRoom2d() {
@@ -1125,14 +1161,18 @@ export async function runRoom2d() {
   if (!load()) starter();
   refreshPanel();
   bind();
+  S.people = [S.nana];
   makeNana();
+  const crowd = +new URLSearchParams(location.search).get('crowd') || 0;
+  if (crowd > 1) makeCrowd(Math.min(16, crowd));
   let last = performance.now();
   const loop = (t) => {
-    step(Math.min(0.05, (t - last) / 1000));
+    const dt = Math.min(0.05, (t - last) / 1000);
+    for (const p of S.people) step(dt, p);
     last = t;
     render();
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  window.__room2d = { S, save, undo, valid, G: () => G };
+  window.__room2d = { S, save, undo, valid, render, G: () => G };
 }

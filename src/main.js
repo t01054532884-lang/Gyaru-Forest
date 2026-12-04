@@ -331,6 +331,7 @@ const game = {
     moveTarget = null;
     document.body.classList.toggle('bag-open', show);
     game.ui.showBag(show);
+    updateDollStage(game.mode, game.outfit()); // 🎎 2D: 가방 창 옆 큰 그림
   },
   // kind: 'first'(처음 만들기, 무료) | 'hair' | 'skin' | 'face' (샵, 유료)
   lookDraft: null,

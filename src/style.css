@@ -806,8 +806,13 @@ body.garden-open #menubar, body.garden-open #room-bar, body.garden-open #hud .ca
 #doll-stage .ds-expr { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; pointer-events: auto; }
 #doll-stage .ds-expr button { border: 2px solid #f3c2da; background: #fff; border-radius: 50%; width: 40px; height: 40px; font-size: 20px; }
 #doll-stage .ds-expr .on { border-color: var(--pink); box-shadow: 0 0 0 3px #ffd1e6; }
+/* 가방 창(옷 갈아입기)일 땐 가방을 오른쪽으로, 큰 그림은 왼쪽 */
+#doll-stage.bag { right: min(500px, 50vw); }
+body.char2d.bag-open #bag { left: auto; right: 16px; transform: translateY(-50%); }
 @media (max-width: 760px) {
   #doll-stage { right: 0; bottom: auto; height: 43vh; }
+  #doll-stage.bag { right: 0; }
+  body.char2d.bag-open #bag { left: 50%; right: auto; top: auto; bottom: 8px; transform: translateX(-50%); max-height: 54vh; overflow: auto; }
 }
 /* 💬 중간 폭(761~1099, 예: 800×762)에서 접힌 채팅 바가 하단 메뉴와 겹치던 것 → 메뉴 위로. 대화·튜토리얼 말풍선이 뜨면 채팅은 잠깐 숨김 */
 @media (min-width: 761px) and (max-width: 1099px) {

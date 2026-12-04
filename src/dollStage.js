@@ -3,6 +3,7 @@
 import { renderDoll, BIG, CHAR2D } from './paperdoll.js';
 
 let el = null, canvas = null, last = null, expr = 'basic', seq = 0;
+if (CHAR2D && typeof document !== 'undefined') document.body.classList.add('char2d'); // 가방 창 자리 옮기기 (style.css)
 function ensure() {
   if (el) return;
   el = document.createElement('div');
@@ -35,8 +36,10 @@ async function draw() {
 export function updateDollStage(mode, outfit) {
   if (!CHAR2D) return;
   ensure();
-  const show = mode === 'makeup' || mode === 'closet';
+  // 큰 그림: 캐릭터 만들기(closet) · 메이크업 · 가방 창(옷 갈아입기)
+  const show = mode === 'makeup' || mode === 'closet' || mode === 'bag';
   el.classList.toggle('hidden', !show);
+  el.classList.toggle('bag', mode === 'bag');
   if (!show) return;
   last = outfit;
   draw();

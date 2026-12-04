@@ -13,8 +13,11 @@ export const SMALL = { w: 256, h: 256, foot: [128, 240] };
 // 3등신 템플릿: 머리 위 y≈90 · 턱 y≈650 · 어깨 y≈675 · 허리 y≈830 · 엉덩이 y≈885 · 무릎 y≈1180 · 발바닥 y=1480
 // 눈·머리 위치 = 실제 기본 몸 그림(docs/art-ref/nana-base-body-v1.png → server/tools/extract-layer.mjs 가 잰 값, public/doll/hair_twin.json)
 export const EYES = { L: [412, 510], R: [612, 510] }; // 기본 눈 표정 그림 E1 (public/doll/eyes_basic.json)
-// 2D 켜기: 주소에 ?char=2d (3D 코드는 그대로 남김 — 시험 실패면 3D)
-export const CHAR2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('char') === '2d';
+// 🎎 2D 캐릭터 스위치 (제작자 확정: 캐릭터·방 모두 2D). CHAR2D_DEFAULT 를 true 로 바꾸면 모든 이용자가 2D
+//   주소 ?char=2d = 이번만 2D, ?char=3d = 이번만 3D (켠 뒤에도 3D 확인용). 3D 코드는 그대로 남김
+export const CHAR2D_DEFAULT = false; // ⚠️ 아직 끔 — 관리자팀이 켜라고 하면 true
+const charQ = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('char') : null;
+export const CHAR2D = charQ === '2d' ? true : charQ === '3d' ? false : CHAR2D_DEFAULT;
 
 // 시험용 추가 부품 (상점 판매 X, 가격표 없음): 나나 세트·장식
 export const DOLL_EXTRA = {
