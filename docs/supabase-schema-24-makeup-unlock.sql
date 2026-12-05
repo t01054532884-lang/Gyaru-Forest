@@ -1,11 +1,12 @@
 -- 🔒 화장 옵션 해금 (기획 21번 2-3 · 제작자 ③ 12/6) — 개발 1팀 작성, 적용은 관리자팀
 -- 제작자 원문: "기존으로 한5종씩은 열려있어야하고 처음 한 번에만 100코인을 내고 열면 계속 쓰고, 쓸 때마다 너무 비싸지 않게 시술비를 받자"
--- · 지금까지 있던 모양·색 + 새 종류의 기본 약 5개 = 처음부터 열림 → 가격표에 makeup_unlock: 줄이 없음
--- · 나머지(새 모양·색) = 가격표 makeup_unlock:<종류>:<칸>:<값> (100) → 처음 한 번 eco_makeup_unlock 으로 열면 계속 사용
--- · 쓸 때마다 시술비는 그대로 (makeup:<종류> 15~40, 새 종류 10~20, 특별 옵션 추가금 makeup:<종류>:<값>)
+-- · 기획 21번 2-1 표 '처음부터 열림' 칸 + 조절값(크기·굵기·진하기·이너 색) + 2-2 새 종류 전부 = 열림 → 가격표에 makeup_unlock: 줄이 없음
+-- · 2-1 표 '🔒 해금 100' 칸 = 가격표 makeup_unlock:<종류>:<칸>:<값> (100, 45줄) → 처음 한 번 eco_makeup_unlock 으로 열면 계속 사용
+--   (오버립 1~3단계는 한 키 'lip:over:on' — 한 번 열면 다)
+-- · 쓸 때마다 시술비는 그대로 (makeup:<종류> 15~40, 새 종류 10~20). 특별 옵션 추가금은 12/6 없앰 → 가격표에 makeup:<종류>:<값> 줄 없음
 -- · eco_makeup: 바꾼 종류 안에 해금 안 한 옵션이 있으면 {error:'locked', opt} 로 거절 (미리보기는 화면에서 무료)
--- 적용 순서: ① docs/supabase-catalog.sql (gen-catalog 로 다시 만든 것 — 새 종류 6개·makeup_unlock 72줄·makeup_schema)
---           ② 이 파일  (③ 맨 아래 운영자 계정 전부 해금은 ① 뒤에 돌아야 72줄이 다 들어감)
+-- 적용 순서: ① docs/supabase-catalog.sql (gen-catalog 로 다시 만든 것 — 새 종류 6개·makeup_unlock 45줄·makeup_schema)
+--           ② 이 파일  (③ 맨 아래 운영자 계정 전부 해금은 ① 뒤에 돌아야 45줄이 다 들어감)
 
 -- ── 표: 해금한 옵션 (본인만 읽기, 쓰기는 함수만) ──
 create table if not exists public.makeup_unlocks (
@@ -75,7 +76,8 @@ begin
     -- 🔒 해금 확인: 이 종류의 칸 값 중 가격표에 makeup_unlock 이 있는데 아직 안 연 것
     select substr(c.sku, length('makeup_unlock:') + 1) into bad
       from jsonb_each(v) e
-      join catalog c on c.sku = 'makeup_unlock:' || cat || ':' || e.key || ':' || (e.value #>> '{}')
+      join catalog c on c.sku = 'makeup_unlock:' || cat || ':' || e.key || ':' ||
+        (case when cat = 'lip' and e.key = 'over' and e.value #>> '{}' <> 'o0' then 'on' else e.value #>> '{}' end)
       where jsonb_typeof(e.value) = 'string'
         and not exists (select 1 from makeup_unlocks u where u.user_id = auth.uid() and u.opt = substr(c.sku, length('makeup_unlock:') + 1))
       limit 1;
@@ -113,5 +115,5 @@ from public.catalog c where c.sku like 'makeup_unlock:%'
 on conflict do nothing;
 
 -- 확인
--- select count(*) from public.catalog where sku like 'makeup_unlock:%';                       -- 72
--- select count(*) from public.makeup_unlocks where user_id = '5759eec7-7c22-4530-91ee-d56643893dc3'; -- 72
+-- select count(*) from public.catalog where sku like 'makeup_unlock:%';                       -- 45
+-- select count(*) from public.makeup_unlocks where user_id = '5759eec7-7c22-4530-91ee-d56643893dc3'; -- 45

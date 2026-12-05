@@ -78,33 +78,25 @@ export const MAKEUP_CATS = [
 ];
 const CAT = Object.fromEntries(MAKEUP_CATS.map((c) => [c.id, c]));
 // 특별 옵션 추가금 (서버 가격표 makeup:<카테고리>:<옵션>). v1 에는 없음 — v2부터 펄·글리터·붙임 속눈썹 등
-export const MAKEUP_OPTION_PRICES = {
-  lens: { radial: 10, duo: 10 },
-  shadow: { pearl: 10, sparkle: 15 },
-  liner: { '#d8c8ff': 10 },
-  lashes: { gyarufull: 10, colortip: 10 },
-  lip: { gglitter: 10 },
-};
+// 특별 옵션 추가금은 12/6 없앰 (기획 21번 2-3) — 해금 100으로 대신
+export const MAKEUP_OPTION_PRICES = {};
 // 🔒 해금 (기획 21번 2-3 · 제작자 ③ 12/6: "기존으로 한 5종씩은 열려 있고, 처음 한 번에만 100코인 내고 열면 계속 쓰고, 쓸 때마다 시술비")
 // 지금까지 있던 모양·색은 그대로 열림 + 새 종류는 기본 약 5개 열림 → 나머지(아래 표)는 처음 한 번 100💰 해금 → 계속 사용, 쓸 때마다 시술비
 // 키 = '<종류>:<칸>:<값>' (서버 가격표 makeup_unlock:<종류>:<칸>:<값> = 100, 표 makeup_unlocks)
 export const UNLOCK_PRICE = 100;
 export const MAKEUP_LOCKED = {
-  lens: { color: ['#a8742a', '#7a8a3a', '#3fd0d0', '#c8a2ff', '#d0303a'], big: ['xl'], ring: ['dark'], pattern: ['radial', 'duo'] },
-  shadow: { shape: ['grad3'], color: ['#ff8a6a', '#8a2a3a', '#8a8a4a', '#2a3a6a', '#c8ccd4', '#1f1a1d', '#ff9a3a', '#8ae0c0', '#e0a090'], dir: ['up', 'tail'], pearl: ['pearl', 'sparkle'] },
-  liner: { shape: ['tight', 'puppy', 'double', 'graphic'], color: ['#2a3a6a', '#ffffff', '#ff6fb5', '#d8c8ff'], weight: ['bold'] },
-  lashes: { shape: ['fox', 'cluster', 'zigzag', 'gyarufull', 'colortip'], lower: ['single', 'dolllow', 'drawn'] },
-  blush: { shape: ['yopparai', 'czone', 'heartblush'], color: ['#ff9a4a', '#e0708a', '#c08a6a'] },
-  lip: { shape: ['tint', 'cream', 'nude'], color: ['#c87a6a', '#ff9aa8', '#a04a2a', '#6a1a2a', '#ff5a3a'], over: ['o2', 'o3'], inner: ['deep'], gloss: ['pearlgloss', 'gglitter'] },
-  aegyo: { shape: ['deep'] },
-  highlight: { shape: ['browbone', 'all'] },
-  nose: { shape: ['both', 'gyarunose'] },
-  contour: { shape: ['both'] },
-  foundation: { shape: ['dewy'] },
-  mole: { shape: ['two', 'three'] },
-  glitter: { color: ['#e8eef8', '#ffc4ec'], where: ['cheekbone', 'brow'] },
+  // 기획 21번 2-1 표 '🔒 해금 100' 칸 그대로 (크기·굵기·진하기·이너 색 같은 조절값과 2-2 새 종류는 전부 열림)
+  lens: { ring: ['dark'], color: ['#a8742a', '#7a8a3a', '#3fd0d0', '#c8a2ff', '#d0303a'] }, // 6
+  shadow: { dir: ['wide', 'up'], pearl: ['pearl', 'sparkle'], color: ['#ff8a6a', '#8a2a3a', '#8a8a4a', '#2a3a6a', '#c8ccd4', '#1f1a1d', '#ff9a3a', '#8ae0c0', '#e0a090'] }, // 13
+  liner: { shape: ['double', 'graphic'], color: ['#d8c8ff'] }, // 3
+  lashes: { shape: ['zigzag', 'gyarufull', 'colortip'], lower: ['single', 'dolllow', 'drawn'] }, // 6
+  blush: { shape: ['heartblush'], color: ['#ff9a4a', '#e0708a', '#c08a6a'] }, // 4
+  lip: { shape: ['cream', 'nude'], over: ['o1', 'o2', 'o3'], gloss: ['clear', 'pearlgloss', 'gglitter'], color: ['#c87a6a', '#ff9aa8', '#a04a2a', '#6a1a2a', '#ff5a3a'] }, // 11 (오버립 1~3 = 해금 1개)
+  glitter: { color: ['#e8eef8', '#ffc4ec'] }, // 2 (골드 = 원래 반짝 색이라 열림)
 };
-export const lockKey = (cat, field, val) => `${cat}:${field}:${val}`;
+// 해금 키 — 오버립 1~3단계는 한 번 열면 다 (lip:over:on)
+export const lockKey = (cat, field, val) => (cat === 'lip' && field === 'over' ? 'lip:over:on' : `${cat}:${field}:${val}`);
+export const UNLOCK_KEYS = [...new Set(Object.entries(MAKEUP_LOCKED).flatMap(([c, fs]) => Object.entries(fs).flatMap(([k, vs]) => vs.map((v) => lockKey(c, k, v)))))];
 export const isLocked = (cat, field, val) => !!MAKEUP_LOCKED[cat]?.[field]?.includes(val);
 // 화장에서 쓰는 잠긴 옵션 중 아직 해금 안 한 것 [{ key, cat, field, val, name }]
 export function lockedInUse(makeup, unlocks = new Set()) {
