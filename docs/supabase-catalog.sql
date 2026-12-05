@@ -18,6 +18,7 @@ insert into public.catalog (sku, kind, price) values
   ('theme:neon_club', 'premium', 0),
   ('theme:cherry_blossom', 'premium', 0),
   ('theme:xmas_gyaru', 'premium', 0),
+  ('theme:gold_ribbon', 'season', 0),
   ('room:FUR_Bed_Heart_A', 'buy', 400),
   ('room:FUR_Nightstand_A', 'buy', 120),
   ('room:FUR_Desk_Pink_A', 'buy', 250),
