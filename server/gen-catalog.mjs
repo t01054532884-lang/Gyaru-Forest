@@ -5,6 +5,7 @@ import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
 import { FISH, CAMP_SHOP } from '../src/items.js';
+import { THEME_LIST } from '../src/themes.js';
 
 const rows = []; // [sku, kind, price]
 const add = (sku, kind, price) => {
@@ -14,6 +15,8 @@ const add = (sku, kind, price) => {
 // 사기 (buy)
 for (const [id, c] of Object.entries(CLOTHES)) if (c.price) add(`cloth:${id}`, 'buy', c.price);
 for (const [id, c] of Object.entries(CAMP_SHOP)) add(`camp:${id}`, 'buy', c.price);
+// 🎨 방 테마 (기획 21, schema-23): 코인 테마 = kind 'theme' (eco_buy_theme 만 삼) · 고급 테마 = kind 'premium' 가격 0 (찜 표시용, 코인으로 못 삼)
+for (const t of THEME_LIST) if (t.tier === 'coin') add(`theme:${t.id}`, 'theme', t.price); else if (t.tier === 'premium') add(`theme:${t.id}`, 'premium', 0);
 // 예전 섬 버전 씨앗·묘목·밭·닭·곡괭이·공방 사기는 기획 13번대로 지움 (게임 코드도 지움). 정원 씨앗은 catalog_meta 'garden'
 // 🎀 리본룸 가구·소품·벽 장식·바닥·벽지 (기본 무료 바닥·벽지는 빼기) — 되팔기는 roomsell: (산 값의 30%)
 for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`room:${id}`, 'buy', it.price);

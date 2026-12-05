@@ -4,10 +4,11 @@
 // 스토리: 방 위 동그라미 줄(24시간) + 올리기 창(😊 기분 · ✍️ 글 · 📷 사진 · 📸 방 사진은 사진 모드에서)
 // 서버: homeNet.js (schema-18·19). 서버가 없으면 내 홈피만 이 기기 값(state.home)으로
 import * as net from './homeNet.js';
-import { THEMES, POSES, MOODS, BGMS, VIS, homeErrText } from './homeNet.js';
+import { POSES, MOODS, BGMS, VIS, homeErrText } from './homeNet.js';
 import { uploadPhotoFlow, signedUrls, markReported } from './photoUpload.js';
 import { room2d } from './room2d.js';
 import { on } from './features.js';
+import { themeButtonsHtml, openThemeShop } from './themeShop.js'; // 🎨 테마 상점 (2팀, 기획 21)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const poseName = (p) => POSES.find(([k]) => k === p)?.[1] || '';
@@ -177,6 +178,7 @@ export class HomeUI {
     el.onclick = async (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (e.target === el || a === 'close') return el.remove();
+      if (a === 'theme-shop') return el.remove(), openThemeShop(this.game, e.target.closest('[data-v]')?.dataset.v); // 🔒 잠긴 테마·🎨 상점 (2팀)
       if (a === 'gb') return el.remove(), this.game.guestbook?.open(this.owner || this.game.myUid, this.owner ? this.game.roomOwnerName : null, this.mine);
       if (a === 'mood') return el.remove(), this.stories.compose('mood');
       if (a === 'note') {
@@ -219,7 +221,7 @@ export class HomeUI {
       <div class="hp-row"><input data-i="intro" maxlength="30" placeholder="한 줄 소개 30자" value="${esc(d.intro || '')}"><button data-a="intro">저장</button></div>
       <div class="hp-row"><button data-a="banner">🖼️ 대문 사진 바꾸기</button></div>
       <div class="hp-sec">🎨 홈피 테마 <small>(홈피 + 방 벽지·바닥)</small></div>
-      <div class="hp-row">${THEMES.map(([k, n]) => `<button data-a="theme" data-v="${k}" class="${d.theme === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="hp-row">${themeButtonsHtml(d.theme, this.game)}</div>
       <div class="hp-sec">🎵 배경음악</div>
       <div class="hp-row"><select data-a="bgm"><option value="">없음</option>${BGMS.map(([k, n]) => `<option value="${k}" ${d.bgm === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="hp-sec">🔒 홈피 공개 범위</div>
