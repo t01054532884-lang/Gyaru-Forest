@@ -57,11 +57,18 @@ const auth = (s) => ({ ...base(), Authorization: `Bearer ${s.access_token}` });
 const back = () => `${location.origin}${location.pathname}`;
 const PEND = 'garu-auth-pending';
 export const AUTH_NOTICE = (() => {
-  if (typeof location === 'undefined' || !location.hash) return null;
+  if (typeof location === 'undefined') return null;
+  // 성공은 #access_token=…, 실패는 #error=… 또는 ?error=… 로 돌아옴
+  const q = new URLSearchParams(location.search);
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.get('access_token') && !h.get('error') && !q.get('error')) return null;
+  if (!h.get('error') && q.get('error')) for (const k of ['error', 'error_code', 'error_description']) if (q.get(k)) h.set(k, q.get(k));
   const provider = sessionStorage.getItem(PEND);
   sessionStorage.removeItem(PEND);
-  const h = new URLSearchParams(location.hash.slice(1));
-  const clear = () => history.replaceState(null, '', location.pathname + location.search);
+  const clear = () => {
+    for (const k of ['error', 'error_code', 'error_description']) q.delete(k);
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+  };
   if (h.get('access_token')) {
     store({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: Number(h.get('expires_at')) || Math.floor(Date.now() / 1000) + Number(h.get('expires_in') || 3600), uid: null });
     clear();
