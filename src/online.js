@@ -135,6 +135,7 @@ export class OnlineNet {
       this.clearPeers();
       for (const p of m.peers) this.addPeer(p);
       this.emit('peers', this.peerList());
+      if (m.village) this.emit('village', { circle: m.circle || 0 }); // 🏘️ 마을: circle 0 = 만날 친구가 없음 (phone.js 안내)
     } else if (m.type === 'join') {
       this.addPeer(m.peer);
       this.emit('peers', this.peerList());
@@ -170,6 +171,12 @@ export class OnlineNet {
     const tag = textSprite(p.nick, '', { scale: 0.8 });
     tag.position.y = 2.0;
     group.add(tag);
+    // 🏘️ 마을(schema-22): 닉네임 위 작은 줄 — via 있으면 'OO의 친구', null 이면 '💗 친구' (via 칸이 없으면 마을 밖이라 안 붙임)
+    if ('via' in p) {
+      const rel = textSprite(p.via ? `${p.via}의 친구` : '💗 친구', '', { scale: 0.5 });
+      rel.position.y = 2.42;
+      group.add(rel);
+    }
     this.scene.add(group);
     this.peers.set(p.uid, {
       uid: p.uid,
