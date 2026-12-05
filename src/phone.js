@@ -183,11 +183,11 @@ export class Phone {
     }
     if (app === 'home') return this.renderHome();
     if (app === 'album') return this.renderAlbum(arg);
+    if (app === 'official') return this.renderOfficial();
     const a = APPS.find(([id]) => id === app);
     const hint = {
       haru: '날짜별 다이어리가 여기에 생겨요 📔',
       story: '방 사진은 내 방 툴바의 [📸 사진]에서 찍을 수 있어요',
-      official: '공식 갸루의 방·스토리 바로가기가 생겨요 🎀',
     }[app];
     this.screen.innerHTML = soon(a?.[2] || app, a?.[1] || '🎀', hint);
   }
@@ -204,6 +204,38 @@ export class Phone {
         const offApp = id === 'dm' && !on('dm');
         return `<button class="gp-app${offApp ? ' off' : ''}" data-app="${id}"><span class="gp-ic">${ic}${badge(id)}</span><span>${nm}</span></button>`;
       }).join('')}</div></div>`;
+  }
+
+  // 🎀 공식 갸루: 운영자 계정(schema-21 official_account) — 💬 문의하기 · 🏠 방 구경 · 숨겼으면 다시 보기
+  async renderOfficial() {
+    const s = this.screen;
+    s.innerHTML = `${head('🎀 공식 갸루')}<div class="gp-empty">불러오는 중…</div>`;
+    const off = this.api?.officialAccount ? await this.api.officialAccount() : null;
+    if (this.screen !== s || this.cur.app !== 'official') return;
+    if (!off?.uid) return (s.innerHTML = `${head('🎀 공식 갸루')}<div class="gp-empty">서버에 연결되면 볼 수 있어요 💗</div>`);
+    const me = off.uid === this.api.me;
+    const hidden = !me && !this.apps.people.fData().list.some((f) => f.official);
+    s.innerHTML = `${head('🎀 공식 갸루')}<div class="off-wrap"><div class="off-card">
+      <span class="dm-av big grp" style="--gc:#ff7fbf">🎀</span>
+      <b>${esc(off.nick)} <i class="off-badge">공식 ✔</i></b>
+      <p>${me ? '내가 공식 운영자 계정이에요 🎀<br/>이용자들의 문의는 💬 DM 목록으로 와요.' : '갸루 빌리지 운영자예요 💗<br/>개선사항이나 문의사항은 DM으로 알려 주세요!'}</p></div>
+      <div class="gp-row-btns">${!me && on('dm') ? '<button class="main" data-a="ask">💬 문의하기</button>' : ''}<button data-a="visit">🏠 방 구경</button></div>
+      ${hidden ? '<button class="gp-wide soft" data-a="show">👭 친구 목록에 다시 보이기</button>' : ''}
+      <p class="gp-note">운영자는 친구 공개 글을 보지 않아요. DM은 문의 답변에만 써요.</p></div>`;
+    s.querySelector('.off-wrap').onclick = async (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a;
+      if (a === 'ask') return this.dmWith(off.uid);
+      if (a === 'visit') {
+        if (this.api.kind === 'mock') return this.game.toast('🧪 (가짜 데이터) 공식 갸루의 룸 — 서버가 연결되면 진짜로 구경 가요');
+        return this.leaveThen(() => this.game.visitRoom(off.uid, off.nick));
+      }
+      if (a === 'show') {
+        const r = await this.api.officialShow();
+        if (r?.error) return this.game.toast('잠시 뒤 다시 해 주세요');
+        this.game.toast('🎀 공식 갸루가 친구 목록 맨 위에 다시 보여요');
+        this.renderOfficial();
+      }
+    };
   }
 
   // 🖼️ 사진첩: 📸 사진 모드 보관함(이 기기 최근 12장) · 크게 보기 · 📱 폰에 저장 · 💬 DM으로 보내기
