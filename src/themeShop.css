@@ -1,0 +1,46 @@
+/* 🎨 테마 상점 (themeShop.js, 개발 2팀) */
+#theme-shop { position: fixed; inset: 0; z-index: 26; display: flex; align-items: center; justify-content: center; padding: 12px; padding-bottom: calc(12px + var(--bar-lift, 0px)); background: rgba(60, 30, 60, 0.3); }
+.ts-box { width: min(560px, 100%); max-height: min(86vh, calc(100vh - 24px - var(--bar-lift, 0px))); overflow: auto; background: #fff8fc; color: #6b3a5a; border: 3px solid #ff7fbf; border-radius: 24px; box-shadow: 0 0 0 3px #fff, 0 12px 30px rgba(255, 79, 160, 0.3); padding: 12px 12px 10px; animation: gp-up 0.18s ease-out; }
+.ts-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ts-head b { font-size: 18px; color: #d6337f; flex: 1; }
+.ts-coins { font-weight: 700; background: #fff0d6; border-radius: 999px; padding: 4px 10px; font-size: 14px; }
+.ts-x { border: none; background: #fff0f7; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; cursor: pointer; color: inherit; }
+.ts-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.ts-tabs button { flex: 1; border: 2px solid #ffd1e6; background: #fff; border-radius: 999px; padding: 7px 4px; font-size: 13px; cursor: pointer; color: inherit; white-space: nowrap; }
+.ts-tabs button.on { background: #ff7fbf; border-color: #ff7fbf; color: #fff; }
+.ts-note, .ts-foot { font-size: 12px; opacity: 0.8; margin: 4px 2px 8px; line-height: 1.5; }
+.ts-foot { margin-top: 10px; text-align: center; }
+.ts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ts-card { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; background: #fff; border: 2px solid #ffe0ef; border-radius: 16px; padding: 7px 6px 8px; }
+.ts-card.on { border-color: #ff4fa0; box-shadow: 0 0 0 2px #ffd1e6; }
+.ts-card b { font-size: 14px; }
+.ts-card small { font-size: 11px; opacity: 0.8; }
+.ts-sw { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, var(--b) 0 55%, var(--c) 55% 100%); border: 2px solid var(--c); }
+.ts-sw::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18%; background: var(--a); opacity: 0.55; }
+.ts-sw .ts-em { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; z-index: 1; }
+.ts-sw i { position: absolute; font-style: normal; font-size: 13px; opacity: 0.45; }
+.ts-sw i:nth-of-type(1) { left: 8%; top: 10%; }
+.ts-sw i:nth-of-type(2) { right: 10%; top: 22%; }
+.ts-sw i:nth-of-type(3) { left: 18%; bottom: 24%; }
+.ts-lock { position: absolute; right: 5px; top: 4px; font-size: 15px; z-index: 2; }
+.ts-card.locked .ts-sw { filter: saturate(0.85); }
+.ts-btns { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 3px; width: 100%; }
+.ts-btns button { flex: 1 1 auto; border: 2px solid #ffd1e6; background: #fff; border-radius: 12px; padding: 5px 6px; font-size: 12px; cursor: pointer; color: inherit; white-space: nowrap; }
+.ts-btns button.main { background: linear-gradient(135deg, #ff7fbf, #ff4fa0); border-color: #fff; color: #fff; }
+.ts-btns .ts-on { opacity: 0.7; cursor: default; }
+.ts-btns .ts-wish { flex: 0 0 auto; }
+.ts-btns .ts-wish.on { border-color: #ff7fbf; background: #fff0f7; }
+.ts-msg { margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: #fff0f7; font-size: 13px; text-align: center; }
+/* 홈피 창의 잠긴 테마·상점 버튼 */
+.th-locked { opacity: 0.75; }
+.th-locked small { font-size: 11px; }
+.th-shop-btn { font-weight: 700; }
+/* 👀 입어 보기 막대 */
+#theme-try { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 24; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: calc(100vw - 20px); background: #fff8fc; color: #6b3a5a; border: 3px solid #ff7fbf; border-radius: 18px; padding: 8px 10px; box-shadow: 0 6px 16px rgba(255, 79, 160, 0.3); font-size: 14px; }
+#theme-try small { opacity: 0.75; font-size: 11px; }
+#theme-try button { border: 2px solid #ffd1e6; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; color: inherit; }
+#theme-try button.main { background: linear-gradient(135deg, #ff7fbf, #ff4fa0); border-color: #fff; color: #fff; }
+@media (max-width: 600px) {
+  .ts-grid { grid-template-columns: repeat(2, 1fr); }
+  .ts-tabs button { font-size: 12px; }
+}

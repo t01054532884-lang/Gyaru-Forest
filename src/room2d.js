@@ -1567,6 +1567,21 @@ export const room2d = {
     const img = await loadImg(src);
     if (img) Object.assign(S.bg, { img, theme: id });
   },
+  // 🎨 그림이 아직 없는 테마(코인·고급 테마) 임시: 다른 테마 빈 방 그림에 색 필터를 입혀 배경만 바꿈 — 캐릭터·가구는 그대로 (2팀 themeShop.js)
+  async setThemeTint(id, baseId, filter) {
+    await build(false);
+    const src = S.bg?.themes?.[baseId];
+    if (!src || S.bg.theme === id) return;
+    const base = await loadImg(src);
+    if (!base) return;
+    const c = document.createElement('canvas');
+    c.width = base.naturalWidth || base.width;
+    c.height = base.naturalHeight || base.height;
+    const x = c.getContext('2d');
+    x.filter = filter || 'none';
+    x.drawImage(base, 0, 0);
+    Object.assign(S.bg, { img: c, theme: id });
+  },
   hide() {
     S.mode = 'off';
     root?.classList.add('hidden');
