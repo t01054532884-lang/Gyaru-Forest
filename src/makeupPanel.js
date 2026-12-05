@@ -253,7 +253,7 @@ export class MakeupPanel {
     const total = used.reduce((a, u) => a + u.price, 0);
     const short = total > coins;
     const locked = lockedInUse(this.draft, this.unlocks);
-    const lockHtml = locked.map((l) => `<div class="line lock"><span>🔒 ${l.cat.icon} ${l.cat.name} · ${esc(l.name)} 해금 필요</span><button class="soft" data-unlock="${esc(l.key)}">🔓 ${UNLOCK_PRICE}💰 해금</button></div>`).join('');
+    const lockHtml = locked.map((l) => `<div class="line lock"><span>🔒 ${l.cat.icon} ${l.cat.name} · ${esc(l.name)} 해금 필요</span><button class="soft" data-unlock="${esc(l.key)}">💗 ${UNLOCK_PRICE}으로 열기</button></div>`).join('');
     this.el.querySelector('#mk-receipt').innerHTML = lockHtml + (used.length
       ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${esc(u.label)}</span><span>${u.free ? '<b class="mk-free">0💰</b>' : u.price + '💰'}</span></div>`).join('') +
         `<div class="total"><span>쓴 화장품 ${used.length}개</span><b>${total}💰</b></div>` +

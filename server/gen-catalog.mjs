@@ -35,8 +35,8 @@ for (const [id, h] of Object.entries(HAIR_STYLES)) add(`hairstyle:${id}`, 'body'
 for (const c of MAKEUP_CATS) add(`makeup:${c.id}`, 'makeup', c.price);
 // 특별 옵션 추가금: makeup:<카테고리>:<옵션> (v1 은 없음, v2 펄·글리터·붙임 속눈썹부터)
 for (const [cat, o] of Object.entries(MAKEUP_OPTION_PRICES)) for (const [k, p] of Object.entries(o)) add(`makeup:${cat}:${k}`, 'makeup', p);
-// 🔒 화장 옵션 해금 (기획 21번 2-3): makeup_unlock:<종류>:<칸>:<값> = 처음 한 번 100 (schema-24 eco_makeup_unlock · eco_makeup 이 해금 안 된 옵션 거절)
-for (const k of UNLOCK_KEYS) add(`makeup_unlock:${k}`, 'makeup', UNLOCK_PRICE);
+// 🔒 화장 옵션 해금 (기획 21번 2-3): makeup_unlock = 처음 한 번 100 하나 · 잠긴 옵션 목록은 catalog_meta 'makeup_locked' (face.js MAKEUP_LOCKED 에서)
+add('makeup_unlock', 'makeup', UNLOCK_PRICE);
 
 // 메이크업 (레이어 v2): 카테고리 → 그 카테고리 값 묶음 안의 키 목록, 허용 값(스키마), 맨얼굴·기본·지우기 값
 // 서버 eco_makeup 은 new_makeup->카테고리->키 를 비교해 '바뀐 카테고리 수 + 추가금'을 계산하고, 숫자는 스키마 범위로 자름
@@ -47,7 +47,7 @@ console.log('-- 자동 생성: node server/gen-catalog.mjs (손으로 고치지 
 console.log('truncate public.catalog;');
 console.log('insert into public.catalog (sku, kind, price) values');
 console.log(rows.map(([s, k, p]) => `  ('${esc(s)}', '${k}', ${p})`).join(',\n') + ';');
-console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('room_start', '${esc(JSON.stringify(Object.fromEntries(Object.entries(ROOM_ITEMS).filter(([,i])=>i.start).map(([k,i])=>[k,i.start]))))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
+console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('makeup_locked', '${esc(JSON.stringify(UNLOCK_KEYS))}'::jsonb), ('room_start', '${esc(JSON.stringify(Object.fromEntries(Object.entries(ROOM_ITEMS).filter(([,i])=>i.start).map(([k,i])=>[k,i.start]))))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 // 🌷 리본 가든: 작물(시간·씨앗·납품가·열림)과 규칙. 서버 garden_* 함수가 이 값만 믿음 (13 문서 5장)
 const gcrops = Object.fromEntries(Object.entries(GARDEN_CROPS).map(([k, c]) => [k, { min: c.min, seed: c.seed, sell: c.sell, unlock: c.unlock }]));
