@@ -136,7 +136,7 @@ export class PeopleApp {
     if (!F?.ready) return { ready: false, list: [], incoming: [], outgoing: [] };
     return {
       ready: true,
-      list: F.list.map((f) => ({ uid: f.uid, nick: f.nickname, online: !!F.presence.get(f.uid)?.online })),
+      list: F.list.map((f) => ({ uid: f.uid, nick: f.nickname, official: !!f.official, emoji: f.official ? '🎀' : null, online: !!F.presence.get(f.uid)?.online })),
       incoming: F.incoming.map((r) => ({ uid: r.from_user, nick: r.nick, message: r.message })),
       outgoing: F.outgoing.map((r) => ({ uid: r.to_user, nick: r.nick })),
     };
@@ -152,7 +152,7 @@ export class PeopleApp {
     else if (kind === 'remove') {
       try {
         await F.call('remove_friend', { target: x.uid });
-        this.toast('친구를 삭제했어요');
+        this.toast(x.official ? '🙈 공식 갸루를 목록에서 숨겼어요' : '친구를 삭제했어요');
         await F.load();
       } catch (e) {
         this.toast('⚠️ ' + e.message);
@@ -176,18 +176,23 @@ export class PeopleApp {
       this.game.net?.requestPresence?.();
     }
     const sub = this.fsub || 'list';
-    const subs = [['list', `친구 ${fd.list.length}`], ['in', `받은 신청 ${fd.incoming.length}`], ['out', `보낸 신청 ${fd.outgoing.length}`], ['find', '＋ 찾기']];
+    const subs = [['list', `친구 ${fd.list.filter((f) => !f.official).length}`], ['in', `받은 신청 ${fd.incoming.length}`], ['out', `보낸 신청 ${fd.outgoing.length}`], ['find', '＋ 찾기']];
     let html = on('friendInvite')
       ? '<div class="fi-box"><button class="gp-wide main fi-share" data-a="fi-share">💌 친구 초대하기</button><button class="fi-renew" data-a="fi-renew" title="예전 링크는 막고 새 링크 만들기">🔄 새 링크</button><small>링크를 받은 친구가 [친구 하기]를 누르면 바로 친구가 돼요</small></div>'
       : '';
     html += `<div class="gp-seg sm">${subs.map(([id, n]) => `<button data-sub="${id}" class="${sub === id ? 'on' : ''}">${n}${id === 'in' && fd.incoming.length ? ' •' : ''}</button>`).join('')}</div>`;
     if (sub === 'list') {
-      const sorted = [...fd.list].sort((a, b) => b.online - a.online || a.nick.localeCompare(b.nick, 'ko'));
-      html += `<button class="dm-row official" data-app="official"><span class="dm-av">🎀</span><span class="dm-mid"><b>공식 갸루 <small>📌</small></b><small>공식 계정 방·스토리</small></span></button>`;
+      // 📌 공식 운영자 '갸루'(schema-21)는 맨 위 고정 — 친구 수에는 안 셈
+      const sorted = [...fd.list].sort((a, b) => b.official - a.official || b.online - a.online || a.nick.localeCompare(b.nick, 'ko'));
+      html += sorted.some((f) => !f.official)
+        ? ''
+        : '<div class="gp-empty sm">아직 친구가 없어요<br/><small>[💌 친구 초대하기]나 [＋ 찾기]로 친구를 만들어 봐요 💗</small></div>';
       html += sorted.length
-        ? sorted.map((f) => `<div class="dm-row"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}</small></span>
+        ? sorted.map((f) => f.official ? `<div class="dm-row official"><span class="dm-av">🎀</span><span class="dm-mid"><b>${esc(f.nick)} <i class="off-badge">공식 ✔</i> <small>📌</small></b><small>개선사항·문의사항은 DM으로 알려 주세요 💌</small></span>
+          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}</small></span>
           <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="DM">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="놀러 가기">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>`).join('')
-        : '<div class="gp-empty">아직 친구가 없어요<br/><small>[＋ 찾기]에서 닉네임으로 신청하거나, 이웃 방에서 👋 신청해 봐요<br/>서로 수락하면 친구가 돼요 💗</small></div>';
+        : '';
+      html += '<div class="off-show-slot"></div>';
     } else if (sub === 'in') {
       html += fd.incoming.length
         ? fd.incoming.map((r) => `<div class="dm-row"><span class="dm-av">🙂</span><span class="dm-mid"><b>${esc(r.nick)}</b><small>${r.message ? `"${esc(r.message)}"` : '친구 신청'}</small></span>
@@ -204,6 +209,7 @@ export class PeopleApp {
         <p class="gp-note">닉네임을 정확히 써야 찾을 수 있어요. 상대가 수락하면 친구가 되고 💬 DM·🏠 놀러 가기를 할 수 있어요.<br/>받는 사람이 신청을 막아 두었으면 "지금은 친구 신청을 받을 수 없는 상대예요"만 보여요.</p></div>`;
     }
     body.innerHTML = html;
+    if (sub === 'list' && !fd.list.some((f) => f.official)) this.offerOfficialShow(body.querySelector('.off-show-slot'));
     const find = async () => {
       const v = body.querySelector('.gp-input')?.value.trim();
       if (!v) return this.toast('닉네임을 써 주세요');
@@ -220,6 +226,7 @@ export class PeopleApp {
         return this.renderRoot();
       }
       if (d.a === 'find') return find();
+      if (d.a === 'off-show') return this.showOfficial();
       if (d.a === 'fi-share') return this.shareInvite(false);
       if (d.a === 'fi-renew') return this.shareInvite(true);
       if (d.dm) return this.phone.dmWith(d.dm);
@@ -258,8 +265,32 @@ export class PeopleApp {
     }
   }
 
+  // 공식 갸루를 숨겼으면 목록 아래에 [다시 보기] (내가 공식 계정이면 안 보임)
+  async offerOfficialShow(slot) {
+    if (!slot || !this.api.officialAccount) return;
+    const off = await this.api.officialAccount();
+    if (!off?.uid || off.uid === this.api.me || !slot.isConnected) return;
+    slot.innerHTML = '<button class="dm-hidden-toggle" data-a="off-show">🎀 공식 갸루 다시 보기</button>';
+  }
+  async showOfficial() {
+    const r = await this.api.officialShow();
+    if (r?.error) return this.toast(errText(r.error));
+    this.toast('🎀 공식 갸루가 친구 목록 맨 위에 다시 보여요');
+    this.renderRoot();
+  }
+
   friendMenu(f) {
     if (!f) return;
+    if (f.official) {
+      // 공식 계정: 끊기·차단·신고 대신 '숨기기' (서버 remove_friend → official_hidden)
+      return sheet(this.host, {
+        title: `${f.nick} · 공식`,
+        items: [{ label: '🙈 친구 목록에서 숨기기', fn: async () => {
+          const v = await ask(this.host, { title: '공식 갸루를 숨길까요?', body: '친구 목록에서만 안 보여요. 문의는 언제든 할 수 있고, 목록 아래 [공식 갸루 다시 보기]로 되돌릴 수 있어요.', buttons: [['no', '취소'], ['yes', '숨기기', 'main']] });
+          if (v === 'yes') this.fAct('remove', f);
+        } }],
+      });
+    }
     const S = this.game.social;
     const mock = this.api.kind === 'mock';
     sheet(this.host, {

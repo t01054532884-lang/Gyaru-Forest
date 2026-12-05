@@ -99,7 +99,9 @@ const BOTS = {
   'm-hana': { nick: '하나', emoji: '🍓', receipts: true, lines: ['ㅋㅋㅋ', '모임 사진 올리자', '오늘 기분 🌈', '다들 뭐 해?'] },
   'm-yuri': { nick: '유리', emoji: '⭐', receipts: true, lines: ['안녕 💫', '좋아좋아', '🎀🎀'] },
   'm-sora': { nick: '소라', emoji: '🫧', receipts: true, lines: ['반가워!', 'ㅎㅎ', '나도 끼워 줘'] },
+  'm-official': { nick: '갸루', emoji: '🎀', receipts: true, official: true, lines: ['알려 줘서 고마워요 💗 확인하고 답장할게요!', '좋은 의견이에요 🎀 운영팀에 전할게요'] },
 };
+const OFFICIAL = 'm-official';
 const nickOf = (uid, myNick) => (uid === ME ? myNick : BOTS[uid]?.nick || '알 수 없음');
 
 // 가짜 방 사진 (방 사진 모드 그림 대신 분홍 카드)
@@ -228,7 +230,7 @@ export class MockDmApi extends Emitter {
       const b = BOTS[t.other];
       Object.assign(base, { title: b.nick, emoji: b.emoji, other: { uid: t.other, nick: b.nick }, group: null });
       const groupMate = this.db.groups.some((g) => g.members.includes(t.other));
-      if (!this.db.friends.includes(t.other) && !groupMate) Object.assign(base, { can_send: false, readonly_reason: 'not_friend' });
+      if (t.other !== OFFICIAL && !this.db.friends.includes(t.other) && !groupMate) Object.assign(base, { can_send: false, readonly_reason: 'not_friend' });
     } else {
       const g = this.groupOf(t.group);
       if (!g) Object.assign(base, { title: '(없어진 모임)', emoji: '🎀', can_send: false, readonly_reason: 'left', group: null });
@@ -246,7 +248,7 @@ export class MockDmApi extends Emitter {
   }
   async openPair(uid) {
     await this.wait();
-    const mate = this.db.friends.includes(uid) || this.db.groups.some((g) => g.members.includes(uid) && g.members.includes(ME));
+    const mate = uid === OFFICIAL || this.db.friends.includes(uid) || this.db.groups.some((g) => g.members.includes(uid) && g.members.includes(ME));
     if (!mate || this.blocked(uid) || !BOTS[uid]) return { error: 'unavailable' };
     let t = Object.values(this.db.threads).find((x) => x.kind === 'pair' && x.other === uid);
     if (!t) {
@@ -286,8 +288,21 @@ export class MockDmApi extends Emitter {
     this.save();
     return { ...s };
   }
+  // 공식 운영자 '갸루' (schema-21): 모두의 친구 목록 맨 앞 (친구 관계 아님) · 숨길 수 있음
+  officialRow() {
+    return this.db.officialHidden ? [] : [{ uid: OFFICIAL, nick: BOTS[OFFICIAL].nick, emoji: '🎀', official: true, online: true }];
+  }
   async friends() {
-    return this.db.friends.filter((u) => !this.blocked(u)).map((uid) => ({ uid, nick: BOTS[uid].nick, emoji: BOTS[uid].emoji }));
+    return [...this.officialRow(), ...this.db.friends.filter((u) => !this.blocked(u)).map((uid) => ({ uid, nick: BOTS[uid].nick, emoji: BOTS[uid].emoji }))];
+  }
+  async officialAccount() {
+    return { uid: OFFICIAL, nick: BOTS[OFFICIAL].nick };
+  }
+  async officialShow() {
+    this.db.officialHidden = false;
+    this.save();
+    this.emit('change');
+    return { ok: true };
   }
   async blocks() {
     return [...this.db.blocks];
@@ -299,7 +314,7 @@ export class MockDmApi extends Emitter {
   friendData() {
     const pres = (u) => ['m-mimi', 'm-hana'].includes(u);
     return {
-      list: this.db.friends.filter((u) => !this.blocked(u)).map((uid) => ({ uid, nick: BOTS[uid].nick, emoji: BOTS[uid].emoji, online: pres(uid) })),
+      list: [...this.officialRow(), ...this.db.friends.filter((u) => !this.blocked(u)).map((uid) => ({ uid, nick: BOTS[uid].nick, emoji: BOTS[uid].emoji, online: pres(uid) }))],
       incoming: this.freq.incoming.map((r) => ({ ...r, nick: BOTS[r.uid]?.nick || '?' })),
       outgoing: this.freq.outgoing.map((r) => ({ ...r, nick: BOTS[r.uid]?.nick || '?' })),
     };
@@ -315,6 +330,9 @@ export class MockDmApi extends Emitter {
     } else if (kind === 'cancel') {
       f.outgoing = f.outgoing.filter((r) => r.uid !== x.uid);
       t = '신청을 취소했어요';
+    } else if (kind === 'remove' && x.uid === OFFICIAL) {
+      this.db.officialHidden = true;
+      t = '🙈 공식 갸루를 목록에서 숨겼어요';
     } else if (kind === 'remove') {
       this.db.friends = this.db.friends.filter((u) => u !== x.uid);
       t = '친구를 삭제했어요';
@@ -729,7 +747,20 @@ export class ServerDmApi extends Emitter {
   settings() { return this.call('dm_settings'); }
   setSettings(p) { return this.call('dm_set_settings', { p }); }
   async friends() {
-    return (this.game.friends?.list || []).map((f) => ({ uid: f.uid, nick: f.nickname, emoji: null }));
+    return (this.game.friends?.list || []).map((f) => ({ uid: f.uid, nick: f.nickname, emoji: f.official ? '🎀' : null, official: !!f.official }));
+  }
+  // 공식 운영자 '갸루' (schema-21) — 한 번 받으면 기억
+  async officialAccount() {
+    if (this._official) return this._official;
+    const r = await this.call('official_account');
+    if (r?.uid) this._official = r;
+    return r?.uid ? r : null;
+  }
+  async officialShow() {
+    const r = await this.call('official_show');
+    await this.game.friends?.load?.();
+    this.emit('change');
+    return r;
   }
   async blocks() {
     const s = await getSession();

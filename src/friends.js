@@ -89,7 +89,7 @@ export class Friends {
         rest(s, `friend_requests?to_user=eq.${s.uid}&status=eq.pending&select=from_user,message,created_at`),
         rest(s, `friend_requests?from_user=eq.${s.uid}&status=eq.pending&select=to_user,created_at`),
       ]);
-      this.list = (fr || []).map((f) => ({ uid: f.uid, nickname: f.nickname }));
+      this.list = (fr || []).map((f) => ({ uid: f.uid, nickname: f.nickname, official: !!f.official })); // official: 공식 운영자 '갸루' (schema-21, 맨 앞)
       const ids = [...new Set([...(inc || []).map((r) => r.from_user), ...(out || []).map((r) => r.to_user)])];
       const nick = {};
       if (ids.length) for (const p of await rest(s, `profiles?id=in.(${ids.join(',')})&select=id,nickname`)) nick[p.id] = p.nickname;
