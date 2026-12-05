@@ -388,7 +388,7 @@ export class UI {
           color: it.color,
           badge: worn ? '착용' : '',
           on: worn,
-          info: `${c.name} · ${KIND_NAME[c.kind]}${c.kind !== 'acc' ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (c.kind === 'acc' ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
+          info: `${c.name} · ${KIND_NAME[c.kind]}${c.kind !== 'acc' && c.kind !== 'hand' && !c.event ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (c.kind === 'acc' || c.kind === 'hand' ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
           fn: () => g.equip(it.uid),
         });
       }

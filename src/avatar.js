@@ -79,7 +79,7 @@ function shapeHead(geo, shapeId, R) {
 }
 
 // 옷·액세서리 아이템 템플릿. 가방에는 {uid, id, color}로 들어간다.
-export const KIND_NAME = { top: '상의', bottom: '하의', shoes: '신발', acc: '액세서리' };
+export const KIND_NAME = { top: '상의', bottom: '하의', shoes: '신발', acc: '액세서리', hand: '손' };
 export const CLOTHES = {
   tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
   heart_tee: { kind: 'top', name: '하트 티', price: 80, icon: '👚' },
@@ -99,6 +99,12 @@ export const CLOTHES = {
   gem_nail: { kind: 'acc', name: '큐빅 네일', craft: true, icon: '💅', color: '#8fe8ff' },
   gem_strap: { kind: 'acc', name: '반짝 폰 스트랩', craft: true, icon: '📱', color: '#ff7fbf' },
   ruby_tiara: { kind: 'acc', name: '루비 티아라', craft: true, icon: '👑', color: '#ff2d55' },
+  // 🧸 나나 세트 (2D 종이인형 그림 있음) — 상점·가격표에 안 나옴(price 0 · hidden). 30일 출석 한정 보상(기획 20번)·운영자 '갸루' 지급용
+  crop: { kind: 'top', name: '나나 크롭탑', price: 0, hidden: true, event: true, icon: '🤎', defColor: '#8a5533' },
+  shorts: { kind: 'bottom', name: '나나 반바지', price: 0, hidden: true, event: true, icon: '🩳', defColor: '#8a5533' },
+  legwarmer: { kind: 'shoes', name: '나나 털 레그워머', price: 0, hidden: true, event: true, icon: '🧦', defColor: '#fff3c4' },
+  ribbon_brown: { kind: 'acc', name: '나나 갈색 리본', price: 0, hidden: true, event: true, icon: '🎀', color: '#8a5533' },
+  bear_bag: { kind: 'hand', name: '나나 곰인형 가방', price: 0, hidden: true, event: true, icon: '🧸' },
 };
 
 // 몸(꾸미기 탭에서 바꾸는 것)만. 옷은 가방 아이템으로 입는다.

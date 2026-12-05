@@ -13,7 +13,7 @@ export function newGame() {
     makeup: { ...DEFAULT_MAKEUP }, // 세라 샵에서 바꾸는 화장
     items: [], // 가방 속 옷·액세서리 {uid, id, color}
     nextUid: 1,
-    wear: { top: null, bottom: null, shoes: null, acc: null }, // 입은 아이템 uid
+    wear: { top: null, bottom: null, shoes: null, acc: null, hand: null }, // 입은 아이템 uid (hand = 손에 드는 것, 나나 곰인형 가방)
     hairUnlocked: ['long'],
     coins: 100,
     energy: 100, // 💗 기력 (최대 100)

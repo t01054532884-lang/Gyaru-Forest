@@ -87,6 +87,7 @@ delete state.selectedSeed;
 for (const k of Object.keys(state.inv || {})) if (k.startsWith('seed_')) delete state.inv[k];
 // 🎀 리본룸 전환: 예전 튜토리얼 저장 옮기기 + 게임은 항상 내 방에서 시작
 migrateTutorial(state);
+state.wear.hand ??= null; // 예전 저장: 손 칸 (나나 곰인형 가방)
 state.mapId = 'room';
 state.pos = [0.5, 0, 2.5];
 
@@ -207,10 +208,10 @@ const game = {
     if (fo) return { ...look, top: { id: 'tee', color: fo.top }, bottom: { id: 'skirt', color: fo.bottom }, shoes: { id: 'boots', color: fo.shoes }, acc: null };
     const worn = (k) => {
       const it = state.items.find((i) => i.uid === state.wear[k]);
-      return it ? { id: it.id, color: it.color } : null;
+      return it ? { id: it.id, color: it.color || CLOTHES[it.id]?.defColor } : null; // 색 없이 받은 나나 세트는 원래 색
     };
     const makeup = game.makeupDraft || state.makeup;
-    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), shoes: worn('shoes'), acc: worn('acc') };
+    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), shoes: worn('shoes'), acc: worn('acc'), hand: worn('hand') };
   },
   // ── 메이크업 (세라 샵) ──
   makeupDraft: null,
@@ -334,10 +335,11 @@ const game = {
   equip(uid) {
     const it = state.items.find((i) => i.uid === uid);
     if (!it) return;
-    const kind = CLOTHES[it.id].kind;
+    const kind = CLOTHES[it.id]?.kind;
+    if (!kind) return;
     if (state.wear[kind] === uid) {
-      if (kind !== 'acc') return; // 옷은 다른 옷으로만 갈아입기
-      state.wear.acc = null;
+      if (kind !== 'acc' && kind !== 'hand') return; // 옷은 다른 옷으로만 갈아입기 (액세서리·손은 벗기 가능)
+      state.wear[kind] = null;
     } else state.wear[kind] = uid;
     game.refreshAvatar();
     fx('harvest', player.position);
