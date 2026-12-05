@@ -1029,11 +1029,13 @@ function bind() {
     cv.style.cursor = S.placing ? 'copy' : hitItem(px, py) ? 'grab' : 'pointer';
   });
   cv.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') e.preventDefault(); // iOS: 끌기 중 화면이 밀리거나 글자가 골라지지 않게
     const [px, py] = pt(e);
     if (S.mode === 'view') return viewTap(px, py);
     if (S.placing) {
       if (S.embed?.owned && left(S.placing) <= 0) return setMsg('다 놓았어요 — 더 놓으려면 팬시숍에서 사요');
-      const g = S.hover;
+      // 폰은 손가락을 대기 전에 움직임(hover)이 없음 → 누른 자리로 바로 미리보기 계산 (폰에서 가구가 안 놓이던 버그 12/6)
+      const g = (S.hover = placeAt({ uid: -1, id: S.placing, flip: S.placeFlip || false }, px, py) || S.hover);
       if (!g || !valid(g)) return setMsg(g ? '여기엔 못 놓아요 (겹침)' : def({ id: S.placing }).kind === 'top' ? '책상·침대·선반·협탁 위에 올려요' : '방 안에 놓아요');
       commit(() => {
         const it = { ...g, uid: S.uid++ };
@@ -1086,7 +1088,8 @@ function bind() {
       Object.assign(it, g);
     });
   });
-  cv.addEventListener('pointerleave', () => (S.hover = null));
+  cv.addEventListener('pointerleave', (e) => e.pointerType !== 'touch' && (S.hover = null)); // 손가락은 떼면 leave 가 와서 미리보기를 남겨 둠
+  cv.addEventListener('pointercancel', () => (S.drag = null)); // iOS 가 터치를 가로채면 끌던 것 취소 (원래 자리)
   addEventListener('keydown', (e) => {
     // 꾸미기 중에만, 글 쓰는 칸에선 안 받음 (게임 채팅과 안 겹치게)
     if (S.mode !== 'edit' || e.target?.closest?.('input,textarea,[contenteditable]')) return;
@@ -1268,7 +1271,7 @@ async function makeCrowd(n) {
 
 const CSS = `
     .r2-root{display:flex;font-family:sans-serif;color:#3a2a33}
-    #r2-stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#fff7fb,#ffe0ee)}
+    #r2-stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#fff7fb,#ffe0ee);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     #r2-stage canvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain}
     #r2-side{width:300px;flex:none;display:flex;flex-direction:column;background:#fff;border-left:2px solid #ffd1e6;box-sizing:border-box}
     .r2-root.view #r2-side{display:none}
