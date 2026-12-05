@@ -18,8 +18,9 @@ export const GARDEN_CROPS = {
 
 // 정원 규칙 (서버도 같은 값을 catalog_meta 'garden' 으로 받음)
 export const GARDEN_RULES = {
-  slotsPerLevel: 6,        // 처음 6칸 → 12 → 18
-  expand: [300, 800],      // 넓히기 비용 (1번, 2번)
+  slots: [6, 10, 15, 20],  // 단계별 칸 수: 처음 6칸 → 10 → 15 → 20 (제작자 12/6: 20개까지)
+  expand: [100, 200, 200], // 넓히기 비용 (1·2·3번) — 제작자 12/6: 100~200으로 낮춤
+  slotsPerLevel: 6,        // (옛 값, 서버 g_slots 가 slots 없을 때만 씀)
   shinyRate: 0.05,         // 반짝 꽃 (납품가 같음, 수집용)
   water: 0.7,              // 물 주기: 남은 시간 × 0.7 (심을 때마다 칸당 1번, 무료)
   boostMin: 60,            // 영양제: 남은 시간 −60분

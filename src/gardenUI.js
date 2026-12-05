@@ -18,7 +18,7 @@ const ERR = {
   empty: '빈 화분이에요', ready: '벌써 다 폈어! ✂️ 수확하자', not_ready: '아직 덜 폈어요 🌱',
   plot_max: '이 칸엔 영양제 다 썼어 (2/2)', no_boost: '영양제가 없어 — 🛒 40💰에 살 수 있어',
   not_owned: '가방에 그만큼 없어요', garden_cap: '오늘 납품 끝 💐 남은 꽃은 가방에 넣어 둘게', daily_cap: '오늘은 더 팔 수 없어요',
-  max: '정원이 최대(18칸)예요', qty: '개수가 이상해요', login: '서버에 연결되면 정원이 열려요',
+  max: '정원이 최대(20칸)예요', qty: '개수가 이상해요', login: '서버에 연결되면 정원이 열려요',
 };
 async function call(fn, body = {}) {
   const s = await getSession();
@@ -165,7 +165,8 @@ export class GardenUI {
         <span class="ic">${c ? c.icon : '🪴'}</span><span class="nm">${c ? c.name + (p.shiny ? ' ✨' : '') : '빈 화분'}</span>
         <small>${c ? `<span data-rem="${i}">${rem > 0 ? fmt(rem) : '다 폈다! 🌼'}</span>${p.watered ? ' 💧' : ''}` : '+ 심기'}</small></button>`);
     }
-    if (st.slots < 18) pots.push(`<button class="gd-pot lock" data-pot="expand"><span class="ic">🔒</span><span class="nm">칸 넓히기</span><small>${R.expand[st.slots / R.slotsPerLevel - 1]}💰 · +6칸</small></button>`);
+    const lv = st.level || 0, next = R.slots[lv + 1];
+    if (next) pots.push(`<button class="gd-pot lock" data-pot="expand"><span class="ic">🔒</span><span class="nm">칸 넓히기</span><small>${R.expand[lv]}💰 · +${next - st.slots}칸</small></button>`);
     this.el.querySelector('.gd-pots').innerHTML = pots.join('');
     this.renderSheet();
     this.sync3d();
@@ -323,9 +324,9 @@ export class GardenUI {
 
   async expand() {
     const st = this.st;
-    const cost = R.expand[(st.slots / R.slotsPerLevel) - 1];
-    if (cost == null) return this.game.toast('🌷 ' + ERR.max);
-    if (!confirm(`정원을 6칸 넓힐까요? (${cost}💰)`)) return;
+    const lv = st.level || 0, cost = R.expand[lv], next = R.slots[lv + 1];
+    if (cost == null || !next) return this.game.toast('🌷 ' + ERR.max);
+    if (!confirm(`정원을 ${next - st.slots}칸 넓힐까요? (${cost}💰)`)) return;
     this.act('garden_expand', {}, () => this.game.toast(`🌷 정원이 ${this.st.slots}칸이 됐어!`));
   }
 

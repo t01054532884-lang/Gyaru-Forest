@@ -1,12 +1,12 @@
 // 🌷 리본 가든 3D — 내 방 앞쪽(열린 쪽 +z) 베란다의 화분 (기획 13번 1장 '어디에 있나', 7장 '그림은 코드로')
-// 화분 칸 = 6열 × 최대 3줄(18칸). 서버 garden_state 의 칸 정보로 새싹·자라는 중·활짝(반짝) 모양을 그림.
+// 화분 칸 = 7열 × 최대 3줄(20칸). 서버 garden_state 의 칸 정보로 새싹·자라는 중·활짝(반짝) 모양을 그림.
 import * as THREE from 'three';
 import { mat, mesh } from './util.js';
 import { GARDEN_CROPS } from './garden.js';
 
-const COLS = 6;
+const COLS = 7;
 export const GARDEN_CENTER = new THREE.Vector3(0, 0.2, 6.1);
-export const potPos = (i) => new THREE.Vector3(-3.25 + (i % COLS) * 1.3, 0, 5.15 + Math.floor(i / COLS) * 0.9);
+export const potPos = (i) => new THREE.Vector3(-3.3 + (i % COLS) * 1.1, 0, 5.15 + Math.floor(i / COLS) * 0.9);
 
 // 작물 색 (꽃잎·열매 / 잎)
 const LOOK = {
@@ -76,7 +76,7 @@ export function buildGarden(root) {
   for (let x = -4.4; x <= 4.4; x += 0.55) group.add(mesh(new THREE.BoxGeometry(0.08, 0.45, 0.08), '#ffffff', x, 0.2, 7.82));
   group.add(mesh(new THREE.BoxGeometry(9.0, 0.06, 0.1), '#ffc2dd', 0, 0.42, 7.82));
   const pots = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 20; i++) {
     const p = potPos(i);
     const g = new THREE.Group();
     g.position.copy(p);
