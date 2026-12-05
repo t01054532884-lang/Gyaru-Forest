@@ -47,8 +47,19 @@ function mockDb() {
 const mockSave = (db) => localStorage.setItem(MOCK_KEY, JSON.stringify(db));
 
 // 내 테마·찜 불러오기 (30초 캐시)
+let loading = null;
+let lastGame = null;
 export async function loadOwnedThemes(game, force) {
+  lastGame = game;
   if (!force && Date.now() - loadedAt < 30000) return owned;
+  if (loading) return loading;
+  const before = [...owned].sort().join();
+  loading = fetchOwned(game).finally(() => (loading = null));
+  await loading;
+  if ([...owned].sort().join() !== before) refreshThemeRows(); // 받은 뒤 홈피 창 줄 다시 그리기 (운영자·산 테마가 🔒로 남던 것)
+  return owned;
+}
+async function fetchOwned(game) {
   if (useMock(game)) {
     const db = mockDb();
     owned = new Set([...FREE_THEMES, ...db.owned]);
@@ -67,7 +78,14 @@ export async function loadOwnedThemes(game, force) {
     } catch {} // 서버에 아직 schema-23 이 없으면 무료 3종만
   }
   loadedAt = Date.now();
-  return owned;
+}
+// 열려 있는 홈피 창의 테마 줄을 지금 보유 목록으로 다시 그림 (줄마다 .th-row-mark 표시)
+export function refreshThemeRows() {
+  for (const m of document.querySelectorAll('.th-row-mark')) {
+    const row = m.parentElement;
+    const cur = row.querySelector('[data-a=theme].on')?.dataset.v || lastGame?.home?.data?.theme || 'ribbon_pink';
+    row.innerHTML = themeButtonsHtml(cur);
+  }
 }
 export const ownsTheme = (id) => owned.has(id);
 
@@ -76,6 +94,7 @@ export function themeButtonsHtml(current, game) {
   if (game) loadOwnedThemes(game); // 30초 캐시 — 다음에 열 때 산 테마가 바로 보임
   const list = THEME_LIST.filter((t) => t.tier === 'free' || t.tier === 'coin' || owned.has(t.id));
   return (
+    '<span class="th-row-mark" hidden></span>' +
     list
       .map((t) =>
         owned.has(t.id)
@@ -145,6 +164,7 @@ export async function openThemeShop(game, focusId) {
   const close = () => {
     el.remove();
     shopEl = null;
+    refreshThemeRows();
     document.body.classList.remove('theme-shop-open');
     removeEventListener('keydown', onKey, true);
   };
