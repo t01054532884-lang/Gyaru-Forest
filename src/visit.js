@@ -301,6 +301,6 @@ export class RoomBar {
     const photo = CHAR2D ? '<button data-a="photo">📸 사진</button>' : ''; // 2D 방에서만
     this.el.innerHTML = this.game.roomOwner
       ? '<button data-a="gb">📒 방명록</button><button data-a="hi">👋 인사 스티커</button>' + photo
-      : '<button data-a="decor" class="main">🎀 꾸미기</button>' + (featureOn('phone') ? '<button data-a="closet">👗 옷장</button><button data-a="trinkets">📦 소품함</button>' : '') + photo + '<button data-a="garden">🌷 가든</button><button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
+      : '<button data-a="decor" class="main">🎀 꾸미기</button>' + (featureOn('phone') ? '<button data-a="closet">👗 옷장</button><button data-a="trinkets">📦 소품함</button>' : '') + photo + (featureOn('phone') ? '' : '<button data-a="garden">🌷 가든</button>') + '<button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
   }
 }
