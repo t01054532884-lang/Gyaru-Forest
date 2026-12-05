@@ -40,6 +40,8 @@ export class Phone {
     }
     onFeatures(() => this.isOpen && this.render());
     // 👭 모임 초대 링크(?group=코드)로 들어왔으면: 닉네임·로그인 뒤 게임 화면에서 미리보기를 한 번 엶
+    // 🏘️ 마을에서 만날 친구가 없으면 한 번 안내 (OnlineNet 'village' — 연결이 바뀌어도 다시 붙음)
+    setInterval(() => this.watchNet(), 2000);
     takeLinksFromUrl();
     this.joinTimer = setInterval(() => this.checkJoin(), 2000);
   }
@@ -303,6 +305,33 @@ export class Phone {
     const inRoom = this.isOpen && this.cur.app === 'dm' && this.apps.dm.openThread === m.thread_id;
     if (!inRoom) this.game.toast(`💬 ${m.from_nick}: ${m.kind === 'text' ? m.preview : '사진·스티커를 보냈어요'}`);
     this.refreshBadges();
+  }
+
+  watchNet() {
+    const net = this.game.net;
+    if (!net?.on || net === this.netSeen) return;
+    this.netSeen = net;
+    net.on('village', (m) => !m.circle && this.villageAlone());
+  }
+  // 친구가 없으면 마을에선 혼자 (친구 + 친구의 친구만 보임) — 하루 한 번만
+  async villageAlone() {
+    const day = new Date().toDateString();
+    if (this.aloneShown || localStorage.getItem('garu-village-alone') === day) return;
+    this.aloneShown = true;
+    localStorage.setItem('garu-village-alone', day);
+    const host = document.createElement('div');
+    host.className = 'gp-float';
+    document.body.appendChild(host);
+    const v = await ask(host, {
+      title: '🏘️ 마을에는 친구와 친구의 친구만 보여요',
+      body: '아직 마을에서 만날 친구가 없어요.<br/>친구를 초대하면 마을에서 만날 수 있어요 💌',
+      buttons: [['later', '나중에'], ...(on('friendInvite') ? [['invite', '💌 친구 초대', 'main']] : [['friends', '👭 친구 찾기', 'main']])],
+    });
+    host.remove();
+    if (v === 'invite' || v === 'friends') {
+      this.open('people', { tab: 'friends' });
+      if (v === 'invite' && this.isOpen) this.apps.people.shareInvite(false);
+    }
   }
 
   // 초대 링크로 들어왔으면 (닉네임·로그인 뒤 게임 화면에서) 한 번: 💌 친구 카드 먼저, 그다음 👭 모임 미리보기

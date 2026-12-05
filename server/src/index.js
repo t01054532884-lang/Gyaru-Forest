@@ -2,9 +2,11 @@
 // 맵·채널마다 방(Room) 하나. 방이 위치·맵 채팅을 같은 방 사람에게만 뿌린다.
 // 'hub' 방(중계소) 하나가 누가 어느 방에 있는지 알고, 귓속말·전체 채팅·친구 접속 표시를 이어 준다.
 // 접속: wss://<worker>/ws?map=plaza&ch=1&token=<Supabase 로그인 토큰>&invite=<초대 코드>
+// 🏘️ 마을(plaza)은 채널 없이 한 방(plaza:1, 200명) — 같은 방이어도 '친구 + 친구의 친구'(village_circle)끼리만 보이고, 이름표 위에 via(누구의 친구)
 import { DurableObject } from 'cloudflare:workers';
 import { checkChat } from './filter.js';
 export { DmRoom } from './dm.js';
+import { VILLAGE_MAP, VILLAGE_ROOM, VILLAGE_CAP, CIRCLE_TTL_MS, toCircle, canSee, viaOf, circleDiff } from './village.js';
 
 const MAPS = new Set(['plaza', 'farm', 'mine', 'camp']);
 const CHANNELS = 5;
@@ -70,6 +72,7 @@ export default {
       const counts = await Promise.all(
         Array.from({ length: CHANNELS }, (_, i) => env.ROOMS.get(env.ROOMS.idFromName(`${map}:${i + 1}`)).count())
       );
+      if (map === VILLAGE_MAP) return json({ map, max: VILLAGE_CAP, channels: [{ ch: 1, n: counts[0] }] }); // 마을은 한 방
       return json({ map, max: MAX_PER_ROOM, channels: counts.map((n, i) => ({ ch: i + 1, n })) });
     }
 
@@ -123,7 +126,8 @@ export default {
       } else {
         const ch = Number(chRaw);
         if (!MAPS.has(map) || !(ch >= 1 && ch <= CHANNELS)) return json({ error: 'map/ch' }, 400);
-        room = `${map}:${ch}`;
+        room = map === VILLAGE_MAP ? VILLAGE_ROOM : `${map}:${ch}`; // 마을은 채널 무시하고 한 방
+        if (map === VILLAGE_MAP) headers.set('X-Village', '1');
       }
       headers.set('X-Uid', me.uid);
       headers.set('X-Nick', encodeURIComponent(me.nick));
@@ -224,6 +228,77 @@ export class Room extends DurableObject {
     return false;
   }
 
+  // ── 🏘️ 마을 circle (연결마다 '보여도 되는 사람' 목록, 저장소 c:<uid> + 메모리) ──
+  async circleOf(uid) {
+    this.circles ||= new Map();
+    let c = this.circles.get(uid);
+    if (!c) {
+      c = await this.ctx.storage.get(`c:${uid}`);
+      if (c) this.circles.set(uid, c);
+    }
+    return c || null;
+  }
+  async loadCircle(uid, token) {
+    const r = await rpc(this.env, token, 'village_circle');
+    if (!Array.isArray(r)) return (await this.circleOf(uid)) || { at: Date.now(), m: toCircle([]) }; // 실패하면 있던 것 유지 (없으면 아무도 안 보임)
+    const c = { at: Date.now(), m: toCircle(r) };
+    this.circles ||= new Map();
+    this.circles.set(uid, c);
+    await this.ctx.storage.put(`c:${uid}`, c);
+    return c;
+  }
+  // from 이 보낸 것을, from 과 서로 보이는 사람에게만. objFor(via) = 받는 사람 기준 메시지
+  async villageSend(fromUid, objFor, except) {
+    const cf = (await this.circleOf(fromUid))?.m;
+    for (const w of this.ctx.getWebSockets()) {
+      if (w === except) continue;
+      const b = w.deserializeAttachment();
+      if (!b || b.uid === fromUid) continue;
+      const cb = (await this.circleOf(b.uid))?.m;
+      if (!canSee(cf, fromUid, cb, b.uid)) continue;
+      try {
+        w.send(JSON.stringify(objFor(viaOf(cb, fromUid))));
+      } catch {}
+    }
+  }
+  // 5분 지나면 circle 새로 받기 → 새로 보이게 된/안 보이게 된 사람끼리 join·leave
+  async refreshCircle(ws, a) {
+    const old = await this.circleOf(a.uid);
+    if (old && Date.now() - old.at < CIRCLE_TTL_MS) return;
+    if (this.refreshing?.has(a.uid)) return;
+    (this.refreshing ||= new Set()).add(a.uid);
+    try {
+      const token = await this.ctx.storage.get(`t:${a.uid}`);
+      const now = await this.loadCircle(a.uid, token);
+      const others = [];
+      const sockets = new Map();
+      for (const w of this.ctx.getWebSockets()) {
+        const b = w.deserializeAttachment();
+        if (!b || b.uid === a.uid) continue;
+        others.push({ uid: b.uid, circle: (await this.circleOf(b.uid))?.m });
+        sockets.set(b.uid, [w, b]);
+      }
+      const { shown, hidden } = circleDiff(old?.m, now.m, a.uid, others);
+      for (const uid of shown) {
+        const [w, b] = sockets.get(uid);
+        const cb = others.find((o) => o.uid === uid).circle;
+        ws.send(JSON.stringify({ type: 'join', peer: { ...(await this.peerOf(b)), via: viaOf(now.m, uid) } }));
+        w.send(JSON.stringify({ type: 'join', peer: { ...(await this.peerOf(a)), via: viaOf(cb, a.uid) } }));
+      }
+      for (const uid of hidden) {
+        const [w] = sockets.get(uid);
+        ws.send(JSON.stringify({ type: 'leave', uid }));
+        w.send(JSON.stringify({ type: 'leave', uid: a.uid }));
+      }
+    } catch {
+    } finally {
+      this.refreshing.delete(a.uid);
+    }
+  }
+  async peerOf(a) {
+    return { uid: a.uid, nick: a.nick, x: a.x, z: a.z, rot: a.rot, outfit: (await this.ctx.storage.get(`o:${a.uid}`)) || null };
+  }
+
   broadcast(obj, except) {
     const s = JSON.stringify(obj);
     for (const w of this.ctx.getWebSockets()) {
@@ -236,12 +311,18 @@ export class Room extends DurableObject {
     }
   }
 
-  async peers(except) {
+  // 처음 접속한 사람에게 줄 사람 목록. 마을이면 서로 보이는 사람만 + via (viewer 기준)
+  async peers(except, viewer) {
     const out = [];
+    const cv = viewer ? (await this.circleOf(viewer))?.m : null;
     for (const w of this.ctx.getWebSockets()) {
       if (w === except) continue;
       const a = w.deserializeAttachment();
-      if (a) out.push({ uid: a.uid, nick: a.nick, x: a.x, z: a.z, rot: a.rot, outfit: (await this.ctx.storage.get(`o:${a.uid}`)) || null });
+      if (!a) continue;
+      if (viewer) {
+        if (!canSee(cv, viewer, (await this.circleOf(a.uid))?.m, a.uid)) continue;
+        out.push({ ...(await this.peerOf(a)), via: viaOf(cv, a.uid) });
+      } else out.push(await this.peerOf(a));
     }
     return out;
   }
@@ -266,17 +347,24 @@ export class Room extends DurableObject {
       }
     }
     const live = this.ctx.getWebSockets().filter((w) => w.deserializeAttachment()?.uid !== uid);
-    const cap = owner ? ROOM_CAP : MAX_PER_ROOM;
+    const village = req.headers.get('X-Village') === '1';
+    const cap = owner ? ROOM_CAP : village ? VILLAGE_CAP : MAX_PER_ROOM;
     if (live.length >= cap) return new Response(owner ? '방이 꽉 찼어요 (8명)' : '이 채널은 꽉 찼어요', { status: 429 });
 
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     // 연결에 붙는 정보는 2KB 제한이라 작게. 옷·토큰은 방 저장소에 따로.
-    const me = { uid, nick, room, x: 0, z: 4.5, rot: 0, win: 0, cnt: 0, lastChat: 0, lastGlobal: 0, recent: [], talk: req.headers.get('X-Talk') !== '0' };
+    const me = { uid, nick, room, x: 0, z: 4.5, rot: 0, win: 0, cnt: 0, lastChat: 0, lastGlobal: 0, recent: [], talk: req.headers.get('X-Talk') !== '0', v: village ? 1 : 0 };
     server.serializeAttachment(me);
     await this.ctx.storage.put(`t:${uid}`, req.headers.get('X-Token'));
-    server.send(JSON.stringify({ type: 'welcome', uid, peers: await this.peers(server) }));
-    this.broadcast({ type: 'join', peer: { uid, nick, x: me.x, z: me.z, rot: 0, outfit: null } }, server);
+    if (village) {
+      const c = await this.loadCircle(uid, req.headers.get('X-Token'));
+      server.send(JSON.stringify({ type: 'welcome', uid, village: true, circle: Object.keys(c.m).length, peers: await this.peers(server, uid) }));
+      await this.villageSend(uid, (via) => ({ type: 'join', peer: { uid, nick, x: me.x, z: me.z, rot: 0, outfit: null, via } }), server);
+    } else {
+      server.send(JSON.stringify({ type: 'welcome', uid, peers: await this.peers(server) }));
+      this.broadcast({ type: 'join', peer: { uid, nick, x: me.x, z: me.z, rot: 0, outfit: null } }, server);
+    }
     await this.hub().hubJoin(uid, nick, room);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -332,7 +420,10 @@ export class Room extends DurableObject {
         out.outfit = m.outfit;
       }
       ws.serializeAttachment(a);
-      this.broadcast(out, ws);
+      if (a.v) {
+        await this.villageSend(a.uid, () => out, ws);
+        await this.refreshCircle(ws, a);
+      } else this.broadcast(out, ws);
     } else if (m.type === 'auth' && typeof m.token === 'string' && m.token.length < 4000) {
       // 클라이언트가 30분마다 새 토큰을 보내 줌 (귓속말·친구 확인에 씀)
       await this.ctx.storage.put(`t:${a.uid}`, m.token);
@@ -346,7 +437,10 @@ export class Room extends DurableObject {
       a.lastChat = now;
       ws.serializeAttachment(a);
       const msg = { type: 'chat', uid: a.uid, nick: a.nick, text, at: now };
-      this.broadcast(msg);
+      if (a.v) {
+        ws.send(JSON.stringify(msg));
+        await this.villageSend(a.uid, () => msg, ws);
+      } else this.broadcast(msg);
       await this.keepLog(msg);
     } else if (m.type === 'global') {
       // 전체 채팅: 모든 맵·채널
@@ -420,7 +514,11 @@ export class Room extends DurableObject {
     // 같은 계정이 새로 접속해서 옛 연결이 닫힌 거면 정리하지 않음
     const again = this.ctx.getWebSockets().some((w) => w !== ws && w.deserializeAttachment()?.uid === a.uid);
     if (again) return;
-    this.broadcast({ type: 'leave', uid: a.uid }, ws);
+    if (a.v) {
+      await this.villageSend(a.uid, () => ({ type: 'leave', uid: a.uid }), ws);
+      this.circles?.delete(a.uid);
+      await this.ctx.storage.delete(`c:${a.uid}`);
+    } else this.broadcast({ type: 'leave', uid: a.uid }, ws);
     await this.ctx.storage.delete(`t:${a.uid}`);
     if (a.room) await this.hub().hubLeave(a.uid, a.room);
   }
