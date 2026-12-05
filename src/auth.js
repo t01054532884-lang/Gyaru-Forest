@@ -55,19 +55,22 @@ const auth = (s) => ({ ...base(), Authorization: `Bearer ${s.access_token}` });
 // 게스트 계정에 붙이기(linkProvider) = 하던 것 그대로 계정 지키기 · 로그인(signInProvider) = 다른 기기의 계정 불러오기
 // 켜기: 기능 스위치 kakaoLogin / appleLogin (Supabase에 제공자 키를 넣은 뒤 관리자팀이 켬)
 const back = () => `${location.origin}${location.pathname}`;
+const PEND = 'garu-auth-pending';
 export const AUTH_NOTICE = (() => {
   if (typeof location === 'undefined' || !location.hash) return null;
+  const provider = sessionStorage.getItem(PEND);
+  sessionStorage.removeItem(PEND);
   const h = new URLSearchParams(location.hash.slice(1));
   const clear = () => history.replaceState(null, '', location.pathname + location.search);
   if (h.get('access_token')) {
     store({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: Number(h.get('expires_at')) || Math.floor(Date.now() / 1000) + Number(h.get('expires_in') || 3600), uid: null });
     clear();
-    return { ok: true };
+    return { ok: true, provider };
   }
   if (h.get('error') || h.get('error_description')) {
     const d = h.get('error_description') || h.get('error');
     clear();
-    return { ok: false, linked: /already linked|already exists|identity.*exists/i.test(d), message: d };
+    return { ok: false, provider, linked: /already linked|already exists|identity.*exists/i.test(d), message: d };
   }
   return null;
 })();
@@ -86,6 +89,7 @@ if (AUTH_NOTICE?.ok) {
 }
 
 export function signInProvider(provider) {
+  sessionStorage.setItem(PEND, provider);
   location.href = `${SB_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(back())}`;
 }
 
@@ -95,6 +99,7 @@ export async function linkProvider(provider) {
   const r = await fetch(`${SB_URL}/auth/v1/user/identities/authorize?provider=${provider}&redirect_to=${encodeURIComponent(back())}&skip_http_redirect=true`, { headers: auth(s) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.url) throw new Error(j.msg || j.error_description || '연결을 시작하지 못했어요');
+  sessionStorage.setItem(PEND, provider);
   location.href = j.url;
 }
 

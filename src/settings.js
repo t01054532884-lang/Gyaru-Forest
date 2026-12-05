@@ -60,7 +60,16 @@ export class SettingsUI {
     this.game = game;
     this.applyGraphics = applyGraphics;
     // 카카오·Apple에서 돌아온 결과 알림
-    if (AUTH_NOTICE) setTimeout(() => game.toast(AUTH_NOTICE.ok ? '로그인 연결 완료 ✅' : AUTH_NOTICE.linked ? '그 계정은 이미 다른 갸루 계정에 연결돼 있어요. ⚙️ 내 계정에서 [계정 불러오기]를 눌러 주세요' : '로그인하지 못했어요. 잠시 뒤 다시 해 주세요'), 1500);
+    if (AUTH_NOTICE) setTimeout(() => {
+      const n = AUTH_NOTICE;
+      if (n.ok) return game.toast('로그인 완료 ✅');
+      // 이 카카오·Apple에 이미 다른 갸루 계정이 있으면 → 그 계정으로 들어갈지 물어봄
+      if (n.linked && n.provider) {
+        if (confirm('이 계정에는 이미 갸루 빌리지 기록이 있어요.\n그 계정으로 들어갈까요?\n(지금 게스트 기록은 사라져요)')) return signInProvider(n.provider);
+        return;
+      }
+      game.toast('로그인하지 못했어요. 잠시 뒤 다시 해 주세요');
+    }, 1500);
     this.cur = 'chat';
     $('btn-settings').onclick = () => this.open();
     $('settings-close').onclick = () => this.close();
@@ -282,23 +291,14 @@ export class SettingsUI {
         const name = { kakao: '카카오', apple: 'Apple' };
         if (!a) return (login.innerHTML = '<b>로그인</b> 아직 없음 (닉네임을 정하면 게스트 계정이 생겨요)');
         login.innerHTML = a.guest
-          ? '<b>로그인</b> 게스트 <small>— 기기를 바꾸거나 기록을 지우면 계정을 잃어요' + (provs.length ? '. 아래 버튼으로 계정을 지켜 주세요' : ' (카카오·Apple 로그인은 곧 열려요)') + '</small>'
+          ? '<b>로그인</b> 게스트 <small>— 기기를 바꾸거나 기록을 지우면 계정을 잃어요' + (provs.length ? '. 아래에서 로그인하면 지금 기록 그대로 지켜져요' : ' (카카오·Apple 로그인은 곧 열려요)') + '</small>'
           : '<b>로그인</b> ' + a.providers.map((x) => name[x] || x).join(' · ') + ' 연결됨 ✅';
         for (const [id, label] of provs) {
           if (a.providers.includes(id)) continue;
           const b = document.createElement('button');
           b.className = 'soft';
-          b.textContent = label + (a.guest ? '로 계정 지키기' : ' 연결하기');
+          b.textContent = label + '로 로그인';
           b.onclick = () => linkProvider(id).catch((e) => this.game.toast(e.message));
-          lbox.appendChild(b);
-        }
-        if (a.guest) for (const [id, label] of provs) {
-          const b = document.createElement('button');
-          b.className = 'soft';
-          b.textContent = label + ' 계정 불러오기 (다른 기기에서 하던 것)';
-          b.onclick = () => {
-            if (confirm('지금 게스트 계정에서 나가고 그 계정으로 들어가요.\n지금 게스트 계정은 다시 들어올 수 없어요. 계속할까요?')) signInProvider(id);
-          };
           lbox.appendChild(b);
         }
       });
