@@ -17,6 +17,9 @@ const BASE = {
   photoUpload: false, // 실제 사진 올리기 — 2차
   externalLinks: false, // 외부 링크
   kakaoInvite: false, // 카톡 초대
+  kakaoLogin: false, // 카카오 로그인 — Supabase에 카카오 키를 넣은 뒤 관리자팀이 서버 스위치로 켬
+  appleLogin: false, // Apple 로그인 — App Store 출시 필수(4.8), Apple 개발자 키를 넣은 뒤 켬
+  friendInvite: true, // 💌 친구 초대 링크 공유 (schema-20)
   storyShare: true, // 📸 방 사진 → 스토리로 공유 (스토리 서버 schema-18, 룸 스토리는 1차)
 };
 const FLAVORS = {

@@ -51,6 +51,64 @@ export async function signInGuest() {
 
 const auth = (s) => ({ ...base(), Authorization: `Bearer ${s.access_token}` });
 
+// ── 카카오·Apple 로그인 (관리자팀) ── Supabase OAuth, 돌아오면 주소 #access_token=… 을 읽어 저장
+// 게스트 계정에 붙이기(linkProvider) = 하던 것 그대로 계정 지키기 · 로그인(signInProvider) = 다른 기기의 계정 불러오기
+// 켜기: 기능 스위치 kakaoLogin / appleLogin (Supabase에 제공자 키를 넣은 뒤 관리자팀이 켬)
+const back = () => `${location.origin}${location.pathname}`;
+export const AUTH_NOTICE = (() => {
+  if (typeof location === 'undefined' || !location.hash) return null;
+  const h = new URLSearchParams(location.hash.slice(1));
+  const clear = () => history.replaceState(null, '', location.pathname + location.search);
+  if (h.get('access_token')) {
+    store({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: Number(h.get('expires_at')) || Math.floor(Date.now() / 1000) + Number(h.get('expires_in') || 3600), uid: null });
+    clear();
+    return { ok: true };
+  }
+  if (h.get('error') || h.get('error_description')) {
+    const d = h.get('error_description') || h.get('error');
+    clear();
+    return { ok: false, linked: /already linked|already exists|identity.*exists/i.test(d), message: d };
+  }
+  return null;
+})();
+// 저장된 토큰에 uid가 없으면(돌아온 직후) 토큰에서 꺼냄
+function uidOf(token) {
+  try {
+    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+  } catch {
+    return null;
+  }
+}
+if (AUTH_NOTICE?.ok) {
+  const s = JSON.parse(localStorage.getItem(LS));
+  s.uid = uidOf(s.access_token);
+  store(s);
+}
+
+export function signInProvider(provider) {
+  location.href = `${SB_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(back())}`;
+}
+
+export async function linkProvider(provider) {
+  const s = await getSession();
+  if (!s) return signInProvider(provider);
+  const r = await fetch(`${SB_URL}/auth/v1/user/identities/authorize?provider=${provider}&redirect_to=${encodeURIComponent(back())}&skip_http_redirect=true`, { headers: auth(s) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.url) throw new Error(j.msg || j.error_description || '연결을 시작하지 못했어요');
+  location.href = j.url;
+}
+
+// 내 계정 정보: { guest, providers: ['kakao', 'apple'] }
+export async function myAccount() {
+  const s = await getSession();
+  if (!s) return null;
+  const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: auth(s) });
+  if (!r.ok) return null;
+  const u = await r.json();
+  const providers = (u.identities || []).map((i) => i.provider).filter((p) => p !== 'anonymous');
+  return { guest: !!u.is_anonymous && !providers.length, providers };
+}
+
 export async function nicknameAvailable(n) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/nickname_available`, { method: 'POST', headers: base(), body: JSON.stringify({ n }) });
   return r.ok ? r.json() : true;

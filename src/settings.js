@@ -1,7 +1,8 @@
 // ⚙️ 설정 메뉴 (기획 06): 화면 왼쪽 아래 모서리 버튼 · Esc로 열기 · 바꾸면 바로 저장
 // 채팅 표시·소리·그래픽은 이 기기(브라우저)에만 저장. 안전(귓속말·친구·차단·이의 신청)은 서버 연결 후 user_settings 표로.
 import { ENABLED as ONLINE } from './multiplayer.js';
-import { signOut, getSession, rest } from './auth.js';
+import { signOut, getSession, rest, myAccount, linkProvider, signInProvider, AUTH_NOTICE } from './auth.js';
+import { on } from './features.js';
 
 const KEY = 'garu-settings';
 const $ = (id) => document.getElementById(id);
@@ -58,6 +59,8 @@ export class SettingsUI {
   constructor(game, { applyGraphics }) {
     this.game = game;
     this.applyGraphics = applyGraphics;
+    // 카카오·Apple에서 돌아온 결과 알림
+    if (AUTH_NOTICE) setTimeout(() => game.toast(AUTH_NOTICE.ok ? '로그인 연결 완료 ✅' : AUTH_NOTICE.linked ? '그 계정은 이미 다른 갸루 계정에 연결돼 있어요. ⚙️ 내 계정에서 [계정 불러오기]를 눌러 주세요' : '로그인하지 못했어요. 잠시 뒤 다시 해 주세요'), 1500);
     this.cur = 'chat';
     $('btn-settings').onclick = () => this.open();
     $('settings-close').onclick = () => this.close();
@@ -206,6 +209,7 @@ export class SettingsUI {
       d.className = cls;
       d.innerHTML = html;
       body.appendChild(d);
+      return d;
     };
 
     if (id === 'whisper' || id === 'friends') {
@@ -269,7 +273,35 @@ export class SettingsUI {
       const s = this.game.state;
       p(`<b>닉네임</b> ${esc(s.name || '-')}${this.game.net?.online ? ' <small>(서버에 등록된 닉네임 · 바꾸기는 곧 열려요)</small>' : ''}`, 'st-info');
       p(`<b>접속</b> ${ONLINE ? (this.game.net?.online ? '🟢 온라인 (광장 서버)' : '🟠 서버에 연결 중이거나 혼자 하기') : '⚪ 혼자 하기 (이 기기에만 저장)'}`, 'st-info');
-      p('<b>로그인</b> 게스트 (카카오 로그인은 곧 열려요)', 'st-info');
+      const login = p('<b>로그인</b> 확인 중…', 'st-info');
+      const provs = [on('kakaoLogin') && ['kakao', '💛 카카오'], on('appleLogin') && ['apple', '🍎 Apple']].filter(Boolean);
+      const lbox = document.createElement('div');
+      lbox.className = 'st-actions';
+      body.appendChild(lbox);
+      (ONLINE ? myAccount() : Promise.resolve(null)).then((a) => {
+        const name = { kakao: '카카오', apple: 'Apple' };
+        if (!a) return (login.innerHTML = '<b>로그인</b> 아직 없음 (닉네임을 정하면 게스트 계정이 생겨요)');
+        login.innerHTML = a.guest
+          ? '<b>로그인</b> 게스트 <small>— 기기를 바꾸거나 기록을 지우면 계정을 잃어요' + (provs.length ? '. 아래 버튼으로 계정을 지켜 주세요' : ' (카카오·Apple 로그인은 곧 열려요)') + '</small>'
+          : '<b>로그인</b> ' + a.providers.map((x) => name[x] || x).join(' · ') + ' 연결됨 ✅';
+        for (const [id, label] of provs) {
+          if (a.providers.includes(id)) continue;
+          const b = document.createElement('button');
+          b.className = 'soft';
+          b.textContent = label + (a.guest ? '로 계정 지키기' : ' 연결하기');
+          b.onclick = () => linkProvider(id).catch((e) => this.game.toast(e.message));
+          lbox.appendChild(b);
+        }
+        if (a.guest) for (const [id, label] of provs) {
+          const b = document.createElement('button');
+          b.className = 'soft';
+          b.textContent = label + ' 계정 불러오기 (다른 기기에서 하던 것)';
+          b.onclick = () => {
+            if (confirm('지금 게스트 계정에서 나가고 그 계정으로 들어가요.\n지금 게스트 계정은 다시 들어올 수 없어요. 계속할까요?')) signInProvider(id);
+          };
+          lbox.appendChild(b);
+        }
+      });
       const acts = document.createElement('div');
       acts.className = 'st-actions';
       if (ONLINE) {
