@@ -7,7 +7,7 @@ import { on, onFeatures } from './features.js';
 import { createDmApi } from './dmApi.js';
 import { esc, head, soon, ask, clock } from './phoneKit.js';
 import { DmApp } from './dm.js';
-import { PeopleApp, NotiApp, takeJoinFromUrl, pendingJoin, notiItems, notiCount } from './groups.js';
+import { PeopleApp, NotiApp, takeLinksFromUrl, pendingJoin, pendingFriend, clearPendingFriend, friendAcceptText, notiItems, notiCount } from './groups.js';
 
 const APPS = [
   ['dm', '💬', 'DM'],
@@ -40,7 +40,7 @@ export class Phone {
     }
     onFeatures(() => this.isOpen && this.render());
     // 👭 모임 초대 링크(?group=코드)로 들어왔으면: 닉네임·로그인 뒤 게임 화면에서 미리보기를 한 번 엶
-    takeJoinFromUrl();
+    takeLinksFromUrl();
     this.joinTimer = setInterval(() => this.checkJoin(), 2000);
   }
 
@@ -273,14 +273,55 @@ export class Phone {
     this.refreshBadges();
   }
 
+  // 초대 링크로 들어왔으면 (닉네임·로그인 뒤 게임 화면에서) 한 번: 💌 친구 카드 먼저, 그다음 👭 모임 미리보기
   checkJoin() {
-    const code = pendingJoin();
-    if (!code || !on('groupChat')) return clearInterval(this.joinTimer);
+    const friend = on('friendInvite') && pendingFriend();
+    const group = on('groupChat') && pendingJoin();
+    if (!friend && !group) return clearInterval(this.joinTimer);
     const g = this.game;
     const ready = this.api && g.mode === 'play' && (this.api.kind === 'mock' || (!g.needNick && g.myUid));
-    if (!ready || this.isOpen) return;
+    if (!ready || this.isOpen || this.linkBusy) return;
+    if (friend) return this.friendLinkCard(friend);
     clearInterval(this.joinTimer);
-    this.open('people', { join: code });
+    this.open('people', { join: group });
+  }
+
+  async friendLinkCard(code) {
+    this.linkBusy = true;
+    try {
+      const p = await this.api.friendInvitePreview(code);
+      if (!p || p.error || p.me || p.already) {
+        clearPendingFriend();
+        if (p?.error === 'not_found') this.game.toast(friendAcceptText('not_found'));
+        else if (p?.already) this.game.toast(`💗 ${p.nick}님과는 이미 친구예요`);
+        return;
+      }
+      const host = document.createElement('div');
+      host.className = 'gp-float';
+      document.body.appendChild(host);
+      const v = await ask(host, {
+        title: `💌 ${p.nick}님이 초대했어요`,
+        body: '친구가 되면 💬 DM을 주고받고 🏠 서로의 방에 놀러 갈 수 있어요.',
+        buttons: [['later', '나중에'], ['ok', '💗 친구 하기', 'main']],
+      });
+      host.remove();
+      if (v !== 'ok') {
+        clearPendingFriend();
+        return this.game.toast('받은 링크를 다시 누르면 언제든 친구가 될 수 있어요');
+      }
+      const r = await this.api.friendInviteAccept(code);
+      const res = r?.result || r?.error;
+      if (res === 'login') return this.game.toast(friendAcceptText('login')); // 코드는 남겨 둠 (닉네임 뒤 다시)
+      clearPendingFriend();
+      if (res === 'now_friends') {
+        this.game.toast(`💗 ${r.nick || p.nick}님과 친구가 됐어요!`);
+        this.game.fx?.('harvest', this.game.player.position.clone().setY(1.8));
+        await this.game.friends?.load?.();
+        this.refreshBadges();
+      } else this.game.toast(friendAcceptText(res));
+    } finally {
+      this.linkBusy = false;
+    }
   }
 
   // 다른 곳(친구 화면·방)에서 바로 1:1 DM 열기

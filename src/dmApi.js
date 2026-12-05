@@ -35,6 +35,7 @@ export const ERR_TEXT = {
   too_many_groups: '모임은 10개까지 들어갈 수 있어요',
   readonly: '지금은 읽기만 할 수 있는 대화방이에요',
   not_owner: '👑 방장만 할 수 있어요',
+  no_profile: '✏️ 닉네임을 먼저 정해 주세요',
   not_found: '찾을 수 없어요 (만료됐거나 없어졌어요)',
   not_ready: '🛠️ DM 서버를 준비하고 있어요 — 조금만 기다려 주세요',
   server: '잠시 뒤 다시 해 주세요',
@@ -655,6 +656,30 @@ export class MockDmApi extends Emitter {
     this.emit('change');
     return { ok: true };
   }
+  // 💌 친구 초대 링크 흉내: 내 코드 MOCKME01 · 아무 코드나 '소라'의 링크 (MOCKME01 = 내 링크, EXPIRED0 = 없음)
+  async friendInviteCode(renew) {
+    await this.wait();
+    if (renew || !this.db.myInvite) this.db.myInvite = 'M' + Math.random().toString(36).slice(2, 9).toUpperCase();
+    this.save();
+    return { code: this.db.myInvite, nick: this.myNick };
+  }
+  async friendInvitePreview(code) {
+    await this.wait();
+    if (code === 'EXPIRED0') return { error: 'not_found' };
+    if (code === this.db.myInvite) return { nick: this.myNick, me: true, already: false };
+    return { nick: '소라', me: false, already: this.db.friends.includes('m-sora') };
+  }
+  async friendInviteAccept(code) {
+    await this.wait();
+    if (code === 'EXPIRED0') return { result: 'not_found' };
+    if (code === this.db.myInvite) return { result: 'self' };
+    if (this.db.friends.includes('m-sora')) return { result: 'already_friends', uid: 'm-sora', nick: '소라' };
+    this.db.friends.push('m-sora');
+    this.freq.incoming = this.freq.incoming.filter((r) => r.uid !== 'm-sora');
+    this.save();
+    this.emit('change');
+    return { result: 'now_friends', uid: 'm-sora', nick: '소라' };
+  }
   async groupLinkCreate(gid) {
     await this.wait();
     const code = Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -780,4 +805,8 @@ export class ServerDmApi extends Emitter {
   groupRequests(gid) { return this.call('group_requests', { group_id: gid }); }
   groupRequestRespond(gid, uid, accept) { return this.call('group_request_respond', { group_id: gid, uid, accept }); }
   groupDelete(gid) { return this.call('group_delete', { group_id: gid }); }
+  // 💌 친구 초대 링크 (schema-20)
+  friendInviteCode(renew = false) { return this.call('friend_invite_code', { renew }); }
+  friendInvitePreview(code) { return this.call('friend_invite_preview', { code }); }
+  friendInviteAccept(code) { return this.call('friend_invite_accept', { code }); }
 }

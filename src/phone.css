@@ -228,3 +228,10 @@ body.closet-open .bar-sheet-bg, body.decor-open .bar-sheet-bg { display: none; }
 .gp-float > * { pointer-events: auto; }
 .gp-float .gp-sheet-bg { position: fixed; }
 .ph-reported, .ph-reported img { filter: blur(14px); }
+
+/* 💌 친구 초대 링크 */
+.fi-box { display: grid; grid-template-columns: 1fr auto; gap: 4px 6px; align-items: center; margin: 10px 14px 2px; }
+.fi-box .gp-wide { margin: 0; width: 100%; }
+.fi-renew { border: 2px solid #ffd1e6; background: #fff; border-radius: 14px; padding: 9px 10px; font-size: 13px; cursor: pointer; color: inherit; white-space: nowrap; }
+.fi-box small { grid-column: 1 / -1; font-size: 11px; opacity: 0.75; text-align: center; }
+.fi-url { width: 100%; margin: 6px 0; font-size: 12px; }

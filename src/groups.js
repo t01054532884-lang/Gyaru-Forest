@@ -6,21 +6,44 @@ import { errText, GROUP_MAX, previewText } from './dmApi.js';
 import { esc, head, sheet, ask, shortTime } from './phoneKit.js';
 
 const EMOJIS = ['🎀', '🍓', '⭐', '🌸', '🧸', '☕', '🎧', '📚', '💅', '🐰', '🌈', '🔥'];
-// 모임 초대 링크: <주소>/?group=<코드> → 주소에서 꺼내 이 기기에 잠깐 보관 (닉네임 정하기·로그인 뒤에 폰이 미리보기를 엶)
+// 초대 링크 2가지 (주소에서 꺼내 이 기기에 잠깐 보관 → 닉네임 정하기·로그인 뒤에 폰이 카드를 엶)
+//   👭 모임: <주소>/?group=<코드>   💌 친구: <주소>/?friend=<코드>
+// test 서버 출입 코드(localStorage 'garu-invite')가 있으면 &invite= 를 붙임 — 공개 출시 때는 없어짐
 const JOIN_KEY = 'garu-group-join';
-export const inviteUrl = (code) => `${location.origin}${location.pathname}?group=${encodeURIComponent(code)}`;
-export function takeJoinFromUrl() {
+const FRIEND_KEY = 'garu-friend-join';
+const linkUrl = (param, code) => {
+  const inv = localStorage.getItem('garu-invite');
+  return `${location.origin}${location.pathname}?${param}=${encodeURIComponent(code)}${inv ? `&invite=${encodeURIComponent(inv)}` : ''}`;
+};
+export const inviteUrl = (code) => linkUrl('group', code);
+export const friendInviteUrl = (code) => linkUrl('friend', code);
+export function takeLinksFromUrl() {
   const u = new URL(location.href);
-  const c = u.searchParams.get('group');
-  if (c && /^[A-Za-z0-9]{4,16}$/.test(c)) {
-    localStorage.setItem(JOIN_KEY, c);
-    u.searchParams.delete('group');
-    history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+  let changed = false;
+  for (const [param, key] of [['group', JOIN_KEY], ['friend', FRIEND_KEY]]) {
+    const c = u.searchParams.get(param);
+    if (!c) continue;
+    if (/^[A-Za-z0-9]{4,16}$/.test(c)) localStorage.setItem(key, c);
+    u.searchParams.delete(param);
+    changed = true;
   }
-  return localStorage.getItem(JOIN_KEY);
+  if (changed) history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
 }
 export const pendingJoin = () => localStorage.getItem(JOIN_KEY);
 export const clearPendingJoin = () => localStorage.removeItem(JOIN_KEY);
+export const pendingFriend = () => localStorage.getItem(FRIEND_KEY);
+export const clearPendingFriend = () => localStorage.removeItem(FRIEND_KEY);
+const FRIEND_ACCEPT = {
+  already_friends: '이미 친구예요 💗',
+  self: '내가 만든 초대 링크예요',
+  not_found: '⌛ 만료됐거나 없는 초대 링크예요 — 친구에게 새 링크를 받아 주세요',
+  unavailable: '지금은 친구가 될 수 없는 상대예요',
+  my_list_full: '친구가 꽉 찼어요 (최대 100명)',
+  their_list_full: '상대의 친구 목록이 꽉 찼어요 (최대 100명)',
+  daily_limit: '오늘은 초대 링크로 친구를 더 맺을 수 없어요 (하루 20번)',
+  login: '✏️ 닉네임을 정한 뒤 다시 해 주세요',
+};
+export const friendAcceptText = (r) => FRIEND_ACCEPT[r] || '잠시 뒤 다시 해 주세요';
 const COLORS = ['#ff7fbf', '#ff9a3c', '#ffd54a', '#7fd6a4', '#7fb8ff', '#b58cff'];
 
 export class PeopleApp {
@@ -154,7 +177,10 @@ export class PeopleApp {
     }
     const sub = this.fsub || 'list';
     const subs = [['list', `친구 ${fd.list.length}`], ['in', `받은 신청 ${fd.incoming.length}`], ['out', `보낸 신청 ${fd.outgoing.length}`], ['find', '＋ 찾기']];
-    let html = `<div class="gp-seg sm">${subs.map(([id, n]) => `<button data-sub="${id}" class="${sub === id ? 'on' : ''}">${n}${id === 'in' && fd.incoming.length ? ' •' : ''}</button>`).join('')}</div>`;
+    let html = on('friendInvite')
+      ? '<div class="fi-box"><button class="gp-wide main fi-share" data-a="fi-share">💌 친구 초대하기</button><button class="fi-renew" data-a="fi-renew" title="예전 링크는 막고 새 링크 만들기">🔄 새 링크</button><small>링크를 받은 친구가 [친구 하기]를 누르면 바로 친구가 돼요</small></div>'
+      : '';
+    html += `<div class="gp-seg sm">${subs.map(([id, n]) => `<button data-sub="${id}" class="${sub === id ? 'on' : ''}">${n}${id === 'in' && fd.incoming.length ? ' •' : ''}</button>`).join('')}</div>`;
     if (sub === 'list') {
       const sorted = [...fd.list].sort((a, b) => b.online - a.online || a.nick.localeCompare(b.nick, 'ko'));
       html += `<button class="dm-row official" data-app="official"><span class="dm-av">🎀</span><span class="dm-mid"><b>공식 갸루 <small>📌</small></b><small>공식 계정 방·스토리</small></span></button>`;
@@ -194,6 +220,8 @@ export class PeopleApp {
         return this.renderRoot();
       }
       if (d.a === 'find') return find();
+      if (d.a === 'fi-share') return this.shareInvite(false);
+      if (d.a === 'fi-renew') return this.shareInvite(true);
       if (d.dm) return this.phone.dmWith(d.dm);
       if (d.visit) return this.visit(d.visit, d.nick);
       if (d.more) return this.friendMenu(who(fd.list, d.more));
@@ -201,6 +229,33 @@ export class PeopleApp {
       if (d.reject) return this.fAct('reject', who(fd.incoming, d.reject));
       if (d.cancel) return this.fAct('cancel', who(fd.outgoing, d.cancel));
     };
+  }
+
+  // 💌 친구 초대 링크 공유 (schema-20 friend_invite_code) — navigator.share(폰에선 카톡도), 안 되면 복사
+  async shareInvite(renew) {
+    if (renew) {
+      const v = await ask(this.host, { title: '새 초대 링크를 만들까요?', body: '지금까지 보낸 링크는 더 이상 쓸 수 없어요.', buttons: [['no', '취소'], ['yes', '🔄 새로 만들기', 'main']] });
+      if (v !== 'yes') return;
+    }
+    const r = await this.api.friendInviteCode(renew);
+    if (!r || r.error) return this.toast(errText(r?.error));
+    const url = friendInviteUrl(r.code);
+    const text = `${r.nick || this.game.state?.name || '친구'}이(가) 갸루 빌리지에 초대했어 💖 같이 방 꾸미자!`;
+    if (renew) this.toast('🔄 새 초대 링크를 만들었어요');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: '갸루 빌리지', text, url });
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') return; // 공유 창을 그냥 닫음
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      this.toast('🔗 링크를 복사했어요 — 친구에게 붙여 넣어 보내요');
+    } catch {
+      ask(this.host, { title: '💌 초대 링크', body: `<input class="gp-input fi-url" readonly value="${esc(url)}" onclick="this.select()" /><small>꾹 눌러 복사해서 보내 주세요</small>` });
+    }
   }
 
   friendMenu(f) {
