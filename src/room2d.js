@@ -819,6 +819,8 @@ function render() {
   const rugs = S.items.filter((i) => kindOf(i) === 'rug').sort((a, b) => a.x + a.z - (b.x + b.z));
   for (const it of rugs) if (!(S.drag?.uid === it.uid)) hits.push([it, drawItem(it)]);
   if (S.placing || S.drag) gridOverlay();
+  const selIt = S.touchUI && S.mode === 'edit' && !S.drag && S.items.find((i) => i.uid === S.sel);
+  if (selIt) drawMoveHints(selIt);
   const RANK = { floor: 2, top: 3, small: 4 };
   const list = [];
   for (const it of S.items) {
@@ -851,6 +853,7 @@ function render() {
   }
   // 고른 물건 테두리
   const sel = S.sel && hits.find(([it]) => it.uid === S.sel);
+  updateCtl(sel && !S.drag ? sel[1] : null);
   if (sel) {
     ctx.save();
     ctx.strokeStyle = '#ff4fa0';
@@ -1050,7 +1053,16 @@ function bind() {
       setMsg('놓았어요 — Shift 누르고 놓으면 계속 놓기');
       return;
     }
+    if (e.pointerType === 'touch') S.touchUI = true;
     const it = hitItem(px, py);
+    const cur = S.touchUI && S.sel && S.items.find((i) => i.uid === S.sel);
+    if (cur) {
+      const k = kindOf(cur);
+      const host = it && it.kind === 'furniture' && (def(it)?.surface || def(it)?.surfaceK);
+      if ((k === 'top' && host) || (k !== 'top' && (!it || kindOf(it) === 'rug' || (k === 'wall' && kindOf(it) !== 'wall')))) {
+        if (moveSelTo(cur, px, py)) return;
+      }
+    }
     if (it) {
       S.sel = it.uid;
       // 잡은 곳과 물건 기준 칸 차이 (끌 때 튀지 않게)
@@ -1064,10 +1076,11 @@ function bind() {
       refreshPanel();
       return;
     }
+    if (cur) return setMsg('초록 칸을 누르면 그리로 옮겨요');
     S.sel = null;
     refreshPanel();
     const [cx, cz] = toCell(px, py);
-    if (cx >= 0 && cz >= 0 && cx < N && cz < N) walkTo(Math.floor(cx), Math.floor(cz));
+    if (S.standalone && cx >= 0 && cz >= 0 && cx < N && cz < N) walkTo(Math.floor(cx), Math.floor(cz));
   });
   cv.addEventListener('pointerup', (e) => {
     const d = S.drag;
@@ -1109,6 +1122,141 @@ function bind() {
   });
 }
 
+// ── 📱 터치 쉬운 배치 (제작자 12/6: "폰에서도 설치·이동 간편하게") — PC 끌기는 그대로 ──
+// 목록에서 누르면 가운데 근처 빈 칸에 바로 놓고 선택 → 큰 버튼(이동 4방향·뒤집기·넣기·완료) / 초록 칸 톡 = 그리로
+function autoPlace(id) {
+  const D = S.defs.get(id);
+  if (!D) return;
+  if (S.embed?.owned && left(id) <= 0) return setMsg('다 놓았어요 — 더 놓으려면 팬시숍에서 사요');
+  let best = null, bd = 1e9;
+  const tryIt = (c, dist) => {
+    if (dist < bd && valid(c)) (best = c), (bd = dist);
+  };
+  if (D.kind === 'wall') {
+    const [w, h] = D.size;
+    for (const wall of ['back', 'left']) for (let u = 0; u <= N - w; u++) for (let v = 0; v <= ROWS - h; v++)
+      tryIt({ uid: -1, id, kind: 'wall', wall, u, v, flip: false }, Math.abs(u + w / 2 - 3) + Math.abs(v + h / 2 - 2) + (wall === 'left' ? 2 : 0));
+  } else if (D.kind === 'top') {
+    const hosts = S.items.filter((h) => h.kind === 'furniture' && (def(h)?.surface || def(h)?.surfaceK));
+    const selHost = S.items.find((i) => i.uid === S.sel && hosts.includes(i));
+    for (const h of hosts) {
+      const [w, d] = dims(h);
+      for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) tryIt({ uid: -1, id, kind: 'prop', on: h.uid, dx, dz }, (h === selHost ? 0 : 10) + dx + dz);
+    }
+  } else {
+    const [w, d] = D.size;
+    for (let x = 0; x <= N - w; x++) for (let z = 0; z <= N - d; z++)
+      tryIt({ uid: -1, id, kind: 'furniture', x, z, flip: false, rot: 0 }, Math.hypot(x + w / 2 - 4.2, z + d / 2 - 4.2));
+  }
+  if (!best) return setMsg(D.kind === 'top' ? '올릴 자리가 없어요 — 책상·침대·선반을 먼저 놓아요' : '놓을 자리가 없어요');
+  commit(() => {
+    const it = { ...best, uid: S.uid++ };
+    S.items.push(it);
+    S.sel = it.uid;
+  });
+  S.embed?.onPlace?.(S.items.at(-1), D);
+  setMsg(`${D.name} 놓았어요 — 화살표로 옮기거나 초록 칸을 눌러요`);
+}
+function tryMove(it, patch) {
+  const test = { ...it, ...patch };
+  if (!valid(test)) return false;
+  commit(() => Object.assign(it, patch));
+  return true;
+}
+// 화살표: 바닥·위 소품 = 격자 4방향(↖ x-1 · ↗ z-1 · ↙ z+1 · ↘ x+1), 벽 = ⬅️➡️⬆️⬇️ (화면 기준)
+const ISO = { nw: [-1, 0], ne: [0, -1], sw: [0, 1], se: [1, 0] };
+function nudge(dir) {
+  const it = S.items.find((i) => i.uid === S.sel);
+  if (!it) return;
+  const k = kindOf(it);
+  let ok;
+  if (k === 'wall') {
+    const du = { left: -1, right: 1 }[dir] ?? 0, dv = { up: 1, down: -1 }[dir] ?? 0;
+    ok = tryMove(it, { u: it.u + (it.wall === 'left' ? -du : du), v: it.v + dv });
+  } else if (k === 'top') {
+    const [a, b] = ISO[dir] || [0, 0];
+    ok = tryMove(it, { dx: it.dx + a, dz: it.dz + b });
+  } else {
+    const [a, b] = ISO[dir] || [0, 0];
+    ok = tryMove(it, { x: it.x + a, z: it.z + b });
+  }
+  if (!ok) setMsg('그쪽으로는 못 가요');
+}
+function moveSelTo(it, px, py) {
+  const g = placeAt({ ...it }, px, py);
+  if (!g || !valid(g)) return false;
+  const patch = it.kind === 'wall' ? { wall: g.wall, u: g.u, v: g.v } : it.kind === 'prop' ? { on: g.on, dx: g.dx, dz: g.dz } : { x: g.x, z: g.z };
+  commit(() => Object.assign(it, patch));
+  return true;
+}
+// 큰 버튼 (선택된 물건 옆, 44px 이상)
+let ctlEl = null, ctlKey = '';
+function updateCtl(rect) {
+  const it = S.touchUI && S.mode === 'edit' && S.items.find((i) => i.uid === S.sel);
+  if (!it || !rect) {
+    if (ctlEl) ctlEl.style.display = 'none';
+    return;
+  }
+  if (!ctlEl) {
+    ctlEl = document.createElement('div');
+    ctlEl.id = 'r2-ctl';
+    cv.parentElement.appendChild(ctlEl);
+    ctlEl.onpointerdown = (e) => e.stopPropagation();
+    ctlEl.onclick = (e) => {
+      const a = e.target.closest('[data-c]')?.dataset.c;
+      if (!a) return;
+      if (a === 'flip') flipSel();
+      else if (a === 'put') deleteSel();
+      else if (a === 'done') {
+        S.sel = null;
+        refreshPanel();
+        setMsg('');
+      } else nudge(a);
+    };
+  }
+  const k = kindOf(it);
+  const key = it.uid + k;
+  if (key !== ctlKey) {
+    ctlKey = key;
+    const arrows = k === 'wall' ? [['left', '⬅️'], ['up', '⬆️'], ['down', '⬇️'], ['right', '➡️']] : [['nw', '↖️'], ['ne', '↗️'], ['sw', '↙️'], ['se', '↘️']];
+    ctlEl.innerHTML = `<div class="r2c-arrows">${arrows.map(([d, i]) => `<button data-c="${d}" aria-label="옮기기 ${i}">${i}</button>`).join('')}</div>
+      <div class="r2c-acts">${k === 'top' ? '' : '<button data-c="flip" aria-label="뒤집기">↔️</button>'}<button data-c="put" aria-label="소품함에 넣기">📦</button><button data-c="done" class="ok" aria-label="완료">✅</button></div>`;
+  }
+  // 캔버스 좌표 → 화면 (물건 위쪽, 넘치면 아래)
+  const sx = cv.clientWidth / VW, sy = cv.clientHeight / VH;
+  const host = cv.parentElement.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+  const ox = cr.left - host.left, oy = cr.top - host.top;
+  ctlEl.style.display = 'flex';
+  const w = ctlEl.offsetWidth || 220, h = ctlEl.offsetHeight || 104;
+  let x = ox + (rect[0] + rect[2] / 2) * sx - w / 2, y = oy + rect[1] * sy - h - 8;
+  if (y < 4) y = oy + (rect[1] + rect[3]) * sy + 8;
+  x = Math.max(4, Math.min(host.width - w - 4, x));
+  y = Math.max(4, Math.min(host.height - h - 4, y));
+  ctlEl.style.left = `${Math.round(x)}px`;
+  ctlEl.style.top = `${Math.round(y)}px`;
+}
+// 초록 칸: 선택된 물건을 누르면 갈 수 있는 칸 (그 칸을 누르면 그리로)
+function drawMoveHints(it) {
+  const k = kindOf(it);
+  ctx.save();
+  ctx.fillStyle = 'rgba(47,174,95,0.28)';
+  ctx.strokeStyle = 'rgba(47,174,95,0.7)';
+  ctx.lineWidth = 1.5;
+  if (k === 'wall') {
+    const [w, h] = def(it).size;
+    for (const wall of ['back', 'left']) for (let u = 0; u < N; u++) for (let v = 0; v < ROWS; v++) {
+      const t = { ...it, wall, u: Math.round(u + 0.5 - w / 2), v: Math.round(v + 0.5 - h / 2) };
+      if (valid(t)) poly(ctx, [wallPt(wall, u, v), wallPt(wall, u + 1, v), wallPt(wall, u + 1, v + 1), wallPt(wall, u, v + 1)], ctx.fillStyle, ctx.strokeStyle, 1.5);
+    }
+  } else if (k !== 'top') {
+    const [w, d] = dims(it);
+    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+      const t = { ...it, x: Math.round(x + 0.5 - w / 2), z: Math.round(z + 0.5 - d / 2) };
+      if ((t.x !== it.x || t.z !== it.z) && valid(t)) poly(ctx, [iso(x, z), iso(x + 1, z), iso(x + 1, z + 1), iso(x, z + 1)], ctx.fillStyle, ctx.strokeStyle, 1.5);
+    }
+  }
+  ctx.restore();
+}
 // 구경 모드 누르기: 물건 = 이름(화장대는 메이크업), 바닥·러그 = 그 칸으로 걷기
 function viewTap(px, py) {
   const it = hitItem(px, py);
@@ -1169,6 +1317,7 @@ function refreshPanel() {
     b.className = 'r2-item' + (S.placing === D.id ? ' on' : '') + (n !== null && n <= 0 ? ' none' : '');
     b.append(thumb(D), Object.assign(document.createElement('span'), { textContent: D.name + (D.img ? '' : ' ·임시') + (n !== null ? ` · ${Math.max(0, n)}개` : '') }));
     b.onclick = () => {
+      if (S.touchUI) return autoPlace(D.id); // 📱 폰: 누르면 화면 가운데 근처 빈 칸에 바로 놓고 선택
       S.placing = S.placing === D.id ? null : D.id;
       S.placeFlip = false;
       S.sel = null;
@@ -1289,6 +1438,11 @@ const CSS = `
     #r2-msg{font-size:12px;color:#c0306e;min-height:16px;padding:0 12px 8px}
     #r2-sel{font-size:12px;color:#8a6a7a;padding:8px 12px 0}
     #room2d-layer{position:fixed;inset:0;z-index:0;background:#ffd6e2}
+    #r2-stage{position:relative}
+    #r2-ctl{position:absolute;z-index:3;display:none;flex-direction:column;gap:4px;padding:6px;background:rgba(255,255,255,.94);border:2px solid #ffb3d1;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.15);touch-action:manipulation}
+    #r2-ctl .r2c-arrows,#r2-ctl .r2c-acts{display:flex;gap:4px;justify-content:center}
+    #r2-ctl button{min-width:46px;height:46px;border:2px solid #f3c2da;background:#fff;border-radius:12px;font-size:22px;padding:0}
+    #r2-ctl button.ok{background:#ffe3ef;border-color:#ff4fa0}
     #room2d-layer.edit{z-index:15}
     #room2d-layer.hidden{display:none}
     @media (max-width:760px){.r2-root{flex-direction:column}#r2-side{width:auto;height:46vh;border-left:0;border-top:2px solid #ffd1e6}}`;
@@ -1297,6 +1451,7 @@ let root = null, loaded = null;
 async function build(standalone) {
   if (root) return loaded;
   S.standalone = standalone;
+  S.touchUI = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // 📱 손가락 기기 = 쉬운 배치
   const css = document.createElement('style');
   css.textContent = CSS;
   document.head.appendChild(css);

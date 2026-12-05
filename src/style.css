@@ -918,3 +918,17 @@ body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #st
 @media (max-width: 760px) {
   #story-strip { top: 108px; max-width: calc(100vw - 20px); }
 }
+/* 📱 좁은 화면(600px 이하) 방 툴바 = 하단 바 바로 위 가로 스크롤 한 줄 (홈피 알약·채팅·⚙️ 와 안 겹치게, 제작자 12/6) */
+@media (max-width: 600px) {
+  body #room-bar { left: 8px; right: 8px; top: auto; bottom: calc(72px + var(--bar-lift, 0px)); transform: none; flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }
+  body #room-bar::-webkit-scrollbar { display: none; }
+  body #room-bar button { flex: none; padding: 6px 11px; font-size: 13px; }
+  body.ribbon.in-room #btn-settings, body.ribbon.in-other-room #btn-settings, body.ribbon.in-room #chat, body.ribbon.in-other-room #chat { bottom: calc(128px + var(--bar-lift, 0px)); } /* phone.css(2팀) 보다 한 단계 세게 */
+}
+/* 중간 폭(761~1099, 예: 1024×768): 방 툴바 7칸이 왼쪽 상태 카드와 겹치지 않게 카드 오른쪽부터, 조금 작게 */
+@media (min-width: 761px) and (max-width: 1099px) {
+  #room-bar { left: 236px; transform: none; gap: 6px; }
+  #room-bar button { padding: 6px 10px; font-size: 13px; }
+}
+/* 처음 해 보기: 상태 카드(아래 끝 ≈150px) 아래로 */
+@media (min-width: 761px) { #checklist { top: 164px; } }
