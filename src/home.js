@@ -85,7 +85,7 @@ export class HomeUI {
         <div class="hc-intro">${esc(d.intro || (this.mine ? '눌러서 한 줄 소개를 써 봐요 ✏️' : ''))}</div>
         <div class="hc-mood">${m ? `💭 ${esc(m.emoji || '')} ${esc(poseName(m.pose))} ${esc(m.text || '')}` : this.mine ? '💭 오늘의 기분을 올려 봐요' : ''}</div>
       </div>
-      <div class="hc-pill">${m ? esc(m.emoji || '💭') : '💭'} · TODAY <b>${d.today | 0}</b></div>
+      <div class="hc-pill" title="TODAY">${m ? esc(m.emoji || '💭') : '💭'} · 👀 <b>${d.today | 0}</b></div>
       <div class="hc-side"><div class="hc-count">TODAY <b>${d.today | 0}</b> · TOTAL <b>${d.total | 0}</b></div>
         ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악">${this.audio && !this.audio.paused ? '⏸' : '▶'} 🎵 ${esc(BGMS.find(([k]) => k === d.bgm)?.[1] || '')}</button>` : ''}</div>`;
     this.place();
@@ -97,19 +97,38 @@ export class HomeUI {
   }
 
   // 좁은 화면(600px 이하): 알약 모양으로 접어서 왼쪽 위 상태 카드 바로 아래 (오른쪽 방 툴바와 안 겹치게)
+  // 자리 (제작자 12/6): 하단 바 📱 폰 버튼 옆 빈 핑크 공간 — 미니맵·채팅·방 툴바·하단 바와 안 겹치게
+  //  넓으면 하단 바 오른쪽에 카드(바닥 맞춤), 바 옆 자리가 좁으면(폰) 알약으로 접어 바 바로 위 오른쪽(📱 위)
+  //  하단 바는 --bar-lift(safe-area·브라우저 툴바)만큼 올라가 있으니 바 위치를 재서 맞추면 그대로 따라감
   place() {
-    const narrow = innerWidth <= 600;
-    this.card.classList.toggle('pill', narrow);
-    if (!narrow) return void (this.card.style.top = '');
-    // 왼쪽 기둥(상태 카드·튜토리얼 할 일) 중 가장 아래 + 8px
-    let y = 150;
-    for (const sel of ['#hud .card', '#quest']) {
-      const el = document.querySelector(sel);
-      const b = el?.getClientRects().length ? el.getBoundingClientRect() : null;
-      if (b && b.height && b.left < 200) y = Math.max(y, b.bottom);
+    const st = this.card.style;
+    const mbEl = document.querySelector('#menubar');
+    const mb = mbEl?.getClientRects().length ? mbEl.getBoundingClientRect() : null;
+    const room = mb ? innerWidth - mb.right - 24 : 0;
+    const pill = !mb || room < 230;
+    this.card.classList.toggle('pill', pill);
+    st.top = 'auto';
+    if (!pill) {
+      Object.assign(st, { left: `${Math.round(mb.right + 12)}px`, right: 'auto', bottom: `${Math.round(innerHeight - mb.bottom)}px`, maxWidth: `${Math.round(room)}px` });
+    } else {
+      Object.assign(st, { left: 'auto', right: '8px', maxWidth: '', bottom: `${Math.round((mb ? innerHeight - mb.top : 90) + 8)}px` });
     }
-    const top = `${Math.round(y + 8)}px`;
-    if (this.card.style.top !== top) this.card.style.top = top;
+    // 겹치면 그 위로 한 칸씩 (채팅 알약·방 툴바·체크리스트·설정 등)
+    for (let k = 0; k < 5; k++) {
+      const c = this.card.getBoundingClientRect();
+      let hit = null;
+      for (const sel of ['#chat', '#room-bar', '#checklist', '#btn-settings', '#guide-btn', '#action-btn', '#minimap']) {
+        const e = document.querySelector(sel);
+        if (!e || !e.getClientRects().length || getComputedStyle(e).display === 'none') continue;
+        const r = e.getBoundingClientRect();
+        if (r.left < c.right && c.left < r.right && r.top < c.bottom && c.top < r.bottom) {
+          hit = r;
+          break;
+        }
+      }
+      if (!hit) break;
+      st.bottom = `${Math.round(innerHeight - hit.top + 6)}px`;
+    }
   }
   // 🎵 배경음악: 들어오면 바로 안 나오고 ▶ 눌러야 재생 (브라우저 규칙 + 갑자기 소리 나지 않게)
   toggleBgm() {

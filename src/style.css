@@ -864,7 +864,7 @@ body.decor-open #checklist, body.photo-open #checklist, body.closet-open #checkl
 body { --hp-a: #ff4fa0; --hp-b: #fff8fb; --hp-c: #ffd1e6; --hp-ink: #3a2a33; }
 body[data-home-theme='black_gyaru'] { --hp-a: #ff2d8a; --hp-b: #1f1a22; --hp-c: #3a2a33; --hp-ink: #ffe6f2; }
 body[data-home-theme='y2k_glitter'] { --hp-a: #6aa8ff; --hp-b: #f2f8ff; --hp-c: #c9e2ff; --hp-ink: #2a3550; }
-#home-card { position: fixed; right: 12px; top: 168px; z-index: 5; width: 250px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--hp-b); color: var(--hp-ink); border: 3px solid var(--hp-c); border-radius: 18px; padding: 8px; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08); }
+#home-card { position: fixed; right: 12px; bottom: 12px; z-index: 5; width: 250px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--hp-b); color: var(--hp-ink); border: 3px solid var(--hp-c); border-radius: 18px; padding: 8px; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08); }
 #home-card.hidden { display: none; }
 #home-card .hc-wait { font-size: 13px; }
 #home-card .hc-banner { width: 54px; height: 54px; border-radius: 12px; overflow: hidden; background: var(--hp-c); display: grid; place-items: center; font-size: 24px; flex: none; }
@@ -911,11 +911,10 @@ body.decor-open #home-card, body.photo-open #home-card, body.closet-open #home-c
 body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #story-strip, body.dialog-open #story-strip { display: none; }
 #home-card .hc-pill { display: none; }
 /* 좁은 화면: 알약 (대문 동그라미 + 오늘의 기분 + TODAY) — 왼쪽 위 상태 카드 아래 (top 은 home.js place) */
-#home-card.pill { left: 12px; right: auto; bottom: auto; width: auto; flex-wrap: nowrap; gap: 6px; padding: 3px 12px 3px 3px; border-radius: 999px; border-width: 2px; }
-#home-card.pill .hc-banner { width: 30px; height: 30px; border-radius: 50%; font-size: 15px; }
+#home-card.pill { width: auto; flex-wrap: nowrap; gap: 4px; padding: 3px 10px 3px 3px; border-radius: 999px; border-width: 2px; }
+#home-card.pill .hc-banner { width: 28px; height: 28px; border-radius: 50%; font-size: 15px; }
 #home-card.pill .hc-body, #home-card.pill .hc-side { display: none; }
 #home-card.pill .hc-pill { display: block; font-size: 12px; white-space: nowrap; }
 @media (max-width: 760px) {
-  #home-card:not(.pill) { top: auto; bottom: 196px; right: 8px; width: 210px; }
   #story-strip { top: 108px; max-width: calc(100vw - 20px); }
 }
