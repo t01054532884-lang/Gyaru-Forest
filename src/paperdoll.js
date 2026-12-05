@@ -308,9 +308,12 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic
   if (front) {
     if (real) {
       // 6 얼굴: 눈 아래 화장(볼·눈썹·섀도) → 7 눈 표정 그림(홍채 = 렌즈 색) → 화장 위(립·포인트)
-      L.push({ n: 6, name: 'face', stages: ['blush', 'brow', 'shadow'] });
+      L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'aegyo'] });
       L.push({ n: 6, name: 'eyes', part: REAL.eyes[expr] || REAL.eyes.basic, color: withDefault(o.makeup).lens.color });
-      L.push({ n: 7, name: 'face', stages: ['lip', 'point'] });
+      // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
+      const mk = withDefault(o.makeup);
+      const eyeFx = expr === 'basic' ? [...(['basic', 'none'].includes(mk.liner.shape) ? [] : ['liner']), ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes']), 'lensfx'] : [];
+      L.push({ n: 7, name: 'face', stages: [...eyeFx, 'lip', 'mole', 'point'] });
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
   } else L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });

@@ -6,7 +6,7 @@ import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT_VERSION, migrateTutorial, GIFTS, CHECKLIST } from './tutorial.js';
-import { withDefault, normalizeMakeup } from './face.js';
+import { withDefault, normalizeMakeup, UNLOCK_PRICE } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
 import { GardenUI } from './gardenUI.js';
 import { buildGarden } from './gardenScene.js';
@@ -235,6 +235,18 @@ const game = {
         game.closeMakeup(true, used, total);
       },
       onCancel: () => game.closeMakeup(false),
+      // 🔒 해금 (기획 21번 2-3): 처음 한 번 100💰 → 계속 사용. 서버 eco_makeup_unlock, 혼자 하기면 이 기기
+      unlocks: game.makeupUnlocks,
+      onUnlock: async (key) => {
+        const [kind, ...rest] = key.split(':');
+        if (state.coins < UNLOCK_PRICE) return { error: 'no_money', msg: `💸 해금은 ${UNLOCK_PRICE}💰 — 가든에서 모아요` };
+        const r = await ecoPay(game, 'eco_makeup_unlock', { kind, opt: rest.join(':') }, () => void (state.coins -= UNLOCK_PRICE));
+        if (r.error && r.error !== 'owned') return r;
+        game.makeupUnlocks.add(key);
+        state.makeupUnlocks = [...game.makeupUnlocks];
+        game.changed();
+        return { ok: true };
+      },
       // 첫 눈썹 바꾸기 1회 무료 (온라인에서 서버 claims 로 판단)
       // 서버가 있는 게임이면 닉네임 전에도 '첫 눈썹 무료'를 보여 줌 (결제는 닉네임 정한 뒤 서버가 0원 처리)
       freeBrow: game.serverOn && !game.claims['free:brow'],
@@ -881,6 +893,14 @@ game.roomBar.update(cur.id);
 game.nickUI = new NickUI(game);
 game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
 game.makeupPanel = new MakeupPanel(game);
+game.makeupUnlocks = new Set(state.makeupUnlocks || []); // 🔒 해금한 화장 옵션 (서버 연결되면 my_makeup_unlocks 로 바꿈)
+async function syncMakeupUnlocks() {
+  const { callList } = await import('./homeNet.js');
+  const list = await callList('my_makeup_unlocks');
+  if (!Array.isArray(list)) return;
+  game.makeupUnlocks.clear();
+  for (const k of list) game.makeupUnlocks.add(k);
+}
 game.gardenUI = new GardenUI(game);
 game.garden3d = buildGarden(getMap('room').root); // 🌷 내 방 앞 베란다 화분
 if (CHAR2D) {
@@ -1057,6 +1077,7 @@ function attachRoomNet(n) {
   syncMyRoom();
   syncEconomy();
   syncWishes();
+  syncMakeupUnlocks();
   // 방 주인이 꾸미기를 저장하면 방 안 사람들은 다시 불러오기
   n.on('room-updated', async () => {
     if (!game.roomOwner || cur.id !== 'room') return;

@@ -3,7 +3,8 @@
 // 열기: panel.open({ base, coins, onPreview(draft), onDone(draft, used, total), onCancel })
 //   - 미리보기는 무료, [결제] 때 바뀐 카테고리 수만큼 (지우기·맨얼굴 무료)
 //   - 진하기 슬라이더 · 3단계(두께·높이) · 질감 · 앞머리 흐림 · 전/후 비교 · 되돌리기(30) · 화장 저장 3칸
-import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon } from './face.js';
+//   - 🔒 잠긴 옵션(기획 21번 2-3): 미리보기는 무료, [결제] 전에 처음 한 번 100💰 해금 → 계속 사용 (onUnlock(key) → 서버 eco_makeup_unlock)
+import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, UNLOCK_PRICE } from './face.js';
 
 const UNDO_MAX = 30;
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -41,13 +42,14 @@ export class MakeupPanel {
     return !this.el.classList.contains('hidden');
   }
 
-  open({ base, onPreview, onDone, onCancel, freeBrow = false }) {
+  open({ base, onPreview, onDone, onCancel, onUnlock, unlocks, freeBrow = false }) {
     this.freeBrow = freeBrow;
+    this.unlocks = unlocks || new Set();
     this.base = normalizeMakeup(base);
     this.draft = clone(this.base);
     this.undoStack = [];
     this.comparing = false;
-    this.cb = { onPreview, onDone, onCancel };
+    this.cb = { onPreview, onDone, onCancel, onUnlock };
     this.el.classList.remove('hidden');
     document.body.classList.add('makeup-open');
     this.render();
@@ -106,7 +108,21 @@ export class MakeupPanel {
     this.cb.onCancel?.();
   }
 
+  // 🔓 해금 (처음 한 번 100💰)
+  async unlock(key) {
+    if (this.unlocking) return;
+    this.unlocking = true;
+    const r = await this.cb.onUnlock?.(key);
+    this.unlocking = false;
+    if (r?.ok) {
+      this.unlocks.add(key);
+      this.game.toast('🔓 해금! 이제 계속 쓸 수 있어요 (쓸 때만 시술비)');
+    } else if (r) this.game.toast(r.msg || '해금하지 못했어요');
+    this.render();
+  }
+
   pay() {
+    if (lockedInUse(this.draft, this.unlocks).length) return this.game.toast('🔒 잠긴 화장품은 먼저 해금해요 (미리보기는 무료)');
     // 연타 막기: 결제 처리 중엔 다시 안 받음 (서버도 행 잠금으로 1번만)
     if (this.paying) return;
     this.paying = true;
@@ -157,7 +173,8 @@ export class MakeupPanel {
     const cat = MAKEUP_CATS.find((c) => c.id === this.tab);
     const v = this.draft[cat.id];
     const body = this.el.querySelector('#mk-body');
-    body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (몇 번을 바꿔도 1번 · 지우기는 무료)</div>`;
+    body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (몇 번을 바꿔도 1번 · 지우기는 무료) · 🔒 = 처음 한 번 ${UNLOCK_PRICE}💰 해금, 미리보기는 무료</div>`;
+    const lockOf = (field, val) => isLocked(cat.id, field, val) && !this.unlocks.has(`${cat.id}:${field}:${val}`);
     const sec = (title) => {
       const d = document.createElement('div');
       d.className = 'sec';
@@ -165,12 +182,13 @@ export class MakeupPanel {
       body.appendChild(d);
       return d.querySelector('.row');
     };
-    const chips = (title, options, cur, set) => {
+    const chips = (title, options, cur, set, field) => {
       const row = sec(title);
       for (const [val, name] of options) {
         const b = document.createElement('button');
-        b.className = 'chip' + (cur === val ? ' on' : '');
-        b.textContent = name;
+        const locked = field && lockOf(field, val);
+        b.className = 'chip' + (cur === val ? ' on' : '') + (locked ? ' locked' : '');
+        b.textContent = name + (locked ? ' 🔒' : '');
         b.onclick = () => this.change((c) => set(c, val));
         row.appendChild(b);
       }
@@ -191,15 +209,16 @@ export class MakeupPanel {
           b.onclick = () => this.change((c) => (c.shape = val));
           row.appendChild(b);
         }
-      } else chips('✏️ 스타일', Object.entries(cat.shape), v.shape, (c, x) => (c.shape = x));
+      } else chips('✏️ 스타일', Object.entries(cat.shape), v.shape, (c, x) => (c.shape = x), 'shape');
     }
     if (cat.colors) {
       const row = sec('🎨 색');
       for (const o of cat.colors) {
         const b = document.createElement('button');
-        b.className = 'sw' + (v.color === o.c ? ' on' : '');
+        const locked = lockOf('color', o.c);
+        b.className = 'sw' + (v.color === o.c ? ' on' : '') + (locked ? ' locked' : '');
         b.style.background = o.c;
-        b.title = o.n;
+        b.title = o.n + (locked ? ` · 🔒 ${UNLOCK_PRICE}💰 해금` : '');
         b.onclick = () => this.change((c) => (c.color = o.c));
         row.appendChild(b);
       }
@@ -221,6 +240,7 @@ export class MakeupPanel {
     if (cat.pos) chips('↕️ 높이', cat.pos.map((n, i) => [i, n]), v.pos, (c, x) => (c.pos = x));
     if (cat.texture) chips('✨ 질감', Object.entries(cat.texture), v.texture, (c, x) => (c.texture = x));
     if (cat.fade) chips('🌫️ ' + cat.fade, [[false, '끄기'], [true, '켜기']], v.fade, (c, x) => (c.fade = x));
+    for (const g of cat.groups || []) chips(g.name, Object.entries(g.opts), v[g.key], (c, x) => (c[g.key] = x), g.key);
   }
 
   renderSlots() {
@@ -232,13 +252,16 @@ export class MakeupPanel {
     const coins = this.game.state.coins;
     const total = used.reduce((a, u) => a + u.price, 0);
     const short = total > coins;
-    this.el.querySelector('#mk-receipt').innerHTML = used.length
+    const locked = lockedInUse(this.draft, this.unlocks);
+    const lockHtml = locked.map((l) => `<div class="line lock"><span>🔒 ${l.cat.icon} ${l.cat.name} · ${esc(l.name)} 해금 필요</span><button class="soft" data-unlock="${esc(l.key)}">🔓 ${UNLOCK_PRICE}💰 해금</button></div>`).join('');
+    this.el.querySelector('#mk-receipt').innerHTML = lockHtml + (used.length
       ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${esc(u.label)}</span><span>${u.free ? '<b class="mk-free">0💰</b>' : u.price + '💰'}</span></div>`).join('') +
         `<div class="total"><span>쓴 화장품 ${used.length}개</span><b>${total}💰</b></div>` +
         (short ? `<div class="short">보유 ${coins}💰 · ${total - coins}💰 모자라요</div>` : '')
-      : '아직 바른 화장품이 없어요. 마음껏 발라보세요 💕';
+      : '아직 바른 화장품이 없어요. 마음껏 발라보세요 💕');
+    this.el.querySelectorAll('[data-unlock]').forEach((b) => (b.onclick = () => this.unlock(b.dataset.unlock)));
     const pay = this.el.querySelector('[data-a=pay]');
-    pay.disabled = short;
+    pay.disabled = short || locked.length > 0;
     pay.textContent = total ? `${total}💰 결제` : '완료';
     this.el.querySelectorAll('.mk-tab').forEach((b) => b.classList.toggle('used', used.some((u) => u.cat.id === b.dataset.tab)));
   }
