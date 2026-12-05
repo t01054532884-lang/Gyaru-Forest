@@ -271,9 +271,22 @@ class StoryUI {
       if (i != null) this.view(+i);
     };
     this.feed = [];
+    setInterval(() => !this.strip.classList.contains('hidden') && this.placeStrip(), 1000);
   }
   hide() {
     this.strip.classList.add('hidden');
+  }
+  // 좁은 화면: 위쪽 기둥(상태 카드·튜토리얼 할 일·미니맵) 아래로 — 할 일 글자를 덮지 않게 (375px 겹침 12/6)
+  placeStrip() {
+    if (innerWidth > 760) return void (this.strip.style.top = '');
+    let y = 100;
+    for (const sel of ['#hud .card', '#quest', '#minimap']) {
+      const el = document.querySelector(sel);
+      if (!el?.getClientRects().length || getComputedStyle(el).display === 'none') continue;
+      y = Math.max(y, el.getBoundingClientRect().bottom);
+    }
+    const top = `${Math.round(y + 6)}px`;
+    if (this.strip.style.top !== top) this.strip.style.top = top;
   }
   // 24시간 스토리 줄 (사람마다 동그라미 하나, 안 본 게 있으면 핑크 테두리)
   async refresh() {
@@ -289,6 +302,7 @@ class StoryUI {
     this.strip.innerHTML = `<button data-new class="st-new" title="스토리 올리기">➕<small>올리기</small></button>` +
       this.people.map((p, i) => `<button data-i="${i}" class="st-p${p.list.some((s) => !s.seen && !s.mine) ? ' unseen' : ''}"><span>${esc(p.list[0].emoji || (p.list[0].kind === 'text' ? '✍️' : '📸'))}</span><small>${esc(p.mine ? '나' : p.nick)}</small></button>`).join('');
     this.strip.classList.remove('hidden');
+    this.placeStrip();
   }
   async view(pi, si = 0) {
     const p = this.people?.[pi];
