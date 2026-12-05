@@ -909,7 +909,13 @@ body[data-home-theme='y2k_glitter'] { --hp-a: #6aa8ff; --hp-b: #f2f8ff; --hp-c: 
 #story-view .sv-act button { border: 2px solid var(--hp-c); background: #fff; border-radius: 999px; padding: 5px 12px; }
 body.decor-open #home-card, body.photo-open #home-card, body.closet-open #home-card, body.bag-open #home-card, body.makeup-open #home-card, body.dialog-open #home-card,
 body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #story-strip, body.dialog-open #story-strip { display: none; }
+#home-card .hc-pill { display: none; }
+/* 좁은 화면: 알약 (대문 동그라미 + 오늘의 기분 + TODAY) — 왼쪽 위 상태 카드 아래 (top 은 home.js place) */
+#home-card.pill { left: 12px; right: auto; bottom: auto; width: auto; flex-wrap: nowrap; gap: 6px; padding: 3px 12px 3px 3px; border-radius: 999px; border-width: 2px; }
+#home-card.pill .hc-banner { width: 30px; height: 30px; border-radius: 50%; font-size: 15px; }
+#home-card.pill .hc-body, #home-card.pill .hc-side { display: none; }
+#home-card.pill .hc-pill { display: block; font-size: 12px; white-space: nowrap; }
 @media (max-width: 760px) {
-  #home-card { top: auto; bottom: 196px; right: 8px; width: 210px; }
+  #home-card:not(.pill) { top: auto; bottom: 196px; right: 8px; width: 210px; }
   #story-strip { top: 108px; max-width: calc(100vw - 20px); }
 }

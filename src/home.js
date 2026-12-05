@@ -28,6 +28,8 @@ export class HomeUI {
       this.openPanel();
     };
     this.stories = new StoryUI(game, this);
+    addEventListener('resize', () => this.data && this.place());
+    setInterval(() => !this.card.classList.contains('hidden') && this.place(), 1000); // 상태 카드·할 일 높이가 바뀌면 따라감
   }
 
   // 방에 들어올 때: owner = 남의 방 주인 uid (내 방이면 null)
@@ -36,6 +38,7 @@ export class HomeUI {
     this.stopBgm();
     this.card.classList.remove('hidden');
     this.card.innerHTML = '<div class="hc-wait">🏠 홈피 불러오는 중…</div>';
+    this.place();
     const g = this.game;
     let d = null;
     const id = owner || g.myUid;
@@ -82,8 +85,10 @@ export class HomeUI {
         <div class="hc-intro">${esc(d.intro || (this.mine ? '눌러서 한 줄 소개를 써 봐요 ✏️' : ''))}</div>
         <div class="hc-mood">${m ? `💭 ${esc(m.emoji || '')} ${esc(poseName(m.pose))} ${esc(m.text || '')}` : this.mine ? '💭 오늘의 기분을 올려 봐요' : ''}</div>
       </div>
+      <div class="hc-pill">${m ? esc(m.emoji || '💭') : '💭'} · TODAY <b>${d.today | 0}</b></div>
       <div class="hc-side"><div class="hc-count">TODAY <b>${d.today | 0}</b> · TOTAL <b>${d.total | 0}</b></div>
         ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악">${this.audio && !this.audio.paused ? '⏸' : '▶'} 🎵 ${esc(BGMS.find(([k]) => k === d.bgm)?.[1] || '')}</button>` : ''}</div>`;
+    this.place();
     if (d.banner_path) {
       const urls = await signedUrls('banners', [d.banner_path]);
       const img = this.card.querySelector('.hc-banner img');
@@ -91,6 +96,21 @@ export class HomeUI {
     }
   }
 
+  // 좁은 화면(600px 이하): 알약 모양으로 접어서 왼쪽 위 상태 카드 바로 아래 (오른쪽 방 툴바와 안 겹치게)
+  place() {
+    const narrow = innerWidth <= 600;
+    this.card.classList.toggle('pill', narrow);
+    if (!narrow) return void (this.card.style.top = '');
+    // 왼쪽 기둥(상태 카드·튜토리얼 할 일) 중 가장 아래 + 8px
+    let y = 150;
+    for (const sel of ['#hud .card', '#quest']) {
+      const el = document.querySelector(sel);
+      const b = el?.getClientRects().length ? el.getBoundingClientRect() : null;
+      if (b && b.height && b.left < 200) y = Math.max(y, b.bottom);
+    }
+    const top = `${Math.round(y + 8)}px`;
+    if (this.card.style.top !== top) this.card.style.top = top;
+  }
   // 🎵 배경음악: 들어오면 바로 안 나오고 ▶ 눌러야 재생 (브라우저 규칙 + 갑자기 소리 나지 않게)
   toggleBgm() {
     const id = this.data?.bgm;
