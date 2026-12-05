@@ -235,3 +235,41 @@ body.closet-open .bar-sheet-bg, body.decor-open .bar-sheet-bg { display: none; }
 .fi-renew { border: 2px solid #ffd1e6; background: #fff; border-radius: 14px; padding: 9px 10px; font-size: 13px; cursor: pointer; color: inherit; white-space: nowrap; }
 .fi-box small { grid-column: 1 / -1; font-size: 11px; opacity: 0.75; text-align: center; }
 .fi-url { width: 100%; margin: 6px 0; font-size: 12px; }
+
+/* ── 📱 아래가 가려지는 브라우저 (아이폰 카톡 인앱·사파리, 제작자 제보 12/6) ──
+   --vv-bottom: 브라우저 아래 툴바가 덮은 높이 (1팀 main.js syncViewportVars, visualViewport) · safe-area: 아이폰 홈 막대 (index.html viewport-fit=cover)
+   --bar-lift = 둘을 더한 것. 하단 바·폰·시트와 '하단 바 위에 놓인' 버튼들을 그만큼 위로 (style.css 값 + --bar-lift, 2팀 담당 하단 바 영역) */
+:root { --bar-lift: calc(env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px)); }
+#menubar { bottom: calc(10px + var(--bar-lift)); }
+body.ribbon #guide-btn { bottom: calc(96px + var(--bar-lift)); }
+body.ribbon #action-btn { bottom: calc(96px + var(--bar-lift)); }
+body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
+#gphone { padding-bottom: calc(100px + var(--bar-lift)); }
+.gp-shell { height: min(700px, calc(100vh - 120px - var(--bar-lift))); }
+.bar-sheet-bg { padding-bottom: calc(92px + var(--bar-lift)); }
+@media (min-width: 761px) and (max-width: 1099px) {
+  body.ribbon #chat:not(.collapsed) { bottom: calc(100px + var(--bar-lift)); }
+  body.ribbon #chat.collapsed { bottom: calc(96px + var(--bar-lift)); }
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  #gphone { padding-bottom: calc(86px + var(--bar-lift)); }
+  .gp-shell { height: calc(100vh - 100px - var(--bar-lift)); }
+}
+@media (max-width: 760px) {
+  /* 하단 바: 브라우저 툴바 바로 위에 붙고, 홈 막대만큼 안쪽 여백 */
+  #menubar { bottom: var(--vv-bottom, 0px); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  body.ribbon #btn-settings { bottom: calc(76px + var(--bar-lift)); }
+  body.ribbon #chat { bottom: calc(76px + var(--bar-lift)); }
+  body.ribbon #chat:not(.collapsed) { bottom: calc(130px + var(--bar-lift)); }
+  body.ribbon #action-btn { bottom: calc(76px + var(--bar-lift)); }
+  body.ribbon #guide-btn, body.ribbon.has-chat #guide-btn { bottom: calc(130px + var(--bar-lift)); }
+  #btn-decor { bottom: calc(130px + var(--bar-lift)); }
+  body.ribbon #action-btn:not(.hidden) ~ #btn-decor { bottom: calc(184px + var(--bar-lift)); }
+  #room-bar { bottom: calc(130px + var(--bar-lift)); }
+  #checklist { bottom: calc(200px + var(--bar-lift)); }
+  #home-card { bottom: calc(196px + var(--bar-lift)); }
+  /* 폰 패널: 보이는 화면 안에서 하단 바 바로 위까지 */
+  #gphone { padding: 0; bottom: var(--vv-bottom, 0px); }
+  .gp-shell { height: calc(100% - 78px - env(safe-area-inset-bottom, 0px)); margin-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .bar-sheet-bg { padding-bottom: calc(74px + var(--bar-lift)); }
+}
