@@ -72,8 +72,11 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
 
 /* 대화창 */
+/* NPC 대화창: HUD·채팅·체크리스트(z 5~12) 위로, 설정·창(20~)보다는 아래. 아래 여백 = 홈 막대(safe-area) + 브라우저 아래 툴바(--vv-bottom, main.js)
+   높이가 모자라면 안에서 스크롤 → 선택 버튼이 늘 보이고 눌림 (카톡 인앱 브라우저 버그 12/6) */
 #dialog {
-  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px)); transform: translateX(-50%);
+  z-index: 18;
   width: min(680px, calc(100vw - 24px));
   background: var(--card); border: 4px solid var(--pink2); border-radius: 24px;
   padding: 26px 22px 16px; box-shadow: 0 6px 0 rgba(255, 79, 160, 0.3);
@@ -83,7 +86,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   position: absolute; top: -18px; left: 22px; background: var(--pink); color: #fff;
   padding: 5px 16px; border-radius: 999px; font-size: 17px; border: 3px solid #fff;
 }
-#dialog-text { font-size: 18px; line-height: 1.55; white-space: pre-line; min-height: 56px; }
+#dialog-text { font-size: 18px; line-height: 1.55; white-space: pre-line; min-height: 56px; max-height: calc(var(--vv-height, 100vh) * 0.4); overflow-y: auto; }
+#dialog-options { max-height: calc(var(--vv-height, 100vh) * 0.42); overflow-y: auto; }
 #dialog-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: flex-end; }
 #dialog-options.grid { display: grid; grid-template-columns: 1fr 1fr; }
 #dialog-options button {
@@ -818,7 +822,7 @@ body.char2d.bag-open #bag { left: auto; right: 16px; transform: translateY(-50%)
 @media (min-width: 761px) and (max-width: 1099px) {
   body.ribbon #chat.collapsed { bottom: 96px; }
 }
-body.dialog-open #chat { display: none; }
+body.dialog-open #chat, body.dialog-open #checklist, body.dialog-open #quest, body.dialog-open #joy { display: none !important; }
 
 /* 🎚️ 기능 스위치로 말할 곳이 없으면 채팅창 숨김 (features.js) */
 #chat.chat-off { display: none !important; }

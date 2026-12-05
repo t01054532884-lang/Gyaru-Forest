@@ -1380,6 +1380,19 @@ addEventListener('wheel', (e) => {
 
 // 화면 크기 맞추기. 숨은 탭·최소화로 0×0에서 시작하면 resize가 안 올 수 있어서 매 프레임 확인 (크기가 0이면 건너뜀)
 let lastW = 0, lastH = 0;
+// 📱 보이는 화면(visualViewport) 기준 아래 여백: 카톡·사파리처럼 아래 툴바가 화면을 덮는 브라우저에서
+// --vv-bottom = 가려진 아래 높이, --vv-height = 실제 보이는 높이 (대화창·아래 창들이 툴바 위로)
+function syncViewportVars() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : innerHeight;
+  const hidden = vv ? Math.max(0, innerHeight - (vv.height + vv.offsetTop)) : 0;
+  document.documentElement.style.setProperty('--vv-bottom', `${Math.round(hidden)}px`);
+  document.documentElement.style.setProperty('--vv-height', `${Math.round(h)}px`);
+}
+syncViewportVars();
+window.visualViewport?.addEventListener('resize', syncViewportVars);
+window.visualViewport?.addEventListener('scroll', syncViewportVars);
+addEventListener('resize', syncViewportVars);
 function fitScreen() {
   if (!innerWidth || !innerHeight || (innerWidth === lastW && innerHeight === lastH)) return;
   lastW = innerWidth;
