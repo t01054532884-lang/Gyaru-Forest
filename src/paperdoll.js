@@ -6,7 +6,7 @@
 // - 그림체: 나나 참고 시트 v1 (docs/art-ref/nana-sheet-v1.png) — 진한 갈색 선 · 2단 셀 음영 · 약 3등신(머리 = 키의 ~1/3, 관리자팀 12/5)
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
-import { drawFace, FW, FH, withDefault, faceArtReady } from './face.js';
+import { drawFace, FW, FH, withDefault, faceArtReady, piercingEar, putArt, PIERCE_AT } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
@@ -432,8 +432,34 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   });
   // 💅 손끝 네일 색 (제작자 12/7 "네일이 티가 안 난다") — 실제 그림 몸 정면만, 작아도 보이게 테두리 + 흰 반짝
   if (dir === 'front' && realBody() && !only) nailTips(ctx, withDefault(outfit?.makeup).nail, s, ox, oy, big);
+  // 👂 귀 피어싱 — 귓불(큰 그림 좌표, 오른귀 = 1024 거울). 머리카락 위에 그려서 긴 머리여도 보이게
+  const ear = dir === 'front' && realBody() && !only && piercingEar(withDefault(outfit?.makeup));
+  if (ear) for (const [x, y, f] of EAR_AT(ear)) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(s, s);
+    putArt(ctx, ear, x, y, EAR_W[ear] || 30, 0, f);
+    ctx.restore();
+  }
+  // 눈썹 피어싱은 앞머리에 가려서 머리카락 위에 한 번 더 (얼굴 좌표 → 인형 좌표)
+  const pf = dir === 'front' && !only && withDefault(outfit?.makeup).piercing.face;
+  if (pf && pf.startsWith('brow_') && PIERCE_AT[pf]) {
+    const [x, y, w, r] = PIERCE_AT[pf];
+    ctx.save();
+    ctx.translate(ox + FACE_X * s, oy + FACE_Y * s);
+    ctx.scale(FACE_S * s, FACE_S * s);
+    putArt(ctx, `piercing/${pf}`, x, y, w, r);
+    ctx.restore();
+  }
   return canvas;
 }
+// 귀 피어싱 자리: 매달리는 건 귓불 아래, 3연은 귓바퀴 따라
+const EAR_L = [300, 572];
+const EAR_W = { 'piercing/ear_ball': 18, 'piercing/ear_heart': 24, 'piercing/ear_star': 26, 'piercing/ear_hoop_silver': 30, 'piercing/ear_hoop_gold': 30, 'piercing/ear_triple': 34 };
+const EAR_AT = (k) => {
+  const [x, y] = EAR_L, dy = k.endsWith('triple') ? -22 : k.includes('hoop') ? 12 : 8;
+  return [[x, y + dy, false], [1024 - x, y + dy, true]];
+};
 // 실제 그림 몸의 손끝 (큰 그림 좌표, 손가락 붙은 손이라 끝에 3개 + 엄지 1개). 오른손 = 512 기준 거울
 const NAIL_TIPS_L = [[205, 950], [201, 959], [205, 968], [259, 975]];
 function nailTips(ctx, nail, s, ox, oy, big) {

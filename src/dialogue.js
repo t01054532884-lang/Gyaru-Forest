@@ -3,7 +3,7 @@ import { FISH, CAMP_SHOP } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 import { TUT_DONE } from './tutorial.js';
-import { ROOM_ITEMS } from './roomItems.js';
+import { ROOM_ITEMS, isOpen } from './roomItems.js';
 import { pay } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
 // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 리본 가든
 
@@ -37,7 +37,7 @@ function fancyShop(npc, game, msg) {
 }
 function fancyList(npc, game, kind) {
   // ✨ 신상 갸루 라인(기획 21번): 새 소품은 따로 모아 보여 줌 (종류 칸에도 같이 나옴)
-  const list = Object.entries(ROOM_ITEMS).filter(([, d]) => d.art && d.price > 0 && (kind === 'new' ? d.newLine : d.kind2d === kind));
+  const list = Object.entries(ROOM_ITEMS).filter(([, d]) => d.art && d.price > 0 && isOpen(d) && (kind === 'new' ? d.newLine : d.kind2d === kind));
   game.ui.dialog(npc.def.name, `골라골라~ (지금 ${game.state.coins}💰)`, [
     ...list.map(([code, d]) => ({ label: `${game.isWished?.(`room:${code}`) ? '💗 ' : ''}${kind !== 'new' && d.newLine ? '✨ ' : ''}${d.name} · ${d.price}💰`, fn: () => fancyItem(npc, game, code) })),
     { label: '↩ 돌아가기', fn: () => fancyShop(npc, game) },
@@ -64,7 +64,7 @@ async function buyRoom(npc, game, code) {
   fancyShop(npc, game, `${d.name} 득템! 💖 [🎀 꾸미기]에서 놓아 봐`);
 }
 function wishList(npc, game) {
-  const list = (game.wishList?.() || game.state.wish || []).map((k) => (k.startsWith('room:') ? k.slice(5) : k)).filter((k) => ROOM_ITEMS[k] || CLOTHES[k.split(':')[1]]);
+  const list = (game.wishList?.() || game.state.wish || []).map((k) => (k.startsWith('room:') ? k.slice(5) : k)).filter((k) => (ROOM_ITEMS[k] && isOpen(ROOM_ITEMS[k])) || CLOTHES[k.split(':')[1]]);
   game.ui.dialog(npc.def.name, list.length ? '💗 찜해 둔 것들! 세일·신상 소식 오면 알려 줄게' : '아직 찜한 게 없어~ 마음에 드는 거 💗 눌러 둬!', [
     ...list.filter((k) => ROOM_ITEMS[k]).map((k) => ({ label: `💗 ${ROOM_ITEMS[k].name} · ${ROOM_ITEMS[k].price}💰`, fn: () => fancyItem(npc, game, k) })),
     { label: '↩ 돌아가기', fn: () => fancyShop(npc, game) },
