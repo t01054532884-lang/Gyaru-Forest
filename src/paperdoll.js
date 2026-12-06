@@ -6,7 +6,7 @@
 // - 그림체: 나나 참고 시트 v1 (docs/art-ref/nana-sheet-v1.png) — 진한 갈색 선 · 2단 셀 음영 · 약 3등신(머리 = 키의 ~1/3, 관리자팀 12/5)
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
-import { drawFace, FW, FH, withDefault } from './face.js';
+import { drawFace, FW, FH, withDefault, faceArtReady } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
@@ -407,6 +407,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
   const TW = Math.round(BIG.w * s), TH = Math.round(BIG.h * s);
+  await faceArtReady(outfit?.makeup); // 스티커·주얼 그림 (drawFace 는 동기)
   layers.forEach((l, i) => {
     if (l.name === 'face') {
       // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림

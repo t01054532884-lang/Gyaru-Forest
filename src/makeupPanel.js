@@ -4,7 +4,7 @@
 //   - 미리보기는 무료, [결제] 때 바뀐 카테고리 수만큼 (지우기·맨얼굴 무료)
 //   - 진하기 슬라이더 · 3단계(두께·높이) · 질감 · 앞머리 흐림 · 전/후 비교 · 되돌리기(30) · 화장 저장 3칸
 //   - 🔒 잠긴 옵션(기획 21번 2-3): 미리보기는 무료, [결제] 전에 처음 한 번 100💰 해금 → 계속 사용 (onUnlock(key) → 서버 eco_makeup_unlock)
-import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE } from './face.js';
+import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE, faceArtReady, nailArtReady, drawHand } from './face.js';
 
 const UNDO_MAX = 30;
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -53,6 +53,7 @@ export class MakeupPanel {
     this.el.classList.remove('hidden');
     document.body.classList.add('makeup-open');
     this.render();
+    faceArtReady().then(() => !this.el.classList.contains('hidden') && this.preview()); // 스티커·주얼 그림 다 불러진 뒤 한 번 더
   }
 
   close() {
@@ -174,6 +175,16 @@ export class MakeupPanel {
     const v = this.draft[cat.id];
     const body = this.el.querySelector('#mk-body');
     body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (몇 번을 바꿔도 1번 · 지우기는 무료) · 🔒 = 처음 한 번 ${UNLOCK_PRICE}💰 해금, 미리보기는 무료</div>`;
+    // 💅 손에 하는 화장(네일)은 얼굴 대신 손 그림으로 미리보기
+    if (cat.hand) {
+      const cv = document.createElement('canvas');
+      cv.width = 220;
+      cv.height = 300;
+      cv.className = 'mk-hand';
+      cv.style.cssText = 'display:block;margin:6px auto;max-height:34vh;width:auto';
+      body.appendChild(cv);
+      nailArtReady().then(() => drawHand(cv, this.draft[cat.id]));
+    }
     const lockOf = (field, val) => isLocked(cat.id, field, val) && !this.unlocks.has(lockKey(cat.id, field, val));
     const sec = (title) => {
       const d = document.createElement('div');

@@ -44,6 +44,9 @@ const opt = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, type
 // groups: 그 밖의 고르기 칸 [{ key, name, opts:{값:이름} }] — 화면 칩·서버 허용 목록(makeupSchema)·저장 모두 같은 규칙
 // ⚠️ 한 종류 안에서 값 이름이 겹치면 안 됨 (서버 eco_makeup 이 '값'으로 특별 옵션 추가금을 찾음)
 const G = (key, name, opts) => ({ key, name, opts });
+const NAIL = [C('#ff9ec4', '베이비 핑크'), C('#ff3d7f', '핫핑크'), C('#ffffff', '화이트'), C('#1f1a1d', '블랙'), C('#e8202a', '레드'), C('#c8a2ff', '라벤더'), C('#9ad8ff', '하늘'), C('#ffe58a', '골드')];
+// 💅 네일 아트 (그림: public/makeup/nail/art — 아몬드 모양 기준, 다른 모양은 그 모양으로 잘라 얹음)
+const NAIL_ART = { noart: '없음', french: '프렌치', glitter: '글리터', leopard: '호피', heart_charm: '하트 파츠', rhinestone: '큐빅', marble: '마블', ribbon: '리본', checker: '체커', chrome: '크롬' };
 export const MAKEUP_CATS = [
   { id: 'lens', name: '렌즈', icon: '👁️', price: 30, shape: { basic: '기본', star: '별 반짝' }, colors: LENS,
     groups: [G('big', '📏 크기', { n: '자연', l: '크게', xl: '왕눈' }), G('ring', '⭕ 테두리', { noring: '없음', thin: '얇은 링', dark: '진한 링' }), G('pattern', '🌀 무늬', { plain: '없음', radial: '방사', duo: '2색 그라데이션' })] },
@@ -74,7 +77,12 @@ export const MAKEUP_CATS = [
   { id: 'mole', name: '점', icon: '•', price: 10, shape: { none: '없음', under: '눈밑', lipside: '입가', cheekdot: '볼', two: '2개', three: '3개' } },
   { id: 'glitter', name: '글리터', icon: '✨', price: 40, shape: { none: '없음', on: '반짝반짝' }, colors: GLIT,
     groups: [G('where', '📍 위치', { undereye: '눈밑', bridge: '콧등', cheekbone: '광대', brow: '이마' })] },
-  { id: 'sticker', name: '페이스 스티커', icon: '💗', price: 15, shape: { none: '없음', heart: '하트', star: '별', tear: '눈물점', hearts: '하트 3개' } },
+  { id: 'sticker', name: '페이스 스티커', icon: '💗', price: 15, shape: { none: '없음', heart: '하트', star: '별', tear: '눈물점', hearts: '하트 3개',
+    butterfly: '나비', ribbon: '리본', moon: '달', cherry: '체리', clover: '클로버', bolt: '번개', crown: '왕관', flame: '불꽃' } },
+  // 기획 21번 2-2 (그림 a670d72) — 주얼은 다 열림, 네일은 아트 8종 🔒
+  { id: 'jewel', name: '페이스 주얼', icon: '💎', price: 30, shape: { none: '없음', rhinestone_line: '눈밑 라인스톤', pearl_line: '눈꼬리 진주', heart_gem: '하트 큐빅', star_gem: '별 큐빅', forehead: '이마 보석' } },
+  { id: 'nail', name: '네일', icon: '💅', price: 40, shape: { none: '없음', round: '라운드', almond: '아몬드', square: '스퀘어', stiletto: '스틸레토' }, colors: NAIL,
+    groups: [G('art', '🎨 아트', NAIL_ART)], hand: true },
 ];
 const CAT = Object.fromEntries(MAKEUP_CATS.map((c) => [c.id, c]));
 // 특별 옵션 추가금 (서버 가격표 makeup:<카테고리>:<옵션>). v1 에는 없음 — v2부터 펄·글리터·붙임 속눈썹 등
@@ -92,7 +100,9 @@ export const MAKEUP_LOCKED = {
   lashes: { shape: ['zigzag', 'gyarufull', 'colortip'], lower: ['single', 'dolllow', 'drawn'] }, // 6
   blush: { shape: ['heartblush'], color: ['#ff9a4a', '#e0708a', '#c08a6a'] }, // 4
   lip: { shape: ['cream', 'nude'], over: ['o1', 'o2', 'o3'], gloss: ['clear', 'pearlgloss', 'gglitter'], color: ['#c87a6a', '#ff9aa8', '#a04a2a', '#6a1a2a', '#ff5a3a'] }, // 11 (오버립 1~3 = 해금 1개)
-  glitter: { color: ['#e8eef8', '#ffc4ec'] }, // 2 (골드 = 원래 반짝 색이라 열림)
+  glitter: { color: ['#e8eef8', '#ffc4ec'] },
+  sticker: { shape: ['ribbon', 'moon', 'cherry', 'clover', 'bolt', 'crown', 'flame'] }, // 7 (나비 = 기본 열림)
+  nail: { art: ['glitter', 'leopard', 'heart_charm', 'rhinestone', 'marble', 'ribbon', 'checker', 'chrome'] }, // 8 (프렌치 = 열림) // 2 (골드 = 원래 반짝 색이라 열림)
 };
 // 해금 키 — 오버립 1~3단계는 한 번 열면 다 (lip:over:on)
 export const lockKey = (cat, field, val) => (cat === 'lip' && field === 'over' ? 'lip:over:on' : `${cat}:${field}:${val}`);
@@ -132,11 +142,13 @@ export const BARE_MAKEUP = {
   mole: { shape: 'none' },
   glitter: { shape: 'none', color: '#ffe58a', where: 'undereye' },
   sticker: { shape: 'none' },
+  jewel: { shape: 'none' },
+  nail: { shape: 'none', color: '#ff9ec4', art: 'noart' },
 };
 export const DEFAULT_MAKEUP = { ...BARE_MAKEUP, liner: { shape: 'basic' }, blush: { ...BARE_MAKEUP.blush, shape: 'round' } };
 // 이 모양으로 바꾸는 건 "지우기"라서 무료
 export const REMOVE_VALUES = { shadow: { shape: 'none' }, liner: { shape: 'none' }, blush: { shape: 'none' }, glitter: { shape: 'none' }, sticker: { shape: 'none' },
-  aegyo: { shape: 'none' }, highlight: { shape: 'none' }, nose: { shape: 'none' }, contour: { shape: 'none' }, foundation: { shape: 'none' }, mole: { shape: 'none' } };
+  aegyo: { shape: 'none' }, highlight: { shape: 'none' }, nose: { shape: 'none' }, contour: { shape: 'none' }, foundation: { shape: 'none' }, mole: { shape: 'none' }, jewel: { shape: 'none' }, nail: { shape: 'none' } };
 
 // ── 저장 변환·검사 ───────────────────────────
 // 예전 평평한 값 → 카테고리 값
@@ -338,6 +350,48 @@ export function drawBrow(ctx, cx, out, b, by = BROW_Y, small = null) {
 // 1 베이스 → 2 컨실러 → 3 쉐딩 → 4 하이라이터 → 5 블러셔 → 6 아이브로우 → 7 아이섀도 (→ 눈 흰자)
 // → 8 애교살 → 9 아이라이너 → 10 속눈썹 → 11 컬러렌즈 → 12 립 → 13 점 → 14 스티커·반짝이
 // 아직 화장품이 없는 단계(베이스·컨실러·쉐딩·하이라이터·애교살·점)는 다음 버전에서 채움
+// 🖼️ 화장 그림 (관리자팀 public/makeup/…) — drawFace 는 동기라 미리 불러 둠. 안 불러졌으면 그 그림만 건너뜀
+const ART = new Map();
+const artPath = (p) => `/makeup/${p}.png`;
+function artImg(p) {
+  const a = ART.get(p);
+  return a && a.complete && a.naturalWidth ? a : null;
+}
+function loadArt(p) {
+  if (typeof Image === 'undefined') return Promise.resolve(null);
+  let a = ART.get(p);
+  if (!a) {
+    a = new Image();
+    a.decoding = 'async';
+    a.src = artPath(p);
+    ART.set(p, a);
+  }
+  return a.complete ? Promise.resolve(a) : new Promise((ok) => ((a.onload = () => ok(a)), (a.onerror = () => ok(null))));
+}
+const IMG_STICKERS = ['butterfly', 'ribbon', 'moon', 'cherry', 'clover', 'bolt', 'crown', 'flame'];
+// 쓰는 그림만 불러 두기 (화면이 그리기 전에 await) — makeup 없으면 전부
+export function faceArtReady(makeup) {
+  const m = makeup ? normalizeMakeup(makeup) : null;
+  const want = [];
+  if (!m || IMG_STICKERS.includes(m.sticker.shape)) want.push(...(m ? [`sticker/${m.sticker.shape}`] : IMG_STICKERS.map((k) => `sticker/${k}`)));
+  if (!m || m.jewel.shape !== 'none') want.push(...(m ? [`jewel/${m.jewel.shape}`] : Object.keys(CAT.jewel.shape).filter((k) => k !== 'none').map((k) => `jewel/${k}`)));
+  return Promise.all(want.map(loadArt));
+}
+export function nailArtReady() {
+  return Promise.all(['nail/hand', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').map((k) => `nail/shape/${k}`), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map((k) => `nail/art/${k}`)].map(loadArt));
+}
+function putArt(ctx, p, x, y, w, rot = 0, flip = false) {
+  const im = artImg(p);
+  if (!im) return;
+  const h = (w * im.naturalHeight) / im.naturalWidth;
+  ctx.save();
+  ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
 const STAGES = [
   ['base', (ctx, m) => {
     // 파데 질감: 매트 = 살짝 보송한 막, 세미 = 광대만 은은, 물광 = 볼·이마·콧등 윤기
@@ -759,7 +813,13 @@ const STAGES = [
       heart(ctx, EYE_L - 40, EYE_Y + 62, 16, '#ff3d7f');
       heart(ctx, EYE_L - 58, EYE_Y + 80, 11, '#ff7fbf');
       heart(ctx, EYE_L - 26, EYE_Y + 84, 9, '#ff9ec4');
-    }
+    } else if (IMG_STICKERS.includes(st)) putArt(ctx, `sticker/${st}`, EYE_R + 50, EYE_Y + 72, 60, -0.12);
+    // 💎 페이스 주얼 (그림)
+    const j = m.jewel.shape;
+    if (j === 'rhinestone_line') for (const [x, f] of [[EYE_L, true], [EYE_R, false]]) putArt(ctx, 'jewel/rhinestone_line', x + (f ? -4 : 4), EYE_Y + 62, 84, 0, f);
+    else if (j === 'pearl_line') for (const [x, f] of [[EYE_L - 58, true], [EYE_R + 58, false]]) putArt(ctx, 'jewel/pearl_line', x, EYE_Y + 10, 58, f ? 0.5 : -0.5, f);
+    else if (j === 'heart_gem' || j === 'star_gem') putArt(ctx, `jewel/${j}`, EYE_L - 40, EYE_Y + 70, 48);
+    else if (j === 'forehead') putArt(ctx, 'jewel/forehead', FW / 2, EYE_Y - 52, 50); // 앞머리 밑 미간 위 (이마는 앞머리에 가려서)
   }],
 ];
 export const STAGE_ORDER = STAGES.map(([id]) => id);
@@ -806,3 +866,52 @@ export function makeupSchema() {
     ...Object.fromEntries((c.groups || []).map((g) => [g.key, Object.keys(g.opts)])),
   }]));
 }
+
+// 💅 네일 손 미리보기 (그림 hand.png 281×512 좌표) — 손톱 자리에 모양(색 입힘) + 아트를 얹음. 먼저 await nailArtReady()
+const NAIL_TIPS = [ // [x, y, 폭, 기울기] 새끼·약지·중지·검지·엄지
+  [20, 126, 24, -0.2], [80, 68, 27, -0.12], [141, 42, 28, -0.02], [205, 64, 27, 0.16], [255, 204, 28, 0.72],
+];
+export function drawHand(canvas, nail) {
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const hand = artImg('nail/hand');
+  if (!hand) return;
+  const k = Math.min(canvas.width / hand.naturalWidth, canvas.height / hand.naturalHeight);
+  ctx.setTransform(k, 0, 0, k, (canvas.width - hand.naturalWidth * k) / 2, (canvas.height - hand.naturalHeight * k) / 2);
+  ctx.drawImage(hand, 0, 0);
+  const n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
+  const shape = n.shape !== 'none' && artImg(`nail/shape/${n.shape}`);
+  if (!shape) return ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const art = n.art && n.art !== 'noart' ? artImg(`nail/art/${n.art}`) : null;
+  // 손톱 하나 그림 (한 번 만들어 5개에 씀)
+  const W = shape.naturalWidth, H = shape.naturalHeight;
+  const one = document.createElement('canvas');
+  one.width = W;
+  one.height = H;
+  const g = one.getContext('2d');
+  g.drawImage(shape, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = n.color;
+  g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'multiply';
+  g.globalAlpha = 0.45;
+  g.drawImage(shape, 0, 0); // 원래 그림의 명암
+  g.globalAlpha = 1;
+  if (art) {
+    g.globalCompositeOperation = 'source-atop';
+    g.drawImage(art, 0, 0, W, H);
+  }
+  for (const [x, y, w, r] of NAIL_TIPS) {
+    const h = (w * H) / W;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(r);
+    ctx.drawImage(one, -w / 2, -h * 0.52, w, h);
+    ctx.restore();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// 브라우저에선 시작할 때 스티커·주얼 그림을 미리 불러 둠 (작은 PNG 13장)
+if (typeof window !== 'undefined') setTimeout(() => faceArtReady(), 0);
