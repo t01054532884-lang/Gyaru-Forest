@@ -9,7 +9,7 @@
 // - 모양은 1차 코드 도형 (기획 8번). 목록·가격은 roomItems.js
 import * as THREE from 'three';
 import { mat, mesh, heartGeometry } from './util.js';
-import { ROOM_ITEMS, DEFAULT_FLOOR, DEFAULT_WALLPAPER, startLayout, startOwned } from './roomItems.js';
+import { ROOM_ITEMS, DEFAULT_FLOOR, DEFAULT_WALLPAPER, startLayout, startOwned, isOpen } from './roomItems.js';
 import { blockedCells } from './room2d.js';
 
 export const ROOM_N = 8;
@@ -1001,7 +1001,7 @@ export class RoomEditor {
     const room = this.map.room;
     const inTab = (d) => (this.tab === 'floor' ? d.kind === 'floor' || d.kind === 'wallpaper' : d.kind === this.tab);
     // 가진 것 먼저, 안 가진 건 뒤에 🔒
-    const entries = Object.entries(ROOM_ITEMS).filter(([, d]) => inTab(d)).sort(([a], [b]) => ((this.map.owned[b] || 0) > 0) - ((this.map.owned[a] || 0) > 0));
+    const entries = Object.entries(ROOM_ITEMS).filter(([id, d]) => inTab(d) && (isOpen(d) || this.map.owned[id] > 0)).sort(([a], [b]) => ((this.map.owned[b] || 0) > 0) - ((this.map.owned[a] || 0) > 0));
     for (const [id, d] of entries) {
       const owned = (this.map.owned[id] || 0) > 0;
       const b = document.createElement('button');

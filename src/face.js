@@ -47,6 +47,8 @@ const G = (key, name, opts) => ({ key, name, opts });
 const NAIL = [C('#ff9ec4', '베이비 핑크'), C('#ff3d7f', '핫핑크'), C('#ffffff', '화이트'), C('#1f1a1d', '블랙'), C('#e8202a', '레드'), C('#c8a2ff', '라벤더'), C('#9ad8ff', '하늘'), C('#ffe58a', '골드')];
 // 💅 네일 아트 (그림: public/makeup/nail/art — 아몬드 모양 기준, 다른 모양은 그 모양으로 잘라 얹음)
 const NAIL_ART = { noart: '없음', french: '프렌치', glitter: '글리터', leopard: '호피', heart_charm: '하트 파츠', rhinestone: '큐빅', marble: '마블', ribbon: '리본', checker: '체커', chrome: '크롬' };
+const PIERCE_EAR = { none: '없음', ear_ball: '볼 귀걸이', ear_hoop_silver: '실버 링', ear_heart: '하트 귀걸이', ear_hoop_gold: '골드 링', ear_star: '별 귀걸이', ear_triple: '귀 3연 피어싱' };
+const PIERCE_FACE = { noface: '없음', nose_stud: '코 스터드', lip_stud: '입술 스터드', nose_ring: '코 링', lip_ring: '입술 링', brow_bar: '눈썹 바', brow_ring: '눈썹 링' };
 export const MAKEUP_CATS = [
   { id: 'lens', name: '렌즈', icon: '👁️', price: 30, shape: { basic: '기본', star: '별 반짝' }, colors: LENS,
     groups: [G('big', '📏 크기', { n: '자연', l: '크게', xl: '왕눈' }), G('ring', '⭕ 테두리', { noring: '없음', thin: '얇은 링', dark: '진한 링' }), G('pattern', '🌀 무늬', { plain: '없음', radial: '방사', duo: '2색 그라데이션' })] },
@@ -83,6 +85,9 @@ export const MAKEUP_CATS = [
   { id: 'jewel', name: '페이스 주얼', icon: '💎', price: 30, shape: { none: '없음', rhinestone_line: '눈밑 라인스톤', pearl_line: '눈꼬리 진주', heart_gem: '하트 큐빅', star_gem: '별 큐빅', forehead: '이마 보석' } },
   { id: 'nail', name: '네일', icon: '💅', price: 40, shape: { none: '없음', round: '라운드', almond: '아몬드', square: '스퀘어', stiletto: '스틸레토' }, colors: NAIL,
     groups: [G('art', '🎨 아트', NAIL_ART)], hand: true },
+  // 👂 피어싱 (기획 21번 2-2 · 그림 496fa2d) — 귀 1개 + 코·입술·눈썹 1개 같이 가능. 시술비 30, 5개 열림 · 7개 🔒
+  // 귀는 얼굴 그림 밖(귓불)이라 2D 인형(paperdoll)이 그림, 코·입술·눈썹은 얼굴 그림(3D 얼굴에도 보임)
+  { id: 'piercing', name: '피어싱', icon: '👂', price: 30, shape: PIERCE_EAR, groups: [G('face', '😛 코·입술·눈썹', PIERCE_FACE)] },
 ];
 const CAT = Object.fromEntries(MAKEUP_CATS.map((c) => [c.id, c]));
 // 특별 옵션 추가금 (서버 가격표 makeup:<카테고리>:<옵션>). v1 에는 없음 — v2부터 펄·글리터·붙임 속눈썹 등
@@ -102,6 +107,7 @@ export const MAKEUP_LOCKED = {
   lip: { shape: ['cream', 'nude'], over: ['o1', 'o2', 'o3'], gloss: ['clear', 'pearlgloss', 'gglitter'], color: ['#c87a6a', '#ff9aa8', '#a04a2a', '#6a1a2a', '#ff5a3a'] }, // 11 (오버립 1~3 = 해금 1개)
   glitter: { color: ['#e8eef8', '#ffc4ec'] },
   sticker: { shape: ['ribbon', 'moon', 'cherry', 'clover', 'bolt', 'crown', 'flame'] }, // 7 (나비 = 기본 열림)
+  piercing: { shape: ['ear_hoop_gold', 'ear_star', 'ear_triple'], face: ['nose_ring', 'lip_ring', 'brow_bar', 'brow_ring'] }, // 7 (볼·실버 링·하트·코 스터드·입술 스터드 = 열림)
   nail: { art: ['glitter', 'leopard', 'heart_charm', 'rhinestone', 'marble', 'ribbon', 'checker', 'chrome'] }, // 8 (프렌치 = 열림) // 2 (골드 = 원래 반짝 색이라 열림)
 };
 // 해금 키 — 오버립 1~3단계는 한 번 열면 다 (lip:over:on)
@@ -144,6 +150,7 @@ export const BARE_MAKEUP = {
   sticker: { shape: 'none' },
   jewel: { shape: 'none' },
   nail: { shape: 'none', color: '#ff9ec4', art: 'noart' },
+  piercing: { shape: 'none', face: 'noface' },
 };
 export const DEFAULT_MAKEUP = { ...BARE_MAKEUP, liner: { shape: 'basic' }, blush: { ...BARE_MAKEUP.blush, shape: 'round' } };
 // 이 모양으로 바꾸는 건 "지우기"라서 무료
@@ -197,7 +204,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // 고른 값의 이름 (영수증용)
 export function valueName(cat, v) {
   const parts = [];
-  if (cat.shape) parts.push(cat.shape[v.shape]);
+  if (cat.shape && !(cat.id === 'piercing' && v.shape === 'none')) parts.push(cat.shape[v.shape]);
   if (cat.colors && !(REMOVE_VALUES[cat.id] && v.shape === REMOVE_VALUES[cat.id].shape)) parts.push(cat.colors.find((o) => o.c === v.color)?.n || '');
   if (cat.texture) parts.push(cat.texture[v.texture]);
   for (const g of cat.groups || []) if (v[g.key] !== BARE_MAKEUP[cat.id][g.key]) parts.push(g.opts[v[g.key]]);
@@ -375,11 +382,18 @@ export function faceArtReady(makeup) {
   const want = [];
   if (!m || IMG_STICKERS.includes(m.sticker.shape)) want.push(...(m ? [`sticker/${m.sticker.shape}`] : IMG_STICKERS.map((k) => `sticker/${k}`)));
   if (!m || m.jewel.shape !== 'none') want.push(...(m ? [`jewel/${m.jewel.shape}`] : Object.keys(CAT.jewel.shape).filter((k) => k !== 'none').map((k) => `jewel/${k}`)));
+  if (!m || m.piercing.shape !== 'none') want.push(...(m ? [`piercing/${m.piercing.shape}`] : Object.keys(PIERCE_EAR).filter((k) => k !== 'none').map((k) => `piercing/${k}`)));
+  if (!m || m.piercing.face !== 'noface') want.push(...(m ? [`piercing/${m.piercing.face}`] : Object.keys(PIERCE_FACE).filter((k) => k !== 'noface').map((k) => `piercing/${k}`)));
   return Promise.all(want.map(loadArt));
 }
 export function nailArtReady() {
   return Promise.all(['nail/hand', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').map((k) => `nail/shape/${k}`), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map((k) => `nail/art/${k}`)].map(loadArt));
 }
+// 얼굴 피어싱 자리 [x, y, 너비, 기울기] (얼굴 512×448 좌표)
+export const PIERCE_AT = { nose_stud: [270, 283, 13, 0], nose_ring: [266, 291, 17, 0], lip_stud: [280, 350, 9, 0], lip_ring: [272, 337, 18, 0], brow_bar: [EYE_R + 46, BROW_Y - 8, 36, -0.7], brow_ring: [EYE_R + 52, BROW_Y + 4, 24, 0.2] };
+// 귀 피어싱 (paperdoll이 인형 귓불에 그림) — 그림 키
+export const piercingEar = (makeup) => { const s = makeup?.piercing?.shape; return s && s !== 'none' && PIERCE_EAR[s] ? `piercing/${s}` : null; };
+export { putArt, artImg };
 function putArt(ctx, p, x, y, w, rot = 0, flip = false) {
   const im = artImg(p);
   if (!im) return;
@@ -820,6 +834,12 @@ const STAGES = [
     else if (j === 'pearl_line') for (const [x, f] of [[EYE_L - 58, true], [EYE_R + 58, false]]) putArt(ctx, 'jewel/pearl_line', x, EYE_Y + 10, 58, f ? 0.5 : -0.5, f);
     else if (j === 'heart_gem' || j === 'star_gem') putArt(ctx, `jewel/${j}`, EYE_L - 40, EYE_Y + 70, 48);
     else if (j === 'forehead') putArt(ctx, 'jewel/forehead', FW / 2, EYE_Y - 52, 50); // 앞머리 밑 미간 위 (이마는 앞머리에 가려서)
+    // 👂 피어싱 (코·입술·눈썹 — 귀는 paperdoll drawEars)
+    const pf = m.piercing.face;
+    if (pf !== 'noface') {
+      const [x, y, w, r] = PIERCE_AT[pf] || [];
+      if (x) putArt(ctx, `piercing/${pf}`, x, y, w, r);
+    }
   }],
 ];
 export const STAGE_ORDER = STAGES.map(([id]) => id);
