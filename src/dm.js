@@ -256,6 +256,12 @@ export class DmApp {
     const sub = t.kind === 'group' ? `<small>${t.group?.member_count || ''}명</small>` : t.official ? '<i class="off-badge">공식 ✔</i>' : '';
     s.querySelector('.gp-head').outerHTML = head(`<span class="dm-av sm${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${esc(t.official ? '🎀' : t.emoji || '🙂')}</span> ${esc(t.title)} ${sub}`, { right: '<button class="gp-ib" data-a="menu" title="더 보기">⋯</button>' });
     s.querySelector('[data-a=menu]').onclick = () => this.threadMenu();
+    if (t.kind === 'pair' && t.other) {
+      const ti = s.querySelector('.gp-title');
+      ti.classList.add('tappable');
+      ti.title = '프로필 보기';
+      ti.onclick = () => this.phone.openProfile(t.other.uid, t.other.nick); // 👤 프로필 카드
+    }
     this.box = s.querySelector('.dm-msgs');
     this.typingEl = s.querySelector('.dm-typing');
     this.buildCompose(s.querySelector('.dm-compose'));
@@ -415,7 +421,7 @@ export class DmApp {
         if (isGroup && n) foot = `<div class="dm-foot">읽음 ${n}명</div>`;
         else if (!isGroup && n) foot = '<div class="dm-foot">읽음 ✓</div>';
       }
-      const who = !mine && isGroup && first ? `<div class="dm-nick">${esc(blocked ? '차단한 사용자' : x.nick)}</div>` : '';
+      const who = !mine && isGroup && first ? (blocked ? '<div class="dm-nick">차단한 사용자</div>' : `<div class="dm-nick tappable" data-prof="${esc(x.from)}" data-nick="${esc(x.nick)}">${esc(x.nick)}</div>`) : '';
       html += `<div class="dm-msg ${mine ? 'me' : 'them'}${first ? ' first' : ''}${reported ? ' reported' : ''}" ${x.seq ? `data-seq="${x.seq}"` : ''}>
         ${who}<div class="dm-line">${body}<span class="dm-time">${clock(x.at)}</span></div>${rx}${foot}
         ${reported ? '<div class="dm-reported-cover">🚨 신고한 메시지예요 · 눌러서 보기</div>' : ''}</div>`;
@@ -424,6 +430,8 @@ export class DmApp {
   }
 
   onMsgClick(e) {
+    const pf = e.target.closest('[data-prof]');
+    if (pf) return this.phone.openProfile(pf.dataset.prof, pf.dataset.nick); // 👤 단체방 닉네임
     const v = e.target.closest('[data-visit]');
     if (v) return this.visit(v.dataset.visit, v.dataset.nick);
     const f = e.target.closest('.dm-foot.fail');
