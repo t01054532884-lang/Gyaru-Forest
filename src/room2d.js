@@ -447,9 +447,9 @@ export function blockedCells(layout) {
   const out = [];
   for (const o of items) {
     if (o.kind !== 'furniture' || !S.defs.has(o.id) || layerOf(kindOf(o)) === 'rug') continue;
-    const D = def(o);
-    // 🪑 앉는 가구의 자리 칸(앞에서 seats 개)은 충돌에서 뺌 → 그 칸에 들어가 앉을 수 있음 (2팀 propFx.js). 길찾기(blocked)는 그대로 돌아감
-    out.push(...cellsOf(o).slice(D?.sit ? Math.max(1, D.seats || 1) : 0));
+    // 🪑 앉는 가구의 자리 칸(seatCellsOf)은 충돌에서 뺌 → 그 칸에 들어가 앉을 수 있음 (2팀 propFx.js). 길찾기(blocked)는 그대로 돌아감
+    const seats = new Set(seatCellsOf(o).map((c) => c.join(',')));
+    out.push(...cellsOf(o).filter((c) => !seats.has(c.join(','))));
   }
   return out;
 }
@@ -545,6 +545,14 @@ const cellsOf = (it) => {
   for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) out.push([it.x + i, it.z + j]);
   return out;
 };
+// 🪑 앉는 자리 칸: 앞쪽(화면 아래, x+z 가 큰 칸)부터 seats 개 — 침대 첫 칸(벽 쪽 구석)은 다가갈 수 없어서 (2팀 propFx·충돌 공통)
+function seatCellsOf(o) {
+  const D = def(o);
+  if (!D?.sit) return [];
+  return cellsOf(o)
+    .sort((a, b) => b[0] + b[1] - (a[0] + a[1]) || a[0] - b[0])
+    .slice(0, Math.max(1, D.seats || 1));
+}
 const layerOf = (k) => (k === 'rug' ? 'rug' : k === 'small' ? 'small' : 'floor');
 function valid(it, list = S.items) {
   const k = kindOf(it);
@@ -1553,7 +1561,7 @@ export function setPropFx(fx) {
   S.fx = fx;
 }
 function fxApi() {
-  return { items: S.items, hits: S.hits || [], def, dims, cellsOf, blocked, findPath, N, TW: TW(), TH: TH(), iso, getMe: () => S.opts.getMe?.(), people: () => S.opts.getPeople?.() || [], walk: (p) => S.opts.onWalk?.(p), toast: (t) => S.opts.onToast?.(t) };
+  return { items: S.items, hits: S.hits || [], def, dims, cellsOf, seatCellsOf, blocked, findPath, N, TW: TW(), TH: TH(), iso, getMe: () => S.opts.getMe?.(), people: () => S.opts.getPeople?.() || [], walk: (p) => S.opts.onWalk?.(p), toast: (t) => S.opts.onToast?.(t) };
 }
 export const room2d = {
   get visible() {

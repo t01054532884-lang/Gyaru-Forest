@@ -32,8 +32,9 @@ const isNight = () => {
 
 // ── 앉기 ──
 const cellOf = (p) => [Math.floor(p.x), Math.floor(p.z)];
+// 자리 칸 = room2d seatCellsOf (앞쪽 칸부터 seats 개 — 충돌에서 뺀 칸과 같음)
 function seatsOf(it, D, api) {
-  return api.cellsOf(it).slice(0, Math.max(1, D.seats || 1));
+  return api.seatCellsOf(it);
 }
 // (x,z) 가 앉는 가구의 자리 칸이면 그 가구
 function seatAt(x, z, api) {
@@ -46,7 +47,10 @@ function seatAt(x, z, api) {
 }
 function sit(it, D, api) {
   const me = api.getMe();
-  if (!me) return false;
+  if (!me) {
+    api.toast(`🪑 ${D.name || '가구'} — 창을 닫고 다시 누르면 앉아요`);
+    return true;
+  }
   const [mx, mz] = cellOf(me);
   const seats = seatsOf(it, D, api);
   // 이미 이 가구에 앉아 있으면 → 일어나서 옆 빈칸으로
