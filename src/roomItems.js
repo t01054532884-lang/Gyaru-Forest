@@ -154,7 +154,7 @@ const R2D = [
   ['stool_vanity', 'FUR_Stool_Vanity_A', 'floor', [1, 1], '화장대 스툴', 180, 0, { newLine: 2, openAt: OPEN_2, sit: true }],
   ['chair_gaming', 'FUR_Chair_Gaming_A', 'floor', [1, 1], '핑크 게이밍 의자', 340, 0, { newLine: 2, openAt: OPEN_2, sit: true }],
   ['showcase_dessert', 'FUR_Showcase_Dessert_A', 'floor', [2, 1], '디저트 쇼케이스', 800, 0, { newLine: 2, openAt: OPEN_2, light: true, store: true }],
-  ['fridge_retro', 'FUR_Fridge_Retro_A', 'floor', [1, 1], '레트로 미니 냉장고', 700, 0, { newLine: 2, openAt: OPEN_2, store: true }],
+  ['fridge_retro', 'FUR_Fridge_Retro_A', 'floor', [1, 1], '레트로 미니 냉장고', 700, 0, { newLine: 2, openAt: OPEN_2, store: true, surfaceK: 0.66 }],
   ['claw_machine', 'FUR_ClawMachine_A', 'floor', [1, 1], '인형 뽑기 기계', 900, 0, { newLine: 2, openAt: OPEN_2, tapFx: 'claw' }],
   ['arch_flower', 'FUR_Arch_Flower_A', 'floor', [2, 1], '꽃 아치', 700, 0, { newLine: 2, openAt: OPEN_2 }],
   ['turntable', 'FUR_Turntable_A', 'floor', [1, 1], '턴테이블', 340, 0, { newLine: 2, openAt: OPEN_2, tapFx: 'bgm' }],
