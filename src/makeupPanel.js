@@ -157,7 +157,8 @@ export class MakeupPanel {
     const used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow });
     const usedIds = new Set(used.map((u) => u.cat.id));
     const tabs = this.el.querySelector('#mk-tabs');
-    tabs.innerHTML = MAKEUP_CATS.map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}${c.id === 'brow' ? '<i class="new">NEW</i>' : ''}</button>`).join('');
+    // 💅 네일은 마을 네일숍에서 (제작자 12/7) — 화장 창엔 안내만
+    tabs.innerHTML = MAKEUP_CATS.filter((c) => !c.hand).map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}${c.id === 'brow' ? '<i class="new">NEW</i>' : ''}</button>`).join('') + '<span class="mk-tab" style="opacity:.75;cursor:default" title="마을 뷰티 거리 네일숍"><span class="ic">💅</span>네일은 네일숍에서</span>';
     tabs.onclick = (e) => {
       const t = e.target.closest('[data-tab]')?.dataset.tab;
       if (t) {

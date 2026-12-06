@@ -215,6 +215,15 @@ export function buildWorld(scene) {
   path(0, 14, -6.5, 14.6);
   path(0, 14, 6.5, 14.6);
   path(0, 14, 0, 16.6);
+  // 💅 네일숍 (제작자 12/7): 클리닉 동쪽, 지붕 위 매니큐어 병
+  const nail = shopBuilding(13, 13, '#fff0f8', '#ff4fa0', '네일숍 💅', '#ff4fa0', '#ffffff');
+  const polish = new THREE.Group();
+  polish.position.set(0, 3.3, 0);
+  polish.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 16), '#ff6fb5', 0, 0, 0));
+  polish.add(mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.6, 12), '#2b2230', 0, 0.62, 0));
+  nail.add(polish);
+  updaters.push((t) => (polish.rotation.y = t * 1.1));
+  path(0, 14, 12.4, 10.6);
 
   // ── 밭 + 울타리 ─────────────────────────────
   const farmOrigin = new THREE.Vector3(4, 0, -11);
@@ -266,6 +275,7 @@ export function buildWorld(scene) {
     { x: -6.5, z: 16.5, r: 3.8 },
     { x: 0, z: 18.5, r: 3.8 },
     { x: 6.5, z: 16.5, r: 3.8 },
+    { x: 13, z: 12.5, r: 3.8 },
   ];
   function distToSeg(px, pz, p) {
     const vx = p.x2 - p.x1, vz = p.z2 - p.z1;

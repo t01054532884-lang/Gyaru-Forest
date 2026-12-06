@@ -8,6 +8,7 @@ import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT_VERSION, migrateTutorial, GIFTS, CHECKLIST } from './tutorial.js';
 import { withDefault, normalizeMakeup, UNLOCK_PRICE } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
+import { NailShop } from './nailShop.js';
 import { GardenUI } from './gardenUI.js';
 import { buildGarden } from './gardenScene.js';
 import { setFaceScale } from './avatar.js';
@@ -237,19 +238,47 @@ const game = {
       onCancel: () => game.closeMakeup(false),
       // 🔒 해금 (기획 21번 2-3): 처음 한 번 100💰 → 계속 사용. 서버 eco_makeup_unlock, 혼자 하기면 이 기기
       unlocks: game.makeupUnlocks,
-      onUnlock: async (key) => {
-        const [kind, ...rest] = key.split(':');
-        if (state.coins < UNLOCK_PRICE) return { error: 'no_money', msg: `💸 해금은 ${UNLOCK_PRICE}💰 — 가든에서 모아요` };
-        const r = await ecoPay(game, 'eco_makeup_unlock', { kind, opt: rest.join(':') }, () => void (state.coins -= UNLOCK_PRICE));
-        if (r.error && r.error !== 'owned') return r;
-        game.makeupUnlocks.add(key);
-        state.makeupUnlocks = [...game.makeupUnlocks];
-        game.changed();
-        return { ok: true };
-      },
+      onUnlock: (key) => game.unlockMakeup(key),
       // 첫 눈썹 바꾸기 1회 무료 (온라인에서 서버 claims 로 판단)
       // 서버가 있는 게임이면 닉네임 전에도 '첫 눈썹 무료'를 보여 줌 (결제는 닉네임 정한 뒤 서버가 0원 처리)
       freeBrow: game.serverOn && !game.claims['free:brow'],
+    });
+  },
+  // 🔒 화장 옵션 해금 (기획 21번 2-3) — 화장 창·네일숍 같이 씀
+  async unlockMakeup(key) {
+    const [kind, ...rest] = key.split(':');
+    if (state.coins < UNLOCK_PRICE) return { error: 'no_money', msg: `💸 해금은 ${UNLOCK_PRICE}💰 — 가든에서 모아요` };
+    const r = await ecoPay(game, 'eco_makeup_unlock', { kind, opt: rest.join(':') }, () => void (state.coins -= UNLOCK_PRICE));
+    if (r.error && r.error !== 'owned') return r;
+    game.makeupUnlocks.add(key);
+    state.makeupUnlocks = [...game.makeupUnlocks];
+    game.changed();
+    return { ok: true };
+  },
+  // 💅 네일숍 (제작자 12/7): 결제 = eco_makeup 의 nail 칸만 바꿔서 (시술비 makeup:nail, 지우기 무료)
+  openNailShop() {
+    if (game.nailShop.isOpen) return;
+    game.mode = 'nailshop';
+    moveTarget = null;
+    game.nailShop.open({
+      base: state.makeup,
+      unlocks: game.makeupUnlocks,
+      coins: () => state.coins,
+      onUnlock: (key) => game.unlockMakeup(key),
+      onPay: async (nail, cost) => {
+        const draft = normalizeMakeup({ ...withDefault(state.makeup), nail });
+        const r = await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= cost));
+        if (r.error) return r;
+        state.makeup = normalizeMakeup({ ...draft, ...(r.makeup || {}) });
+        game.toast(cost ? `💅 네일 완료! ${cost}💰 결제 — 완전 예뻐 💖` : '💅 네일 지웠어요');
+        fx('harvest', player.position.clone().setY(1.2));
+        game.changed();
+        return { ok: true };
+      },
+      onClose: () => {
+        game.mode = 'play';
+        game.refreshAvatar();
+      },
     });
   },
   // pay=true: 쓴 화장품 값 내고 저장 / false: 취소(원래 얼굴로)
@@ -893,6 +922,7 @@ game.roomBar.update(cur.id);
 game.nickUI = new NickUI(game);
 game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
 game.makeupPanel = new MakeupPanel(game);
+game.nailShop = new NailShop();
 game.makeupUnlocks = new Set(state.makeupUnlocks || []); // 🔒 해금한 화장 옵션 (서버 연결되면 my_makeup_unlocks 로 바꿈)
 async function syncMakeupUnlocks() {
   const { callList } = await import('./homeNet.js');

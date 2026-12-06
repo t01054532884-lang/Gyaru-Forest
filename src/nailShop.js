@@ -1,0 +1,173 @@
+// 💅 네일숍 (기획 12번 L·v8 · 제작자 12/7 "네일숍 따로 만들어") — 마을 뷰티 거리의 새 가게
+// - 큰 2D 손 그림(public/makeup/nail/hand.png) 위에 모양 4 · 색 8 · 아트 9 (face.js drawHand)
+// - 미리보기는 무료 → [결제] 때 시술비(makeup:nail 40, 지우기는 무료) = 서버 eco_makeup 의 nail 칸
+// - 잠긴 아트는 🔒 → [💗 100으로 열기] = eco_makeup_unlock (처음 한 번, 그 뒤 계속 사용)
+// 열기: shop.open({ base: makeup, unlocks:Set, coins:()=>n, onUnlock(key)→{ok}|{error,msg}, onPay(nail, cost)→{ok}|{error,msg}, onClose() })
+import { MAKEUP_CATS, BARE_MAKEUP, isLocked, lockKey, UNLOCK_PRICE, nailArtReady, drawHand, normalizeMakeup } from './face.js';
+
+const CAT = MAKEUP_CATS.find((c) => c.id === 'nail');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const same = (a, b) => a.shape === b.shape && a.color === b.color && a.art === b.art;
+
+const CSS = `
+#nail-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}
+#nail-shop .ns-box{display:flex;gap:14px;width:min(860px,96vw);max-height:94vh;background:#fff7fb;border:3px solid #ff9ec4;border-radius:22px;box-shadow:0 10px 30px rgba(255,79,160,.25);padding:14px;box-sizing:border-box}
+#nail-shop .ns-hand{flex:0 0 42%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffe3ef,#fff);border-radius:16px}
+#nail-shop .ns-hand canvas{max-width:100%;max-height:80vh;height:auto}
+#nail-shop .ns-side{flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto}
+#nail-shop .ns-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#nail-shop .ns-head b{font-size:18px;color:#e0307e}
+#nail-shop .ns-sec{font-weight:700;color:#7a3a5a;margin:10px 0 6px;font-size:14px}
+#nail-shop .ns-row{display:flex;flex-wrap:wrap;gap:6px}
+#nail-shop .chip{border:2px solid #ffc4dd;background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer}
+#nail-shop .chip.on{background:#ff6fb5;border-color:#ff6fb5;color:#fff}
+#nail-shop .chip.locked{opacity:.85}
+#nail-shop .sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #ffc4dd;cursor:pointer}
+#nail-shop .sw.on{box-shadow:0 0 0 3px #ff4fa0}
+#nail-shop .ns-bill{margin-top:12px;background:#fff;border:2px dashed #ffc4dd;border-radius:14px;padding:8px 10px;font-size:13px}
+#nail-shop .ns-bill .line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0}
+#nail-shop .ns-act{display:flex;gap:8px;margin-top:10px}
+#nail-shop .ns-act button,#nail-shop .soft{border:none;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;background:#ffe3ef;color:#c0306e}
+#nail-shop .ns-act .main{flex:1;background:#ff4fa0;color:#fff}
+#nail-shop .ns-act .main:disabled{background:#f3b6cf}
+#nail-shop .ns-msg{min-height:18px;color:#c0306e;font-size:13px;margin-top:6px}
+@media (max-width:640px){#nail-shop .ns-box{flex-direction:column;padding:10px;max-height:96vh}#nail-shop .ns-hand{flex:0 0 auto;height:34vh}#nail-shop .ns-hand canvas{max-height:32vh;width:auto}}
+`;
+
+export class NailShop {
+  constructor() {
+    this.el = null;
+  }
+
+  get isOpen() {
+    return !!this.el;
+  }
+
+  async open({ base, unlocks, coins, onUnlock, onPay, onClose } = {}) {
+    if (this.el) return;
+    if (!document.getElementById('nail-shop-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'nail-shop-css', textContent: CSS }));
+    this.cb = { coins, onUnlock, onPay, onClose };
+    this.unlocks = unlocks || new Set();
+    this.base = { ...BARE_MAKEUP.nail, ...normalizeMakeup(base).nail };
+    this.draft = { ...this.base };
+    // 처음 들어오면 맨손이 아니라 기본 모양으로 바로 보여 줌 (미리보기라 무료)
+    if (this.draft.shape === 'none') this.draft.shape = 'almond';
+    this.busy = false;
+    const el = document.createElement('div');
+    el.id = 'nail-shop';
+    el.innerHTML = `<div class="ns-box"><div class="ns-hand"><canvas width="420" height="640"></canvas></div><div class="ns-side"></div></div>`;
+    document.body.appendChild(el);
+    this.el = el;
+    document.body.classList.add('nail-open');
+    this.cv = el.querySelector('canvas');
+    this.render();
+    await nailArtReady();
+    this.drawHand();
+  }
+
+  close(paid = false) {
+    if (!this.el) return;
+    this.el.remove();
+    this.el = null;
+    document.body.classList.remove('nail-open');
+    this.cb.onClose?.(paid);
+  }
+
+  drawHand() {
+    if (this.el) drawHand(this.cv, this.draft);
+  }
+
+  locked(field, val) {
+    return isLocked('nail', field, val) && !this.unlocks.has(lockKey('nail', field, val));
+  }
+
+  // 시술비: 바꾼 게 있고 지우기(맨손)가 아니면 1회
+  cost() {
+    if (same(this.draft, this.base) || this.draft.shape === 'none') return 0;
+    return CAT.price;
+  }
+
+  lockedNow() {
+    const d = this.draft;
+    if (d.shape === 'none') return [];
+    return [['art', d.art]].filter(([f, v]) => this.locked(f, v)).map(([f, v]) => ({ key: lockKey('nail', f, v), name: CAT.groups[0].opts[v] }));
+  }
+
+  set(field, val) {
+    this.draft[field] = val;
+    if (field !== 'shape' && this.draft.shape === 'none') this.draft.shape = 'almond';
+    this.msg('');
+    this.render();
+    this.drawHand();
+  }
+
+  msg(t) {
+    const m = this.el?.querySelector('.ns-msg');
+    if (m) m.textContent = t;
+  }
+
+  render() {
+    const d = this.draft;
+    const side = this.el.querySelector('.ns-side');
+    const chip = (field, val, name) => {
+      const lk = this.locked(field, val);
+      return `<button class="chip${d[field] === val ? ' on' : ''}${lk ? ' locked' : ''}" data-f="${field}" data-v="${esc(val)}">${esc(name)}${lk ? ` 🔒${UNLOCK_PRICE}` : ''}</button>`;
+    };
+    const cost = this.cost();
+    const locks = this.lockedNow();
+    const coins = this.cb.coins?.() ?? 0;
+    const changed = !same(d, this.base);
+    side.innerHTML = `
+      <div class="ns-head"><b>💅 네일숍</b><button class="soft" data-a="close">✕</button></div>
+      <div style="font-size:12px;color:#9a6a80">손에 대 보는 건 무료 · 마음에 들면 [결제] 때 시술비 ${CAT.price}💰 · 지우기는 무료 · 🔒 아트는 처음 한 번 ${UNLOCK_PRICE}💰</div>
+      <div class="ns-sec">💅 모양</div>
+      <div class="ns-row">${Object.entries(CAT.shape).map(([v, n]) => chip('shape', v, v === 'none' ? '맨손(지우기)' : n)).join('')}</div>
+      <div class="ns-sec">🎨 색</div>
+      <div class="ns-row">${CAT.colors.map((o) => `<button class="sw${d.color === o.c ? ' on' : ''}" data-f="color" data-v="${o.c}" title="${esc(o.n)}" style="background:${o.c}"></button>`).join('')}<span style="align-self:center;font-size:12px;color:#9a6a80">${esc(CAT.colors.find((o) => o.c === d.color)?.n || '')}</span></div>
+      <div class="ns-sec">✨ 아트</div>
+      <div class="ns-row">${Object.entries(CAT.groups[0].opts).map(([v, n]) => chip('art', v, n)).join('')}</div>
+      <div class="ns-bill">
+        ${locks.map((l) => `<div class="line"><span>🔒 ${esc(l.name)} 아트는 아직 잠겨 있어요</span><button class="soft" data-unlock="${esc(l.key)}">💗 ${UNLOCK_PRICE}으로 열기</button></div>`).join('')}
+        <div class="line"><span>${changed ? (d.shape === 'none' ? '💅 네일 지우기' : `💅 ${esc(CAT.shape[d.shape])} · ${esc(CAT.colors.find((o) => o.c === d.color)?.n || '')} · ${esc(CAT.groups[0].opts[d.art])}`) : '지금 네일 그대로'}</span><b>${cost}💰</b></div>
+        <div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div>
+      </div>
+      <div class="ns-act">
+        <button data-a="cancel">취소</button>
+        <button class="main" data-a="pay" ${!changed || locks.length || this.busy ? 'disabled' : ''}>${!changed ? '바꾼 게 없어요' : cost ? `💳 ${cost}💰 결제` : '💅 지우기 (무료)'}</button>
+      </div>
+      <div class="ns-msg"></div>`;
+    side.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.unlock) return this.unlock(b.dataset.unlock);
+      if (b.dataset.a === 'close' || b.dataset.a === 'cancel') return this.close(false);
+      if (b.dataset.a === 'pay') return this.pay();
+      if (b.dataset.f) this.set(b.dataset.f, b.dataset.v);
+    };
+  }
+
+  async unlock(key) {
+    if (this.busy) return;
+    this.busy = true;
+    const r = await this.cb.onUnlock?.(key);
+    this.busy = false;
+    if (!this.el) return;
+    if (r?.ok) this.unlocks.add(key);
+    this.render();
+    this.msg(r?.ok ? '🔓 열었어요! 이제 계속 쓸 수 있어요 (할 때마다 시술비만)' : r?.msg || '열지 못했어요');
+  }
+
+  async pay() {
+    if (this.busy || this.lockedNow().length) return;
+    const cost = this.cost();
+    if (cost > (this.cb.coins?.() ?? 0)) return this.msg('💸 돈이 모자라요 — 가든에서 모아요');
+    this.busy = true;
+    this.render();
+    const r = await this.cb.onPay?.({ ...this.draft }, cost);
+    this.busy = false;
+    if (!this.el) return;
+    if (r?.ok) return this.close(true);
+    this.render();
+    this.msg(r?.msg || '결제하지 못했어요');
+  }
+}

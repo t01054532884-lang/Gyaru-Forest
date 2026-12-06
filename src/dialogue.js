@@ -8,7 +8,7 @@ import { pay } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하�
 // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 리본 가든
 
 export function talkTo(npc, game) {
-  ({ lulu, mina, sunja, sera, rena, haru, yuri, koko_guide: kokoGuide, sora })[npc.def.id](npc, game);
+  ({ lulu, mina, sunja, sera, rena, haru, yuri, miyu, koko_guide: kokoGuide, sora })[npc.def.id](npc, game);
 }
 
 // ── 루루: 팬시숍 ────────────────────────────
@@ -248,6 +248,21 @@ function yuri(npc, game) {
   beautyShop(npc, game, 'face', pick(['어서 오세요, 뷰티클리닉입니다 😊', '오늘 상담 받으러 오셨어요?']),
     ['V라인은 요즘 제일 인기 많아요.', '동글한 얼굴형도 귀여워서 다시 돌아오는 분들 많답니다.', '얼굴형이 바뀌면 화장 느낌도 달라져요. 세라네 들러보세요!'],
     `얼굴형 시술은 ${BODY_PRICES.faceShape}💰이에요. 거울로 미리 보시고 결정하세요~`);
+}
+
+// ── 미유: 💅 네일숍 (제작자 12/7, 이름·대사는 기획팀 답 오기 전 임시) ──
+const MIYU_CHAT = [
+  '갸루 네일은 길게! 스틸레토에 큐빅 올리면 그게 바로 데코 네일이지 💎',
+  '호피 네일은 갈색 옷이랑 찰떡이야 🐆',
+  '손에 대 보는 건 공짜니까 이것저것 다 해 봐~',
+  '프렌치는 깔끔해서 어디든 잘 어울려. 처음이면 프렌치 추천!',
+];
+function miyu(npc, game) {
+  game.ui.dialog(npc.def.name, pick(['어서 와~ 손 좀 보여 줄래? 💅', '오늘은 어떤 네일 해 볼까? 반짝반짝하게 해 줄게 ✨']), [
+    { label: '💅 네일 받을래', fn: () => { game.endTalk(); game.openNailShop(); } },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(MIYU_CHAT), [{ label: '오 그렇구나 💕', fn: () => miyu(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
 }
 
 // ── 소라: 힐링캠프 매점 (바베큐 재료 팔고, 생선 사 줌) ──

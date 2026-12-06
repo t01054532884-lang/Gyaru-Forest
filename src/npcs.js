@@ -68,6 +68,19 @@ export const NPC_DEFS = [
     },
   },
   {
+    // 💅 네일숍 (제작자 12/7) — 이름·대사는 기획팀 답 오기 전 임시
+    id: 'miyu',
+    name: '미유',
+    role: '네일숍',
+    home: [12.2, 0, 10.4],
+    wander: 0.9,
+    look: {
+      skin: '#f6c7a8', hair: '#ffe38a', hairStyle: 'long', faceShape: 'oval',
+      top: { id: 'heart_tee', color: '#ff4fa0' }, bottom: { id: 'pleats', color: '#ffffff' }, shoes: { id: 'platform', color: '#ff7fbf' }, acc: { id: 'ribbon' },
+      makeup: { lens: '#ff6fb5', liner: 'cat', lashes: 'doll', blush: 'round', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on' },
+    },
+  },
+  {
     id: 'sunja',
     name: '순자 할머니',
     role: '레트로 카페',
