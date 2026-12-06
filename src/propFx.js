@@ -3,6 +3,9 @@
 // 📱 큐빅 데코폰(fx 'sparkle'): 누르면 별 반짝
 // 🪑 앉기(sit): 누르면 그 가구로 걸어가 앉음 · seats 만큼 자리(하트 러브 소파 2명) · 다른 사람이 앉은 자리는 건너뜀 · 앉은 채로 다시 누르면 일어남
 //    앉은 모습: 자세 그림이 아직 없어서 가구 그림의 앉는 곳에 세우고 다리 아래를 가림 (좌표가 서버로 가니 다른 사람 화면에서도 같은 자리)
+// 💡 light(디저트 쇼케이스·할리우드 화장대): 은은한 따뜻한 빛 (누르기는 원래 동작 그대로 — 화장대 = 메이크업)
+// 🧸 tapFx 'claw'(인형 뽑기 기계): 누르면 집게가 내려가는 반짝 + 재미로 결과 (상품 지급 없음)
+// 🎵 tapFx 'bgm'(턴테이블): 누르면 이 홈피 배경음악 켜기/끄기 (home.js toggleBgm), 나오는 동안 ♪ 떠오름
 // room2d.js 는 setPropFx() 로 갈고리만 (viewTap · render 끝 · drawNana)
 import { setPropFx } from './room2d.js';
 
@@ -15,6 +18,9 @@ const offSet = (() => {
   }
 })();
 const sparkles = new Map(); // uid → 시작 시각
+const claws = new Map(); // uid → { t0, win }
+const CLAW_MS = 2200;
+const PRIZES = ['🧸 보보 인형', '🍬 젤리 인형', '🎀 리본 키링', '💖 하트 쿠션'];
 let gameRef = null;
 const ownerKey = () => gameRef?.roomOwner || 'me';
 const lampKey = (it) => `${ownerKey()}:${it.uid}`;
@@ -26,8 +32,9 @@ const isNight = () => {
 
 // ── 앉기 ──
 const cellOf = (p) => [Math.floor(p.x), Math.floor(p.z)];
+// 자리 칸 = room2d seatCellsOf (앞쪽 칸부터 seats 개 — 충돌에서 뺀 칸과 같음)
 function seatsOf(it, D, api) {
-  return api.cellsOf(it).slice(0, Math.max(1, D.seats || 1));
+  return api.seatCellsOf(it);
 }
 // (x,z) 가 앉는 가구의 자리 칸이면 그 가구
 function seatAt(x, z, api) {
@@ -40,7 +47,10 @@ function seatAt(x, z, api) {
 }
 function sit(it, D, api) {
   const me = api.getMe();
-  if (!me) return false;
+  if (!me) {
+    api.toast(`🪑 ${D.name || '가구'} — 창을 닫고 다시 누르면 앉아요`);
+    return true;
+  }
   const [mx, mz] = cellOf(me);
   const seats = seatsOf(it, D, api);
   // 이미 이 가구에 앉아 있으면 → 일어나서 옆 빈칸으로
@@ -147,6 +157,67 @@ function drawSparkle(ctx, rect, t0, t) {
   return true;
 }
 
+function drawWarm(ctx, rect, t) {
+  const [x, y, w, h] = rect;
+  const cx = x + w / 2, cy = y + h * 0.35;
+  const r = Math.max(w, h) * 0.95;
+  const a = (isNight() ? 0.45 : 0.28) * (0.9 + 0.1 * Math.sin(t / 700));
+  ctx.save();
+  ctx.globalCompositeOperation = isNight() ? 'lighter' : 'source-over';
+  const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+  g.addColorStop(0, `rgba(255, 214, 140, ${a})`);
+  g.addColorStop(1, 'rgba(255, 214, 140, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, r, r * 0.75, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+function drawClaw(ctx, rect, c, t) {
+  const k = (t - c.t0) / CLAW_MS;
+  if (k >= 1) return false;
+  const [x, y, w, h] = rect;
+  const cx = x + w / 2;
+  // 내려갔다 올라오는 집게 (0~0.45 내려감, 0.45~0.9 올라옴)
+  const down = k < 0.45 ? k / 0.45 : k < 0.9 ? 1 - (k - 0.45) / 0.45 : 0;
+  const top = y + h * 0.12, cy = top + h * 0.38 * down;
+  ctx.save();
+  ctx.strokeStyle = '#7a5a6a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, top);
+  ctx.lineTo(cx, cy);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd54a';
+  ctx.beginPath();
+  ctx.moveTo(cx - 8, cy);
+  ctx.lineTo(cx + 8, cy);
+  ctx.lineTo(cx + 5, cy + 9);
+  ctx.lineTo(cx - 5, cy + 9);
+  ctx.closePath();
+  ctx.fill();
+  if (c.win && k > 0.45 && k < 0.9) {
+    ctx.font = `${Math.round(w * 0.22)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('🧸', cx, cy + w * 0.24);
+  }
+  ctx.restore();
+  return true;
+}
+function drawNotes(ctx, rect, t) {
+  const [x, y, w] = rect;
+  ctx.save();
+  ctx.font = `${Math.round(w * 0.22)}px sans-serif`;
+  ctx.textAlign = 'center';
+  for (let i = 0; i < 3; i++) {
+    const k = ((t / 1800 + i / 3) % 1);
+    ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = ['#ff4fa0', '#b58cff', '#ff9a3c'][i];
+    ctx.fillText(i % 2 ? '♫' : '♪', x + w * (0.35 + 0.3 * Math.sin(k * 6 + i)), y - k * w * 0.9);
+  }
+  ctx.restore();
+}
+
 export function installPropFx(game) {
   gameRef = game;
   setPropFx({
@@ -167,6 +238,25 @@ export function installPropFx(game) {
         navigator.vibrate?.(10);
         return true;
       }
+      if (D.tapFx === 'claw') {
+        if (claws.has(it.uid)) return true; // 하는 중
+        const win = Math.random() < 0.35;
+        claws.set(it.uid, { t0: performance.now(), win });
+        setTimeout(() => api.toast(win ? `🎉 ${PRIZES[Math.floor(Math.random() * PRIZES.length)]}을(를) 뽑았어요! (기분만 💗)` : '😝 아깝다~ 다시 해 봐요'), CLAW_MS - 200);
+        return true;
+      }
+      if (D.tapFx === 'bgm') {
+        const h = gameRef?.home;
+        if (!h?.data?.bgm) {
+          api.toast(h?.mine ? '🎵 내 홈피 창에서 배경음악을 먼저 골라 봐요' : '🎵 이 홈피에는 배경음악이 없어요');
+          return true;
+        }
+        const was = !!h.audio && !h.audio.paused;
+        h.toggleBgm(); // 곡 파일이 없으면 home.js 가 '곡 준비 중' 안내
+        if (was) api.toast('🎵 턴테이블을 껐어요');
+        else setTimeout(() => h.audio && !h.audio.paused && api.toast('🎵 턴테이블을 켰어요 ♪'), 600);
+        return true;
+      }
       if (D.sit && it.kind === 'furniture') return sit(it, D, api);
       return false;
     },
@@ -181,7 +271,11 @@ export function installPropFx(game) {
       }
       for (const [it, rect] of hits) {
         const D = api.def(it);
-        if (!D?.fx || !rect?.[2]) continue;
+        if (!rect?.[2] || !D) continue;
+        if (D.light) drawWarm(ctx, rect, t);
+        if (D.tapFx === 'claw' && claws.has(it.uid) && !drawClaw(ctx, rect, claws.get(it.uid), t)) claws.delete(it.uid);
+        if (D.tapFx === 'bgm' && gameRef?.home?.audio && !gameRef.home.audio.paused) drawNotes(ctx, rect, t);
+        if (!D.fx) continue;
         if (D.fx === 'lava' && !offSet.has(lampKey(it))) drawLava(ctx, rect, t, api);
         else if (D.fx === 'sparkle' && sparkles.has(it.uid) && !drawSparkle(ctx, rect, sparkles.get(it.uid), t)) sparkles.delete(it.uid);
       }
