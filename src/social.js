@@ -203,7 +203,8 @@ export class Social {
         <div class="pp-wear">${wear.length ? wear.join('<br>') : '꾸민 모습 정보가 아직 없어요'}</div>
         <div class="pp-actions">
           ${this.game.friends?.isFriend(p.uid) ? '<button class="soft" disabled>💗 친구</button>' : this.game.friends?.pending(p.uid) ? '<button class="soft" disabled>⏳ 신청중</button>' : '<button class="soft" data-a="friend">👋 친구 신청</button>'}
-          ${featureOn('dm') ? '<button class="soft" data-a="whisper">💌 귓속말</button>' : ''}
+          ${this.game.openProfile ? '<button class="soft" data-a="profile">👤 프로필</button>' : ''}
+          ${featureOn('dm') && this.game.phone ? '<button class="soft" data-a="dm">💬 DM</button>' : featureOn('oldWhisper') ? '<button class="soft" data-a="whisper">💌 귓속말</button>' : ''}
         </div>
         <div class="pp-actions">
           <button class="soft" data-a="ping">📍 어디 있지?</button>
@@ -220,6 +221,8 @@ export class Social {
       ping: () => { this.hideModal(); this.ping(p.uid); },
       friend: async () => { this.hideModal(); await this.game.friends?.request(p.uid, p.nick); this.render(); },
       whisper: () => { this.hideModal(); this.close(); this.game.chat?.whisperTo(p.nick); },
+      profile: () => { this.hideModal(); this.close(); this.game.openProfile({ uid: p.uid, nick: p.nick }); }, // 👤 1팀 프로필 카드 (2팀 연결)
+      dm: () => { this.hideModal(); this.close(); this.game.phone.dmWith(p.uid); }, // 💬 DM (친구·같은 모임만 — 아니면 '보낼 수 없는 상대')
       block: () => this.block(p),
       report: () => this.reportForm(p),
       close: () => this.hideModal(),

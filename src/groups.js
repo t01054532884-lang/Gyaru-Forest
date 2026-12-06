@@ -188,8 +188,8 @@ export class PeopleApp {
         ? ''
         : '<div class="gp-empty sm">아직 친구가 없어요<br/><small>[💌 친구 초대하기]나 [＋ 찾기]로 친구를 만들어 봐요 💗</small></div>';
       html += sorted.length
-        ? sorted.map((f) => f.official ? `<div class="dm-row official"><span class="dm-av">🎀</span><span class="dm-mid"><b>${esc(f.nick)} <i class="off-badge">공식 ✔</i> <small>📌</small></b><small>개선사항·문의사항은 DM으로 알려 주세요 💌</small></span>
-          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}</small></span>
+        ? sorted.map((f) => f.official ? `<div class="dm-row official"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">🎀</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${esc(f.nick)} <i class="off-badge">공식 ✔</i> <small>📌</small></b><small>개선사항·문의사항은 DM으로 알려 주세요 💌</small></span>
+          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${esc(f.emoji || '🙂')}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}</small></span>
           <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="DM">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="놀러 가기">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>`).join('')
         : '';
       html += '<div class="off-show-slot"></div>';
@@ -217,6 +217,8 @@ export class PeopleApp {
     };
     body.querySelector('.gp-input')?.addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && find());
     body.onclick = (e) => {
+      const pf = e.target.closest('[data-prof]'); // 👤 프사·이름 → 프로필 카드
+      if (pf) return this.phone.openProfile(pf.dataset.prof, pf.dataset.nick);
       const t = e.target.closest('button');
       if (!t) return;
       const d = t.dataset;
@@ -423,7 +425,7 @@ export class PeopleApp {
 
   memberMenu(g, m) {
     if (!m || m.me) return;
-    const items = [];
+    const items = [{ label: '👤 프로필 보기', fn: () => this.phone.openProfile(m.uid, m.nick) }];
     if (on('dm')) items.push({ label: '💬 1:1 DM', fn: () => this.phone.dmWith(m.uid) });
     items.push({ label: '🏠 방 놀러 가기', fn: () => this.visit(m.uid, m.nick) });
     if (g.role === 'owner') {

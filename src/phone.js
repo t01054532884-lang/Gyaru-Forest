@@ -385,6 +385,35 @@ export class Phone {
     }
   }
 
+  // 👤 프로필 카드 (1팀 profileCard.js — 폰 위에 뜸, z 31). 친구 목록·DM·모임에서 닉네임·프사를 누르면
+  openProfile(uid, nick) {
+    if (!uid) return;
+    if (!this.game.openProfile) return this.game.toast('👤 프로필 카드는 곧 열려요');
+    const g = this.game;
+    // 폰이 열린 채면 게임이 'phone' 상태라 카드의 [🏠 방 놀러 가기]·[내 홈피]가 안 먹음 → 카드가 떠 있는 동안만 '폰 닫고 하기'로 감쌈
+    if (this.isOpen && !this.cardWrap) {
+      const orig = { visitRoom: g.visitRoom, openPanel: g.home?.openPanel };
+      const closeThen = (fn, self) => (...a) => (this.close(), fn?.apply(self, a));
+      g.visitRoom = closeThen(orig.visitRoom, g);
+      if (g.home && orig.openPanel) g.home.openPanel = closeThen(orig.openPanel, g.home);
+      this.cardWrap = true;
+      const restore = () => {
+        g.visitRoom = orig.visitRoom;
+        if (g.home && orig.openPanel) g.home.openPanel = orig.openPanel;
+        this.cardWrap = false;
+      };
+      const mo = new MutationObserver(() => {
+        if (!document.getElementById('profile-card')) {
+          mo.disconnect();
+          restore();
+        }
+      });
+      setTimeout(() => (document.getElementById('profile-card') ? mo.observe(document.body, { childList: true }) : restore()), 0);
+    }
+    if (uid === this.api?.me) return g.openProfile({ me: true });
+    g.openProfile({ uid, nick });
+  }
+
   // 다른 곳(친구 화면·방)에서 바로 1:1 DM 열기
   async dmWith(uid) {
     if (!this.api || !on('dm')) return this.game.toast('💬 이 버전에서는 DM을 쓸 수 없어요');

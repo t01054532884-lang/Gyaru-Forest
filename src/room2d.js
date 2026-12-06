@@ -730,7 +730,8 @@ function drawNana(n = S.nana) {
   ctx.scale((n.face * s) / n.k, s / n.k);
   ctx.drawImage(n.img, -BIG.foot[0] * n.k, -BIG.foot[1] * n.k);
   ctx.restore();
-  if (S.mode === 'view' && n.key) S.personHits?.push([n, [sx - 0.42 * TW(), sy - 1.75 * TW(), 0.84 * TW(), 1.75 * TW()]]);
+  // 앉은 사람(2팀 seat)은 가린 다리 높이만큼 상자를 줄임 → 몸을 누르면 카드, 가구 방석을 누르면 일어나기
+  if (S.mode === 'view' && n.key) S.personHits?.push([n, [sx - 0.42 * TW(), sy - 1.75 * TW(), 0.84 * TW(), 1.75 * TW() - (seat?.[2] || 0)]]);
   if (n.label || n.bubble) drawTags(n, sx, sy - 1.75 * TW() - 6);
 }
 // 이름표·말풍선 (머리 위)
