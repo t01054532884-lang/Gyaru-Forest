@@ -851,6 +851,210 @@
     324
    ],
    "src": "docs/art-ref/room/props/launch-09.png"
+  },
+  {
+   "id": "bed_canopy",
+   "name": "레이스 캐노피 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/bed_canopy.png",
+   "w": 332,
+   "h": 406,
+   "anchor": [
+    166,
+    402
+   ],
+   "src": "docs/art-ref/room/props/new1a-01.png"
+  },
+  {
+   "id": "bed_leopard",
+   "name": "호피 담요 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/bed_leopard.png",
+   "w": 329,
+   "h": 335,
+   "anchor": [
+    165,
+    331
+   ],
+   "src": "docs/art-ref/room/props/new1a-02.png"
+  },
+  {
+   "id": "sofa_heart",
+   "name": "하트 러브 소파",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/sofa_heart.png",
+   "w": 320,
+   "h": 305,
+   "anchor": [
+    160,
+    301
+   ],
+   "src": "docs/art-ref/room/props/new1a-03.png"
+  },
+  {
+   "id": "window_curtain",
+   "name": "커튼 창문",
+   "kind": "wall",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/window_curtain.png",
+   "w": 264,
+   "h": 413,
+   "anchor": [
+    132,
+    409
+   ],
+   "src": "docs/art-ref/room/props/new1a-04.png"
+  },
+  {
+   "id": "mirror_heart_wall",
+   "name": "하트 전신 벽거울",
+   "kind": "wall",
+   "cells": [
+    1,
+    2
+   ],
+   "file": "props/mirror_heart_wall.png",
+   "w": 215,
+   "h": 435,
+   "anchor": [
+    108,
+    431
+   ],
+   "src": "docs/art-ref/room/props/new1a-05.png"
+  },
+  {
+   "id": "beanbag_fur",
+   "name": "퍼 빈백",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/beanbag_fur.png",
+   "w": 285,
+   "h": 261,
+   "anchor": [
+    143,
+    257
+   ],
+   "src": "docs/art-ref/room/props/new1a-06.png"
+  },
+  {
+   "id": "sticker_wall",
+   "name": "스티커 사진 벽",
+   "kind": "wall",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/sticker_wall.png",
+   "w": 266,
+   "h": 397,
+   "anchor": [
+    133,
+    393
+   ],
+   "src": "docs/art-ref/room/props/new1b-01.png"
+  },
+  {
+   "id": "deco_phone",
+   "name": "큐빅 데코폰",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/deco_phone.png",
+   "w": 304,
+   "h": 344,
+   "anchor": [
+    152,
+    340
+   ],
+   "src": "docs/art-ref/room/props/new1b-02.png"
+  },
+  {
+   "id": "lava_lamp",
+   "name": "라바 램프",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/lava_lamp.png",
+   "w": 169,
+   "h": 365,
+   "anchor": [
+    85,
+    361
+   ],
+   "src": "docs/art-ref/room/props/new1b-03.png"
+  },
+  {
+   "id": "cake_strawberry",
+   "name": "딸기 케이크",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/cake_strawberry.png",
+   "w": 266,
+   "h": 267,
+   "anchor": [
+    133,
+    263
+   ],
+   "src": "docs/art-ref/room/props/new1b-04.png"
+  },
+  {
+   "id": "socks_basket",
+   "name": "루즈삭스 바구니",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/socks_basket.png",
+   "w": 281,
+   "h": 261,
+   "anchor": [
+    141,
+    257
+   ],
+   "src": "docs/art-ref/room/props/new1b-05.png"
+  },
+  {
+   "id": "rug_leopard",
+   "name": "호피 러그",
+   "kind": "rug",
+   "cells": [
+    3,
+    2
+   ],
+   "file": "props/rug_leopard.png",
+   "w": 384,
+   "h": 236,
+   "anchor": [
+    192,
+    232
+   ],
+   "src": "docs/art-ref/room/props/new1b-06.png"
   }
  ]
 }

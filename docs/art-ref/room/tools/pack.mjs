@@ -20,6 +20,10 @@ const L = [
  ['chair_heart','launch-01','하트 의자','floor',[1,1]], ['desk_pink','launch-02','핑크 책상','floor',[2,1]], ['bookshelf_plant','launch-03','화분 책장','floor',[1,1]],
  ['wardrobe_heart','launch-04','하트 옷장','floor',[1,1]], ['table_cloud','launch-05','구름 원탁','floor',[2,2]], ['clock_heart','launch-06','하트 벽시계','wall',[1,1]],
  ['plant_hanging','launch-07','행잉 화분','wall',[1,1]], ['bookshelf_cube','launch-08','큐브 책장','floor',[1,1]], ['ribbon_wall','launch-09','큰 리본 벽장식','wall',[1,1]],
+ ['bed_canopy','new1a-01','레이스 캐노피 침대','floor',[2,3]], ['bed_leopard','new1a-02','호피 담요 침대','floor',[2,3]], ['sofa_heart','new1a-03','하트 러브 소파','floor',[2,1]],
+ ['window_curtain','new1a-04','커튼 창문','wall',[2,2]], ['mirror_heart_wall','new1a-05','하트 전신 벽거울','wall',[1,2]], ['beanbag_fur','new1a-06','퍼 빈백','floor',[1,1]],
+ ['sticker_wall','new1b-01','스티커 사진 벽','wall',[2,2]], ['deco_phone','new1b-02','큐빅 데코폰','top',[1,1]], ['lava_lamp','new1b-03','라바 램프','top',[1,1]],
+ ['cake_strawberry','new1b-04','딸기 케이크','top',[1,1]], ['socks_basket','new1b-05','루즈삭스 바구니','small',[1,1]], ['rug_leopard','new1b-06','호피 러그','rug',[3,2]],
 ];
 fs.mkdirSync(dst, { recursive: true });
 const items = [];

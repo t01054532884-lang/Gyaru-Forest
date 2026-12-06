@@ -155,6 +155,10 @@
   "themes": {
     "ribbon_pink": "/room2d/room-shell.png",
     "black_gyaru": "/room2d/room-shell-black-gyaru.png",
-    "y2k_glitter": "/room2d/room-shell-y2k.png"
+    "y2k_glitter": "/room2d/room-shell-y2k.png",
+    "summer_tan": "/room2d/room-shell-summer-tan.png",
+    "cherry_retro": "/room2d/room-shell-cherry-retro.png",
+    "pastel_dream": "/room2d/room-shell-pastel-dream.png",
+    "starry_night": "/room2d/room-shell-starry-night.png"
   }
 }
