@@ -68,16 +68,16 @@ export const NPC_DEFS = [
     },
   },
   {
-    // 💅 네일숍 (제작자 12/7) — 이름·대사는 기획팀 답 오기 전 임시
-    id: 'miyu',
-    name: '미유',
+    // 💅 네일숍 리코 (제작자 12/7 · 기획 21번 2-4) — 손끝 장인, 반짝이 덕후
+    id: 'riko',
+    name: '리코',
     role: '네일숍',
-    home: [12.2, 0, 10.4],
+    home: [13, 0, 14.2],
     wander: 0.9,
     look: {
-      skin: '#f6c7a8', hair: '#ffe38a', hairStyle: 'long', faceShape: 'oval',
-      top: { id: 'heart_tee', color: '#ff4fa0' }, bottom: { id: 'pleats', color: '#ffffff' }, shoes: { id: 'platform', color: '#ff7fbf' }, acc: { id: 'ribbon' },
-      makeup: { lens: '#ff6fb5', liner: 'cat', lashes: 'doll', blush: 'round', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on' },
+      skin: '#f6c7a8', hair: '#2b2230', hairStyle: 'bob',
+      top: { id: 'heart_tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#ff5aa8' }, shoes: { id: 'platform', color: '#2b2230' }, acc: { id: 'gem_nail' },
+      makeup: { lens: '#ff6fb5', liner: 'gyaru', lashes: 'volume', blush: 'round', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on', sticker: 'star' },
     },
   },
   {

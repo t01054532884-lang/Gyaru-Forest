@@ -8,7 +8,7 @@ import { pay } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하�
 // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 리본 가든
 
 export function talkTo(npc, game) {
-  ({ lulu, mina, sunja, sera, rena, haru, yuri, miyu, koko_guide: kokoGuide, sora })[npc.def.id](npc, game);
+  ({ lulu, mina, sunja, sera, rena, haru, yuri, riko, koko_guide: kokoGuide, sora })[npc.def.id](npc, game);
 }
 
 // ── 루루: 팬시숍 ────────────────────────────
@@ -250,17 +250,30 @@ function yuri(npc, game) {
     `얼굴형 시술은 ${BODY_PRICES.faceShape}💰이에요. 거울로 미리 보시고 결정하세요~`);
 }
 
-// ── 미유: 💅 네일숍 (제작자 12/7, 이름·대사는 기획팀 답 오기 전 임시) ──
-const MIYU_CHAT = [
-  '갸루 네일은 길게! 스틸레토에 큐빅 올리면 그게 바로 데코 네일이지 💎',
-  '호피 네일은 갈색 옷이랑 찰떡이야 🐆',
-  '손에 대 보는 건 공짜니까 이것저것 다 해 봐~',
-  '프렌치는 깔끔해서 어디든 잘 어울려. 처음이면 프렌치 추천!',
+// ── 리코: 💅 네일숍 (제작자 12/7 · 기획 21번 2-4 대사) ──
+const RIKO_CHAT = [
+  '손톱 모양은 아몬드가 제일 무난해. 스틸레토는… 각오하고 해 💅',
+  '호피 아트엔 블랙 갸루 테마가 찰떡이야 🐆',
+  '세라네서 립 색 맞추고 오면 완전 세트야 💄',
+  '레나 언니한테 머리색 바꾸면 네일 색도 맞춰 와~ 사진이 달라져 ✨',
+  '크롬 아트는 빛 받으면 진짜 거울 같아. 내 최애!',
 ];
-function miyu(npc, game) {
-  game.ui.dialog(npc.def.name, pick(['어서 와~ 손 좀 보여 줄래? 💅', '오늘은 어떤 네일 해 볼까? 반짝반짝하게 해 줄게 ✨']), [
-    { label: '💅 네일 받을래', fn: () => { game.endTalk(); game.openNailShop(); } },
-    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(MIYU_CHAT), [{ label: '오 그렇구나 💕', fn: () => miyu(npc, game) }]) },
+function riko(npc, game) {
+  const hasNail = (game.state.makeup?.nail?.shape || 'none') !== 'none';
+  let first = false;
+  try {
+    first = !localStorage.getItem('garu-riko-hi');
+    localStorage.setItem('garu-riko-hi', '1');
+  } catch {}
+  const hi = first && !hasNail
+    ? '어서 와~ 네일숍 리코야 💅 손 좀 보여 줄래? …오, 아직 아무것도 안 했네! 오늘 첫 네일 해 보자.'
+    : pick(['손 내밀어 봐~ 오늘은 어떤 기분이야? ✨', ...(hasNail ? ['어머, 저번 네일 아직 예쁘게 남아 있네!'] : []), '반짝이 할래, 깔끔하게 할래?']);
+  game.ui.dialog(npc.def.name, hi, [
+    { label: '💅 네일 받을래', fn: () => game.ui.dialog(npc.def.name, '모양 먼저, 그다음 색, 마지막에 아트! 손 그림으로 미리 보여 줄게. 보는 건 공짜야~', [
+      { label: '좋아요!', fn: () => { game.endTalk(); game.openNailShop(); } },
+      { label: '다음에요', fn: () => game.endTalk() },
+    ]) },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(RIKO_CHAT), [{ label: '오 그렇구나 💕', fn: () => riko(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
 }

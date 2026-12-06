@@ -270,7 +270,7 @@ const game = {
         const r = await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= cost));
         if (r.error) return r;
         state.makeup = normalizeMakeup({ ...draft, ...(r.makeup || {}) });
-        game.toast(cost ? `💅 네일 완료! ${cost}💰 결제 — 완전 예뻐 💖` : '💅 네일 지웠어요');
+        game.toast(cost ? `💅 리코: 짜잔~ 완성! 손끝까지 갸루 완성이다 💖 (${cost}💰)` : '💅 리코: 지우는 건 공짜야. 맨손도 귀여워!');
         fx('harvest', player.position.clone().setY(1.2));
         game.changed();
         return { ok: true };

@@ -30,7 +30,8 @@ const CSS = `
 #nail-shop .ns-act button,#nail-shop .soft{border:none;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;background:#ffe3ef;color:#c0306e}
 #nail-shop .ns-act .main{flex:1;background:#ff4fa0;color:#fff}
 #nail-shop .ns-act .main:disabled{background:#f3b6cf}
-#nail-shop .ns-msg{min-height:18px;color:#c0306e;font-size:13px;margin-top:6px}
+#nail-shop .ns-msg{min-height:18px;color:#7a3a5a;font-size:13px;margin-top:8px}
+#nail-shop .ns-msg:not(:empty){background:#fff;border:2px solid #ffc4dd;border-radius:14px;padding:7px 10px}
 @media (max-width:640px){#nail-shop .ns-box{flex-direction:column;padding:10px;max-height:96vh}#nail-shop .ns-hand{flex:0 0 auto;height:34vh}#nail-shop .ns-hand canvas{max-height:32vh;width:auto}}
 `;
 
@@ -53,6 +54,7 @@ export class NailShop {
     // 처음 들어오면 맨손이 아니라 기본 모양으로 바로 보여 줌 (미리보기라 무료)
     if (this.draft.shape === 'none') this.draft.shape = 'almond';
     this.busy = false;
+    this.confirm = false;
     const el = document.createElement('div');
     el.id = 'nail-shop';
     el.innerHTML = `<div class="ns-box"><div class="ns-hand"><canvas width="420" height="640"></canvas></div><div class="ns-side"></div></div>`;
@@ -96,14 +98,18 @@ export class NailShop {
   set(field, val) {
     this.draft[field] = val;
     if (field !== 'shape' && this.draft.shape === 'none') this.draft.shape = 'almond';
-    this.msg('');
+    this.confirm = false;
     this.render();
     this.drawHand();
+    // 리코 말풍선 (기획 21번 2-4)
+    if (field === 'art' && val === 'french') this.msg('프렌치는 처음부터 열려 있어. 깔끔하게 시작하기 딱 좋아!');
+    else if (field === 'art' && this.locked('art', val)) this.msg(`이 아트는 처음 한 번만 ${UNLOCK_PRICE}💰 내면 계속 쓸 수 있어. 열어 줄까?`);
   }
 
+  // 💬 리코 말풍선
   msg(t) {
     const m = this.el?.querySelector('.ns-msg');
-    if (m) m.textContent = t;
+    if (m) m.textContent = t ? `💬 리코: ${t}` : '';
   }
 
   render() {
@@ -118,7 +124,7 @@ export class NailShop {
     const coins = this.cb.coins?.() ?? 0;
     const changed = !same(d, this.base);
     side.innerHTML = `
-      <div class="ns-head"><b>💅 네일숍</b><button class="soft" data-a="close">✕</button></div>
+      <div class="ns-head"><b>💅 네일숍 리코</b><button class="soft" data-a="close">✕</button></div>
       <div style="font-size:12px;color:#9a6a80">손에 대 보는 건 무료 · 마음에 들면 [결제] 때 시술비 ${CAT.price}💰 · 지우기는 무료 · 🔒 아트는 처음 한 번 ${UNLOCK_PRICE}💰</div>
       <div class="ns-sec">💅 모양</div>
       <div class="ns-row">${Object.entries(CAT.shape).map(([v, n]) => chip('shape', v, v === 'none' ? '맨손(지우기)' : n)).join('')}</div>
@@ -131,9 +137,9 @@ export class NailShop {
         <div class="line"><span>${changed ? (d.shape === 'none' ? '💅 네일 지우기' : `💅 ${esc(CAT.shape[d.shape])} · ${esc(CAT.colors.find((o) => o.c === d.color)?.n || '')} · ${esc(CAT.groups[0].opts[d.art])}`) : '지금 네일 그대로'}</span><b>${cost}💰</b></div>
         <div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div>
       </div>
-      <div class="ns-act">
-        <button data-a="cancel">취소</button>
-        <button class="main" data-a="pay" ${!changed || locks.length || this.busy ? 'disabled' : ''}>${!changed ? '바꾼 게 없어요' : cost ? `💳 ${cost}💰 결제` : '💅 지우기 (무료)'}</button>
+      <div class="ns-act">${this.confirm
+        ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>좋아요! (${cost}💰)</button>`
+        : `<button data-a="cancel">취소</button><button class="main" data-a="pay" ${locks.length || this.busy ? 'disabled' : ''}>${changed && !cost ? '💅 지우기 (무료)' : `💳 ${cost || CAT.price}💰 결제`}</button>`}
       </div>
       <div class="ns-msg"></div>`;
     side.onclick = (e) => {
@@ -141,7 +147,9 @@ export class NailShop {
       if (!b) return;
       if (b.dataset.unlock) return this.unlock(b.dataset.unlock);
       if (b.dataset.a === 'close' || b.dataset.a === 'cancel') return this.close(false);
-      if (b.dataset.a === 'pay') return this.pay();
+      if (b.dataset.a === 'pay') return this.ask();
+      if (b.dataset.a === 'ok') return this.pay();
+      if (b.dataset.a === 'back') return ((this.confirm = false), this.render());
       if (b.dataset.f) this.set(b.dataset.f, b.dataset.v);
     };
   }
@@ -154,19 +162,33 @@ export class NailShop {
     if (!this.el) return;
     if (r?.ok) this.unlocks.add(key);
     this.render();
-    this.msg(r?.ok ? '🔓 열었어요! 이제 계속 쓸 수 있어요 (할 때마다 시술비만)' : r?.msg || '열지 못했어요');
+    this.msg(r?.ok ? `열렸다! 이제 이 아트는 언제든 네 거야 ✨ 시술비는 따로 ${CAT.price}💰이야.` : r?.error === 'no_money' ? `앗, ${UNLOCK_PRICE}💰이 조금 모자라~ 가든에서 꽃 팔고 다시 와! 🌷` : r?.msg || '열지 못했어');
+  }
+
+  // [결제] → 바꾼 게 없으면 안내, 지우기는 바로(무료), 아니면 "이대로 할까?" 한 번 묻기
+  ask() {
+    if (this.busy || this.lockedNow().length) return;
+    if (same(this.draft, this.base)) return this.msg('아무것도 안 바꿨는데? 그대로도 예뻐~');
+    const cost = this.cost();
+    if (!cost) return this.pay();
+    if (cost > (this.cb.coins?.() ?? 0)) return this.msg('앗, 코인이 조금 모자라~ 가든에서 모아서 다시 와! 🌷');
+    this.confirm = true;
+    this.render();
+    this.msg(`시술비 ${cost}💰이야. 이대로 할까?`);
   }
 
   async pay() {
     if (this.busy || this.lockedNow().length) return;
     const cost = this.cost();
-    if (cost > (this.cb.coins?.() ?? 0)) return this.msg('💸 돈이 모자라요 — 가든에서 모아요');
+    if (cost > (this.cb.coins?.() ?? 0)) return this.msg('앗, 코인이 조금 모자라~ 가든에서 모아서 다시 와! 🌷');
+    if (!cost) this.msg('지우는 건 공짜야. 맨손도 귀여워!');
     this.busy = true;
     this.render();
     const r = await this.cb.onPay?.({ ...this.draft }, cost);
     this.busy = false;
     if (!this.el) return;
     if (r?.ok) return this.close(true);
+    this.confirm = false;
     this.render();
     this.msg(r?.msg || '결제하지 못했어요');
   }
