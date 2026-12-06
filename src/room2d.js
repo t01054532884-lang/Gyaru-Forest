@@ -383,7 +383,7 @@ const S = {
 // 카탈로그(roomItems.js)의 2D 필드로 정의를 먼저 만듦 — 그림이 오기 전에도 칸·종류는 앎 (저장 변환·충돌에 씀)
 for (const [code, it] of Object.entries(ROOM_ITEMS)) {
   if (!it.art) continue;
-  S.defs.set(code, { id: code, art: it.art, name: it.name, kind: it.kind2d, size: it.size2d, surfaceK: it.surfaceK, scale: it.scale, shear: it.shear, overDecor: it.overDecor, tap: it.tap, sit: it.sit });
+  S.defs.set(code, { id: code, art: it.art, name: it.name, kind: it.kind2d, size: it.size2d, surfaceK: it.surfaceK, scale: it.scale, shear: it.shear, overDecor: it.overDecor, tap: it.tap, sit: it.sit, seats: it.seats, fx: it.fx }); // seats·fx = 2팀 propFx.js
 }
 const def = (it) => S.defs.get(it.id);
 const kindOf = (it) => def(it)?.kind;
@@ -445,7 +445,12 @@ export function toRoom2D(layout) {
 export function blockedCells(layout) {
   const items = layout?.items || [];
   const out = [];
-  for (const o of items) if (o.kind === 'furniture' && S.defs.has(o.id) && layerOf(kindOf(o)) !== 'rug') out.push(...cellsOf(o));
+  for (const o of items) {
+    if (o.kind !== 'furniture' || !S.defs.has(o.id) || layerOf(kindOf(o)) === 'rug') continue;
+    const D = def(o);
+    // 🪑 앉는 가구의 자리 칸(앞에서 seats 개)은 충돌에서 뺌 → 그 칸에 들어가 앉을 수 있음 (2팀 propFx.js). 길찾기(blocked)는 그대로 돌아감
+    out.push(...cellsOf(o).slice(D?.sit ? Math.max(1, D.seats || 1) : 0));
+  }
   return out;
 }
 function save() {
@@ -702,16 +707,25 @@ function drawItem(it, ghost = null) {
 }
 function drawNana(n = S.nana) {
   if (!n.img) return;
-  const [sx, sy] = iso(n.x, n.z);
+  const seat = S.mode === 'view' ? S.fx?.seatPoint?.(n, fxApi()) : null; // 🪑 앉은 사람: [화면 x, y, 아래 가릴 px] (2팀 propFx.js)
+  const [sx, sy] = seat || iso(n.x, n.z);
   const s = (1.75 * TW()) / 1390; // 나나 키 ≈ 칸 폭 × 1.75
   const bob = n.moving || n.path?.length ? Math.abs(Math.sin(n.t * 12)) * 4 : 0;
   ctx.save();
   // 그림자
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, 34, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (!seat) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 34, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.translate(sx, sy - bob);
+  if (seat?.[2]) {
+    // 다리 아래쪽을 가려 가구에 앉은 것처럼 (앉은 자세 그림이 오기 전 임시)
+    ctx.beginPath();
+    ctx.rect(-4000, -8000, 8000, 8000 - seat[2]);
+    ctx.clip();
+  }
   // 미리 줄인 그림(n.k = 큰 그림 1px 당 줄인 그림 px) — 매 프레임 1024×1536 을 줄이지 않게
   ctx.scale((n.face * s) / n.k, s / n.k);
   ctx.drawImage(n.img, -BIG.foot[0] * n.k, -BIG.foot[1] * n.k);
@@ -847,6 +861,7 @@ function render() {
     if (e.nana) drawNana(e.nana);
     else hits.push([e.it, drawItem(e.it)]);
   }
+  if (S.mode === 'view' && S.fx?.draw) S.fx.draw(ctx, hits, fxApi()); // ✨ 빛·반짝 (2팀 propFx.js)
   // 고르는 중·옮기는 중 미리보기
   const g = S.drag?.ghost || S.hover;
   if (g) {
@@ -1265,6 +1280,7 @@ function viewTap(px, py) {
   const ph = (S.personHits || []).findLast(([, [x, y, w, h]]) => px >= x && px <= x + w && py >= y && py <= y + h);
   if (ph && S.opts.onTapPerson) return S.opts.onTapPerson(ph[0]);
   const it = hitItem(px, py);
+  if (it && S.fx?.tap?.(it, def(it), fxApi())) return; // ✨ 라바 램프·데코폰·앉기 (2팀 propFx.js)
   if (it && kindOf(it) !== 'rug') return S.opts.onTapItem?.(it, def(it));
   const [cx, cz] = toCell(px, py);
   if (!(cx >= 0 && cz >= 0 && cx < N && cz < N)) return;
@@ -1531,6 +1547,13 @@ function setItems(layout) {
   S.sel = S.placing = S.hover = S.drag = null;
 }
 // 게임에서 쓰는 레이어
+// ✨ 소품 특수 동작 갈고리 (개발 2팀 src/propFx.js — 라바 램프·데코폰·앉기). 구경 모드에서만
+export function setPropFx(fx) {
+  S.fx = fx;
+}
+function fxApi() {
+  return { items: S.items, hits: S.hits || [], def, dims, cellsOf, blocked, findPath, N, TW: TW(), TH: TH(), iso, getMe: () => S.opts.getMe?.(), people: () => S.opts.getPeople?.() || [], walk: (p) => S.opts.onWalk?.(p), toast: (t) => S.opts.onToast?.(t) };
+}
 export const room2d = {
   get visible() {
     return !!root && S.mode !== 'off';
