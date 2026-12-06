@@ -383,7 +383,7 @@ const S = {
 // 카탈로그(roomItems.js)의 2D 필드로 정의를 먼저 만듦 — 그림이 오기 전에도 칸·종류는 앎 (저장 변환·충돌에 씀)
 for (const [code, it] of Object.entries(ROOM_ITEMS)) {
   if (!it.art) continue;
-  S.defs.set(code, { id: code, art: it.art, name: it.name, kind: it.kind2d, size: it.size2d, surfaceK: it.surfaceK, scale: it.scale, shear: it.shear, overDecor: it.overDecor, tap: it.tap, sit: it.sit, seats: it.seats, fx: it.fx }); // seats·fx = 2팀 propFx.js
+  S.defs.set(code, { id: code, art: it.art, name: it.name, kind: it.kind2d, size: it.size2d, surfaceK: it.surfaceK, scale: it.scale, shear: it.shear, overDecor: it.overDecor, tap: it.tap, sit: it.sit, seats: it.seats, fx: it.fx, tapFx: it.tapFx, light: it.light, store: it.store }); // seats·fx·tapFx·light = 2팀 propFx.js (store 는 1팀 표시)
 }
 const def = (it) => S.defs.get(it.id);
 const kindOf = (it) => def(it)?.kind;
