@@ -9,6 +9,7 @@ import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT
 import { withDefault, normalizeMakeup, UNLOCK_PRICE } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
 import { NailShop } from './nailShop.js';
+import { ProfileCard } from './profileCard.js';
 import { GardenUI } from './gardenUI.js';
 import { buildGarden } from './gardenScene.js';
 import { setFaceScale } from './avatar.js';
@@ -254,6 +255,20 @@ const game = {
     state.makeupUnlocks = [...game.makeupUnlocks];
     game.changed();
     return { ok: true };
+  },
+  // 👤 프로필 카드 (캐릭터 상세보기, 기획 11번 · 제작자 12/7) — who = { uid, nick, outfit? } / 비우면 나
+  // 2팀 친구 목록·DM·Tab 에서도 이걸 부르면 됨. 같은 맵에 있는 사람이면 보이는 차림을 씀
+  openProfile(who = {}) {
+    if (who.uid && !who.outfit && net.peers) {
+      const p = [...net.peers.values()].find((x) => x.uid === who.uid);
+      if (p) {
+        try {
+          const { deco, ...look } = JSON.parse(p.outfitKey) || {};
+          who = { ...who, outfit: look, nick: who.nick || p.nick };
+        } catch {}
+      }
+    }
+    return game.profileCard.open(who);
   },
   // 💅 네일숍 (제작자 12/7): 결제 = eco_makeup 의 nail 칸만 바꿔서 (시술비 makeup:nail, 지우기 무료)
   openNailShop() {
@@ -923,6 +938,7 @@ game.nickUI = new NickUI(game);
 game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
 game.makeupPanel = new MakeupPanel(game);
 game.nailShop = new NailShop();
+game.profileCard = new ProfileCard(game);
 game.makeupUnlocks = new Set(state.makeupUnlocks || []); // 🔒 해금한 화장 옵션 (서버 연결되면 my_makeup_unlocks 로 바꿈)
 async function syncMakeupUnlocks() {
   const { callList } = await import('./homeNet.js');
@@ -1401,6 +1417,15 @@ function tapAt(e) {
     const npc = ns.find((n) => { let o = hitN.object; while (o) { if (o === n.group) return true; o = o.parent; } return false; });
     if (npc) return goAct({ npc }, npc.group.position, 3.3);
   }
+  // 👤 사람(나·다른 사람) 누르기 → 프로필 카드
+  const ps = [player, ...(net.peers ? [...net.peers.values()].filter((p) => p.group.visible).map((p) => p.group) : [])];
+  const hitPl = raycaster.intersectObjects(ps, true)[0];
+  if (hitPl) {
+    const grp = ps.find((gp) => { let o = hitPl.object; while (o) { if (o === gp) return true; o = o.parent; } return false; });
+    if (grp === player) return game.openProfile({ me: true });
+    const peer = grp && [...net.peers.values()].find((p) => p.group === grp);
+    if (peer) return game.openProfile({ uid: peer.uid, nick: peer.nick });
+  }
   // 나무·바위·의자·수레 같은 맵 물건 클릭
   const hitP = cur.pickables.length ? raycaster.intersectObjects(cur.pickables, true)[0] : null;
   if (hitP) {
@@ -1748,6 +1773,7 @@ const view2DOpts = () => ({
     if (d?.tap === 'makeup' && !game.roomOwner) return game.openMakeup();
     game.toast(`🎀 ${d?.name || '소품'}${game.roomOwner ? ' — 루루 팬시숍에서 팔아요' : ''}`);
   },
+  onTapPerson: (p) => game.mode === 'play' && game.openProfile(p.me ? { me: true } : { uid: p.key, nick: (p.label || '').split(' · ')[0], outfit: p.outfit }),
   onToast: (t) => game.toast(t),
 });
 function update2DRoom() {
