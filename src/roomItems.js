@@ -131,6 +131,19 @@ const R2D = [
   ['clock_heart', 'WALL_Clock_Heart_A', 'wall', [1, 1], '하트 벽시계', 90, 0, { scale: 1.4 }],
   ['plant_hanging', 'WALL_Plant_Hanging_A', 'wall', [1, 2], '행잉 화분', 100, 0, { shear: false, scale: 1.3 }],
   ['ribbon_wall', 'WALL_Ribbon_Big_A', 'wall', [1, 2], '큰 리본 벽장식', 120, 0, { scale: 1.5 }],
+  // ✨ 신상 갸루 라인 1차 12개 (관리자팀 그림 57e38de · 기획 21번 1번 표 가격) — 상점에서 따로 칸 (newLine)
+  ['bed_canopy', 'FUR_Bed_Canopy_A', 'floor', [3, 2], '레이스 캐노피 침대', 1200, 0, { newLine: true, sit: true }],
+  ['bed_leopard', 'FUR_Bed_Leopard_A', 'floor', [3, 2], '호피 담요 침대', 900, 0, { newLine: true, sit: true }],
+  ['sofa_heart', 'FUR_Sofa_Heart_A', 'floor', [2, 1], '하트 러브 소파', 700, 0, { newLine: true, sit: true }],
+  ['beanbag_fur', 'FUR_Beanbag_Fur_A', 'floor', [1, 1], '퍼 빈백', 300, 0, { newLine: true, sit: true }],
+  ['window_curtain', 'WALL_Window_Curtain_A', 'wall', [2, 2], '커튼 창문', 250, 0, { newLine: true, shear: false, scale: 1.3 }],
+  ['mirror_heart_wall', 'WALL_Mirror_Heart_A', 'wall', [1, 2], '하트 전신 벽거울', 250, 0, { newLine: true, shear: false, scale: 1.8 }],
+  ['sticker_wall', 'WALL_Sticker_Photo_A', 'wall', [2, 2], '스티커 사진 벽', 200, 0, { newLine: true, shear: false, scale: 1.3 }],
+  ['deco_phone', 'PROP_DecoPhone_A', 'top', [1, 1], '큐빅 데코폰', 200, 0, { newLine: true }],
+  ['lava_lamp', 'PROP_LavaLamp_A', 'top', [1, 1], '라바 램프', 220, 0, { newLine: true }],
+  ['cake_strawberry', 'PROP_Cake_Strawberry_A', 'top', [1, 1], '딸기 케이크', 170, 0, { newLine: true }],
+  ['socks_basket', 'SMALL_Socks_Basket_A', 'small', [1, 1], '루즈삭스 바구니', 170, 0, { newLine: true }],
+  ['rug_leopard', 'RUG_Leopard_A', 'rug', [3, 2], '호피 러그', 340, 0, { newLine: true }],
 ];
 const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
 export const ART2CODE = {};
