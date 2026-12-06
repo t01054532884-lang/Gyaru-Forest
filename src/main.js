@@ -37,6 +37,7 @@ import { loadServerFeatures } from './features.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { MenuBar } from './menubar.js';
 import { Phone } from './phone.js'; // 📱 갸루 폰 · 💬 DM · 👭 모임 (개발 2팀)
+import { installPropFx } from './propFx.js'; // ✨ 신상 소품 특수 동작 (개발 2팀)
 import { Minimap, TravelUI } from './minimap.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
@@ -942,6 +943,7 @@ if (SERVER_ON) for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있�
 game.menu.update(cur.id);
 game.friends = new Friends(game);
 game.phone = new Phone(game); // 📱 하단 바 [📱 폰] · P 키
+installPropFx(game); // 🌋 라바 램프 · 📱 데코폰 반짝 · 🪑 앉기
 const minimap = new Minimap(() => game.openWorldMap());
 const travel = new TravelUI({
   onPick: (id) => game.startTeleport(id),
