@@ -1055,6 +1055,244 @@
     232
    ],
    "src": "docs/art-ref/room/props/new1b-06.png"
+  },
+  {
+   "id": "bed_cloud",
+   "name": "구름 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/bed_cloud.png",
+   "w": 343,
+   "h": 303,
+   "anchor": [
+    172,
+    299
+   ],
+   "src": "docs/art-ref/room/props/new2-01.png"
+  },
+  {
+   "id": "bed_bunk",
+   "name": "핑크 이층 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/bed_bunk.png",
+   "w": 306,
+   "h": 334,
+   "anchor": [
+    153,
+    330
+   ],
+   "src": "docs/art-ref/room/props/new2-02.png"
+  },
+  {
+   "id": "stool_vanity",
+   "name": "화장대 스툴",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/stool_vanity.png",
+   "w": 206,
+   "h": 227,
+   "anchor": [
+    103,
+    223
+   ],
+   "src": "docs/art-ref/room/props/new2-03.png"
+  },
+  {
+   "id": "chair_gaming",
+   "name": "핑크 게이밍 의자",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/chair_gaming.png",
+   "w": 233,
+   "h": 328,
+   "anchor": [
+    117,
+    324
+   ],
+   "src": "docs/art-ref/room/props/new2-04.png"
+  },
+  {
+   "id": "showcase_dessert",
+   "name": "디저트 쇼케이스",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/showcase_dessert.png",
+   "w": 292,
+   "h": 318,
+   "anchor": [
+    146,
+    314
+   ],
+   "src": "docs/art-ref/room/props/new2-05.png"
+  },
+  {
+   "id": "fridge_retro",
+   "name": "레트로 미니 냉장고",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/fridge_retro.png",
+   "w": 215,
+   "h": 313,
+   "anchor": [
+    108,
+    309
+   ],
+   "src": "docs/art-ref/room/props/new2-06.png"
+  },
+  {
+   "id": "claw_machine",
+   "name": "인형 뽑기 기계",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/claw_machine.png",
+   "w": 250,
+   "h": 347,
+   "anchor": [
+    125,
+    343
+   ],
+   "src": "docs/art-ref/room/props/new2-07.png"
+  },
+  {
+   "id": "arch_flower",
+   "name": "꽃 아치",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/arch_flower.png",
+   "w": 295,
+   "h": 345,
+   "anchor": [
+    148,
+    341
+   ],
+   "src": "docs/art-ref/room/props/new2-08.png"
+  },
+  {
+   "id": "turntable",
+   "name": "턴테이블",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/turntable.png",
+   "w": 244,
+   "h": 340,
+   "anchor": [
+    122,
+    336
+   ],
+   "src": "docs/art-ref/room/props/new2-09.png"
+  },
+  {
+   "id": "poster_magazine",
+   "name": "갸루 잡지 포스터",
+   "kind": "wall",
+   "cells": [
+    1,
+    2
+   ],
+   "file": "props/poster_magazine.png",
+   "w": 257,
+   "h": 481,
+   "anchor": [
+    129,
+    477
+   ],
+   "src": "docs/art-ref/room/props/new3-01.png"
+  },
+  {
+   "id": "frame_checker",
+   "name": "체커 액자",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/frame_checker.png",
+   "w": 271,
+   "h": 407,
+   "anchor": [
+    136,
+    403
+   ],
+   "src": "docs/art-ref/room/props/new3-02.png"
+  },
+  {
+   "id": "shelf_ribbon",
+   "name": "리본 벽선반",
+   "kind": "wall",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/shelf_ribbon.png",
+   "w": 370,
+   "h": 320,
+   "anchor": [
+    185,
+    316
+   ],
+   "src": "docs/art-ref/room/props/new3-03.png"
+  },
+  {
+   "id": "clock_heart_gold",
+   "name": "하트 벽시계 골드",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/clock_heart_gold.png",
+   "w": 251,
+   "h": 398,
+   "anchor": [
+    126,
+    394
+   ],
+   "src": "docs/art-ref/room/props/new3-04.png"
+  },
+  {
+   "id": "butterfly_wall",
+   "name": "나비 스티커 벽",
+   "kind": "wall",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/butterfly_wall.png",
+   "w": 325,
+   "h": 353,
+   "anchor": [
+    163,
+    349
+   ],
+   "src": "docs/art-ref/room/props/new3-05.png"
   }
  ]
 }
