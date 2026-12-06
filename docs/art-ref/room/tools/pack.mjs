@@ -24,6 +24,11 @@ const L = [
  ['window_curtain','new1a-04','커튼 창문','wall',[2,2]], ['mirror_heart_wall','new1a-05','하트 전신 벽거울','wall',[1,2]], ['beanbag_fur','new1a-06','퍼 빈백','floor',[1,1]],
  ['sticker_wall','new1b-01','스티커 사진 벽','wall',[2,2]], ['deco_phone','new1b-02','큐빅 데코폰','top',[1,1]], ['lava_lamp','new1b-03','라바 램프','top',[1,1]],
  ['cake_strawberry','new1b-04','딸기 케이크','top',[1,1]], ['socks_basket','new1b-05','루즈삭스 바구니','small',[1,1]], ['rug_leopard','new1b-06','호피 러그','rug',[3,2]],
+ ['bed_cloud','new2-01','구름 침대','floor',[2,3]], ['bed_bunk','new2-02','핑크 이층 침대','floor',[2,3]], ['stool_vanity','new2-03','화장대 스툴','floor',[1,1]],
+ ['chair_gaming','new2-04','핑크 게이밍 의자','floor',[1,1]], ['showcase_dessert','new2-05','디저트 쇼케이스','floor',[2,1]], ['fridge_retro','new2-06','레트로 미니 냉장고','floor',[1,1]],
+ ['claw_machine','new2-07','인형 뽑기 기계','floor',[1,1]], ['arch_flower','new2-08','꽃 아치','floor',[2,1]], ['turntable','new2-09','턴테이블','floor',[1,1]],
+ ['poster_magazine','new3-01','갸루 잡지 포스터','wall',[1,2]], ['frame_checker','new3-02','체커 액자','wall',[1,1]], ['shelf_ribbon','new3-03','리본 벽선반','wall',[2,1]],
+ ['clock_heart_gold','new3-04','하트 벽시계 골드','wall',[1,1]], ['butterfly_wall','new3-05','나비 스티커 벽','wall',[2,2]],
 ];
 fs.mkdirSync(dst, { recursive: true });
 const items = [];

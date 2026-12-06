@@ -430,7 +430,37 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     // 렌즈 '별 반짝': 실제 눈 그림 위 하이라이트에 별 (웃는 눈은 감은 눈이라 없음, 윙크는 뜬 눈만)
     if (l.name === 'eyes' && expr !== 'smile' && withDefault(outfit?.makeup).lens.shape === 'star') starEyes(ctx, s, ox, oy, expr === 'wink');
   });
+  // 💅 손끝 네일 색 (제작자 12/7 "네일이 티가 안 난다") — 실제 그림 몸 정면만, 작아도 보이게 테두리 + 흰 반짝
+  if (dir === 'front' && realBody() && !only) nailTips(ctx, withDefault(outfit?.makeup).nail, s, ox, oy, big);
   return canvas;
+}
+// 실제 그림 몸의 손끝 (큰 그림 좌표, 손가락 붙은 손이라 끝에 3개 + 엄지 1개). 오른손 = 512 기준 거울
+const NAIL_TIPS_L = [[205, 950], [201, 959], [205, 968], [259, 975]];
+function nailTips(ctx, nail, s, ox, oy, big) {
+  if (!nail || nail.shape === 'none') return;
+  const r = Math.max(big ? 6.5 * s : 2.2, 6.5 * s); // 작은 인형도 2px 넘게
+  const dark = (() => {
+    const c = nail.color.replace('#', '');
+    const n = parseInt(c.length === 3 ? c.split('').map((h) => h + h).join('') : c, 16);
+    return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 < 110;
+  })();
+  ctx.save();
+  for (const side of [1, -1]) {
+    for (const [x0, y] of NAIL_TIPS_L) {
+      const x = side === 1 ? x0 : 1024 - x0;
+      const px = ox + x * s, py = oy + y * s;
+      ctx.beginPath();
+      ctx.ellipse(px, py, r, r * 0.72, side * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = nail.color;
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, 1.6 * s);
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.9)' : '#3a2a33'; // 어두운 색(보라·검정)은 흰 테두리
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(px - r * 0.35, py - r * 0.4, Math.max(1, r * 0.28), Math.max(1, r * 0.22)); // 흰 하이라이트
+    }
+  }
+  ctx.restore();
 }
 
 // 작은 걷는 캐릭터 6장 (앞·뒤 × 서기·왼발·오른발) — 좌우는 앞 그림 뒤집기

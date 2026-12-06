@@ -730,6 +730,7 @@ function drawNana(n = S.nana) {
   ctx.scale((n.face * s) / n.k, s / n.k);
   ctx.drawImage(n.img, -BIG.foot[0] * n.k, -BIG.foot[1] * n.k);
   ctx.restore();
+  if (S.mode === 'view' && n.key) S.personHits?.push([n, [sx - 0.42 * TW(), sy - 1.75 * TW(), 0.84 * TW(), 1.75 * TW()]]);
   if (n.label || n.bubble) drawTags(n, sx, sy - 1.75 * TW() - 6);
 }
 // 이름표·말풍선 (머리 위)
@@ -851,6 +852,7 @@ function render() {
     }
   }
   const people = S.mode === 'view' ? viewPeople() : S.standalone ? S.people : [];
+  S.personHits = []; // 👤 누르면 프로필 카드 (1팀)
   for (const p of people) {
     const nx = Math.floor(p.x), nz = Math.floor(p.z);
     list.push({ nana: p, b: [nx, nx + 1, nz, nz + 1], rank: 3.5 });
@@ -1274,6 +1276,9 @@ function drawMoveHints(it) {
 }
 // 구경 모드 누르기: 물건 = 이름(화장대는 메이크업), 바닥·러그 = 그 칸으로 걷기
 function viewTap(px, py) {
+  // 👤 사람 누르기 → 프로필 카드 (1팀, 앞에 그린 사람부터)
+  const ph = (S.personHits || []).findLast(([, [x, y, w, h]]) => px >= x && px <= x + w && py >= y && py <= y + h);
+  if (ph && S.opts.onTapPerson) return S.opts.onTapPerson(ph[0]);
   const it = hitItem(px, py);
   if (it && S.fx?.tap?.(it, def(it), fxApi())) return; // ✨ 라바 램프·데코폰·앉기 (2팀 propFx.js)
   if (it && kindOf(it) !== 'rug') return S.opts.onTapItem?.(it, def(it));
@@ -1556,7 +1561,7 @@ export const room2d = {
   get editing() {
     return S.mode === 'edit';
   },
-  // 👀 구경 모드: opts = { layout, getPeople(), getMe(), onWalk(path), onTapItem(it, def), onToast(t) }
+  // 👀 구경 모드: opts = { layout, getPeople(), getMe(), onWalk(path), onTapItem(it, def), onTapPerson(p), onToast(t) }
   async view(opts) {
     await build(false);
     S.opts = opts;

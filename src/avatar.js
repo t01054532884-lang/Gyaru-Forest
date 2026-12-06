@@ -216,6 +216,9 @@ export function buildAvatar(g, outfit) {
     body.add(arm);
     add(new THREE.CapsuleGeometry(0.045, 0.22, 4, 8), L.skin, 0, -0.15, 0, arm);
     add(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 10), top.color, 0, -0.02, 0, arm);
+    // 💅 손끝 네일 색 (제작자 12/7) — 작은 3D 캐릭터는 색만 (무늬는 프로필 카드·네일숍 손 그림)
+    const nl = withDefault(L.makeup).nail;
+    if (nl && nl.shape !== 'none') add(new THREE.SphereGeometry(0.03, 10, 8), nl.color, 0, -0.29, 0.012, arm);
     arms.push(arm);
   }
   const hand = new THREE.Group();
