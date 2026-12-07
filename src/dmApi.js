@@ -789,7 +789,7 @@ export class ServerDmApi extends Emitter {
     const open = async () => {
       const s = await getSession();
       if (!s || closed) return onEvent({ type: 'send-fail', reason: 'offline' });
-      ws = new WebSocket(`${PLAZA_SERVER.replace(/^http/, 'ws')}/dm/${encodeURIComponent(tid)}?token=${encodeURIComponent(s.access_token)}&invite=${encodeURIComponent(localStorage.getItem('garu-invite') || '')}`);
+      ws = new WebSocket(`${PLAZA_SERVER.replace(/^http/, 'ws')}/dm/${encodeURIComponent(tid)}?token=${encodeURIComponent(s.access_token)}&invite=${encodeURIComponent(localStorage.getItem('garu-invite') || import.meta.env.VITE_INVITE_CODE || '')}`);
       ws.onopen = () => {
         if (opened) ws.send(JSON.stringify({ type: 'hello', since: 0 })); // 다시 연결: 놓친 메시지 (화면이 seq 로 겹침 정리)
         opened = true;

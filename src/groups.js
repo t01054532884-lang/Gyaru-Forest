@@ -2,6 +2,7 @@
 // 친구 목록(💬 DM · 🏠 놀러 가기) · 모임 목록 · 새 모임(이름 12자·이모지·색) · 모임 정보(멤버·초대·나가기·방장 기능)
 // 모임을 만들면 모임 단체방이 자동으로 생김(서버). 카톡 초대 링크는 기능 스위치 kakaoInvite.
 import { on } from './features.js';
+import { WEB_URL } from './config.js';
 import { errText, GROUP_MAX, previewText } from './dmApi.js';
 import { esc, head, sheet, ask, shortTime } from './phoneKit.js';
 
@@ -13,7 +14,7 @@ const JOIN_KEY = 'garu-group-join';
 const FRIEND_KEY = 'garu-friend-join';
 const linkUrl = (param, code) => {
   const inv = localStorage.getItem('garu-invite');
-  return `${location.origin}${location.pathname}?${param}=${encodeURIComponent(code)}${inv ? `&invite=${encodeURIComponent(inv)}` : ''}`;
+  return `${WEB_URL}?${param}=${encodeURIComponent(code)}${inv ? `&invite=${encodeURIComponent(inv)}` : ''}`;
 };
 export const inviteUrl = (code) => linkUrl('group', code);
 export const friendInviteUrl = (code) => linkUrl('friend', code);

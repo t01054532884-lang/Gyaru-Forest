@@ -1,17 +1,25 @@
 {
-  "name": "garu-forest",
+  "name": "gyaru-village",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5190",
     "build": "vite build",
+    "build:ios": "vite build --mode ios && cap sync ios",
+    "build:toss": "vite build --mode toss && ait build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@apps-in-toss/web-framework": "^3.12.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "typescript": "~5.9.3",
     "vite": "^8.4.0"
   }
 }

@@ -10,7 +10,8 @@ export const ENABLED = ONLINE && !!SERVER;
 export function inviteCode() {
   const c = new URL(location.href).searchParams.get('invite');
   if (c) localStorage.setItem('garu-invite', c);
-  return c || localStorage.getItem('garu-invite') || '';
+  // 앱(iOS·앱인토스)은 주소창이 없어서 빌드 때 넣은 값(Codemagic 비밀 값 / .env.*.local — 저장소엔 안 올림)을 씀
+  return c || localStorage.getItem('garu-invite') || import.meta.env.VITE_INVITE_CODE || '';
 }
 
 // 시작 화면에서 닉네임을 서버에 등록. { nick } 또는 { error }
