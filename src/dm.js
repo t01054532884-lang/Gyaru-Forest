@@ -169,7 +169,7 @@ export class DmApp {
       }
     for (const b of blocks || []) people.delete(b);
     // 📵 토스 앱 친구는 흐리게 (schema-28)
-    const plat = this.api.platformsOf ? (await this.api.platformsOf([...people.keys()].filter((u) => !people.get(u).official))) || {} : {};
+    const plat = on('tossNoDm') && this.api.platformsOf ? (await this.api.platformsOf([...people.keys()].filter((u) => !people.get(u).official))) || {} : {};
     if (this.screen !== s) return;
     const el = s.querySelector('.dm-list');
     if (!el) return;

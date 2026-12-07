@@ -20,13 +20,14 @@ const BASE = {
   kakaoLogin: false, // 카카오 로그인 — Supabase에 카카오 키를 넣은 뒤 관리자팀이 서버 스위치로 켬
   appleLogin: false, // Apple 로그인 — App Store 출시 필수(4.8), Apple 개발자 키를 넣은 뒤 켬
   friendInvite: true, // 💌 친구 초대 링크 공유 (schema-20)
+  tossNoDm: false, // 📵 토스 판 친구에게 DM·모임 초대 막기 (schema-28) — 12/8 토스도 DM 켜면서 끔 (서버 막기는 schema-30에서 풂)
   storyShare: true, // 📸 방 사진 → 스토리로 공유 (스토리 서버 schema-18, 룸 스토리는 1차)
 };
 const FLAVORS = {
   web: {},
   ios: {},
   android: {},
-  toss: { roomChat: false, dm: false, dm_photo: false, groupChat: false }, // 앱인토스: 19세 항목 피하기 — 구경·방명록·반응만
+  toss: { dm_photo: false }, // 앱인토스: 12/8 제작자 결정 — 앱인토스도 만 19세 이상이라 DM·방 채팅·모임 켬. 사진은 앨범 권한(permissions) 넣기 전까지 끔
 };
 // 🔒 판마다 서버 설정 표로도 못 켜는 것 (앱에서 아직 안 되는 것 — 되면 여기서 지움)
 //  · 카카오 로그인: 앱에서는 로그인 뒤 앱으로 돌아오는 길(딥링크)을 아직 안 만듦 → 앱은 게스트(+나중에 Apple/토스 로그인)
@@ -35,7 +36,7 @@ const LOCK = {
   web: {},
   ios: { kakaoLogin: false, kakaoInvite: false },
   android: { kakaoLogin: false, kakaoInvite: false },
-  toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, externalLinks: false, roomChat: false, dm: false, dm_photo: false, groupChat: false },
+  toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, externalLinks: false },
 };
 const env = typeof import.meta !== 'undefined' ? import.meta.env || {} : {};
 const flavor = env.VITE_FLAVOR || 'web';

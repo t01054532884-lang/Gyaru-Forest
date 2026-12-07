@@ -335,7 +335,7 @@ export class PeopleApp {
 
   // 📵 친구·모임 사람들의 판 (schema-28) — 토스 판이면 DM·모임 초대를 막음. 바뀌면 화면 다시 그림
   isToss(uid) {
-    return this.plat?.[uid] === 'toss';
+    return on('tossNoDm') && this.plat?.[uid] === 'toss';
   }
   async loadPlatforms(uids, s) {
     if (!uids.length || !this.api.platformsOf) return;
