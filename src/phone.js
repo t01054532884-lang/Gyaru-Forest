@@ -367,7 +367,7 @@ export class Phone {
       document.body.appendChild(host);
       const v = await ask(host, {
         title: `💌 ${p.nick}님이 초대했어요`,
-        body: '친구가 되면 💬 DM을 주고받고 🏠 서로의 방에 놀러 갈 수 있어요.',
+        body: on('dm') ? '친구가 되면 💬 DM을 주고받고 🏠 서로의 방에 놀러 갈 수 있어요.' : '친구가 되면 🏠 서로의 방에 놀러 가고 마을에서 만날 수 있어요.',
         buttons: [['later', '나중에'], ['ok', '💗 친구 하기', 'main']],
       });
       host.remove();

@@ -30,12 +30,12 @@ const FLAVORS = {
 };
 // 🔒 판마다 서버 설정 표로도 못 켜는 것 (앱에서 아직 안 되는 것 — 되면 여기서 지움)
 //  · 카카오 로그인: 앱에서는 로그인 뒤 앱으로 돌아오는 길(딥링크)을 아직 안 만듦 → 앱은 게스트(+나중에 Apple/토스 로그인)
-//  · 앱인토스: 로그인은 토스 로그인만 허용 · 외부 링크·다른 앱 설치 유도 금지 → 초대 링크(웹 주소) 공유 끔
+//  · 앱인토스: 로그인은 토스 로그인만 허용 · 외부 링크·다른 앱 설치 유도 금지 → 친구 초대는 토스 링크(intoss://)로만 (src/tossShare.js)
 const LOCK = {
   web: {},
   ios: { kakaoLogin: false, kakaoInvite: false },
   android: { kakaoLogin: false, kakaoInvite: false },
-  toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, friendInvite: false, externalLinks: false, roomChat: false, dm: false, dm_photo: false, groupChat: false },
+  toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, externalLinks: false, roomChat: false, dm: false, dm_photo: false, groupChat: false },
 };
 const env = typeof import.meta !== 'undefined' ? import.meta.env || {} : {};
 const flavor = env.VITE_FLAVOR || 'web';

@@ -1,7 +1,7 @@
 // 👭 친구·모임 + 🔔 알림 (기획 11번 2·3장 · 19번 1장) — 📱 갸루 폰 안 앱
 // 친구 목록(💬 DM · 🏠 놀러 가기) · 모임 목록 · 새 모임(이름 12자·이모지·색) · 모임 정보(멤버·초대·나가기·방장 기능)
 // 모임을 만들면 모임 단체방이 자동으로 생김(서버). 카톡 초대 링크는 기능 스위치 kakaoInvite.
-import { on } from './features.js';
+import { on, FLAVOR } from './features.js';
 import { WEB_URL } from './config.js';
 import { errText, GROUP_MAX, previewText } from './dmApi.js';
 import { esc, head, sheet, ask, shortTime } from './phoneKit.js';
@@ -29,7 +29,14 @@ export function takeLinksFromUrl() {
     changed = true;
   }
   if (changed) history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+  // 📲 토스: intoss://gyaru-village?friend=<코드> 로 들어온 경우 (스킴 주소에서 꺼냄)
+  if (FLAVOR === 'toss') import('./tossShare.js').then((m) => {
+    const c = m.tossEntryParams().get('friend');
+    if (c && /^[A-Za-z0-9]{4,16}$/.test(c)) localStorage.setItem(FRIEND_KEY, c);
+  }).catch(() => {});
 }
+// 초대 코드 직접 입력 → 링크로 들어온 것과 똑같이 친구 카드를 띄움
+export const setPendingFriend = (code) => localStorage.setItem(FRIEND_KEY, code);
 export const pendingJoin = () => localStorage.getItem(JOIN_KEY);
 export const clearPendingJoin = () => localStorage.removeItem(JOIN_KEY);
 export const pendingFriend = () => localStorage.getItem(FRIEND_KEY);
@@ -179,7 +186,7 @@ export class PeopleApp {
     const sub = this.fsub || 'list';
     const subs = [['list', `친구 ${fd.list.filter((f) => !f.official).length}`], ['in', `받은 신청 ${fd.incoming.length}`], ['out', `보낸 신청 ${fd.outgoing.length}`], ['find', '＋ 찾기']];
     let html = on('friendInvite')
-      ? '<div class="fi-box"><button class="gp-wide main fi-share" data-a="fi-share">💌 친구 초대하기</button><button class="fi-renew" data-a="fi-renew" title="예전 링크는 막고 새 링크 만들기">🔄 새 링크</button><small>링크를 받은 친구가 [친구 하기]를 누르면 바로 친구가 돼요</small></div>'
+      ? '<div class="fi-box"><button class="gp-wide main fi-share" data-a="fi-share">💌 친구 초대하기</button><button class="fi-renew" data-a="fi-renew" title="예전 링크는 막고 새 링크 만들기">🔄 새 링크</button><button class="fi-renew" data-a="fi-code" title="링크 대신 코드로 알려 주기">🔢 내 코드</button><small>링크를 받은 친구가 [친구 하기]를 누르면 바로 친구가 돼요</small></div>'
       : '';
     html += `<div class="gp-seg sm">${subs.map(([id, n]) => `<button data-sub="${id}" class="${sub === id ? 'on' : ''}">${n}${id === 'in' && fd.incoming.length ? ' •' : ''}</button>`).join('')}</div>`;
     if (sub === 'list') {
@@ -207,6 +214,7 @@ export class PeopleApp {
       html += `<div class="pp-form"><label class="gp-sec">닉네임으로 친구 신청</label>
         <input class="gp-input" maxlength="8" placeholder="친구 닉네임 (정확히)" />
         <button class="gp-wide main" data-a="find">👋 친구 신청 보내기</button>
+        ${on('friendInvite') ? '<label class="gp-sec">💌 초대 코드로 친구 하기</label><input class="gp-input fi-code-in" maxlength="16" placeholder="친구에게 받은 초대 코드" autocapitalize="off" /><button class="gp-wide" data-a="fi-use">💗 코드로 친구 하기</button>' : ''}
         <p class="gp-note">닉네임을 정확히 써야 찾을 수 있어요. 상대가 수락하면 친구가 되고 💬 DM·🏠 놀러 가기를 할 수 있어요.<br/>받는 사람이 신청을 막아 두었으면 "지금은 친구 신청을 받을 수 없는 상대예요"만 보여요.</p></div>`;
     }
     body.innerHTML = html;
@@ -217,6 +225,7 @@ export class PeopleApp {
       if (!v) return this.toast('닉네임을 써 주세요');
       await this.fAct('find', v);
     };
+    body.querySelector('.fi-code-in')?.addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && this.useInviteCode(e.target.value));
     body.querySelector('.gp-input')?.addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && find());
     body.onclick = (e) => {
       const pf = e.target.closest('[data-prof]'); // 👤 프사·이름 → 프로필 카드
@@ -234,6 +243,8 @@ export class PeopleApp {
       if (d.a === 'off-show') return this.showOfficial();
       if (d.a === 'fi-share') return this.shareInvite(false);
       if (d.a === 'fi-renew') return this.shareInvite(true);
+      if (d.a === 'fi-code') return this.showInviteCode();
+      if (d.a === 'fi-use') return this.useInviteCode(body.querySelector('.fi-code-in')?.value);
       if (d.dm) return this.phone.dmWith(d.dm);
       if (d.visit) return this.visit(d.visit, d.nick);
       if (d.more) return this.friendMenu(who(fd.list, d.more));
@@ -251,9 +262,20 @@ export class PeopleApp {
     }
     const r = await this.api.friendInviteCode(renew);
     if (!r || r.error) return this.toast(errText(r?.error));
-    const url = friendInviteUrl(r.code);
     const text = `${r.nick || this.game.state?.name || '친구'}이(가) 갸루 빌리지에 초대했어 💖 같이 방 꾸미자!`;
     if (renew) this.toast('🔄 새 초대 링크를 만들었어요');
+    // 📲 토스 판: 토스 안에서 열리는 링크 + 토스 공유 창 (웹 주소는 앱인토스 정책상 못 씀)
+    if (FLAVOR === 'toss') {
+      try {
+        const m = await import('./tossShare.js');
+        const link = await m.tossFriendLink(r.code);
+        await m.tossShareText(`${text}\n${link}\n(초대 코드: ${r.code})`);
+      } catch {
+        this.showInviteCode(r.code);
+      }
+      return;
+    }
+    const url = friendInviteUrl(r.code);
     if (navigator.share) {
       try {
         await navigator.share({ title: '갸루 빌리지', text, url });
@@ -268,6 +290,33 @@ export class PeopleApp {
     } catch {
       ask(this.host, { title: '💌 초대 링크', body: `<input class="gp-input fi-url" readonly value="${esc(url)}" onclick="this.select()" /><small>꾹 눌러 복사해서 보내 주세요</small>` });
     }
+  }
+
+  // 🔢 내 초대 코드 보여 주기 (링크 공유가 안 될 때 · 코드로 알려 주고 싶을 때)
+  async showInviteCode(code) {
+    if (!code) {
+      const r = await this.api.friendInviteCode(false);
+      if (!r || r.error) return this.toast(errText(r?.error));
+      code = r.code;
+    }
+    const v = await ask(this.host, {
+      title: '🔢 내 초대 코드',
+      body: `<input class="gp-input fi-url" readonly value="${esc(code)}" onclick="this.select()" /><small>친구가 [👭 친구 → ＋ 찾기 → 초대 코드로 친구 하기]에 이 코드를 넣으면 바로 친구가 돼요</small>`,
+      buttons: [['close', '닫기'], ['copy', '📋 복사', 'main']],
+    });
+    if (v !== 'copy') return;
+    try {
+      await navigator.clipboard.writeText(code);
+      this.toast('📋 초대 코드를 복사했어요');
+    } catch {
+      this.toast('코드를 꾹 눌러 복사해 주세요');
+    }
+  }
+  async useInviteCode(raw) {
+    const code = String(raw || '').trim();
+    if (!/^[A-Za-z0-9]{4,16}$/.test(code)) return this.toast('초대 코드를 정확히 써 주세요');
+    setPendingFriend(code);
+    this.phone.leaveThen(() => this.phone.friendLinkCard(code));
   }
 
   // 공식 갸루를 숨겼으면 목록 아래에 [다시 보기] (내가 공식 계정이면 안 보임)
