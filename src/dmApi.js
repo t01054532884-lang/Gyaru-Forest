@@ -736,6 +736,22 @@ export class ServerDmApi extends Emitter {
     if (!need.length) return false;
     return (await signedUrls('dm', need)).size > 0;
   }
+  get me() {
+    return this.game.myUid;
+  }
+  // Supabase 함수 부르기 — 12/5 f78b6e5 사진 정리 때 같이 지워졌던 것 되살림(관리자팀 12/7): 이게 없으면 서버 DM·모임이 전부 멈춤
+  async call(fn, body) {
+    const s = await getSession();
+    if (!s) return { error: 'offline' };
+    try {
+      const r = await rpc(s, fn, body);
+      return r ?? { ok: true };
+    } catch (e) {
+      const m = String(e.message || '');
+      if (/Could not find the function|does not exist|PGRST202/i.test(m)) return { error: 'not_ready' };
+      return { error: m in ERR_TEXT ? m : 'server' };
+    }
+  }
   attachNet(net) {
     if (!net?.on || net === this.net) return;
     this.net = net;
