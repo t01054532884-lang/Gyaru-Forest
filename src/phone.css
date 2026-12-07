@@ -286,3 +286,6 @@ body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
 /* 👤 프로필 카드로 가는 곳 */
 [data-prof], .gp-title.tappable { cursor: pointer; }
 .dm-nick.tappable:hover, .gp-title.tappable:hover { text-decoration: underline; }
+
+/* 📵 토스 앱 친구 (DM 못 받음) */
+.pp-acts button.no-dm { opacity: 0.35; }

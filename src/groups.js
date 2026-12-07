@@ -190,8 +190,8 @@ export class PeopleApp {
         : '<div class="gp-empty sm">아직 친구가 없어요<br/><small>[💌 친구 초대하기]나 [＋ 찾기]로 친구를 만들어 봐요 💗</small></div>';
       html += sorted.length
         ? sorted.map((f) => f.official ? `<div class="dm-row official"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">🎀</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${esc(f.nick)} <i class="off-badge">공식 ✔</i> <small>📌</small></b><small>개선사항·문의사항은 DM으로 알려 주세요 💌</small></span>
-          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${esc(f.emoji || '🙂')}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}</small></span>
-          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="DM">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="놀러 가기">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>`).join('')
+          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${esc(f.emoji || '🙂')}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}${this.isToss(f.uid) ? ' · 📵 토스 앱' : ''}</small></span>
+          <span class="pp-acts">${on('dm') ? (this.isToss(f.uid) ? `<button class="no-dm" data-nodm="1" title="토스 앱이라 DM을 못 받아요">💬</button>` : `<button data-dm="${esc(f.uid)}" title="DM">💬</button>`) : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="놀러 가기">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>`).join('')
         : '';
       html += '<div class="off-show-slot"></div>';
     } else if (sub === 'in') {
@@ -211,6 +211,7 @@ export class PeopleApp {
     }
     body.innerHTML = html;
     if (sub === 'list' && !fd.list.some((f) => f.official)) this.offerOfficialShow(body.querySelector('.off-show-slot'));
+    if (sub === 'list') this.loadPlatforms(fd.list.filter((f) => !f.official).map((f) => f.uid), s);
     const find = async () => {
       const v = body.querySelector('.gp-input')?.value.trim();
       if (!v) return this.toast('닉네임을 써 주세요');
@@ -228,6 +229,7 @@ export class PeopleApp {
         this.fsub = d.sub;
         return this.renderRoot();
       }
+      if (d.nodm) return this.toast(errText('no_dm_app'));
       if (d.a === 'find') return find();
       if (d.a === 'off-show') return this.showOfficial();
       if (d.a === 'fi-share') return this.shareInvite(false);
@@ -280,6 +282,18 @@ export class PeopleApp {
     if (r?.error) return this.toast(errText(r.error));
     this.toast('🎀 공식 갸루가 친구 목록 맨 위에 다시 보여요');
     this.renderRoot();
+  }
+
+  // 📵 친구·모임 사람들의 판 (schema-28) — 토스 판이면 DM·모임 초대를 막음. 바뀌면 화면 다시 그림
+  isToss(uid) {
+    return this.plat?.[uid] === 'toss';
+  }
+  async loadPlatforms(uids, s) {
+    if (!uids.length || !this.api.platformsOf) return;
+    const r = await this.api.platformsOf(uids);
+    const before = JSON.stringify(this.plat || {});
+    this.plat = { ...(this.plat || {}), ...(r || {}) };
+    if (JSON.stringify(this.plat) !== before && this.screen === s && this.phone.cur.app === 'people') this.renderRoot();
   }
 
   friendMenu(f) {
@@ -522,11 +536,13 @@ export class PeopleApp {
     const [fs, ms] = await Promise.all([this.api.friends(), this.api.groupMembers(gid)]);
     if (this.screen !== s) return;
     const inGroup = new Set(Array.isArray(ms) ? ms.map((m) => m.uid) : []);
-    const list = (fs || []).filter((f) => !inGroup.has(f.uid));
+    const list = (fs || []).filter((f) => !inGroup.has(f.uid) && !f.official);
     const room = GROUP_MAX - inGroup.size;
+    if (this.api.platformsOf) this.plat = { ...(this.plat || {}), ...((await this.api.platformsOf(list.map((f) => f.uid))) || {}) };
+    if (this.screen !== s) return;
     s.innerHTML = `${head('💌 친구 초대')}<div class="pp-form">
       <p class="gp-note">💞 친구만 바로 초대할 수 있어요 · 남은 자리 ${room}명 · 초대받은 사람이 수락하면 들어와요</p>
-      <div class="pp-checks">${list.length ? list.map((f) => `<label class="dm-row"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(f.nick)}</b></span><input type="checkbox" value="${esc(f.uid)}" /></label>`).join('')
+      <div class="pp-checks">${list.length ? list.map((f) => `<label class="dm-row${this.isToss(f.uid) ? ' is-hidden' : ''}"><span class="dm-av">${esc(f.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(f.nick)}</b>${this.isToss(f.uid) ? '<small>📵 토스 앱이라 모임에 들어올 수 없어요</small>' : ''}</span><input type="checkbox" value="${esc(f.uid)}" ${this.isToss(f.uid) ? 'disabled' : ''} /></label>`).join('')
         : '<div class="gp-empty">초대할 수 있는 친구가 없어요</div>'}</div>
       <button class="gp-wide main" data-a="send" ${list.length ? '' : 'disabled'}>초대 보내기</button></div>`;
     s.querySelector('[data-a=send]').onclick = async () => {
@@ -535,7 +551,8 @@ export class PeopleApp {
       if (uids.length > room) return this.toast(errText('group_full'));
       const r = await this.api.groupInvite(gid, uids);
       if (r?.error) return this.toast(errText(r.error));
-      this.toast(`💌 ${r.sent}명에게 초대를 보냈어요${r.skipped?.length ? ` (${r.skipped.length}명은 보낼 수 없었어요)` : ''}`);
+      const noApp = (r.skipped || []).filter((x) => x === 'no_dm_app').length;
+      this.toast(`💌 ${r.sent}명에게 초대를 보냈어요${r.skipped?.length ? ` (${r.skipped.length}명은 보낼 수 없었어요${noApp ? ` — 📵 토스 앱 ${noApp}명` : ''})` : ''}`);
       this.phone.back();
     };
   }

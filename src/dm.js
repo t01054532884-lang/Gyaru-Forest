@@ -168,17 +168,21 @@ export class DmApp {
         if (Array.isArray(ms)) for (const m of ms) if (!m.me && m.uid !== this.api.me && !people.has(m.uid)) people.set(m.uid, { uid: m.uid, nick: m.nick, emoji: m.emoji, tag: `${g.emoji} ${g.name}` });
       }
     for (const b of blocks || []) people.delete(b);
+    // 📵 토스 앱 친구는 흐리게 (schema-28)
+    const plat = this.api.platformsOf ? (await this.api.platformsOf([...people.keys()].filter((u) => !people.get(u).official))) || {} : {};
+    if (this.screen !== s) return;
     const el = s.querySelector('.dm-list');
     if (!el) return;
     const groupRows = Array.isArray(groups) && groups.length
       ? `<div class="gp-sec">🎀 모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${esc(g.emoji)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
       : '';
     el.innerHTML = `<div class="gp-sec">💞 친구 · 같은 모임 멤버</div>${people.size
-      ? [...people.values()].map((p) => `<button class="dm-row${p.official ? ' official' : ''}" data-u="${esc(p.uid)}"><span class="dm-av">${esc(p.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(p.nick)}${p.official ? ' <i class="off-badge">공식 ✔</i>' : ''}</b><small>${esc(p.tag)}</small></span></button>`).join('')
+      ? [...people.values()].map((p) => `<button class="dm-row${p.official ? ' official' : ''}${plat[p.uid] === 'toss' ? ' is-hidden' : ''}" data-u="${esc(p.uid)}" ${plat[p.uid] === 'toss' ? 'data-nodm="1"' : ''}><span class="dm-av">${esc(p.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(p.nick)}${p.official ? ' <i class="off-badge">공식 ✔</i>' : ''}</b><small>${esc(p.tag)}${plat[p.uid] === 'toss' ? ' · 📵 토스 앱이라 DM을 못 받아요' : ''}</small></span></button>`).join('')
       : '<div class="gp-empty">아직 친구가 없어요<br/><small>방에 놀러 가서 친구 신청을 해 봐요 💗</small></div>'}${groupRows}`;
     el.onclick = async (e) => {
       const th = e.target.closest('[data-th]')?.dataset.th;
       if (th) return this.phone.push('dm', { thread: th });
+      if (e.target.closest('[data-nodm]')) return this.toast(errText('no_dm_app'));
       const u = e.target.closest('[data-u]')?.dataset.u;
       if (!u) return;
       const r = await this.api.openPair(u);

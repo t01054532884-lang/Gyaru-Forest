@@ -3,8 +3,8 @@
 // 아직 없는 앱은 '준비 중'. 새 DM·알림이 있으면 하단 바 📱 에 숫자 점.
 // 화면 안 이동: 스택(뒤로 ‹ · Esc). 게임은 뒤에 그대로 (game.mode = 'phone' 동안 걷기·단축키 멈춤)
 import './phone.css';
-import { on, onFeatures } from './features.js';
-import { createDmApi } from './dmApi.js';
+import { on, onFeatures, FLAVOR } from './features.js';
+import { createDmApi, errText } from './dmApi.js';
 import { esc, head, soon, ask, clock } from './phoneKit.js';
 import { DmApp } from './dm.js';
 import { PeopleApp, NotiApp, takeLinksFromUrl, pendingJoin, pendingFriend, clearPendingFriend, friendAcceptText, notiItems, notiCount } from './groups.js';
@@ -309,6 +309,11 @@ export class Phone {
 
   watchNet() {
     const net = this.game.net;
+    // 📵 접속하면 내 판(web·ios·android·toss)을 서버에 한 번 남김 → 토스 판 친구에게 DM 안 보내게 (schema-28)
+    if (net?.opts && this.api?.setPlatform && !this.platformSent) {
+      this.platformSent = true;
+      this.api.setPlatform(FLAVOR);
+    }
     if (!net?.on || net === this.netSeen) return;
     this.netSeen = net;
     net.on('village', (m) => !m.circle && this.villageAlone());
@@ -420,7 +425,7 @@ export class Phone {
     if (!this.isOpen) this.open();
     if (!this.isOpen) return;
     const r = await this.api.openPair(uid);
-    if (r?.error) return ask(this.el.querySelector('.gp-shell'), { title: '지금은 DM을 보낼 수 없는 상대예요' });
+    if (r?.error) return ask(this.el.querySelector('.gp-shell'), { title: r.error === 'no_dm_app' ? errText('no_dm_app') : '지금은 DM을 보낼 수 없는 상대예요', body: r.error === 'no_dm_app' ? '이 친구가 웹이나 아이폰 앱으로 들어오면 다시 보낼 수 있어요.' : '' });
     this.unmountCur();
     this.stack = [{ app: 'dm', arg: {} }];
     this.go('dm', { thread: r.thread_id });

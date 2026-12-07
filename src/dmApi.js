@@ -35,6 +35,7 @@ export const ERR_TEXT = {
   too_many_groups: '모임은 10개까지 들어갈 수 있어요',
   readonly: '지금은 읽기만 할 수 있는 대화방이에요',
   not_owner: '👑 방장만 할 수 있어요',
+  no_dm_app: '📵 이 친구는 토스 앱이라 DM을 못 받아요',
   no_profile: '✏️ 닉네임을 먼저 정해 주세요',
   not_found: '찾을 수 없어요 (만료됐거나 없어졌어요)',
   not_ready: '🛠️ DM 서버를 준비하고 있어요 — 조금만 기다려 주세요',
@@ -250,6 +251,7 @@ export class MockDmApi extends Emitter {
     await this.wait();
     const mate = uid === OFFICIAL || this.db.friends.includes(uid) || this.db.groups.some((g) => g.members.includes(uid) && g.members.includes(ME));
     if (!mate || this.blocked(uid) || !BOTS[uid]) return { error: 'unavailable' };
+    if (uid === 'm-yuri') return { error: 'no_dm_app' }; // 📵 흉내
     let t = Object.values(this.db.threads).find((x) => x.kind === 'pair' && x.other === uid);
     if (!t) {
       t = { id: 't-' + uid, kind: 'pair', other: uid, members: [ME, uid], pinned: false, hidden: false, reads: { [ME]: 0, [uid]: 0 }, msgs: [] };
@@ -297,6 +299,11 @@ export class MockDmApi extends Emitter {
   }
   async officialAccount() {
     return { uid: OFFICIAL, nick: BOTS[OFFICIAL].nick };
+  }
+  // 📵 판 흉내: 유리 = 토스 앱 (schema-28)
+  setPlatform() {}
+  async platformsOf(uids) {
+    return Object.fromEntries((uids || []).map((u) => [u, u === 'm-yuri' ? 'toss' : 'web']));
   }
   async officialShow() {
     this.db.officialHidden = false;
@@ -561,6 +568,7 @@ export class MockDmApi extends Emitter {
     for (const u of uids) {
       if (g.members.length >= GROUP_MAX) { skipped.push('group_full'); continue; }
       if (!this.db.friends.includes(u) || g.members.includes(u)) { skipped.push('unavailable'); continue; }
+      if (u === 'm-yuri') { skipped.push('no_dm_app'); continue; } // 📵 흉내
       // 가짜: 초대받은 친구는 2초 뒤 바로 수락
       sent++;
       setTimeout(() => {
@@ -755,6 +763,20 @@ export class ServerDmApi extends Emitter {
     const r = await this.call('official_account');
     if (r?.uid) this._official = r;
     return r?.uid ? r : null;
+  }
+  // 📵 내 판 남기기 · 친구·모임 사람들의 판 (schema-28). 서버에 아직 없으면 조용히 넘어감 → 다 web 으로 봄
+  setPlatform(p) {
+    return this.call('set_platform', { p });
+  }
+  async platformsOf(uids) {
+    this._plat ||= new Map(); // uid → { p, at }
+    const now = Date.now();
+    const need = [...new Set(uids || [])].filter((u) => !(this._plat.get(u)?.at > now - 300000));
+    if (need.length) {
+      const r = await this.call('platforms_of', { uids: need.slice(0, 200) });
+      for (const u of need) this._plat.set(u, { p: (r && !r.error && r[u]) || 'web', at: now });
+    }
+    return Object.fromEntries((uids || []).map((u) => [u, this._plat.get(u)?.p || 'web']));
   }
   async officialShow() {
     const r = await this.call('official_show');
