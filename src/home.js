@@ -4,7 +4,7 @@
 // 스토리: 방 위 동그라미 줄(24시간) + 올리기 창(😊 기분 · ✍️ 글 · 📷 사진 · 📸 방 사진은 사진 모드에서)
 // 서버: homeNet.js (schema-18·19). 서버가 없으면 내 홈피만 이 기기 값(state.home)으로
 import * as net from './homeNet.js';
-import { POSES, MOODS, BGMS, VIS, homeErrText } from './homeNet.js';
+import { POSES, MOODS, BGMS, DEFAULT_BGM, VIS, homeErrText } from './homeNet.js';
 import { uploadPhotoFlow, signedUrls, markReported } from './photoUpload.js';
 import { room2d } from './room2d.js';
 import { on } from './features.js';
@@ -88,7 +88,7 @@ export class HomeUI {
       </div>
       <div class="hc-pill" title="TODAY">${m ? esc(m.emoji || '💭') : '💭'} · 👀 <b>${d.today | 0}</b></div>
       <div class="hc-side"><div class="hc-count">TODAY <b>${d.today | 0}</b> · TOTAL <b>${d.total | 0}</b></div>
-        ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악">${this.audio && !this.audio.paused ? '⏸' : '▶'} 🎵 ${esc(BGMS.find(([k]) => k === d.bgm)?.[1] || '')}</button>` : ''}</div>`;
+        ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악">${this.audio && !this.audio.paused ? '⏸' : '▶'} 🎵 ${esc(BGMS.find(([k]) => k === d.bgm)?.[1] || BGMS[0][1])}</button>` : ''}</div>`;
     this.place();
     if (d.banner_path) {
       const urls = await signedUrls('banners', [d.banner_path]);
@@ -141,7 +141,7 @@ export class HomeUI {
     }
     if (!this.audio || this.audio.dataset.id !== id) {
       this.stopBgm();
-      this.audio = new Audio(`/bgm/${id}.mp3`);
+      this.audio = new Audio(`/bgm/${BGMS.some(([k]) => k === id) ? id : DEFAULT_BGM}.mp3`); // 곡 파일 없는 번호(예전 기본 bgm_01)는 기본 곡
       this.audio.dataset.id = id;
       this.audio.loop = true;
       this.audio.volume = 0.5;

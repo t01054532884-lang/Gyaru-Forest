@@ -47,7 +47,10 @@ export const POSES = [
   ['makeup', '💄 화장 중'], ['sleeping', '😴 자는 중'], ['party', '🎉 파티'], ['shopping', '🛍️ 쇼핑'], ['music', '🎧 음악'], ['gaming', '🎮 게임'],
 ];
 export const MOODS = ['😊', '🥰', '😴', '😎', '🥺', '😤', '🤩', '😵‍💫', '🫠', '💖'];
-export const BGMS = Array.from({ length: 12 }, (_, i) => [`bgm_${String(i + 1).padStart(2, '0')}`, ['리본 핑크', '블랙 갸루', 'Y2K 반짝이', '썸머 태닝', '체리 레트로', '파스텔 드림', '별밤', '신남', '잔잔', '새벽', '비 오는 날', '파티'][i]]);
+// 🎵 홈피 배경음악: 지금은 기본 곡 하나(제작자 12/7 선택 — Higgsfield 'Y2K 갸루팝', public/bgm/bgm_03.mp3).
+// 서버는 bgm_01~12 를 받지만 곡 파일이 있는 것만 고를 수 있게 보여 줌. 유료 음악은 아직 안 함(제작자 12/7).
+export const DEFAULT_BGM = 'bgm_03';
+export const BGMS = [['bgm_03', 'Y2K 갸루팝']];
 export const VIS = [['public', '🌸 전체'], ['friends', '💗 친구'], ['private', '🔒 나만']];
 export function homeErrText(e) {
   return (
