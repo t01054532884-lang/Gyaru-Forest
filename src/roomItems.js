@@ -80,7 +80,7 @@ export const ROOM_ITEMS = {
 //   2D 칸: 바닥 [x칸(오른쪽 아래), z칸(왼쪽 아래)] · 벽 [가로 칸, 세로 줄] / 같은 물건은 3D code 를 그대로 (보유 수 유지)
 //   맞춤: surfaceK = 그림 높이 중 윗면 비율(위에 올리기) · scale · shear:false(이미 비스듬히 그린 벽 그림) · overDecor(창문·문 위에도)
 //   특수 동작(2팀 propFx.js): sit(앉기) · seats(앉을 자리 수, 기본 1) · fx: 'lava'(빛·색 바뀜, 눌러서 켜기/끄기) | 'sparkle'(눌러서 반짝)
-//   · light(따뜻한 빛) · tapFx: 'claw'(뽑기 반짝·결과) | 'bgm'(홈피 배경음악 켜기/끄기) — store 📦(넣어 두기)는 아직 표시만
+//   · light(따뜻한 빛) · tapFx: 'claw'(뽑기 반짝·결과) | 'bgm'(홈피 배경음악 켜기/끄기) — 📦는 12/7 결정으로 '위에 올리기'만(surfaceK, 바닥 가구만)
 // 신상 2차·3차 공개일 (기획 21번 7-1 "2주 뒤" — 1차 12/7 기준). 관리자팀이 날짜만 바꾸면 됨
 const OPEN_2 = '2026-12-21T00:00:00+09:00';
 const R2D = [
@@ -149,19 +149,19 @@ const R2D = [
   ['socks_basket', 'SMALL_Socks_Basket_A', 'small', [1, 1], '루즈삭스 바구니', 170, 0, { newLine: true }],
   ['rug_leopard', 'RUG_Leopard_A', 'rug', [3, 2], '호피 러그', 340, 0, { newLine: true }],
   // ✨ 신상 2차 가구 9 · 3차 벽 5 (관리자팀 그림 496fa2d · 기획 21번 1번 표 가격 · 7-1 '2주 뒤') — openAt 전엔 상점에 안 나옴
-  // 특징 표시(기획 표 💡📦👆 — 동작은 2팀 propFx가 fx로 붙임): light 💡 · store 📦 넣어 두기 · tapFx 👆('claw' 뽑기 · 'bgm' 배경음악)
+  // 특징 표시(기획 표 💡📦👆 — 동작은 2팀 propFx가 fx로 붙임): light 💡 · 📦 = surfaceK 위에 올리기 · tapFx 👆('claw' 뽑기 · 'bgm' 배경음악)
   ['bed_cloud', 'FUR_Bed_Cloud_A', 'floor', [3, 2], '구름 침대', 1000, 0, { newLine: 2, openAt: OPEN_2, sit: true }],
   ['bed_bunk', 'FUR_Bed_Bunk_A', 'floor', [3, 2], '핑크 이층 침대', 1300, 0, { newLine: 2, openAt: OPEN_2, sit: true, seats: 2 }],
   ['stool_vanity', 'FUR_Stool_Vanity_A', 'floor', [1, 1], '화장대 스툴', 180, 0, { newLine: 2, openAt: OPEN_2, sit: true }],
   ['chair_gaming', 'FUR_Chair_Gaming_A', 'floor', [1, 1], '핑크 게이밍 의자', 340, 0, { newLine: 2, openAt: OPEN_2, sit: true }],
-  ['showcase_dessert', 'FUR_Showcase_Dessert_A', 'floor', [2, 1], '디저트 쇼케이스', 800, 0, { newLine: 2, openAt: OPEN_2, light: true, store: true }],
-  ['fridge_retro', 'FUR_Fridge_Retro_A', 'floor', [1, 1], '레트로 미니 냉장고', 700, 0, { newLine: 2, openAt: OPEN_2, store: true, surfaceK: 0.66 }],
+  ['showcase_dessert', 'FUR_Showcase_Dessert_A', 'floor', [2, 1], '디저트 쇼케이스', 800, 0, { newLine: 2, openAt: OPEN_2, light: true }],
+  ['fridge_retro', 'FUR_Fridge_Retro_A', 'floor', [1, 1], '레트로 미니 냉장고', 700, 0, { newLine: 2, openAt: OPEN_2, surfaceK: 0.66 }],
   ['claw_machine', 'FUR_ClawMachine_A', 'floor', [1, 1], '인형 뽑기 기계', 900, 0, { newLine: 2, openAt: OPEN_2, tapFx: 'claw' }],
   ['arch_flower', 'FUR_Arch_Flower_A', 'floor', [2, 1], '꽃 아치', 700, 0, { newLine: 2, openAt: OPEN_2 }],
   ['turntable', 'FUR_Turntable_A', 'floor', [1, 1], '턴테이블', 340, 0, { newLine: 2, openAt: OPEN_2, tapFx: 'bgm' }],
   ['poster_magazine', 'WALL_Poster_Magazine_A', 'wall', [1, 2], '갸루 잡지 포스터', 170, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.8 }],
   ['frame_checker', 'WALL_Frame_Checker_A', 'wall', [1, 1], '체커 액자', 170, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.4 }],
-  ['shelf_ribbon', 'WALL_Shelf_Ribbon_A', 'wall', [2, 1], '리본 벽선반', 300, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.3, store: 2 }],
+  ['shelf_ribbon', 'WALL_Shelf_Ribbon_A', 'wall', [2, 1], '리본 벽선반', 300, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.3 }],
   ['clock_heart_gold', 'WALL_Clock_HeartGold_A', 'wall', [1, 1], '하트 벽시계 골드', 200, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.4 }],
   ['butterfly_wall', 'WALL_Butterfly_Sticker_A', 'wall', [2, 2], '나비 스티커 벽', 200, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.3 }],
 ];
