@@ -30,6 +30,7 @@ export const ERR_TEXT = {
   daily_photo_limit: `오늘 보낼 수 있는 사진(${DAILY_PHOTOS}장)을 다 썼어요`,
   too_big: '사진이 너무 커요 (400KB)',
   temp_protect: '🛡️ 신고가 접수돼 이 대화방은 잠시(1시간) 쉬어요',
+  chat_banned: '🔇 운영 정책 위반으로 채팅이 잠시 제한됐어요 (⚙️ 설정 › 제재·이의 신청)',
   feature_off: '이 버전에서는 쓸 수 없어요',
   group_full: `모임은 ${GROUP_MAX}명까지예요`,
   too_many_groups: '모임은 10개까지 들어갈 수 있어요',

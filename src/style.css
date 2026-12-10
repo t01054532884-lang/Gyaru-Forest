@@ -932,3 +932,9 @@ body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #st
 }
 /* 처음 해 보기: 상태 카드(아래 끝 ≈150px) 아래로 */
 @media (min-width: 761px) { #checklist { top: 164px; } }
+
+/* 📄 약관·운영 정책 (settings terms) */
+.st-policy { max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+.st-pol-h { margin: 12px 0 4px; font-size: 14px; }
+.st-pol { margin: 0 0 6px 18px; padding: 0; font-size: 12.5px; line-height: 1.55; }
+.st-pol li { margin: 2px 0; }

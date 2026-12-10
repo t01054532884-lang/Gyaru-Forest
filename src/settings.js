@@ -1,7 +1,8 @@
 // ⚙️ 설정 메뉴 (기획 06): 화면 왼쪽 아래 모서리 버튼 · Esc로 열기 · 바꾸면 바로 저장
 // 채팅 표시·소리·그래픽은 이 기기(브라우저)에만 저장. 안전(귓속말·친구·차단·이의 신청)은 서버 연결 후 user_settings 표로.
 import { ENABLED as ONLINE } from './multiplayer.js';
-import { signOut, getSession, rest, myAccount, linkProvider, signInProvider, AUTH_NOTICE } from './auth.js';
+import { signOut, getSession, rest, rpc, myAccount, linkProvider, signInProvider, AUTH_NOTICE } from './auth.js';
+import { policyHtml } from './policyText.js';
 import { on } from './features.js';
 
 const KEY = 'garu-settings';
@@ -35,7 +36,7 @@ const MENU = [
     { id: 'whisper', label: '💌 귓속말 받기', needsOnline: true },
     { id: 'friends', label: '💗 친구·공개', needsOnline: true },
     { id: 'block', label: '🚫 차단 목록', needsOnline: true },
-    { id: 'appeal', label: '🛡️ 제재·이의 신청', locked: true },
+    { id: 'appeal', label: '🛡️ 제재·이의 신청', needsOnline: true },
   ] },
   { group: '💬 채팅·화면', items: [
     { id: 'chat', label: '💬 채팅 표시' },
@@ -44,14 +45,14 @@ const MENU = [
   ] },
   { group: '👤 계정', items: [
     { id: 'account', label: '👤 내 계정' },
-    { id: 'terms', label: '📄 약관·문의' },
+    { id: 'terms', label: '📄 약관·운영 정책' },
   ] },
 ];
 const LOCK_TEXT = {
   whisper: '귓속말을 누구에게 받을지 고르는 곳이에요 (모두 · 친구만 · 아무도).',
   friends: '친구 신청 받기, 친구에게 내 접속·맵 보이기, 친구 접속 알림을 고르는 곳이에요.',
   block: '차단한 사람 목록과 [차단 풀기]가 나오는 곳이에요.',
-  appeal: '받은 제재와 이의 신청 결과를 보는 곳이에요.',
+  appeal: '받은 제재와 이유를 보고, 공식 갸루 DM으로 이의 신청하는 곳이에요.',
 };
 
 export class SettingsUI {
@@ -324,9 +325,46 @@ export class SettingsUI {
         this.game.reset();
       };
       acts.appendChild(reset);
+      if (ONLINE) {
+        const del = document.createElement('button');
+        del.className = 'soft danger';
+        del.textContent = '회원 탈퇴';
+        del.onclick = async () => {
+          if (!confirm('회원 탈퇴할까요?\n계정·닉네임·방·친구·대화 참여 기록이 바로 지워지고 되돌릴 수 없어요.')) return;
+          if (!confirm('한 번 더 확인할게요. 정말 탈퇴할까요?')) return;
+          try {
+            const s2 = await getSession();
+            if (!s2) return this.game.toast('로그인된 계정이 없어요');
+            const r = await rpc(s2, 'delete_my_account');
+            if (r?.error === 'sanctioned') return this.game.toast('정지 중에는 탈퇴할 수 없어요. 공식 갸루 DM으로 문의해 주세요');
+            if (!r?.ok) return this.game.toast('⚠️ 탈퇴하지 못했어요');
+            signOut();
+            this.game.reset();
+          } catch (e) {
+            this.game.toast('⚠️ ' + e.message);
+          }
+        };
+        acts.appendChild(del);
+      }
       body.appendChild(acts);
+    } else if (id === 'appeal') {
+      const box = p('불러오는 중…', 'st-info');
+      const KIND = { warn: '⚠️ 경고', chat_ban: '🔇 채팅 금지', suspend: '⛔ 일시 정지', perma: '⛔ 영구 정지' };
+      const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+      getSession()
+        .then((s2) => (s2 ? rpc(s2, 'my_sanctions') : []))
+        .then((list) => {
+          box.innerHTML = !list?.length
+            ? '받은 제재가 없어요 💗'
+            : list.map((x) => `<div>${KIND[x.kind] || x.kind} · ${esc(x.reason)} <small>${when(x.at)}${x.until ? ' ~ ' + when(x.until) : ''}${x.revoked ? ' (취소됨)' : ''}</small></div>`).join('');
+        })
+        .catch(() => (box.textContent = '⚠️ 불러오지 못했어요'));
+      p('제재가 잘못됐다고 생각하면 친구 목록 맨 위 <b>공식 갸루</b>에게 DM으로 이의 신청을 보내 주세요. 운영자가 다시 확인해요.');
     } else if (id === 'terms') {
-      p('📄 이용약관 · 개인정보 처리방침 · 운영 문의 메일은 곧 열려요.');
+      const w = document.createElement('div');
+      w.className = 'st-policy';
+      w.innerHTML = policyHtml(esc);
+      body.appendChild(w);
     }
   }
 }
