@@ -22,7 +22,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.gyaruvillage.app
       vars:
-        APP_STORE_APPLE_ID: 0 # TODO: App Store Connect '갸루 빌리지' 앱 Apple ID(숫자)로 바꾸기
+        APP_STORE_APPLE_ID: 6845985772 # App Store Connect 갸루 빌리지 (12/11 생성)
       node: 22
       xcode: latest
     scripts:
