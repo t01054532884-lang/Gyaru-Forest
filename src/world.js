@@ -89,7 +89,7 @@ export function buildWorld(scene) {
   scene.add(house);
   colliders.push({ x: -10, z: -9, r: 1.95 }, { x: -8, z: -9, r: 1.95 }, { x: -7.1, z: -6.5, r: 0.25 });
 
-  // ── 루루의 씨앗 가게 (노점) ──────────────────
+  // ── 루루 팬시숍 (노점) — 제작자 12/11: 예전 '씨앗가게' 간판을 팬시숍으로, 멀리서도 보이게 크게 (기획 패치 참고) ──
   const stall = new THREE.Group();
   stall.position.set(10.5, 0, 4);
   stall.rotation.y = -0.6;
@@ -106,10 +106,10 @@ export function buildWorld(scene) {
   const bagColors = ['#ff4d6d', '#ff9a3c', '#ff8fc7', '#b6f0c2', '#ffe38a'];
   bagColors.forEach((c, i) => stall.add(mesh(new THREE.BoxGeometry(0.28, 0.32, 0.2), c, -0.9 + i * 0.45, 1.12, 0.05)));
   const stallSign = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.8, 0.45),
-    new THREE.MeshBasicMaterial({ map: signTexture('루루 씨앗가게', '#ffffff', '#ff4fa0') })
+    new THREE.PlaneGeometry(2.6, 0.65),
+    new THREE.MeshBasicMaterial({ map: signTexture('🎀 루루 팬시숍', '#ffffff', '#ff4fa0') })
   );
-  stallSign.position.set(0, 2.05, 0.82);
+  stallSign.position.set(0, 2.15, 0.82);
   stallSign.rotation.x = -0.25;
   stall.add(stallSign);
   scene.add(stall);
