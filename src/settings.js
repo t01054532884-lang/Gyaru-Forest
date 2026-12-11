@@ -290,7 +290,19 @@ export class SettingsUI {
       body.appendChild(lbox);
       (ONLINE ? myAccount() : Promise.resolve(null)).then((a) => {
         const name = { kakao: '카카오', apple: 'Apple' };
-        if (!a) return (login.innerHTML = '<b>로그인</b> 아직 없음 (닉네임을 정하면 게스트 계정이 생겨요)');
+        if (!a) {
+          // 처음 온 기기: 이미 카카오·Apple을 이어 둔 계정이 있으면 바로 그 계정으로 들어오기
+          login.innerHTML = '<b>로그인</b> 아직 없음 (닉네임을 정하면 게스트 계정이 생겨요' + (provs.length && ONLINE ? ' · 이미 계정이 있으면 아래에서 로그인' : '') + ')';
+          if (ONLINE)
+            for (const [id, label] of provs) {
+              const b = document.createElement('button');
+              b.className = 'soft';
+              b.textContent = label + '로 로그인';
+              b.onclick = () => signInProvider(id);
+              lbox.appendChild(b);
+            }
+          return;
+        }
         login.innerHTML = a.guest
           ? '<b>로그인</b> 게스트 <small>— 기기를 바꾸거나 기록을 지우면 계정을 잃어요' + (provs.length ? '. 아래에서 로그인하면 지금 기록 그대로 지켜져요' : ' (카카오·Apple 로그인은 곧 열려요)') + '</small>'
           : '<b>로그인</b> ' + a.providers.map((x) => name[x] || x).join(' · ') + ' 연결됨 ✅';
