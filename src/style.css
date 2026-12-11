@@ -809,6 +809,8 @@ body.garden-open #menubar, body.garden-open #room-bar, body.garden-open #hud .ca
 #doll-stage canvas { height: 94%; width: auto; max-width: 100%; object-fit: contain; }
 #doll-stage .ds-expr { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; pointer-events: auto; }
 #doll-stage .ds-expr button { border: 2px solid #f3c2da; background: #fff; border-radius: 50%; width: 40px; height: 40px; font-size: 20px; }
+#doll-stage .ds-zoom { display: none; }
+#doll-stage.makeup .ds-zoom { display: block; }
 #doll-stage .ds-expr .on { border-color: var(--pink); box-shadow: 0 0 0 3px #ffd1e6; }
 /* 가방 창(옷 갈아입기)일 땐 가방을 오른쪽으로, 큰 그림은 왼쪽 */
 #doll-stage.bag { right: min(500px, 50vw); }

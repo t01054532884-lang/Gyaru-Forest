@@ -482,9 +482,16 @@ export class UI {
   }
 
   // ── 힐링캠프 (앉아서 불멍 · 바베큐) ─────────
-  showCamp(show) {
+  showCamp(show, { hammock = false } = {}) {
     $('camp-panel').classList.toggle('hidden', !show);
     if (!show) return;
+    // 🛏️ 해먹: 바베큐 버튼 없이 '일어나기'만
+    for (const id of ['camp-grill', 'camp-eat', 'camp-bar']) $(id).classList.toggle('hidden', hammock || (id !== 'camp-grill'));
+    if (hammock) {
+      $('camp-status').textContent = '🌙 해먹에 누워 밤하늘 구경 중… 별이 반짝반짝';
+      $('camp-up').onclick = () => this.game.standUp();
+      return;
+    }
     $('camp-grill').onclick = () => this.game.openGrill();
     $('camp-eat').onclick = () => this.game.eatGrill();
     $('camp-up').onclick = () => this.game.standUp();

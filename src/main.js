@@ -736,6 +736,14 @@ const game = {
     player.rotation.y = Math.atan2(cur.fire.x - seat.pos.x, cur.fire.z - seat.pos.z);
     setHeld(player, null);
     document.body.classList.add('camp-open');
+    // 🛏️ 해먹 (제작자 12/11 "해먹에 누우면 불멍으로 바뀜 → 밤하늘이 보이게"): 누운 눈높이에서 하늘을 올려다봄 · 바베큐 없음
+    if (seat.hammock) {
+      player.visible = false;
+      document.body.classList.add('hammock-open');
+      game.ui.showCamp(true, { hammock: true });
+      game.toast('🌙 해먹에 누워 밤하늘 구경… 별똥별 보이면 소원 빌기 ✨');
+      return;
+    }
     game.ui.showCamp(true);
     game.ui.campUpdate(grilling);
     game.toast('🔥 타닥타닥… 불멍 타임');
@@ -753,6 +761,8 @@ const game = {
       player.position.copy(out);
     }
     campSeat = null;
+    player.visible = true;
+    document.body.classList.remove('hammock-open');
     player.userData.body.position.y = 0;
     if (player.userData.tag) player.userData.tag.visible = true;
     document.body.classList.remove('camp-open');
@@ -1661,6 +1671,12 @@ function updateCamera(dt) {
   } else if (cur.fixedCam) {
     // 🎀 내 방: 앞 두 면이 열린 방을 높은 사선에서 고정으로
     cur.fixedCam(camPos, camLook, camera.aspect);
+  } else if (game.mode === 'camp' && campSeat?.hammock) {
+    // 🌙 해먹: 누운 자리에서 달 쪽 밤하늘을 올려다봄 (천천히 흔들흔들)
+    const hp = campSeat.pos, sway = Math.sin(clock.elapsedTime * 0.5) * 0.25;
+    camPos.set(hp.x + sway * 0.3, 1.85, hp.z - 0.4);
+    camLook.set(hp.x - 15 + sway * 4, 10 + Math.sin(clock.elapsedTime * 0.21) * 1.2, hp.z - 22);
+    slow = true;
   } else if (game.mode === 'camp' && campSeat) {
     // 불멍: 앉은 자리 어깨 너머(살짝 옆)에서 천천히 흔들리며 모닥불을 바라봄
     const portrait = camera.aspect < 0.8; // 세로 화면은 옆 각도를 줄이고 더 멀리서 (내 캐릭터가 화면 안에 들어오게)

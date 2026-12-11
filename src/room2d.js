@@ -728,6 +728,17 @@ function drawNana(n = S.nana) {
     ctx.fill();
   }
   ctx.translate(sx, sy - bob);
+  if (seat?.[3] === 'lie') {
+    // 🛏️ 누운 자세: 인형을 침대 긴 방향(쿼터뷰 x축)으로 눕혀서 침대 위에 — 몸 가운데를 침대 가운데에
+    const dir = seat[4] || 1;
+    ctx.rotate(dir * -1.107);
+    ctx.scale((n.face * s * 0.92) / n.k, (s * 0.92) / n.k);
+    ctx.drawImage(n.img, -BIG.foot[0] * n.k, -BIG.foot[1] * n.k * 0.55);
+    ctx.restore();
+    if (S.mode === 'view' && n.key) S.personHits?.push([n, [sx - 0.9 * TW(), sy - 0.6 * TW(), 1.8 * TW(), 1.0 * TW()]]);
+    if (n.label || n.bubble) drawTags(n, sx, sy - 0.9 * TW());
+    return;
+  }
   if (seat?.[2]) {
     // 다리 아래쪽을 가려 가구에 앉은 것처럼 (앉은 자세 그림이 오기 전 임시)
     ctx.beginPath();

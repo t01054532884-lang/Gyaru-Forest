@@ -128,6 +128,22 @@ const PARTS = {
     }
     return { mask: svg(mask), line: svg(line), fixed: fixed ? svg(fixed) : null };
   },
+  // 실제 그림 몸 뒷모습용 뒤통수 (머리 가운데 x=512, 정수리 y≈262 ~ 목덜미 y≈650) — 가르마 선 없이 부드러운 결만
+  hairNape(style) {
+    const short = style === 'bob' || style === 'bun';
+    const N = smooth([[512, 196], [680, 222], [758, 350], [762, 470], [736, 580], [680, short ? 640 : 670], [512, short ? 668 : 700], [344, short ? 640 : 670], [288, 580], [262, 470], [266, 350], [344, 222]]);
+    let mask = fill(N) + fill(`M330 ${short ? 560 : 590} Q512 ${short ? 650 : 690} 694 ${short ? 560 : 590} L680 ${short ? 640 : 670} Q512 ${short ? 680 : 710} 344 ${short ? 640 : 670} Z`, SHADE);
+    let line = stroke(N) + stroke('M470 300 Q430 420 440 560 M560 300 Q600 420 588 560', 4) + stroke('M512 290 Q500 430 512 600', 3);
+    const fixed = stroke('M420 300 Q380 380 392 470', 14, 'rgba(255,255,255,0.45)') + stroke('M610 310 Q640 370 636 430', 9, 'rgba(255,255,255,0.35)');
+    if (style === 'bun') {
+      // 똥머리 두 개 (앞 그림과 같은 자리, 뒤에서 보면 좌우 그대로)
+      for (const x of [356, 668]) {
+        mask += ell(x, 262, 78, 70) + ell(x + 10, 278, 44, 36, SHADE);
+        line += stroke(`M${x - 78} 262 Q${x - 74} 196 ${x} 192 Q${x + 74} 196 ${x + 78} 262`) + stroke(`M${x - 44} 236 Q${x} 208 ${x + 44} 240`, 4);
+      }
+    }
+    return { mask: svg(mask), line: svg(line), fixed: svg(fixed) };
+  },
   hairFront(style) {
     if (REAL['hair_' + style]) return REAL['hair_' + style].front;
     const lock = style === 'bun' ? '' : both(fill(SIDE_LOCK));
@@ -316,6 +332,11 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic
       L.push({ n: 7, name: 'face', stages: [...eyeFx, 'lip', 'mole', 'point'] });
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
+  } else if (real && REAL['hair_' + hs]) {
+    // 💇 뒷모습 (제작자 12/11 "뒷머리 모양이 부자연스러움"): 실제 그림 머리(앞 모습의 뒷머리 = 어깨 뒤로 내려오는 머리)를 그대로 쓰고,
+    // 얼굴 자리 구멍만 뒤통수(코드)로 메움 → 앞모습과 같은 머리 모양·결
+    L.push({ n: 1, name: 'hairBack', part: PARTS.hairNape(hs), color: o.hair });
+    L.push({ n: 1, name: 'hairBack', part: REAL['hair_' + hs].back, color: o.hair });
   } else L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
   // 9 머리 장식 · 10 손 소품
   if (o.acc?.id) {
@@ -422,6 +443,22 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     }
     const im = imgs[i];
     if (!im) return;
+    // 💉 얼굴형 (제작자 12/11 "뷰티클리닉에서 얼굴형을 바꿔도 반영이 안 됨"): 실제 그림 몸 정면은 턱선을 줄·늘려 그림
+    // 앞·뒷머리도 얼굴 자리가 비어 있는 그림이라 같이 줄여야 틈이 안 생김
+    const shape = ['body', 'hairBack', 'hairFront'].includes(l.name) && dir === 'front' && realBody() && JAW[outfit?.faceShape];
+    if (shape) {
+      const tmp = document.createElement('canvas');
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      const tc = tmp.getContext('2d');
+      if (im.skin) tc.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
+      if (im.mask) tc.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
+      if (im.mask2) tc.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
+      if (im.fixed) tc.drawImage(im.fixed, ox, oy, TW, TH);
+      if (im.line) tc.drawImage(im.line, ox, oy, TW, TH);
+      warpJaw(ctx, tmp, shape, s, ox, oy);
+      return;
+    }
     if (im.skin) ctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
     if (im.mask) ctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) ctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
@@ -452,6 +489,27 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     ctx.restore();
   }
   return canvas;
+}
+// 얼굴형별 가로 비율 (큰 그림 y → 배율). 머리 가운데 x=512, 턱 끝 y≈668, 목은 그대로
+//   [시작 y, 끝 y, 끝에서 배율, 곡선] — 시작~끝 사이를 곡선으로 줄이거나 늘림
+const JAW = {
+  oval: [540, 672, 0.8, 1.3],
+  vline: [520, 676, 0.64, 1.1],
+  square: [560, 664, 1.14, 0.6],
+  long: [430, 676, 0.87, 0.5],
+};
+function warpJaw(ctx, src, [y0, y1, k, pw], s, ox, oy) {
+  const cx = ox + 512 * s, top = Math.floor(oy + y0 * s), bot = Math.ceil(oy + y1 * s);
+  ctx.drawImage(src, 0, 0, src.width, top, 0, 0, src.width, top); // 위쪽 그대로
+  ctx.drawImage(src, 0, bot, src.width, src.height - bot, 0, bot, src.width, src.height - bot); // 목·몸 그대로
+  for (let y = top; y < bot; y++) {
+    const t = Math.pow((y - top) / Math.max(1, bot - top), pw);
+    // 턱 끝 가까이(마지막 15%)는 목 폭으로 부드럽게 돌아오게
+    const back = Math.max(0, ((y - top) / (bot - top) - 0.85) / 0.15);
+    const f = 1 + (k - 1) * t * (1 - back * 0.6);
+    const w = src.width;
+    ctx.drawImage(src, 0, y, w, 1, cx - cx * f, y, w * f, 1);
+  }
 }
 // 귀 피어싱 자리: 매달리는 건 귓불 아래, 3연은 귓바퀴 따라
 const EAR_L = [300, 572];

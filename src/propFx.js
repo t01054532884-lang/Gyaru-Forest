@@ -76,7 +76,7 @@ function sit(it, D, api) {
     return true;
   }
   api.walk([...best.path, [best.seat[0] + 0.5, best.seat[1] + 0.5]]);
-  api.toast(`🪑 ${D.name || '가구'}에 앉아요`);
+  api.toast(/Bed_/.test(it.id) ? `🛏️ ${D.name || '침대'}에 누워요` : `🪑 ${D.name || '가구'}에 앉아요`);
   return true;
 }
 // 자리(target) 옆 4칸 중 갈 수 있는 곳까지의 가장 짧은 길. leave=true 면 그 칸 자체를 돌려줌
@@ -294,6 +294,8 @@ export function installPropFx(game) {
         .sort((a, b) => a.sx - b.sx);
       const i = Math.max(0, seats.findIndex((s) => s.cx === x && s.cz === z));
       const k = seats.length === 1 ? 0.5 : 0.3 + (0.4 * i) / (seats.length - 1);
+      // 🛏️ 침대는 눕기 (1팀 12/11 "침대에 누우면 다리가 잘려요"): [침대 가운데 x, y, 0, 'lie', 침대 방향(뒤집기면 -1)]
+      if (/Bed_/.test(it.id)) return [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.55, 0, 'lie', it.flip ? -1 : 1];
       return [rect[0] + rect[2] * k, rect[1] + rect[3] * 0.78, api.TH * 0.85];
     },
   });

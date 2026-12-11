@@ -47,6 +47,10 @@ const G = (key, name, opts) => ({ key, name, opts });
 const NAIL = [C('#ff9ec4', '베이비 핑크'), C('#ff3d7f', '핫핑크'), C('#ffffff', '화이트'), C('#1f1a1d', '블랙'), C('#e8202a', '레드'), C('#c8a2ff', '라벤더'), C('#9ad8ff', '하늘'), C('#ffe58a', '골드')];
 // 💅 네일 아트 (그림: public/makeup/nail/art — 아몬드 모양 기준, 다른 모양은 그 모양으로 잘라 얹음)
 const NAIL_ART = { noart: '없음', french: '프렌치', glitter: '글리터', leopard: '호피', heart_charm: '하트 파츠', rhinestone: '큐빅', marble: '마블', ribbon: '리본', checker: '체커', chrome: '크롬' };
+// 💅 길이·아트 색 (제작자 12/11 "손톱 길이 선택, 아트 색 조합(검정 + 호피 등)") — 둘 다 무료 옵션
+const NAIL_LEN = { mid: '보통', short: '짧게', long: '길게' };
+const NAIL_ARTC = { orig: '원래 색', black: '블랙', white: '화이트', gold: '골드', silver: '실버', hotpink: '핫핑크', red: '레드' };
+const ARTC_HEX = { black: '#1f1a1d', white: '#ffffff', gold: '#e8b830', silver: '#c8ccd4', hotpink: '#ff3d7f', red: '#e8202a' };
 const PIERCE_EAR = { none: '없음', ear_ball: '볼 귀걸이', ear_hoop_silver: '실버 링', ear_heart: '하트 귀걸이', ear_hoop_gold: '골드 링', ear_star: '별 귀걸이', ear_triple: '귀 3연 피어싱' };
 const PIERCE_FACE = { noface: '없음', nose_stud: '코 스터드', lip_stud: '입술 스터드', nose_ring: '코 링', lip_ring: '입술 링', brow_bar: '눈썹 바', brow_ring: '눈썹 링' };
 export const MAKEUP_CATS = [
@@ -84,7 +88,7 @@ export const MAKEUP_CATS = [
   // 기획 21번 2-2 (그림 a670d72) — 주얼은 다 열림, 네일은 아트 8종 🔒
   { id: 'jewel', name: '페이스 주얼', icon: '💎', price: 30, shape: { none: '없음', rhinestone_line: '눈밑 라인스톤', pearl_line: '눈꼬리 진주', heart_gem: '하트 큐빅', star_gem: '별 큐빅', forehead: '이마 보석' } },
   { id: 'nail', name: '네일', icon: '💅', price: 40, shape: { none: '없음', round: '라운드', almond: '아몬드', square: '스퀘어', stiletto: '스틸레토' }, colors: NAIL,
-    groups: [G('art', '🎨 아트', NAIL_ART)], hand: true },
+    groups: [G('art', '🎨 아트', NAIL_ART), G('len', '📏 길이', NAIL_LEN), G('artc', '🖌️ 아트 색', NAIL_ARTC)], hand: true },
   // 👂 피어싱 (기획 21번 2-2 · 그림 496fa2d) — 귀 1개 + 코·입술·눈썹 1개 같이 가능. 시술비 30, 5개 열림 · 7개 🔒
   // 귀는 얼굴 그림 밖(귓불)이라 2D 인형(paperdoll)이 그림, 코·입술·눈썹은 얼굴 그림(3D 얼굴에도 보임)
   { id: 'piercing', name: '피어싱', icon: '👂', price: 30, shape: PIERCE_EAR, groups: [G('face', '😛 코·입술·눈썹', PIERCE_FACE)] },
@@ -149,7 +153,7 @@ export const BARE_MAKEUP = {
   glitter: { shape: 'none', color: '#ffe58a', where: 'undereye' },
   sticker: { shape: 'none' },
   jewel: { shape: 'none' },
-  nail: { shape: 'none', color: '#ff9ec4', art: 'noart' },
+  nail: { shape: 'none', color: '#ff9ec4', art: 'noart', len: 'mid', artc: 'orig' },
   piercing: { shape: 'none', face: 'noface' },
 };
 export const DEFAULT_MAKEUP = { ...BARE_MAKEUP, liner: { shape: 'basic' }, blush: { ...BARE_MAKEUP.blush, shape: 'round' } };
@@ -888,9 +892,38 @@ export function makeupSchema() {
 }
 
 // 💅 네일 손 미리보기 (그림 hand.png 281×512 좌표) — 손톱 자리에 모양(색 입힘) + 아트를 얹음. 먼저 await nailArtReady()
-const NAIL_TIPS = [ // [x, y, 폭, 기울기] 새끼·약지·중지·검지·엄지
+const NAIL_TIPS = [ // [x, y, 폭, 기울기] 새끼·약지·중지·검지·엄지 — 손 그림에 원래 그려진 손톱 가운데
   [20, 126, 24, -0.2], [80, 68, 27, -0.12], [141, 42, 28, -0.02], [205, 64, 27, 0.16], [255, 204, 28, 0.72],
 ];
+// 길이: 손 그림의 원래 손톱(≈ 폭 × 1.5)을 다 덮는 게 '짧게' — 그보다 짧으면 원래 손톱이 비쳐 보임
+const LEN_K = { short: 1.5, mid: 1.75, long: 2.1 };
+// 아트 그림(분홍 바탕 손톱 한 개)에서 '무늬'만: 가장 많은 색 = 바탕, 바탕과 다른 만큼 무늬 → 고른 바탕색 위에 얹음
+const PATTERN = new Map();
+function artPattern(art, W, H) {
+  const key = `${art.src}|${W}|${H}`;
+  if (PATTERN.has(key)) return PATTERN.get(key);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  g.drawImage(art, 0, 0, W, H);
+  const im = g.getImageData(0, 0, W, H), d = im.data;
+  const hist = new Map();
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) {
+    const q = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+    hist.set(q, (hist.get(q) || 0) + 1);
+  }
+  let best = 0, bq = 0;
+  for (const [q, n] of hist) if (n > best) ((best = n), (bq = q));
+  const br = ((bq >> 8) << 4) + 8, bg = (((bq >> 4) & 15) << 4) + 8, bb = ((bq & 15) << 4) + 8;
+  for (let i = 0; i < d.length; i += 4) {
+    const dist = Math.hypot(d[i] - br, d[i + 1] - bg, d[i + 2] - bb);
+    d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, (dist - 18) / 50)));
+  }
+  g.putImageData(im, 0, 0);
+  PATTERN.set(key, c);
+  return c;
+}
 export function drawHand(canvas, nail) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -904,7 +937,7 @@ export function drawHand(canvas, nail) {
   const shape = n.shape !== 'none' && artImg(`nail/shape/${n.shape}`);
   if (!shape) return ctx.setTransform(1, 0, 0, 1, 0, 0);
   const art = n.art && n.art !== 'noart' ? artImg(`nail/art/${n.art}`) : null;
-  // 손톱 하나 그림 (한 번 만들어 5개에 씀)
+  // 손톱 하나 그림 (한 번 만들어 5개에 씀): 모양에 바탕색 → 명암 → 아트 무늬(원래 색 또는 고른 아트 색)
   const W = shape.naturalWidth, H = shape.naturalHeight;
   const one = document.createElement('canvas');
   one.width = W;
@@ -919,15 +952,41 @@ export function drawHand(canvas, nail) {
   g.drawImage(shape, 0, 0); // 원래 그림의 명암
   g.globalAlpha = 1;
   if (art) {
+    let pat = artPattern(art, W, H);
+    const tint = ARTC_HEX[n.artc];
+    if (tint) {
+      const t = document.createElement('canvas');
+      t.width = W;
+      t.height = H;
+      const tg = t.getContext('2d');
+      tg.drawImage(pat, 0, 0);
+      tg.globalCompositeOperation = 'source-in';
+      tg.fillStyle = tint;
+      tg.fillRect(0, 0, W, H);
+      tg.globalCompositeOperation = 'multiply';
+      tg.globalAlpha = 0.35;
+      tg.drawImage(pat, 0, 0); // 무늬 안 명암 조금
+      pat = t;
+    }
     g.globalCompositeOperation = 'source-atop';
-    g.drawImage(art, 0, 0, W, H);
+    g.drawImage(pat, 0, 0);
   }
+  // 반짝 (젤 광택) — 스티커처럼 납작해 보이지 않게
+  g.globalCompositeOperation = 'source-atop';
+  const gl = g.createLinearGradient(0, 0, W, 0);
+  gl.addColorStop(0.18, 'rgba(255,255,255,0)');
+  gl.addColorStop(0.3, 'rgba(255,255,255,0.45)');
+  gl.addColorStop(0.42, 'rgba(255,255,255,0)');
+  g.fillStyle = gl;
+  g.fillRect(0, H * 0.12, W, H * 0.6);
+  const L = LEN_K[n.len] || LEN_K.mid;
   for (const [x, y, w, r] of NAIL_TIPS) {
-    const h = (w * H) / W;
+    // 손톱 뿌리(큐티클)를 원래 손톱 아래쪽에 고정하고 길이만큼 위로 — 원래 손톱을 다 덮음
+    const h0 = w * 1.5, ww = w * 1.2, h = h0 * L;
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x - Math.sin(r) * h0 * 0.5, y + Math.cos(r) * h0 * 0.5);
     ctx.rotate(r);
-    ctx.drawImage(one, -w / 2, -h * 0.52, w, h);
+    ctx.drawImage(one, -ww / 2, -h, ww, h);
     ctx.restore();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);

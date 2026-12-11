@@ -7,7 +7,8 @@ import { MAKEUP_CATS, BARE_MAKEUP, isLocked, lockKey, UNLOCK_PRICE, nailArtReady
 
 const CAT = MAKEUP_CATS.find((c) => c.id === 'nail');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const same = (a, b) => a.shape === b.shape && a.color === b.color && a.art === b.art;
+const same = (a, b) => a.shape === b.shape && a.color === b.color && a.art === b.art && (a.len || 'mid') === (b.len || 'mid') && (a.artc || 'orig') === (b.artc || 'orig');
+const G = (k) => CAT.groups.find((g) => g.key === k);
 
 const CSS = `
 #nail-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}
@@ -92,7 +93,7 @@ export class NailShop {
   lockedNow() {
     const d = this.draft;
     if (d.shape === 'none') return [];
-    return [['art', d.art]].filter(([f, v]) => this.locked(f, v)).map(([f, v]) => ({ key: lockKey('nail', f, v), name: CAT.groups[0].opts[v] }));
+    return [['art', d.art]].filter(([f, v]) => this.locked(f, v)).map(([f, v]) => ({ key: lockKey('nail', f, v), name: G('art').opts[v] }));
   }
 
   set(field, val) {
@@ -131,10 +132,14 @@ export class NailShop {
       <div class="ns-sec">🎨 색</div>
       <div class="ns-row">${CAT.colors.map((o) => `<button class="sw${d.color === o.c ? ' on' : ''}" data-f="color" data-v="${o.c}" title="${esc(o.n)}" style="background:${o.c}"></button>`).join('')}<span style="align-self:center;font-size:12px;color:#9a6a80">${esc(CAT.colors.find((o) => o.c === d.color)?.n || '')}</span></div>
       <div class="ns-sec">✨ 아트</div>
-      <div class="ns-row">${Object.entries(CAT.groups[0].opts).map(([v, n]) => chip('art', v, n)).join('')}</div>
+      <div class="ns-row">${Object.entries(G('art').opts).map(([v, n]) => chip('art', v, n)).join('')}</div>
+      <div class="ns-sec">🖌️ 아트 색 <small style="color:#9a6a80">(검정 바탕 + 골드 호피처럼 섞어 봐요)</small></div>
+      <div class="ns-row">${Object.entries(G('artc').opts).map(([v, n]) => chip('artc', v, n)).join('')}</div>
+      <div class="ns-sec">📏 길이</div>
+      <div class="ns-row">${Object.entries(G('len').opts).map(([v, n]) => chip('len', v, n)).join('')}</div>
       <div class="ns-bill">
         ${locks.map((l) => `<div class="line"><span>🔒 ${esc(l.name)} 아트는 아직 잠겨 있어요</span><button class="soft" data-unlock="${esc(l.key)}">💗 ${UNLOCK_PRICE}으로 열기</button></div>`).join('')}
-        <div class="line"><span>${changed ? (d.shape === 'none' ? '💅 네일 지우기' : `💅 ${esc(CAT.shape[d.shape])} · ${esc(CAT.colors.find((o) => o.c === d.color)?.n || '')} · ${esc(CAT.groups[0].opts[d.art])}`) : '지금 네일 그대로'}</span><b>${cost}💰</b></div>
+        <div class="line"><span>${changed ? (d.shape === 'none' ? '💅 네일 지우기' : `💅 ${esc(CAT.shape[d.shape])} · ${esc(CAT.colors.find((o) => o.c === d.color)?.n || '')} · ${esc(G('art').opts[d.art])}${d.art !== 'noart' && d.artc && d.artc !== 'orig' ? ` (${esc(G('artc').opts[d.artc])})` : ''} · ${esc(G('len').opts[d.len || 'mid'])}`) : '지금 네일 그대로'}</span><b>${cost}💰</b></div>
         <div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div>
       </div>
       <div class="ns-act">${this.confirm
