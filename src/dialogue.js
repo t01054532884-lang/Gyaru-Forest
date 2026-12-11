@@ -73,7 +73,8 @@ function wishList(npc, game) {
 
 function lulu(npc, game) {
   game.ui.dialog(npc.def.name, pick(LULU_HI), [
-    { label: '🎀 팬시숍 구경', fn: () => fancyShop(npc, game) },
+    // 제작자 12/11: 그림 카드 화면 (예전 버튼 목록은 화면이 없을 때만)
+    { label: '🎀 팬시숍 구경', fn: () => (game.openFancyShop ? game.openFancyShop() : fancyShop(npc, game)) },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(LULU_CHAT), [{ label: 'ㅋㅋ 그치그치', fn: () => lulu(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
@@ -102,7 +103,8 @@ function mina(npc, game) {
     return;
   }
   game.ui.dialog(npc.def.name, pick(MINA_HI), [
-    { label: '🛍️ 쇼핑할래', fn: () => shopMenu(npc, game) },
+    // 제작자 12/11: 그림 목록 · 입어 보기 먼저 (예전 버튼 목록 shopMenu 는 꾸미기샵 화면이 없을 때만)
+    { label: '🛍️ 쇼핑할래', fn: () => (game.openClothShop ? game.openClothShop() : shopMenu(npc, game)) },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(MINA_CHAT), [{ label: '인정 💯', fn: () => mina(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);

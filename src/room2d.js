@@ -1574,6 +1574,17 @@ export function setPropFx(fx) {
 function fxApi() {
   return { items: S.items, hits: S.hits || [], def, dims, cellsOf, seatCellsOf, blocked, findPath, N, TW: TW(), TH: TH(), iso, getMe: () => S.opts.getMe?.(), people: () => S.opts.getPeople?.() || [], walk: (p) => S.opts.onWalk?.(p), toast: (t) => S.opts.onToast?.(t) };
 }
+// 🎀 팬시숍 그림 카드용 (제작자 12/11 "루루팬시숍 그림 없이 구매") — 꾸미기 목록과 같은 썸네일 (그림 못 불러왔으면 null)
+export function itemThumb(code, px = 96) {
+  const D = S.defs.get(code);
+  if (!D) return null;
+  const c = thumb(D);
+  if (px === 72) return c;
+  const o = document.createElement('canvas');
+  o.width = o.height = px;
+  o.getContext('2d').drawImage(c, 0, 0, px, px);
+  return o;
+}
 export const room2d = {
   get visible() {
     return !!root && S.mode !== 'off';

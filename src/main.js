@@ -9,6 +9,9 @@ import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT
 import { withDefault, normalizeMakeup, UNLOCK_PRICE } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
 import { NailShop } from './nailShop.js';
+import { ClothShop } from './clothShop.js';
+import { FancyShop } from './fancyShop.js';
+import { MapView } from './mapView.js';
 import { ProfileCard } from './profileCard.js';
 import { GardenUI } from './gardenUI.js';
 import { buildGarden } from './gardenScene.js';
@@ -176,6 +179,9 @@ marker.rotation.x = Math.PI;
 marker.visible = false;
 scene.add(marker);
 
+// 지도 길 안내 (game.guideTo) — game 객체보다 먼저 선언 (objective 가 처음부터 읽음)
+let guideT = 0, mapGuide = null;
+
 // ── 게임 공용 객체 (UI·대화가 이걸로 게임을 조작) ──
 const game = {
   get state() { return state; },
@@ -294,6 +300,65 @@ const game = {
       onClose: () => {
         game.mode = 'play';
         game.refreshAvatar();
+      },
+    });
+  },
+  // 👗 미나 꾸미기샵 (제작자 12/11): 그림 목록 → 입어 보기(무료) → [사기] = 서버 eco_buy
+  openClothShop(kind) {
+    if (game.clothShop.isOpen) return;
+    game.ui.closeDialog();
+    game.mode = 'clothshop';
+    moveTarget = null;
+    game.clothShop.open({
+      kind,
+      outfit: () => game.outfit(),
+      coins: () => state.coins,
+      owned: (id) => state.items.some((i) => i.id === id),
+      onBuy: async (id, color) => {
+        const c = CLOTHES[id];
+        if (!c?.price) return { error: 'bad', msg: '파는 옷이 아니에요' };
+        if (state.coins < c.price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
+        const r = await ecoPay(game, 'eco_buy', { sku: `cloth:${id}`, qty: 1, color }, () => void (state.coins -= c.price));
+        if (r.error) return r;
+        if (r.item) game.addServerItem(r.item);
+        else game.addItem(id, color);
+        fx('harvest', player.position.clone().setY(1.2));
+        game.changed();
+        return { ok: true };
+      },
+      onClose: () => {
+        game.talkingTo = null;
+        game.mode = 'play';
+      },
+    });
+  },
+  // 🎀 루루 팬시숍 (제작자 12/11): 방 소품 그림 카드 → 고르고 [사기] = 서버 eco_buy room:<code>
+  openFancyShop(kind) {
+    if (game.fancyShop.isOpen) return;
+    game.ui.closeDialog();
+    game.mode = 'fancyshop';
+    moveTarget = null;
+    game.fancyShop.open({
+      kind,
+      coins: () => state.coins,
+      owned: (code) => game.roomOwned(code),
+      wished: (code) => game.isWished(`room:${code}`),
+      onWish: (code) => game.toggleWish(`room:${code}`, ROOM_ITEMS[code]?.name || '소품'),
+      onBuy: async (code) => {
+        const d = ROOM_ITEMS[code];
+        if (!d?.price) return { error: 'bad', msg: '파는 물건이 아니에요' };
+        if (state.coins < d.price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
+        const r = await ecoPay(game, 'eco_buy', { sku: `room:${code}`, qty: 1 }, () => void (state.coins -= d.price));
+        if (r.error) return r;
+        game.onRoomBought(code, r);
+        fx('harvest', player.position.clone().setY(1.2));
+        game.changed();
+        game.claimFirst('first_buy');
+        return { ok: true };
+      },
+      onClose: () => {
+        game.talkingTo = null;
+        game.mode = 'play';
       },
     });
   },
@@ -498,7 +563,35 @@ const game = {
   // 지금 방 이름 (남의 방 들어가기 붙이면 주인 닉네임으로)
   roomTitle: () => `${game.roomOwnerName || state.name || '나'}의 룸`,
   roomVisText: () => VIS_TEXT[game.roomInfo?.visibility || 'private'],
-  objective: () => getObjective(game),
+  // 지도에서 고른 길 안내가 있으면 그게 먼저 (제작자 12/11)
+  objective: () => (mapGuide && mapGuide.map === cur.id ? mapGuide : getObjective(game)),
+  // 🗺️ 큰 지도 (미니맵 누르면): 가게 라벨 · 주민·친구 이름 · [🧭 길 안내]
+  openMapView() {
+    if (game.mode !== 'play' || !bigMap()) return game.openWorldMap();
+    game.mode = 'mapview';
+    moveTarget = null;
+    game.mapView.open({
+      map: cur,
+      me: () => ({ x: player.position.x, z: player.position.z, rot: player.rotation.y }),
+      people: peopleOnMap,
+      onGuide: (x, z, label) => game.guideTo(x, z, label),
+      onWorld: () => game.openWorldMap(),
+      onClose: () => {
+        if (game.mode === 'mapview') game.mode = 'play';
+      },
+    });
+  },
+  // 🧭 길 안내: 그쪽으로 걸어가고, 위쪽 안내 버튼(방향 화살표·남은 m) + 목적지 위 화살표 + 내 발밑 바닥 화살표
+  guideTo(x, z, label) {
+    mapGuide = { map: cur.id, pos: new THREE.Vector3(x, 0, z), place: label, arriveDist: 2.6, where: 'map' };
+    guideT = 0;
+    if (game.mode === 'play') {
+      waypoints = [];
+      moveTarget = new THREE.Vector3(x, 0, z);
+      pendingAct = null;
+    }
+    game.toast(`🧭 ${label}(으)로 길 안내 시작! 바닥 화살표를 따라가요`);
+  },
   objectiveText: () => stepText(state.tut),
   // 튜토리얼 (기획 10번 7번 표): 다음 준비된 단계로, 다 끝나면 "마을에도 가 볼래?"
   tutAdvance(skipped) {
@@ -949,6 +1042,9 @@ game.nickUI = new NickUI(game);
 game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
 game.makeupPanel = new MakeupPanel(game);
 game.nailShop = new NailShop();
+game.clothShop = new ClothShop();
+game.fancyShop = new FancyShop();
+game.mapView = new MapView();
 game.profileCard = new ProfileCard(game);
 game.makeupUnlocks = new Set(state.makeupUnlocks || []); // 🔒 해금한 화장 옵션 (서버 연결되면 my_makeup_unlocks 로 바꿈)
 async function syncMakeupUnlocks() {
@@ -970,12 +1066,14 @@ game.menu.update(cur.id);
 game.friends = new Friends(game);
 game.phone = new Phone(game); // 📱 하단 바 [📱 폰] · P 키
 installPropFx(game); // 🌋 라바 램프 · 📱 데코폰 반짝 · 🪑 앉기
-const minimap = new Minimap(() => game.openWorldMap());
+const bigMap = () => (cur.mini?.icons?.length || 0) > 1; // 가게가 여럿인 맵(마을·캠프)만 큰 지도, 내 방은 예전처럼 월드맵
+const minimap = new Minimap(() => (bigMap() ? game.openMapView() : game.openWorldMap())); // 제작자 12/11: 큰 지도(라벨·이름·길 안내) → 그 안에서 🌍 다른 맵
 const travel = new TravelUI({
   onPick: (id) => game.startTeleport(id),
   onClose: () => game.closeWorldMap(),
   onCancel: () => game.cancelTeleport(),
 });
+minimap.people = () => peopleOnMap();
 minimap.setMap(cur);
 game.refreshAvatar();
 game.updateHeld();
@@ -1339,8 +1437,10 @@ addEventListener('keydown', (e) => {
     game.friends.toggle();
     return;
   }
-  if (e.code === 'KeyM' && (game.mode === 'play' || game.mode === 'worldmap')) {
+  if (e.code === 'KeyM' && (game.mode === 'play' || game.mode === 'worldmap' || game.mode === 'mapview')) {
     if (game.mode === 'worldmap') game.closeWorldMap();
+    else if (game.mode === 'mapview') game.mapView.close();
+    else if (bigMap()) game.openMapView();
     else game.openWorldMap();
     return;
   }
@@ -1746,10 +1846,57 @@ const closeRay = new THREE.Raycaster();
 closeRay.camera = camera;
 
 // ── 길 안내 (버튼 + 3D 화살표) ─────────────────────
-let guideT = 0, guideObj = null;
+let guideObj = null;
+// 지도 길 안내용 바닥 화살표 (내 발 앞에서 목적지 쪽을 가리킴)
+const floorArrow = (() => {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0.75);
+  sh.lineTo(0.42, 0.18);
+  sh.lineTo(0.16, 0.18);
+  sh.lineTo(0.16, -0.5);
+  sh.lineTo(-0.16, -0.5);
+  sh.lineTo(-0.16, 0.18);
+  sh.lineTo(-0.42, 0.18);
+  sh.closePath();
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: '#ff4fa0', transparent: true, opacity: 0.8, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  const g = new THREE.Group();
+  g.add(m);
+  g.scale.setScalar(1.5);
+  g.visible = false;
+  scene.add(g);
+  return g;
+})();
+// 지도·사람 목록 (큰 지도용): 주민 = 이름(가게), 같이 있는 사람 = 닉네임
+function peopleOnMap() {
+  const out = [];
+  for (const n of cur.npcs || []) out.push({ x: n.group.position.x, z: n.group.position.z, name: n.def.name, sub: n.def.role, kind: 'npc' });
+  if (net.peers) for (const p of net.peers.values()) {
+    if (!p.group.visible || (p.mapId && p.mapId !== cur.id)) continue;
+    out.push({ x: p.group.position.x, z: p.group.position.z, name: p.nick || '친구', kind: 'peer' });
+  }
+  return out;
+}
 function updateGuide(t) {
   guideT -= 1;
   if (guideT <= 0) { guideObj = game.objective(); guideT = 15; } // 15프레임마다 목표 재계산
+  // 지도 길 안내: 도착하면 끝, 바닥 화살표는 내 앞에서 목적지 쪽으로
+  if (mapGuide) {
+    const dx = mapGuide.pos.x - player.position.x, dz = mapGuide.pos.z - player.position.z;
+    if (mapGuide.map !== cur.id) mapGuide = null;
+    else if (Math.hypot(dx, dz) < mapGuide.arriveDist) {
+      game.toast(`📍 ${mapGuide.place} 도착!`);
+      mapGuide = null;
+      guideT = 0;
+    } else {
+      const a = Math.atan2(dx, dz), L = Math.hypot(dx, dz);
+      floorArrow.visible = true;
+      floorArrow.position.set(player.position.x + (dx / L) * 1.3, 0.04, player.position.z + (dz / L) * 1.3);
+      floorArrow.rotation.y = a + Math.PI; // 모양의 +y(뾰족) → 월드 -z 기준이라 반 바퀴
+      floorArrow.children[0].material.opacity = 0.55 + Math.sin(t * 5) * 0.25;
+    }
+  }
+  if (!mapGuide) floorArrow.visible = false;
   game.ui.updateGuide(guideObj, player.position);
   if (guideObj?.pos) {
     marker.visible = true;

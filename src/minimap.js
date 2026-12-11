@@ -44,8 +44,10 @@ export class Minimap {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, SIZE, SIZE);
     ctx.drawImage(this.bg, 0, 0);
-    if (this.map.mini.dots) {
-      for (const [x, z, c] of this.map.mini.dots()) {
+    // 주민(보라)·친구(하늘) 점 — 이름은 큰 지도에서 (제작자 12/11)
+    const dots = this.map.mini.dots ? this.map.mini.dots() : (this.people?.() || []).map((p) => [p.x, p.z, p.kind === 'npc' ? '#b48cff' : '#5ec8ff']);
+    if (dots.length) {
+      for (const [x, z, c] of dots) {
         const [px, py] = this.P(x, z);
         ctx.fillStyle = c;
         ctx.strokeStyle = '#3a2a33';

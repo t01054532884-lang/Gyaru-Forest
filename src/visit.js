@@ -290,7 +290,7 @@ export class RoomBar {
       else if (a === 'info') game.roomInfoUI.open(game.myRoomInfo);
       else if (a === 'photo') game.openPhoto?.();
       else if (a === 'closet') game.state.lookChosen === false ? game.openCloset('first') : game.toggleBag(true); // 👗 하단 바에서 옮겨 옴 (C·B 키 그대로)
-      else if (a === 'trinkets') game.toast('🎀 소품함은 준비 중이에요');
+      else if (a === 'trinkets') game.openDecor(); // 📦 소품함 = 가진 소품 목록 = 꾸미기 화면 (1팀 12/11, 같은 기능이라 합침)
     };
     this.el = el;
   }
@@ -301,6 +301,6 @@ export class RoomBar {
     const photo = CHAR2D ? '<button data-a="photo">📸 사진</button>' : ''; // 2D 방에서만
     this.el.innerHTML = this.game.roomOwner
       ? '<button data-a="gb">📒 방명록</button><button data-a="hi">👋 인사 스티커</button>' + photo
-      : '<button data-a="decor" class="main">🎀 꾸미기</button>' + (featureOn('phone') ? '<button data-a="closet">👗 옷장</button><button data-a="trinkets">📦 소품함</button>' : '') + photo + (featureOn('phone') ? '' : '<button data-a="garden">🌷 가든</button>') + '<button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
+      : '<button data-a="decor" class="main">🎀 꾸미기·소품함</button>' + (featureOn('phone') ? '<button data-a="closet">👗 옷장</button>' : '') + photo + (featureOn('phone') ? '' : '<button data-a="garden">🌷 가든</button>') + '<button data-a="gb">📒 방명록</button><button data-a="info">⚙️ 방 설정</button>';
   }
 }

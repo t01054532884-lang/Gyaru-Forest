@@ -92,7 +92,7 @@ export class MenuBar {
       if (id === 'garden') return this.openGarden();
       if (id === 'village') return openVillageSheet(g);
       if (id === 'story') return openStorySheet(g);
-      if (id === 'trinkets') return g.toast('🎀 소품함은 준비 중이에요');
+      if (id === 'trinkets') return g.mapId === 'room' && !g.roomOwner ? g.openDecor() : g.toast('📦 소품함은 내 방 [🎀 꾸미기·소품함]에 있어요'); // 1팀 12/11
     }
     if (id === 'home') return g.mapId === 'room' && !g.roomOwner ? g.goVillage() : g.goRoom();
     if ((id === 'visit' || id === 'friends') && g.needNick) return g.nickUI.open();

@@ -1,4 +1,5 @@
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
+import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
 
@@ -385,6 +386,7 @@ export class UI {
         const worn = s.wear[c.kind] === it.uid;
         entries.push({
           icon: c.icon,
+          thumb: [it.id, it.color || c.color || c.defColor], // 제작자 12/11: 아이콘 = 실제 입은 그림
           color: it.color,
           badge: worn ? '착용' : '',
           on: worn,
@@ -419,6 +421,10 @@ export class UI {
           (e.count ? `<span class="cnt">${e.count}</span>` : '') +
           (e.badge ? `<span class="badge">${e.badge}</span>` : '');
         if (e.color) cell.style.background = `linear-gradient(160deg, #ffffff 35%, ${e.color})`;
+        if (e.thumb) thumbUrl(...e.thumb).then((u) => {
+          const emo = u && cell.querySelector('.emo');
+          if (emo) emo.innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:contain">`;
+        });
         cell.onmouseenter = () => (info.textContent = e.info);
         cell.onclick = () => {
           info.textContent = e.info;
