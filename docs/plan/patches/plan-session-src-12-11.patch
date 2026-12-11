@@ -1,0 +1,565 @@
+diff --git a/src/dialogue.js b/src/dialogue.js
+index 851e4ba..6eb26e2 100644
+--- a/src/dialogue.js
++++ b/src/dialogue.js
+@@ -4,6 +4,7 @@ import { FISH, CAMP_SHOP } from './items.js';
+ const pick = (a) => a[Math.floor(Math.random() * a.length)];
+ import { TUT_DONE } from './tutorial.js';
+ import { ROOM_ITEMS, isOpen } from './roomItems.js';
++import { CHAR2D, itemThumb } from './paperdoll.js';
+ import { pay } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
+ // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 리본 가든
+ 
+@@ -28,8 +29,9 @@ const LULU_CHAT = [
+ const SHOP_KINDS = [['furniture', '🪑 가구'], ['prop', '🎁 작은 소품'], ['wall', '🖼️ 벽 장식'], ['floor', '🧱 바닥'], ['wallpaper', '🧱 벽지']];
+ // 🎀 루루 팬시숍 = 2D 방 소품 (그림 있는 것). 사기 = 서버 eco_buy 'room:<code>' (보유 수 +1) · 💗 찜 = 결제 없이 갖고 싶어요 (13번 3-2)
+ const FANCY_KINDS = [['new', '✨ 신상 갸루 라인'], ['floor', '🪑 가구'], ['rug', '🧶 러그'], ['wall', '🖼️ 벽 장식'], ['top', '🎁 위에 올리는 소품'], ['small', '👜 바닥 소품']];
++const propImg = (d) => (d.art ? `/room2d/props/${d.art}.png` : null); // 2D 방 소품 그림 (public/room2d/props)
+ function fancyShop(npc, game, msg) {
+-  game.ui.dialog(npc.def.name, msg || `뭐 볼래? 💖 (지금 ${game.state.coins}💰)\n산 건 [🎀 꾸미기]에서 바로 놓을 수 있어!`, [
++  game.ui.dialog(npc.def.name, msg || `뭐 볼래? 💖 (지금 ${game.state.coins}💰)\n산 건 내 방 [📦 소품함]에서 바로 놓을 수 있어!`, [
+     ...FANCY_KINDS.map(([k, n]) => ({ label: n, fn: () => fancyList(npc, game, k) })),
+     { label: '💗 내 찜 목록', fn: () => wishList(npc, game) },
+     { label: '↩ 돌아가기', fn: () => lulu(npc, game) },
+@@ -39,7 +41,7 @@ function fancyList(npc, game, kind) {
+   // ✨ 신상 갸루 라인(기획 21번): 새 소품은 따로 모아 보여 줌 (종류 칸에도 같이 나옴)
+   const list = Object.entries(ROOM_ITEMS).filter(([, d]) => d.art && d.price > 0 && isOpen(d) && (kind === 'new' ? d.newLine : d.kind2d === kind));
+   game.ui.dialog(npc.def.name, `골라골라~ (지금 ${game.state.coins}💰)`, [
+-    ...list.map(([code, d]) => ({ label: `${game.isWished?.(`room:${code}`) ? '💗 ' : ''}${kind !== 'new' && d.newLine ? '✨ ' : ''}${d.name} · ${d.price}💰`, fn: () => fancyItem(npc, game, code) })),
++    ...list.map(([code, d]) => ({ img: propImg(d), label: `${game.isWished?.(`room:${code}`) ? '💗 ' : ''}${kind !== 'new' && d.newLine ? '✨ ' : ''}${d.name} · ${d.price}💰`, fn: () => fancyItem(npc, game, code) })),
+     { label: '↩ 돌아가기', fn: () => fancyShop(npc, game) },
+   ], { grid: true });
+ }
+@@ -47,7 +49,7 @@ function fancyItem(npc, game, code) {
+   const d = ROOM_ITEMS[code];
+   const have = game.roomOwned?.(code) || 0;
+   game.ui.dialog(npc.def.name, `${d.name} · ${d.price}💰${have ? ` (지금 ${have}개 있음)` : ''}\n방에 놓으면 완전 예쁠걸? ✨`, [
+-    { label: `💳 살래 (${d.price}💰)`, disabled: game.state.coins < d.price, fn: () => buyRoom(npc, game, code) },
++    { img: propImg(d), label: `💳 살래 (${d.price}💰)`, disabled: game.state.coins < d.price, fn: () => buyRoom(npc, game, code) },
+     { label: game.isWished?.(`room:${code}`) ? '💔 찜 빼기' : '💗 찜', fn: async () => { await game.toggleWish?.(`room:${code}`, d.name); fancyItem(npc, game, code); } },
+     { label: '↩ 다른 거 볼래', fn: () => fancyList(npc, game, d.kind2d) },
+   ]);
+@@ -61,7 +63,7 @@ async function buyRoom(npc, game, code) {
+   game.fx('harvest', game.player.position);
+   game.changed();
+   game.claimFirst?.('first_buy');
+-  fancyShop(npc, game, `${d.name} 득템! 💖 [🎀 꾸미기]에서 놓아 봐`);
++  fancyShop(npc, game, `${d.name} 득템! 💖 내 방 [📦 소품함]에서 놓아 봐`);
+ }
+ function wishList(npc, game) {
+   const list = (game.wishList?.() || game.state.wish || []).map((k) => (k.startsWith('room:') ? k.slice(5) : k)).filter((k) => (ROOM_ITEMS[k] && isOpen(ROOM_ITEMS[k])) || CLOTHES[k.split(':')[1]]);
+@@ -125,13 +127,14 @@ function kindMenu(npc, game, kind) {
+   for (const [id, c] of Object.entries(CLOTHES)) {
+     if (c.kind !== kind || !c.price) continue;
+     const ownedAcc = kind === 'acc' && s.items.some((i) => i.id === id);
++    // 🖼️ 그림 먼저 (12/11 "신발: 이미지 없이 구매 버튼만") — 누르면 바로 입어 보기(큰 그림) → 색 고르기·사기는 그다음
++    // 돈이 모자라도 입어 보기는 됨 (사기 버튼만 잠김)
++    const first = c.color || CLOTH_COLORS[0];
+     opts.push({
+-      label: ownedAcc ? `✔ ${c.icon} ${c.name} (가방에 있음)` : `${c.icon} ${c.name} · ${c.price}💰`,
+-      disabled: ownedAcc || s.coins < c.price,
+-      fn: () => {
+-        if (kind === 'acc') tryOn(npc, game, id, c.color);
+-        else colorMenu(npc, game, id);
+-      },
++      img: CHAR2D ? itemThumb(kind, id, first) : null,
++      label: ownedAcc ? `✔ ${CHAR2D ? '' : c.icon + ' '}${c.name} (가방에 있음)` : `${CHAR2D ? '' : c.icon + ' '}${c.name} · ${c.price}💰`,
++      disabled: ownedAcc,
++      fn: () => tryOn(npc, game, id, first),
+     });
+   }
+   opts.push({ label: '↩ 돌아가기', fn: () => shopMenu(npc, game) });
+@@ -140,7 +143,7 @@ function kindMenu(npc, game, kind) {
+ 
+ function colorMenu(npc, game, id) {
+   const c = CLOTHES[id];
+-  const opts = CLOTH_COLORS.map((col) => ({ label: COLOR_NAMES[col], swatch: col, fn: () => tryOn(npc, game, id, col) }));
++  const opts = CLOTH_COLORS.map((col) => ({ img: CHAR2D ? itemThumb(c.kind, id, col) : null, label: COLOR_NAMES[col], swatch: col, fn: () => tryOn(npc, game, id, col) }));
+   opts.push({ label: '↩ 다른 거 볼래', fn: () => kindMenu(npc, game, c.kind) });
+   game.ui.dialog(npc.def.name, `${c.name}, 무슨 색으로 할래? (${c.price}💰)`, opts, { grid: true });
+ }
+@@ -158,6 +161,7 @@ function tryOn(npc, game, id, color) {
+     { label: `💳 살래 (${c.price}💰)`, disabled: game.state.coins < c.price, fn: () => { game.previewOutfit?.(null); buy(npc, game, id, color); } },
+     { label: game.isWished?.(`cloth:${id}`) ? '💔 찜 빼기' : '💗 찜', fn: async () => { await game.toggleWish?.(`cloth:${id}`, c.name); tryOn(npc, game, id, color); } },
+     { label: c.kind === 'acc' ? '↩ 다른 거 볼래' : '🎨 다른 색', fn: back },
++    ...(c.kind === 'acc' ? [] : [{ label: '↩ 목록', fn: () => { game.previewOutfit?.(null); kindMenu(npc, game, c.kind); } }]),
+   ]);
+ }
+ 
+diff --git a/src/dollStage.js b/src/dollStage.js
+index 6913788..e33e72c 100644
+--- a/src/dollStage.js
++++ b/src/dollStage.js
+@@ -2,17 +2,26 @@
+ // 패널(메이크업·옷장)은 그대로 쓰고, 3D 확대 대신 이 그림이 미리보기가 됨. 표정 버튼(기본·웃음·윙크)
+ import { renderDoll, BIG, CHAR2D } from './paperdoll.js';
+ 
+-let el = null, canvas = null, last = null, expr = 'basic', dir = 'front', seq = 0;
++let el = null, canvas = null, last = null, expr = 'basic', dir = 'front', seq = 0, curMode = null;
++// 🔍 얼굴 확대 (12/11 "세라 메이크업샵에서 얼굴만 확대해야 변화가 보임") — 메이크업 화면은 처음부터 얼굴 확대, 버튼으로 전신 ↔ 얼굴
++let zoom = false;
++const FACE_BOX = [272, 150, 480, 720]; // 큰 그림 좌표 [x, y, w, h] — 머리 위 ~ 어깨 (캔버스와 같은 2:3)
+ if (CHAR2D && typeof document !== 'undefined') document.body.classList.add('char2d'); // 가방 창 자리 옮기기 (style.css)
+ function ensure() {
+   if (el) return;
+   el = document.createElement('div');
+   el.id = 'doll-stage';
+   el.className = 'hidden';
+-  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" title="뒷모습">↻</button></div>`;
++  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" title="뒷모습">↻</button><button data-z="1" title="얼굴 확대 / 전신">🔍</button></div>`;
+   document.body.appendChild(el);
+   canvas = el.querySelector('canvas');
+   el.querySelector('.ds-expr').onclick = (e) => {
++    const z = e.target.closest('[data-z]');
++    if (z) {
++      zoom = !zoom;
++      z.classList.toggle('on', zoom);
++      return draw();
++    }
+     const d = e.target.closest('[data-d]');
+     if (d) {
+       dir = dir === 'front' ? 'back' : 'front'; // 👗 전신 미리보기: 정면 ↔ 뒷모습
+@@ -36,7 +45,8 @@ async function draw() {
+   if (my !== seq) return; // 더 새 요청이 있음
+   const c = canvas.getContext('2d');
+   c.clearRect(0, 0, BIG.w, BIG.h);
+-  c.drawImage(off, 0, 0);
++  if (zoom && dir === 'front') c.drawImage(off, ...FACE_BOX, 0, 0, BIG.w, BIG.h);
++  else c.drawImage(off, 0, 0);
+ }
+ // mode: 지금 게임 모드, outfit: game.outfit()
+ export function updateDollStage(mode, outfit) {
+@@ -47,7 +57,16 @@ export function updateDollStage(mode, outfit) {
+   const show = mode === 'makeup' || mode === 'closet' || mode === 'bag' || mode === 'tryon';
+   el.classList.toggle('hidden', !show);
+   el.classList.toggle('bag', mode === 'bag');
+-  if (!show) return;
++  if (!show) {
++    curMode = null;
++    return;
++  }
++  if (mode !== curMode) {
++    // 화면이 바뀔 때만 기본값: 메이크업 = 얼굴 확대, 옷 입어보기·옷장 = 전신
++    curMode = mode;
++    zoom = mode === 'makeup';
++    el.querySelector('[data-z]')?.classList.toggle('on', zoom);
++  }
+   last = outfit;
+   draw();
+ }
+diff --git a/src/main.js b/src/main.js
+index b925188..33f974c 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -620,6 +620,24 @@ const game = {
+       switchMap('plaza', null, null, true);
+     }, () => (game.mode = 'play'));
+   },
++  // 📦 소품함 (12/11 "소품함이 안 열림") = 가진 소품 목록이 있는 꾸미기 화면. 마을·남의 방이면 내 방으로 간 뒤 열기
++  openTrinkets() {
++    const open = () => {
++      game.openDecor();
++      if (game.mode === 'decor') game.toast('📦 소품함 — 가진 소품을 눌러 방에 놓아요');
++    };
++    if (cur.id === 'room' && !game.roomOwner) return open();
++    if (game.mode !== 'play') return;
++    game.goRoom();
++    let n = 0;
++    const wait = setInterval(() => {
++      if (++n > 40) return clearInterval(wait);
++      if (cur.id === 'room' && !game.roomOwner && game.mode === 'play') {
++        clearInterval(wait);
++        open();
++      }
++    }, 150);
++  },
+   openDecor() {
+     if (cur.id !== 'room' || game.roomOwner) return;
+     if (CHAR2D) return openDecor2D();
+@@ -738,6 +756,16 @@ const game = {
+     document.body.classList.add('camp-open');
+     game.ui.showCamp(true);
+     game.ui.campUpdate(grilling);
++    if (seat.hammock) {
++      // 🛏️ 해먹: 해먹 가운데에 누워서 밤하늘 보기 (모닥불 카메라·바베큐 없음)
++      player.position.copy(seat.lieAt || seat.pos);
++      player.rotation.y = 0;
++      setLying(true);
++      document.getElementById('camp-grill')?.classList.add('hidden');
++      const st = document.getElementById('camp-status');
++      if (st) st.textContent = '🌌 해먹에 누워 밤하늘 구경 중… 기력이 조금씩 차요';
++      return game.toast('🌌 해먹에 누워 별 보는 중…');
++    }
+     game.toast('🔥 타닥타닥… 불멍 타임');
+   },
+   standUp() {
+@@ -748,10 +776,12 @@ const game = {
+     if (grilling) cur.setGrill?.(null);
+     grilling = null;
+     game.ui.closeDialog();
+-    if (campSeat) {
++    if (campSeat?.hammock) player.position.copy(campSeat.pos); // 해먹 앞에서 일어남
++    else if (campSeat) {
+       const out = campSeat.pos.clone().setY(0).normalize().multiplyScalar(3.8);
+       player.position.copy(out);
+     }
++    setLying(false);
+     campSeat = null;
+     player.userData.body.position.y = 0;
+     if (player.userData.tag) player.userData.tag.visible = true;
+@@ -974,6 +1004,20 @@ game.ui.updateHUD();
+ 
+ let tp = null; // 텔레포트 카운트다운 {id, left}
+ let campSeat = null; // 앉아 있는 통나무
++// 🛏️ 눕기(해먹): 2D 판 캐릭터는 그림을 옆으로 90° 돌리고(머리 = 화면 왼쪽 베개 쪽), 3D 캐릭터는 몸을 옆으로 눕힘
++// 판·몸 모두 발이 기준점이라 몸 가운데가 해먹 가운데 오게 오른쪽으로 반 키만큼 밀어 둠
++function setLying(on) {
++  const d = player.userData.doll, b = player.userData.body;
++  if (d?.sprite) {
++    d.sprite.material.rotation = on ? Math.PI / 2 : 0;
++    d.sprite.position.x = on ? 0.85 : 0;
++  }
++  if (b) {
++    b.rotation.z = !d && on ? Math.PI / 2 : 0;
++    if (!d) b.position.x = on ? 0.85 : 0;
++    if (!on) b.position.y = 0;
++  }
++}
+ let grilling = null; // 굽는 중 {id(레시피), used(쓴 재료), t, done, burnt}
+ let fishing = null; // 낚시 중 {phase: wait|bite, t}
+ 
+@@ -1661,6 +1705,14 @@ function updateCamera(dt) {
+   } else if (cur.fixedCam) {
+     // 🎀 내 방: 앞 두 면이 열린 방을 높은 사선에서 고정으로
+     cur.fixedCam(camPos, camLook, camera.aspect);
++  } else if (game.mode === 'camp' && campSeat?.hammock) {
++    // 해먹: 발치 쪽 낮은 곳에서 북쪽 밤하늘(별·달)을 올려다봄 — 누운 내 캐릭터는 화면 아래쪽
++    const h = campSeat.lieAt || campSeat.pos;
++    const portrait = camera.aspect < 0.8;
++    // 해먹 앞 낮은 곳(무릎 높이)에서 올려다봄 → 누운 몸은 화면 가운데 아래, 그 위로 별·달 하늘이 넓게
++    camPos.set(h.x + Math.sin(clock.elapsedTime * 0.08) * 0.4, 0.9, h.z + (portrait ? 6.0 : 4.8));
++    camLook.set(h.x, 7.6, h.z - 25);
++    slow = true;
+   } else if (game.mode === 'camp' && campSeat) {
+     // 불멍: 앉은 자리 어깨 너머(살짝 옆)에서 천천히 흔들리며 모닥불을 바라봄
+     const portrait = camera.aspect < 0.8; // 세로 화면은 옆 각도를 줄이고 더 멀리서 (내 캐릭터가 화면 안에 들어오게)
+@@ -2024,7 +2076,9 @@ function tick() {
+     }
+   }
+   animateAvatar(player, t, moving, dt);
+-  if (game.mode === 'camp') {
++  if (game.mode === 'camp' && campSeat?.hammock) {
++    player.userData.body.position.y = 1.45; // 해먹 그물 위에 누움 (그물 테두리 y≈1.3 — 아래에서 봐도 안 가리게)
++  } else if (game.mode === 'camp') {
+     // 앉은 자세: 다리를 앞으로 펴고 몸을 통나무 높이로
+     for (const l of player.userData.legs || []) l.rotation.x = -1.45;
+     player.userData.body.position.y = -0.13;
+diff --git a/src/maps.js b/src/maps.js
+index 11e02f5..9ddf861 100644
+--- a/src/maps.js
++++ b/src/maps.js
+@@ -365,7 +365,7 @@ export function campMap(state) {
+   ham.add(mesh(new THREE.BoxGeometry(0.5, 0.12, 0.3), '#ffffff', -0.5, 0.78, 0)); // 베개
+   R.add(ham);
+   m.colliders.push({ x: 6.5, z: -5, r: 0.25 }, { x: 9.5, z: -5, r: 0.25 });
+-  const hamSeat = { pos: new THREE.Vector3(8, 0, -4.6), ang: Math.atan2(8, -4.6), i: m.seats.length, hammock: true };
++  const hamSeat = { pos: new THREE.Vector3(8, 0, -4.6), ang: Math.atan2(8, -4.6), i: m.seats.length, hammock: true, lieAt: new THREE.Vector3(8, 0, -5) }; // lieAt = 누운 몸 가운데(해먹 가운데)
+   m.seats.push(hamSeat);
+   addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => '🛏️ 해먹에서 쉬기', act: (game) => game.sitAt(hamSeat.i) });
+ 
+diff --git a/src/menubar.js b/src/menubar.js
+index 4dd72fc..73a9bcc 100644
+--- a/src/menubar.js
++++ b/src/menubar.js
+@@ -92,13 +92,14 @@ export class MenuBar {
+       if (id === 'garden') return this.openGarden();
+       if (id === 'village') return openVillageSheet(g);
+       if (id === 'story') return openStorySheet(g);
+-      if (id === 'trinkets') return g.toast('🎀 소품함은 준비 중이에요');
++      if (id === 'trinkets') return g.openTrinkets();
+     }
+     if (id === 'home') return g.mapId === 'room' && !g.roomOwner ? g.goVillage() : g.goRoom();
+     if ((id === 'visit' || id === 'friends') && g.needNick) return g.nickUI.open();
+     if (id === 'closet' && g.state.lookChosen === false) return g.openCloset('first'); // 새 흐름: 아직 내 모습을 안 골랐으면 무료 첫 꾸미기
+     if (id === 'visit') return g.openVisit();
+     if (id === 'closet') return g.toggleBag(true);
++    if (id === 'trinkets') return g.openTrinkets();
+     if (id === 'friends') {
+       if (g.friends?.ready) return g.friends.open();
+       return g.toast('💗 친구는 서버에 연결되면 열려요');
+diff --git a/src/paperdoll.js b/src/paperdoll.js
+index dfcbb7c..1bfbe63 100644
+--- a/src/paperdoll.js
++++ b/src/paperdoll.js
+@@ -392,6 +392,59 @@ function starEyes(ctx, s, ox, oy, wink) {
+   }
+ }
+ 
++// 💉 얼굴형 → 턱선 줄 배율 (avatar.js FACE_SHAPES 와 같은 id). 귀 아래(y 575) ~ 턱 끝(y 668) 줄만 바꿔서 귀·목은 그대로
++//   narrow = 턱 옆선을 가운데 쪽으로 (V라인·계란형) · wide = 각진 턱 · cheek = 볼~턱 전체 폭(긴 얼굴은 좁게)
++const FACE_WARP = {
++  oval: { narrow: 0.2, wide: 0, cheek: 0.96 },
++  vline: { narrow: 0.36, wide: 0, cheek: 0.98 },
++  square: { narrow: 0, wide: 0.16, cheek: 1.03 },
++  long: { narrow: 0.14, wide: 0, cheek: 0.9 },
++};
++const JAW_Y0 = 575, JAW_Y1 = 668;
++let warpCanvas = null, gapCanvas = null;
++const jawRows = (s, oy, H) => [Math.max(0, Math.floor(oy + JAW_Y0 * s)), Math.min(H, Math.ceil(oy + JAW_Y1 * s))];
++// 턱이 좁아지면 원래 턱 자리가 비어서 뒷머리 그림 속 선이 드러남 → 원래 얼굴 모양만큼 머리색 그림자로 먼저 칠해 둠 (뒷머리가 얼굴 뒤를 덮은 모습)
++function fillJawGap(ctx, src, hair, s, oy) {
++  const W = src.width, H = src.height, [y0, y1] = jawRows(s, oy, H);
++  if (y1 <= y0) return;
++  const g = (gapCanvas ||= document.createElement('canvas'));
++  if (g.width !== W || g.height !== H) Object.assign(g, { width: W, height: H });
++  const x = g.getContext('2d');
++  x.globalCompositeOperation = 'source-over';
++  x.clearRect(0, 0, W, H);
++  const d = Math.max(1, 6 * s); // 원래 턱선 바깥 번짐(뒷머리 그림의 흰 테두리)까지 덮게 몇 px 넓힘
++  for (const [dx, dy] of [[0, 0], [-d, 0], [d, 0], [0, d], [-d, d], [d, d]]) x.drawImage(src, 0, y0, W, y1 - y0, dx, y0 + dy, W, y1 - y0);
++  x.globalCompositeOperation = 'source-in';
++  const n = parseInt((hair || '#ffe38a').replace('#', '').padEnd(6, '0').slice(0, 6), 16);
++  const k = 0.62; // 머리 안쪽 그늘
++  x.fillStyle = `rgb(${((n >> 16) & 255) * k | 0},${((n >> 8) & 255) * k | 0},${(n & 255) * k | 0})`;
++  x.fillRect(0, y0, W, y1 - y0);
++  x.globalCompositeOperation = 'source-over';
++  ctx.drawImage(g, 0, y0, W, y1 - y0, 0, y0, W, y1 - y0);
++}
++function warpJaw(ctx, src, shape, s, ox, oy) {
++  const W = src.width, H = src.height;
++  const [y0, y1] = jawRows(s, oy, H);
++  const cx = ox + 512 * s;
++  if (y0 > 0) ctx.drawImage(src, 0, 0, W, y0, 0, 0, W, y0);
++  if (y1 < H) ctx.drawImage(src, 0, y1, W, H - y1, 0, y1, W, H - y1);
++  for (let y = y0; y < y1; y++) {
++    const t = (y + 0.5 - y0) / Math.max(1, y1 - y0);
++    const jaw = Math.sin(Math.PI * t * t); // 턱 옆선(t≈0.7)에서 가장 크게, 귀 아래·턱 끝(목)에선 0
++    const ramp = Math.min(1, t * 3) * (1 - Math.max(0, (t - 0.8) / 0.2)); // 볼 폭은 귀 아래에서 서서히, 목 직전에 원래대로
++    const f = (1 - shape.narrow * jaw + shape.wide * jaw) * (1 - (1 - shape.cheek) * ramp);
++    // 가운데(얼굴 폭 A)만 f 배, 바깥 띠(A~B)는 늘이거나 줄여서 메우고, B 밖은 그대로
++    const A = WARP_A * s, B = WARP_B * s;
++    const seg = (sx0, sx1, dx0, dx1) => sx1 > sx0 && ctx.drawImage(src, sx0, y, sx1 - sx0, 1, dx0, y, dx1 - dx0, 1);
++    seg(0, cx - B, 0, cx - B);
++    seg(cx - B, cx - A, cx - B, cx - A * f);
++    seg(cx - A, cx + A, cx - A * f, cx + A * f);
++    seg(cx + A, cx + B, cx + A * f, cx + B);
++    seg(cx + B, W, cx + B, W);
++  }
++}
++const WARP_A = 250, WARP_B = 400; // 큰 그림 px (얼굴 반폭 ≈ 230)
++
+ // canvas 에 그리기. size 'big'(1024×1536) | 'small'(256×256). 레이어 이미지는 처음 한 번 불러옴(비동기)
+ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr = 'basic', only = null } = {}) {
+   const big = size === 'big';
+@@ -408,7 +461,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front',
+   ctx.clearRect(0, 0, W, H);
+   const TW = Math.round(BIG.w * s), TH = Math.round(BIG.h * s);
+   await faceArtReady(outfit?.makeup); // 스티커·주얼 그림 (drawFace 는 동기)
+-  layers.forEach((l, i) => {
++  const drawLayer = (ctx, l, i) => {
+     if (l.name === 'face') {
+       // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림
+       const stages = l.stages && (expr === 'smile' && withDefault(outfit?.makeup).lip.shape === 'basic' ? l.stages.filter((x) => x !== 'lip') : l.stages);
+@@ -429,6 +482,19 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front',
+     if (im.line) ctx.drawImage(im.line, ox, oy, TW, TH);
+     // 렌즈 '별 반짝': 실제 눈 그림 위 하이라이트에 별 (웃는 눈은 감은 눈이라 없음, 윙크는 뜬 눈만)
+     if (l.name === 'eyes' && expr !== 'smile' && withDefault(outfit?.makeup).lens.shape === 'star') starEyes(ctx, s, ox, oy, expr === 'wink');
++  };
++  // 💉 얼굴형 (뷰티클리닉, 제작자 12/11 "계란형 등으로 바꿔도 안 바뀜") — 2D 몸 그림엔 얼굴형이 없어서 몸·화장 레이어의 턱선 줄만 가로로 줄이거나 넓힘
++  const shape = dir === 'front' && realBody() && FACE_WARP[outfit?.faceShape];
++  layers.forEach((l, i) => {
++    if (!shape || !['body', 'face', 'hairFront'].includes(l.name)) return drawLayer(ctx, l, i); // 앞머리 옆선도 원래 턱선을 따라 그려져 있어서 같이
++    const tmp = (warpCanvas ||= document.createElement('canvas'));
++    if (tmp.width !== W || tmp.height !== H) Object.assign(tmp, { width: W, height: H });
++    const tc = tmp.getContext('2d');
++    tc.setTransform(1, 0, 0, 1, 0, 0);
++    tc.clearRect(0, 0, W, H);
++    drawLayer(tc, l, i);
++    if (l.name === 'body' && (outfit?.hairStyle || 'long') !== 'bun') fillJawGap(ctx, tmp, outfit?.hair, s, oy); // 똥머리는 얼굴 뒤에 머리가 없음
++    warpJaw(ctx, tmp, shape, s, ox, oy);
+   });
+   // 💅 손끝 네일 색 (제작자 12/7 "네일이 티가 안 난다") — 실제 그림 몸 정면만, 작아도 보이게 테두리 + 흰 반짝
+   if (dir === 'front' && realBody() && !only) nailTips(ctx, withDefault(outfit?.makeup).nail, s, ox, oy, big);
+@@ -503,3 +569,36 @@ export async function renderSmallSet(outfit) {
+   }
+   return out;
+ }
++
++// 🏷️ 아이템 아이콘 = 실제 착용 그림 (제작자 12/11 "초록 옷인데 흰 아이콘") — 그 옷 레이어만 그 색으로 그려서 잘라 씀
++//   kind: top|bottom|shoes|acc|hand · 같은 (kind,id,color) 는 한 번만 그림. 돌려줌: dataURL (실패하면 null)
++const thumbCache = new Map();
++export function itemThumb(kind, id, color, px = 96) {
++  const key = `${kind}:${id}:${color || ''}:${px}`;
++  if (!thumbCache.has(key)) thumbCache.set(key, makeThumb(kind, id, color, px).catch(() => null));
++  return thumbCache.get(key);
++}
++async function makeThumb(kind, id, color, px) {
++  const c = document.createElement('canvas');
++  c.width = BIG.w / 2;
++  c.height = BIG.h / 2;
++  const outfit = { [kind]: { id, color: color || '#ffffff' } };
++  await renderDoll(c, outfit, { size: 'big', only: [kind] });
++  const g = c.getContext('2d', { willReadFrequently: true });
++  const { data, width, height } = g.getImageData(0, 0, c.width, c.height);
++  let x0 = width, y0 = height, x1 = -1, y1 = -1;
++  for (let y = 0; y < height; y += 2) for (let x = 0; x < width; x += 2) {
++    if (data[(y * width + x) * 4 + 3] > 24) {
++      if (x < x0) x0 = x;
++      if (x > x1) x1 = x;
++      if (y < y0) y0 = y;
++      if (y > y1) y1 = y;
++    }
++  }
++  if (x1 < 0) return null;
++  const w = x1 - x0 + 3, h = y1 - y0 + 3, k = (px * 0.88) / Math.max(w, h);
++  const out = document.createElement('canvas');
++  out.width = out.height = px;
++  out.getContext('2d').drawImage(c, x0 - 1, y0 - 1, w, h, (px - w * k) / 2, (px - h * k) / 2, w * k, h * k);
++  return out.toDataURL('image/png');
++}
+diff --git a/src/propFx.js b/src/propFx.js
+index 4148f71..13e10b2 100644
+--- a/src/propFx.js
++++ b/src/propFx.js
+@@ -294,6 +294,8 @@ export function installPropFx(game) {
+         .sort((a, b) => a.sx - b.sx);
+       const i = Math.max(0, seats.findIndex((s) => s.cx === x && s.cz === z));
+       const k = seats.length === 1 ? 0.5 : 0.3 + (0.4 * i) / (seats.length - 1);
++      // 🛏️ 침대는 눕기: [매트리스 가운데 x, y, 0(다리 안 가림), 눕힐 각도] — 머리는 베개 쪽(그림 왼쪽 위), 뒤집은 침대면 오른쪽 위
++      if (/^bed/.test(api.def(it)?.art || '') || /_Bed_/.test(it.id || '')) return [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5, 0, it.flip ? 1.1 : -1.1];
+       return [rect[0] + rect[2] * k, rect[1] + rect[3] * 0.78, api.TH * 0.85];
+     },
+   });
+diff --git a/src/room2d.js b/src/room2d.js
+index 96ef41f..efb52b4 100644
+--- a/src/room2d.js
++++ b/src/room2d.js
+@@ -728,7 +728,12 @@ function drawNana(n = S.nana) {
+     ctx.fill();
+   }
+   ctx.translate(sx, sy - bob);
+-  if (seat?.[2]) {
++  const lie = seat?.[3] || 0; // 🛏️ 침대에 누움: 몸 가운데를 매트리스에 두고 침대 방향으로 눕힘 (다리 안 자름)
++  if (lie) {
++    ctx.rotate(lie);
++    ctx.scale(0.92, 0.92);
++    ctx.translate(0, 0.875 * TW()); // 발 기준 그림 → 몸 가운데(키의 절반)가 회전 중심
++  } else if (seat?.[2]) {
+     // 다리 아래쪽을 가려 가구에 앉은 것처럼 (앉은 자세 그림이 오기 전 임시)
+     ctx.beginPath();
+     ctx.rect(-4000, -8000, 8000, 8000 - seat[2]);
+@@ -738,6 +743,12 @@ function drawNana(n = S.nana) {
+   ctx.scale((n.face * s) / n.k, s / n.k);
+   ctx.drawImage(n.img, -BIG.foot[0] * n.k, -BIG.foot[1] * n.k);
+   ctx.restore();
++  if (lie) {
++    // 누운 사람: 몸이 가로로 길게 → 누르는 상자·이름표도 매트리스 위로
++    if (S.mode === 'view' && n.key) S.personHits?.push([n, [sx - 0.8 * TW(), sy - 0.45 * TW(), 1.6 * TW(), 0.6 * TW()]]);
++    if (n.label || n.bubble) drawTags(n, sx, sy - 0.75 * TW());
++    return;
++  }
+   // 앉은 사람(2팀 seat)은 가린 다리 높이만큼 상자를 줄임 → 몸을 누르면 카드, 가구 방석을 누르면 일어나기
+   if (S.mode === 'view' && n.key) S.personHits?.push([n, [sx - 0.42 * TW(), sy - 1.75 * TW(), 0.84 * TW(), 1.75 * TW() - (seat?.[2] || 0)]]);
+   if (n.label || n.bubble) drawTags(n, sx, sy - 1.75 * TW() - 6);
+diff --git a/src/style.css b/src/style.css
+index 3bd884b..6985512 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -938,3 +938,9 @@ body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #st
+ .st-pol-h { margin: 12px 0 4px; font-size: 14px; }
+ .st-pol { margin: 0 0 6px 18px; padding: 0; font-size: 12.5px; line-height: 1.55; }
+ .st-pol li { margin: 2px 0; }
++
++/* 🖼️ 가방 칸 그림 아이콘 · 샵 목록 상품 그림 (12/11 아이콘 = 착용 모습, 샵은 그림 먼저) */
++.cell .emo:has(img) { width: 82%; height: 82%; display: grid; place-items: center; }
++#dialog-options button.img-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; }
++#dialog-options button.img-opt img { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 12px; }
++#dialog-options.grid:has(.img-opt) { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+diff --git a/src/ui.js b/src/ui.js
+index 1a81dfd..d3cce6e 100644
+--- a/src/ui.js
++++ b/src/ui.js
+@@ -1,6 +1,7 @@
+ import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
+ import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
+ import { ENABLED as ONLINE } from './multiplayer.js';
++import { CHAR2D, itemThumb } from './paperdoll.js';
+ 
+ // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
+ export function nameError(v) {
+@@ -180,6 +181,14 @@ export class UI {
+       const b = document.createElement('button');
+       b.textContent = o.label;
+       b.disabled = !!o.disabled;
++      if (o.img) {
++        // 🖼️ 상품 그림 (주소 문자열 또는 Promise<주소>) — 샵 목록에서 이름 위에 그림 먼저
++        b.classList.add('img-opt');
++        const im = document.createElement('img');
++        im.alt = '';
++        b.prepend(im);
++        Promise.resolve(o.img).then((src) => (src ? (im.src = src) : im.remove()));
++      }
+       if (o.swatch) {
+         b.classList.add('sw-opt');
+         b.style.setProperty('--sw', o.swatch);
+@@ -385,6 +394,7 @@ export class UI {
+         const worn = s.wear[c.kind] === it.uid;
+         entries.push({
+           icon: c.icon,
++          thumb: CHAR2D ? itemThumb(c.kind, it.id, it.color || c.defColor || c.color) : null, // 아이콘 = 실제 입은 모습·색
+           color: it.color,
+           badge: worn ? '착용' : '',
+           on: worn,
+@@ -418,7 +428,11 @@ export class UI {
+           (e.color ? `<span class="dot" style="background:${e.color}"></span>` : '') +
+           (e.count ? `<span class="cnt">${e.count}</span>` : '') +
+           (e.badge ? `<span class="badge">${e.badge}</span>` : '');
+-        if (e.color) cell.style.background = `linear-gradient(160deg, #ffffff 35%, ${e.color})`;
++        if (e.color && !e.thumb) cell.style.background = `linear-gradient(160deg, #ffffff 35%, ${e.color})`;
++        if (e.thumb) e.thumb.then((src) => {
++          const emo = cell.querySelector('.emo');
++          if (src && emo) emo.innerHTML = `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:contain">`;
++        });
+         cell.onmouseenter = () => (info.textContent = e.info);
+         cell.onclick = () => {
+           info.textContent = e.info;
+diff --git a/src/visit.js b/src/visit.js
+index 37e2a0b..8c5df1b 100644
+--- a/src/visit.js
++++ b/src/visit.js
+@@ -290,7 +290,7 @@ export class RoomBar {
+       else if (a === 'info') game.roomInfoUI.open(game.myRoomInfo);
+       else if (a === 'photo') game.openPhoto?.();
+       else if (a === 'closet') game.state.lookChosen === false ? game.openCloset('first') : game.toggleBag(true); // 👗 하단 바에서 옮겨 옴 (C·B 키 그대로)
+-      else if (a === 'trinkets') game.toast('🎀 소품함은 준비 중이에요');
++      else if (a === 'trinkets') game.openTrinkets();
+     };
+     this.el = el;
+   }
+diff --git a/src/world.js b/src/world.js
+index 4289cfe..715ad8c 100644
+--- a/src/world.js
++++ b/src/world.js
+@@ -89,7 +89,7 @@ export function buildWorld(scene) {
+   scene.add(house);
+   colliders.push({ x: -10, z: -9, r: 1.95 }, { x: -8, z: -9, r: 1.95 }, { x: -7.1, z: -6.5, r: 0.25 });
+ 
+-  // ── 루루의 씨앗 가게 (노점) ──────────────────
++  // ── 루루 팬시숍 (노점) — 12/11 제작자 "같은 곳이면 하나로 통일": 예전 '씨앗가게' 간판을 팬시숍으로, 멀리서도 보이게 크게 ──
+   const stall = new THREE.Group();
+   stall.position.set(10.5, 0, 4);
+   stall.rotation.y = -0.6;
+@@ -106,10 +106,10 @@ export function buildWorld(scene) {
+   const bagColors = ['#ff4d6d', '#ff9a3c', '#ff8fc7', '#b6f0c2', '#ffe38a'];
+   bagColors.forEach((c, i) => stall.add(mesh(new THREE.BoxGeometry(0.28, 0.32, 0.2), c, -0.9 + i * 0.45, 1.12, 0.05)));
+   const stallSign = new THREE.Mesh(
+-    new THREE.PlaneGeometry(1.8, 0.45),
+-    new THREE.MeshBasicMaterial({ map: signTexture('루루 씨앗가게', '#ffffff', '#ff4fa0') })
++    new THREE.PlaneGeometry(2.6, 0.65),
++    new THREE.MeshBasicMaterial({ map: signTexture('🎀 루루 팬시숍', '#ffffff', '#ff4fa0') })
+   );
+-  stallSign.position.set(0, 2.05, 0.82);
++  stallSign.position.set(0, 2.15, 0.82);
+   stallSign.rotation.x = -0.25;
+   stall.add(stallSign);
+   scene.add(stall);
