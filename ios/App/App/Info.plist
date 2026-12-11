@@ -69,5 +69,16 @@
 	<string>DM·스토리에 올릴 사진을 고를 때 사진 보관함을 사용해요.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>DM·스토리에 올릴 사진을 바로 찍을 때 카메라를 사용해요.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.gyaruvillage.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.gyaruvillage.app</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

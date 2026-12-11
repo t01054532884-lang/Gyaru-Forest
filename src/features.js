@@ -34,7 +34,7 @@ const FLAVORS = {
 //  · 앱인토스: 로그인은 토스 로그인만 허용 · 외부 링크·다른 앱 설치 유도 금지 → 친구 초대는 토스 링크(intoss://)로만 (src/tossShare.js)
 const LOCK = {
   web: {},
-  ios: { kakaoLogin: false, kakaoInvite: false },
+  ios: { kakaoInvite: false }, // 카카오·Apple 로그인: 앱 안 브라우저 → com.gyaruvillage.app://auth 로 돌아옴 (auth.js)
   android: { kakaoLogin: false, kakaoInvite: false },
   toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, externalLinks: false },
 };

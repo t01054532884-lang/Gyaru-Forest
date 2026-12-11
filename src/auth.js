@@ -1,6 +1,7 @@
 // 서버 계정 (Supabase). 지금은 테스트용 게스트 로그인, 나중에 카카오 로그인으로 바꾼다.
 // anon(public) 키는 원래 공개용 키라 코드에 들어가도 된다. 실제 보호는 서버 RLS·권한이 한다.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { Capacitor } from '@capacitor/core';
 export const SB_URL = SUPABASE_URL;
 export const SB_KEY = SUPABASE_ANON_KEY;
 export const ONLINE = !!SB_KEY;
@@ -54,7 +55,28 @@ const auth = (s) => ({ ...base(), Authorization: `Bearer ${s.access_token}` });
 // ── 카카오·Apple 로그인 (관리자팀) ── Supabase OAuth, 돌아오면 주소 #access_token=… 을 읽어 저장
 // 게스트 계정에 붙이기(linkProvider) = 하던 것 그대로 계정 지키기 · 로그인(signInProvider) = 다른 기기의 계정 불러오기
 // 켜기: 기능 스위치 kakaoLogin / appleLogin (Supabase에 제공자 키를 넣은 뒤 관리자팀이 켬)
-const back = () => `${location.origin}${location.pathname}`;
+// iOS 앱: 로그인 창은 앱 안 브라우저(SFSafariViewController)로 열고, 끝나면 앱 주소(APP_SCHEME://auth)로 돌아옴
+const NATIVE = Capacitor.isNativePlatform();
+const APP_SCHEME = 'com.gyaruvillage.app';
+const back = () => (NATIVE ? `${APP_SCHEME}://auth` : `${location.origin}${location.pathname}`);
+async function openAuth(url) {
+  if (!NATIVE) return void (location.href = url);
+  const { Browser } = await import('@capacitor/browser');
+  await Browser.open({ url, presentationStyle: 'popover' });
+}
+// 앱으로 돌아오면: 받은 #access_token=… / ?error=… 를 앱 화면 주소에 옮겨 붙이고 다시 열기 → 아래 AUTH_NOTICE 가 처리
+if (NATIVE)
+  import('@capacitor/app').then(({ App }) =>
+    App.addListener('appUrlOpen', async ({ url }) => {
+      if (!url || !url.startsWith(`${APP_SCHEME}://auth`)) return;
+      const u = new URL(url.replace(`${APP_SCHEME}://auth`, 'https://x/'));
+      try {
+        (await import('@capacitor/browser')).Browser.close();
+      } catch {}
+      location.replace(`${location.origin}${location.pathname}${u.search}${u.hash}`);
+      if (!u.search) location.reload();
+    }),
+  );
 const PEND = 'garu-auth-pending';
 export const AUTH_NOTICE = (() => {
   if (typeof location === 'undefined') return null;
@@ -97,7 +119,7 @@ if (AUTH_NOTICE?.ok) {
 
 export function signInProvider(provider) {
   sessionStorage.setItem(PEND, provider);
-  location.href = `${SB_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(back())}`;
+  return openAuth(`${SB_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(back())}`);
 }
 
 export async function linkProvider(provider) {
@@ -107,7 +129,7 @@ export async function linkProvider(provider) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.url) throw new Error(j.msg || j.error_description || '연결을 시작하지 못했어요');
   sessionStorage.setItem(PEND, provider);
-  location.href = j.url;
+  return openAuth(j.url);
 }
 
 // 내 계정 정보: { guest, providers: ['kakao', 'apple'] }

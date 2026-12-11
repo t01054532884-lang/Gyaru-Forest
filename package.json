@@ -13,6 +13,7 @@
   "dependencies": {
     "@apps-in-toss/web-framework": "^3.12.1",
     "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.6.3",
     "three": "^0.187.0"
   },
