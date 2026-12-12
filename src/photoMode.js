@@ -123,6 +123,28 @@ export class PhotoMode {
         g.filter = 'none';
         const dh = H * 0.92, dw = (dh * BIG.w) / BIG.h;
         g.drawImage(doll, (W - dw) / 2, H - dh + H * 0.02, dw, dh);
+        // ✨ 반짝 피부 (온천 간 날, 기획 24-4): 캐릭터를 밝게 한 번 더 겹치고 얼굴 둘레에 반짝이
+        const st = this.game.state;
+        if (st.glowDay && st.glowDay === st.day) {
+          g.save();
+          g.globalCompositeOperation = 'screen';
+          g.globalAlpha = 0.3;
+          g.filter = 'blur(6px) brightness(1.3)';
+          g.drawImage(doll, (W - dw) / 2, H - dh + H * 0.02, dw, dh);
+          g.restore();
+          g.save();
+          g.fillStyle = '#ffe47a';
+          g.shadowColor = '#ffffff';
+          g.shadowBlur = W / 40;
+          const cx = W / 2, cy = H - dh + H * 0.02 + dh * 0.3;
+          for (const [ox, oy, r] of [[-0.22, -0.06, 15], [0.2, -0.11, 12], [0.25, 0.06, 8], [-0.19, 0.1, 9], [0.06, -0.2, 8]]) {
+            const x = cx + ox * W, y = cy + oy * H, rs = r * (W / 360);
+            g.beginPath();
+            for (let k = 0; k < 8; k++) { const rr = k % 2 ? rs * 0.28 : rs; const aa = (k / 8) * Math.PI * 2; g.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); }
+            g.fill();
+          }
+          g.restore();
+        }
       }
       this.base = b;
       this.el.querySelector('.ph-wait').style.display = 'none';

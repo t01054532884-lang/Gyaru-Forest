@@ -38,6 +38,7 @@ export const ENERGY = {
   passOut: 30,
   morningMin: 40, // 아침 기력이 이보다 낮으면 여기까지 올려 줌
   restPer10Min: 2, // 캠프 해먹에서 쉬면 게임 10분에 +2
+  onsenPer10Min: 6, // ♨️ 온천 게임 10분에 +6 (기획 24-4)
   firePer10Min: 4, // 🔥 불멍(통나무에 앉기)은 게임 10분에 +4 (기획 24-4-1: +2 → +4)
 };
 // 💤 꿀잠 보너스 (기획 24-4-2) — ⚠️ 제작자 결정 전 제안값. 값은 여기서만 바꾸면 됨. 코인은 서버 eco_sleep_bonus 가 줌(docs/supabase-schema-33-sleep-bonus.sql, 적용 전)
@@ -103,7 +104,6 @@ export const BUFFS = {
   sparkle: { name: '반짝 컨디션', icon: '✨', desc: '광산 원석 나올 확률 ×1.5' },
   master: { name: '캠프 마스터', icon: '👑', desc: '걷기 속도 +15%' },
   fresh: { name: '상쾌한 아침', icon: '☀️', desc: '꿀잠 보너스 — 오늘 리본 가든 수확 +10%' },
-  glow: { name: '반짝 피부', icon: '✨', desc: '온천 효과 — 오늘 사진 모드에서 피부가 반짝' },
 };
 // 재료 하나짜리 요리 안내 (가방 정보용)
 for (const r of Object.values(RECIPES)) {

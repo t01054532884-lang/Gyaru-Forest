@@ -451,6 +451,62 @@ export function campMap(state) {
   addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => '🌙 해먹에서 쉬기', act: (game) => game.sitAt(hamSeat.i) });
   campSign(m, '🌙 해먹', 6.4, -3.2, -0.3);
 
+  // ♨️ 노천 온천 (기획 24-4, 그림 오기 전 코드로: 돌 테두리 · 김 모락모락 · 물 반짝). 들어가면 어깨까지 잠김 (main.js soakOnsen)
+  {
+    const O = new THREE.Vector3(-9, 0, 1.2), RAD = 1.9;
+    m.onsen = O;
+    const og = new THREE.Group();
+    og.position.copy(O);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(RAD, 36), new THREE.MeshStandardMaterial({ color: '#7fd6d0', emissive: '#2a8f9a', emissiveIntensity: 0.55, roughness: 0.2, transparent: true, opacity: 0.93 }));
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = 0.42;
+    og.add(water);
+    og.add(mesh(new THREE.CylinderGeometry(RAD, RAD, 0.4, 36), '#3d6f78', 0, 0.2, 0)); // 물 아래 (어두운 안쪽)
+    for (let k = 0; k < 22; k++) { // 돌 테두리
+      const a = (k / 22) * Math.PI * 2, s = 0.32 + rand() * 0.16;
+      const st = mesh(new THREE.DodecahedronGeometry(s, 0), k % 3 ? '#8a8f99' : '#a3a7b0', Math.cos(a) * (RAD + 0.12), 0.25, Math.sin(a) * (RAD + 0.12));
+      st.scale.y = 0.75;
+      st.rotation.set(rand() * 3, rand() * 3, 0);
+      og.add(st);
+    }
+    // 김: 반투명 하얀 구름 덩어리가 천천히 오르며 사라짐
+    const sc = document.createElement('canvas');
+    sc.width = sc.height = 64;
+    const sx = sc.getContext('2d'), grd = sx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    sx.fillStyle = grd;
+    sx.fillRect(0, 0, 64, 64);
+    const steamTex = new THREE.CanvasTexture(sc);
+    const steamMat = new THREE.SpriteMaterial({ map: steamTex, color: '#ffffff', transparent: true, opacity: 0.0, depthWrite: false });
+    const puffs = [];
+    for (let k = 0; k < 14; k++) {
+      const p = new THREE.Sprite(steamMat.clone());
+      p.userData = { t: rand() * 4, x: (rand() - 0.5) * RAD * 1.4, z: (rand() - 0.5) * RAD * 1.4 };
+      og.add(p);
+      puffs.push(p);
+    }
+    const glow = new THREE.PointLight('#9ff3ee', 3, 6, 1.5);
+    glow.position.set(0, 1, 0);
+    og.add(glow);
+    R.add(og);
+    m.colliders.push({ x: O.x, z: O.z, r: RAD + 0.2, onsen: true });
+    m.updaters.push((t, dt) => {
+      for (const p of puffs) {
+        const u = p.userData;
+        u.t += dt;
+        const k = (u.t % 4) / 4; // 4초에 한 번 올라감
+        p.position.set(u.x + Math.sin(u.t * 0.7) * 0.2, 0.5 + k * 1.8, u.z);
+        p.scale.setScalar(0.5 + k * 1.1);
+        p.material.opacity = Math.sin(k * Math.PI) * 0.32;
+      }
+      water.material.emissiveIntensity = 0.5 + Math.sin(t * 1.3) * 0.08;
+    });
+    campSign(m, '♨️ 온천', -7.4, -1.6, 0.9);
+    addTarget(m, { type: 'onsen', pos: O, r: RAD + 1.6, obj: og, label: () => '♨️ 온천 들어가기', act: (g) => g.soakOnsen() });
+  }
+
   // ⭐ 별보기 언덕 (북쪽) + 별똥별
   const hill = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 0.25, 28), mat('#7fb87a'));
   hill.position.set(-1, 0.06, -10.5);

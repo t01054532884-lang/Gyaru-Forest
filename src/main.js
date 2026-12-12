@@ -852,6 +852,29 @@ const game = {
     ambient('fire');
     game.toast('🔥 타닥타닥… 불멍 타임 (기력 천천히 회복)');
   },
+  // ♨️ 온천 (기획 24-4): 어깨까지 잠김 + 수건 머리, 기력 +6/10분, 하루 첫 입욕에 '✨ 반짝 피부'(사진 모드 피부 광)
+  soakOnsen() {
+    const O = cur.onsen;
+    if (!O) return;
+    game.mode = 'camp';
+    moveTarget = null;
+    pendingAct = null;
+    const ang = Math.atan2(player.position.x - O.x, player.position.z - O.z);
+    campSeat = { onsen: true, pos: new THREE.Vector3(O.x + Math.sin(ang) * 0.8, 0, O.z + Math.cos(ang) * 0.8), ang, sat: 0 };
+    player.position.copy(campSeat.pos);
+    player.rotation.y = ang; // 바깥(카메라 쪽)을 봄
+    setHeld(player, null);
+    setTowel(true);
+    document.body.classList.add('camp-open');
+    game.ui.showCamp(true, { hammock: true, status: '♨️ 따끈따끈… 온천에 몸을 담그는 중 (기력 빨리 회복)' });
+    ambient('water');
+    fx('water', O.clone().setY(0.4), 14);
+    if (state.glowDay !== state.day) {
+      state.glowDay = state.day;
+      game.changed();
+      setTimeout(() => game.toast('✨ 반짝 피부! 오늘은 사진 모드에서 피부가 반짝반짝'), 900);
+    } else game.toast('♨️ 따끈따끈~ 기력이 빨리 차요');
+  },
   standUp() {
     if (game.mode !== 'camp') return;
     if (grilling && !grilling.done) {
@@ -860,7 +883,11 @@ const game = {
     if (grilling) cur.setGrill?.(null);
     grilling = null;
     game.ui.closeDialog();
-    if (campSeat) {
+    if (campSeat?.onsen) {
+      const O = cur.onsen;
+      player.position.set(O.x + Math.sin(campSeat.ang) * 2.9, 0, O.z + Math.cos(campSeat.ang) * 2.9);
+      setTowel(false);
+    } else if (campSeat) {
       const out = campSeat.pos.clone().setY(0).normalize().multiplyScalar(3.8);
       player.position.copy(out);
     }
@@ -1340,6 +1367,26 @@ function newDay(passedOut, where) {
   game.tutEvent('sleep');
 }
 
+// 🧖 온천 수건 머리 (그림 C-5 오기 전 임시: 하얀 수건 뭉치를 머리 위에)
+let towel = null;
+function setTowel(on) {
+  if (on && !towel) {
+    towel = new THREE.Group();
+    const m = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#f4f0ff", emissiveIntensity: 0.55, roughness: 0.9 });
+    const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.22, 4, 10), m);
+    a.rotation.z = Math.PI / 2;
+    towel.add(a);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), m);
+    b.position.set(0, 0.1, 0);
+    towel.add(b);
+  }
+  if (!towel) return;
+  if (on) {
+    towel.position.set(0, player.userData.doll ? 1.5 : 1.95, 0);
+    player.userData.body.add(towel);
+  } else towel.parent?.remove(towel);
+}
+
 // 💤 꿀잠 보너스 (기획 24-4-2, 값은 items.js SLEEP_BONUS — 제작자 결정 전 제안값). 코인은 서버 eco_sleep_bonus 만 줌
 async function sleepBonus() {
   const prev = state.sleepStreak || { day: 0, n: 0 };
@@ -1809,6 +1856,12 @@ function updateCamera(dt) {
   } else if (cur.fixedCam) {
     // 🎀 내 방: 앞 두 면이 열린 방을 높은 사선에서 고정으로
     cur.fixedCam(camPos, camLook, camera.aspect);
+  } else if (game.mode === 'camp' && campSeat?.onsen) {
+    // ♨️ 온천: 바깥쪽 조금 높은 곳에서 나와 김을 내려다봄
+    const O = cur.onsen, a = campSeat.ang + Math.sin(clock.elapsedTime * 0.15) * 0.15;
+    camPos.set(O.x + Math.sin(a) * 5.2, 2.6, O.z + Math.cos(a) * 5.2);
+    camLook.set(O.x + Math.sin(campSeat.ang) * 0.5, 0.6, O.z + Math.cos(campSeat.ang) * 0.5);
+    slow = true;
   } else if (game.mode === 'camp' && campSeat?.hammock) {
     // 🌙 해먹: 누운 자리에서 달 쪽 밤하늘을 올려다봄 (천천히 흔들흔들)
     const hp = campSeat.pos, sway = Math.sin(clock.elapsedTime * 0.5) * 0.25;
@@ -2218,12 +2271,12 @@ function tick() {
   if (game.mode === 'camp') {
     updateTime(dt);
     // 앉아서 쉬면 기력이 참 — 불멍 게임 10분에 +4 · 해먹 +2
-    const per10 = campSeat?.hammock ? ENERGY.restPer10Min : ENERGY.firePer10Min;
+    const per10 = campSeat?.onsen ? ENERGY.onsenPer10Min : campSeat?.hammock ? ENERGY.restPer10Min : ENERGY.firePer10Min;
     if (state.energy < ENERGY.max) {
       state.energy = Math.min(ENERGY.max, state.energy + (dt * GAME_MIN_PER_SEC / 10) * per10);
       game.ui.updateEnergy();
     }
-    if (campSeat && !campSeat.hammock) {
+    if (campSeat && !campSeat.hammock && !campSeat.onsen) {
       campSeat.sat = (campSeat.sat || 0) + dt;
       campSeat.heartT = (campSeat.heartT || 0) + dt;
       if (campSeat.heartT > 12) { // 💗 마음 하트: 모닥불 위로 하트가 몽글몽글
@@ -2240,7 +2293,9 @@ function tick() {
     }
   }
   animateAvatar(player, t, moving, dt);
-  if (game.mode === 'camp') {
+  if (game.mode === 'camp' && campSeat?.onsen) {
+    player.userData.body.position.y = -0.4 + Math.sin(t * 1.2) * 0.02; // ♨️ 어깨까지 잠김 (살짝 둥실)
+  } else if (game.mode === 'camp') {
     // 앉은 자세: 다리를 앞으로 펴고 몸을 통나무 높이로
     for (const l of player.userData.legs || []) l.rotation.x = -1.45;
     player.userData.body.position.y = -0.13;
