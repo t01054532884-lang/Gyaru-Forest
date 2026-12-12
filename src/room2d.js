@@ -729,14 +729,55 @@ function drawNana(n = S.nana) {
   }
   ctx.translate(sx, sy - bob);
   if (seat?.[3] === 'lie') {
-    // 🛏️ 누운 자세: 인형을 침대 긴 방향(쿼터뷰 x축)으로 눕혀서 침대 위에 — 몸 가운데를 침대 가운데에
-    const dir = seat[4] || 1;
-    ctx.rotate(dir * -1.107);
-    ctx.scale((n.face * s * 0.92) / n.k, (s * 0.92) / n.k);
-    ctx.drawImage(n.img, -BIG.foot[0] * n.k, -BIG.foot[1] * n.k * 0.55);
+    // 🛏️ 누운 자세 (제작자 12/13 "몸이 떠 있고 다리가 침대 밖으로"): 침대 긴 방향(안 뒤집기 = 쿼터뷰 x축, 뒤집기 = z축)으로 눕히고
+    //  머리 = 베개 쪽 끝, 허리 아래는 침대 그림을 한 번 더 그려 덮음 → 이불 속에 들어간 모양 (따로 그린 이불 도형 없음)
     ctx.restore();
-    if (S.mode === 'view' && n.key) S.personHits?.push([n, [sx - 0.9 * TW(), sy - 0.6 * TW(), 1.8 * TW(), 1.0 * TW()]]);
-    if (n.label || n.bubble) drawTags(n, sx, sy - 0.9 * TW());
+    const dir = seat[4] || 1, bed = seat[5];
+    const [ax, ay] = iso(0, 0), [bx, by] = dir > 0 ? iso(1, 0) : iso(0, 1);
+    let ux = bx - ax, uy = by - ay;
+    const cell = Math.hypot(ux, uy);
+    ux /= cell;
+    uy /= cell; // 베개 → 발치 방향 (화면)
+    const L = cell * 3; // 침대 긴 쪽 3칸
+    const k = s * 0.95; // 큰 그림 1px → 화면
+    const HEAD_Y = 330, HIP_Y = 905; // 큰 그림 좌표: 얼굴 가운데 · 허리(상의 밑단 근처)
+    // 머리를 침대 가운데에서 베개 쪽으로 L×0.3 (베개 위)
+    const hx = sx - ux * L * 0.3, hy = sy - uy * L * 0.3 - TH() * 0.12;
+    const px = hx + ux * (HIP_Y - HEAD_Y) * k, py = hy + uy * (HIP_Y - HEAD_Y) * k; // 허리 자리
+    const rot = Math.atan2(-ux, uy); // 몸의 '위'(머리)가 베개 쪽을 보게
+    ctx.save();
+    // 허리 아래는 안 그림 (허리선에 수직인 반평면으로 자름)
+    const nx = -uy, ny = ux, F = 4000;
+    ctx.beginPath();
+    ctx.moveTo(px + nx * F, py + ny * F);
+    ctx.lineTo(px - nx * F, py - ny * F);
+    ctx.lineTo(px - nx * F - ux * F, py - ny * F - uy * F);
+    ctx.lineTo(px + nx * F - ux * F, py + ny * F - uy * F);
+    ctx.closePath();
+    ctx.clip();
+    ctx.translate(hx, hy);
+    ctx.rotate(rot);
+    ctx.scale((n.face * k) / n.k, k / n.k);
+    ctx.drawImage(n.img, -BIG.foot[0] * n.k, -HEAD_Y * n.k);
+    ctx.restore();
+    // 침대 그림을 허리 조금 위부터 발치까지 다시 그림 (이불이 몸을 덮음) + 침대 위 소품도 다시
+    if (bed) {
+      const ex = px - ux * 14, ey = py - uy * 14;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ex + nx * F, ey + ny * F);
+      ctx.lineTo(ex - nx * F, ey - ny * F);
+      ctx.lineTo(ex - nx * F + ux * F, ey - ny * F + uy * F);
+      ctx.lineTo(ex + nx * F + ux * F, ey + ny * F + uy * F);
+      ctx.closePath();
+      ctx.clip();
+      drawItem(bed);
+      for (const t of S.items.filter((o) => o.on === bed.uid)) drawItem(t);
+      ctx.restore();
+    }
+    const cx = (hx + px) / 2, cy = (hy + py) / 2;
+    if (S.mode === 'view' && n.key) S.personHits?.push([n, [cx - 0.7 * TW(), cy - 0.5 * TW(), 1.4 * TW(), 1.0 * TW()]]);
+    if (n.label || n.bubble) drawTags(n, hx, hy - 0.55 * TW());
     return;
   }
   if (seat?.[2]) {

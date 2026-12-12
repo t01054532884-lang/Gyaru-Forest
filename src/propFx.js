@@ -295,7 +295,8 @@ export function installPropFx(game) {
       const i = Math.max(0, seats.findIndex((s) => s.cx === x && s.cz === z));
       const k = seats.length === 1 ? 0.5 : 0.3 + (0.4 * i) / (seats.length - 1);
       // 🛏️ 침대는 눕기 (1팀 12/11 "침대에 누우면 다리가 잘려요"): [침대 가운데 x, y, 0, 'lie', 침대 방향(뒤집기면 -1)]
-      if (/Bed_/.test(it.id)) return [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.55, 0, 'lie', it.flip ? -1 : 1];
+      // (1팀 12/13) 끝에 침대 it 도 넘김 → room2d 가 베개 쪽에 머리, 허리 아래는 침대 그림을 다시 덮어 '이불 속'으로
+      if (/Bed_/.test(it.id)) return [rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.55, 0, 'lie', it.flip ? -1 : 1, it];
       return [rect[0] + rect[2] * k, rect[1] + rect[3] * 0.78, api.TH * 0.85];
     },
   });
