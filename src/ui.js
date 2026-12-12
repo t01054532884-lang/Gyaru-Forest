@@ -1,4 +1,4 @@
-import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges } from './avatar.js';
+import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart } from './avatar.js';
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
@@ -262,15 +262,31 @@ export class UI {
         row.appendChild(b);
       }
     };
-    const chips = (title, table, key, priceOf) => {
+    const chips = (title, table, key, priceOf, curOf = (o) => o?.[key]) => {
       const row = section(title);
       for (const [id, v] of Object.entries(table)) {
         const b = document.createElement('button');
-        b.className = 'chip' + (L[key] === id ? ' on' : '');
-        const cur = s.look[key] === id && kind !== 'first';
-        b.textContent = v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
-        b.onclick = () => { L[key] = id; rerender(); };
+        b.className = 'chip' + (curOf(L) === id ? ' on' : '');
+        const cur = curOf(s.look) === id && kind !== 'first';
+        if (v.ready === false) {
+          // 그림이 아직 없는 선택지: 보이기만 하고 잠금
+          b.textContent = `🔒 ${v.name}`;
+          b.disabled = true;
+          b.title = '준비 중이에요';
+          b.style.opacity = '0.5';
+        } else {
+          b.textContent = v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
+          b.onclick = () => { L[key] = id; rerender(); };
+        }
         row.appendChild(b);
+      }
+    };
+    // 👁️👃👄 얼굴 파츠 (기획 23 추가 2): 얼굴형 옆. 그림 오기 전엔 기본만, 나머지 '🔒 준비 중'
+    const faceParts = (paid) => {
+      for (const k of ['eyes', 'nose', 'lips']) {
+        const P = FACE_PARTS[k];
+        const soon = !Object.values(P.list).some((v, i) => v.ready && Object.keys(P.list)[i] !== P.def);
+        chips(`${P.icon} ${P.title}${paid ? ` (${BODY_PRICES[k]}💰)` : ''}${soon ? ' · 준비 중' : ''}`, P.list, k, null, (o) => facePart(o, k));
       }
     };
 
@@ -298,6 +314,7 @@ export class UI {
     if (kind === 'first') {
       // 이름 칸 없음: 닉네임은 ✏️ 닉네임 정하기(nick.js)에서 따로
       chips('얼굴형', FACE_SHAPES, 'faceShape');
+      faceParts(false);
       swatches('피부톤', SKIN, () => L.skin, (c) => (L.skin = c));
       swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
       chips('헤어스타일', HAIR_STYLES, 'hairStyle');
@@ -321,6 +338,7 @@ export class UI {
       swatches(`피부톤 (${BODY_PRICES.skin}💰)`, SKIN, () => L.skin, (c) => (L.skin = c));
     } else if (kind === 'face') {
       chips(`얼굴형 (${BODY_PRICES.faceShape}💰)`, FACE_SHAPES, 'faceShape');
+      faceParts(true);
     }
     body.scrollTop = scroll;
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { buildWorld } from './world.js';
-import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges } from './avatar.js';
+import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf } from './avatar.js';
 import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
@@ -503,7 +503,7 @@ const game = {
       if (total > state.coins && !freeLook) return game.toast('💸 돈이 모자라요!');
       const draft = game.lookDraft;
       if (total) {
-        const nb = { skin: draft.skin, hair: draft.hair, hairStyle: draft.hairStyle, faceShape: draft.faceShape };
+        const nb = bodyOf(draft);
         const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= freeLook ? 0 : total));
         if (r.error) return game.toast(r.msg);
         if (r.free_period) {
@@ -522,7 +522,7 @@ const game = {
     if (kind === 'first' && state.lookChosen && game.ui.closetRepick) {
       // 💇 무료 다시 고르기: 서버 몸도 바꿈 (무료 기간이 아니면 서버가 거절 → 그대로)
       const d = game.lookDraft;
-      const r = await ecoPay(game, 'eco_body', { new_body: { skin: d.skin, hair: d.hair, hairStyle: d.hairStyle, faceShape: d.faceShape } }, () => {});
+      const r = await ecoPay(game, 'eco_body', { new_body: bodyOf(d) }, () => {});
       if (r.error) return game.toast(r.msg || '지금은 다시 고를 수 없어요');
     }
     if (kind === 'first') state.look = game.lookDraft; // 처음 만든 몸으로 확정
@@ -1146,8 +1146,14 @@ async function syncEconomy() {
   if (!r.claims?.start && state.started) {
     const col = (slot) => state.items.find((i) => i.uid === state.wear[slot])?.color;
     const L = state.look;
-    const st = await ecoStart({ skin: L.skin, hair: L.hair, hairStyle: L.hairStyle, faceShape: L.faceShape }, { top: col('top'), bottom: col('bottom'), shoes: col('shoes') });
+    const st = await ecoStart(bodyOf(L), { top: col('top'), bottom: col('bottom'), shoes: col('shoes') });
     if (!st.error) r = st;
+    // 👁️👃👄 eco_start 는 얼굴 파츠를 안 받음 → 기본이 아니면 바로 eco_body (시작 24시간 무료). schema-32 적용 전엔 서버가 무시
+    const nb = bodyOf(L);
+    if (!st.error && (nb.eyes !== DEFAULT_LOOK.eyes || nb.nose !== DEFAULT_LOOK.nose || nb.lips !== DEFAULT_LOOK.lips)) {
+      const b = await ecoPay(game, 'eco_body', { new_body: nb }, () => {});
+      if (b.body) r = { ...r, body: b.body };
+    }
   }
   applyEco(game, r);
   game.claims = r.claims || {};

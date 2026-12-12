@@ -38,13 +38,49 @@ export const FACE_SHAPES = {
   long: { name: '긴 얼굴', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0 },
 };
 
-// 샵에서 몸을 바꿀 때 가격
-export const BODY_PRICES = { hair: 100, skin: 150, faceShape: 300 };
+// 👁️👃👄 얼굴 파츠 (기획 23 추가 2, 제작자 12/12) — 얼굴형처럼 처음 만들 때 고르고, 이후엔 뷰티클리닉에서
+// 외형 데이터 필드: look.eyes · look.nose · look.lips (없으면 def = 지금 그림)
+// ready: 그림(P-E/P-N/P-L)이 들어온 것만 고를 수 있음 — 나머지는 '준비 중' 잠금. 그림 오면 ready: true 로
+// eyes 의 iris: 렌즈(L 12종)가 들어갈 홍채 자리 = 기본 눈(normal) 기준 얼굴 좌표(face.js FW 512) 이동 dx·dy, 크기 k.
+//   렌즈 색(홍채 마스크)·렌즈 덧그림(lensfx)·별 반짝이 모두 이 값으로 옮겨서 5종 눈 모양 어디에나 맞게 들어감. 그림 오면 실제 값으로
+export const FACE_PARTS = {
+  eyes: {
+    title: '눈', icon: '👁️', def: 'normal',
+    list: {
+      normal: { name: '보통 눈', ready: true, iris: { dx: 0, dy: 0, k: 1 } },
+      small: { name: '작은 눈', ready: false, iris: { dx: 0, dy: 2, k: 0.85 } },
+      big: { name: '큰 눈', ready: false, iris: { dx: 0, dy: -2, k: 1.15 } },
+      droopy: { name: '처진 눈', ready: false, iris: { dx: 0, dy: 4, k: 1 } },
+      cat: { name: '고양이 눈', ready: false, iris: { dx: 0, dy: -3, k: 0.95 } },
+    },
+  },
+  nose: {
+    title: '코', icon: '👃', def: 'dot',
+    list: { dot: { name: '점 코', ready: true }, small: { name: '작은 코', ready: false }, line: { name: '콧날 코', ready: false }, button: { name: '동글 코', ready: false } },
+  },
+  lips: {
+    title: '입술', icon: '👄', def: 'basic',
+    // basic = 지금 입(몸 그림에 있음). 새 5종은 입술 색 부분이 회색 → 립 메이크업 색이 입혀짐
+    list: { basic: { name: '기본 입', ready: true }, small: { name: '작은 입술', ready: false }, full: { name: '도톰 입술', ready: false }, heart: { name: '하트 입술', ready: false }, pout: { name: '뾰로통 입술', ready: false }, smile: { name: '웃는 입술', ready: false } },
+  },
+};
+// 고를 수 있는 값으로 (모르는 값·준비 중이면 기본) — 그림·저장 둘 다 이걸 거침
+export const facePart = (look, k) => {
+  const P = FACE_PARTS[k], id = look?.[k];
+  return P.list[id]?.ready ? id : P.def;
+};
+
+// 샵에서 몸을 바꿀 때 가격 (eyes·nose·lips: 서버 catalog body:eyes 등 — docs/supabase-schema-32-face-parts.sql, 적용 전 제작자 확인)
+export const BODY_PRICES = { hair: 100, skin: 150, faceShape: 300, eyes: 300, nose: 200, lips: 200 };
 
 // 샵에서 바꾼 항목과 가격 (영수증용)
 export function bodyChanges(base, draft) {
   const out = [];
   if (base.faceShape !== draft.faceShape) out.push({ label: `💉 얼굴형 → ${FACE_SHAPES[draft.faceShape].name}`, price: BODY_PRICES.faceShape });
+  for (const k of ['eyes', 'nose', 'lips']) {
+    const a = facePart(base, k), b = facePart(draft, k);
+    if (a !== b) out.push({ label: `${FACE_PARTS[k].icon} ${FACE_PARTS[k].title} → ${FACE_PARTS[k].list[b].name}`, price: BODY_PRICES[k] });
+  }
   if (base.skin !== draft.skin) out.push({ label: '☀️ 피부톤 변경', price: BODY_PRICES.skin });
   if (base.hair !== draft.hair) out.push({ label: '🎨 염색', price: BODY_PRICES.hair });
   if (base.hairStyle !== draft.hairStyle) out.push({ label: `💇 ${HAIR_STYLES[draft.hairStyle].name}`, price: HAIR_STYLES[draft.hairStyle].price });
@@ -119,7 +155,9 @@ export const CLOTHES = {
 };
 
 // 몸(꾸미기 탭에서 바꾸는 것)만. 옷은 가방 아이템으로 입는다.
-export const DEFAULT_LOOK = { skin: '#f6c7a8', hair: '#ffe38a', hairStyle: 'long', faceShape: 'round' };
+export const DEFAULT_LOOK = { skin: '#f6c7a8', hair: '#ffe38a', hairStyle: 'long', faceShape: 'round', eyes: 'normal', nose: 'dot', lips: 'basic' };
+// 서버로 보내는 몸 (eco_start·eco_body) — 얼굴 파츠는 고를 수 있는 값만
+export const bodyOf = (L) => ({ skin: L.skin, hair: L.hair, hairStyle: L.hairStyle, faceShape: L.faceShape, eyes: facePart(L, 'eyes'), nose: facePart(L, 'nose'), lips: facePart(L, 'lips') });
 
 const FALLBACK = { top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#ffffff' }, shoes: { id: 'boots', color: '#ffffff' } };
 
