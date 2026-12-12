@@ -179,9 +179,10 @@ export function plazaMap(root, world, npcs) {
   m.update = (t, dt) => world.update(t, dt);
   // ❄️ 겨울 시즌 (기획 24-1): 분수 위에 큰 트리 + 하트 대신 · 이정표 둘레 전구 줄 · 🎄 소원 빌기(하루 1번)
   if (isWinter()) {
-    const tr = xmasTree(0.85);
-    // 12/13: 분수가 그림(겨울판 = 눈 얹은 분수)이 되어 트리는 분수 바로 뒤에 (분수를 가리지 않게)
-    tr.group.position.set(0, 0, -2.7);
+    const tr = xmasTree(1.0);
+    // 12/13: 분수가 그림(겨울판 = 눈 얹은 분수)이 되어 트리는 분수 왼쪽 뒤 광장 가장자리에 (분수를 가리지 않게)
+    tr.group.position.set(-3.1, 0, -2.4);
+    m.colliders.push({ x: -3.1, z: -2.4, r: 0.8 });
     root.add(tr.group);
     const strs = [];
     // 광장 둘레 전구 줄: 분수 둘레 8개 기둥 사이
@@ -203,7 +204,7 @@ export function plazaMap(root, world, npcs) {
       tr.update(t);
       for (const s of strs) s.update(t);
     };
-    addTarget(m, { type: 'wish', pos: new THREE.Vector3(0, 0, 1.7), r: 1.4, obj: tr.group, label: () => '🎄 소원 빌기', act: (g) => g.xmasWish() });
+    addTarget(m, { type: 'wish', pos: new THREE.Vector3(-3.1, 0, -1.2), r: 1.4, obj: tr.group, label: () => '🎄 소원 빌기', act: (g) => g.xmasWish() });
   }
   addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '💤 잠자기', act: (g) => g.askSleep('home') });
   // 🧭 순자 할머니 바로 옆 이정표 — 다가가면 [🧭 맵 이동] → 맵 카드
