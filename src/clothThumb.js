@@ -11,7 +11,7 @@ let work = Promise.resolve(); // 큰 캔버스를 한 번에 하나씩만 (폰 �
 export function thumbUrl(id, color, px = 128) {
   const c = CLOTHES[id];
   if (!c) return Promise.resolve(null);
-  const col = color || c.color || c.defColor || '#ffffff';
+  const col = c.fixedColor ? '#ffffff' : color || c.color || c.defColor || '#ffffff';
   const key = `${id}|${col}|${px}`;
   if (!cache.has(key)) {
     const p = (work = work.then(() => make(id, c, col, px)).catch(() => null));

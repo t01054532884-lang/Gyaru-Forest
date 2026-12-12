@@ -88,7 +88,7 @@ export class ClothShop {
     if (!id) return this.render();
     const c = CLOTHES[id];
     const keep = this.pick && CLOTHES[this.pick.id]?.kind !== 'acc' ? this.pick.color : null;
-    this.pick = { id, color: c.kind === 'acc' ? c.color : keep || CLOTH_COLORS.find((x) => x === '#ff7fbf') || CLOTH_COLORS[0] };
+    this.pick = { id, color: c.kind === 'acc' ? c.color : c.fixedColor ? '#ffffff' : keep || CLOTH_COLORS.find((x) => x === '#ff7fbf') || CLOTH_COLORS[0] };
     this.confirm = false;
     this.render();
     this.drawDoll();
@@ -123,15 +123,15 @@ export class ClothShop {
       <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
         ${it.kind === 'acc' && this.cb.owned?.(id) ? '<span class="tag">있음</span>' : ''}
         <div class="pic" data-pic="${id}">${esc(it.icon)}</div><div class="nm">${esc(it.name)}</div><div class="pr">${it.price}💰</div></button>`).join('')}</div>
-      ${c && c.kind !== 'acc' ? `<div class="cs-sec">🎨 색</div><div class="cs-row">${CLOTH_COLORS.map((col) => `<button class="sw${p.color === col ? ' on' : ''}" data-c="${col}" title="${esc(COLOR_NAMES[col])}" style="background:${col}"></button>`).join('')}<span style="font-size:12px;color:#9a6a80">${esc(COLOR_NAMES[p.color] || '')}</span></div>` : ''}
-      ${c ? `<div class="cs-bill"><div class="line"><span>${esc(c.icon)} ${esc(c.name)}${c.kind === 'acc' ? '' : ' · ' + esc(COLOR_NAMES[p.color] || '')}</span><b>${c.price}💰</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div></div>` : ''}
+      ${c && c.kind !== 'acc' && !c.fixedColor ? `<div class="cs-sec">🎨 색</div><div class="cs-row">${CLOTH_COLORS.map((col) => `<button class="sw${p.color === col ? ' on' : ''}" data-c="${col}" title="${esc(COLOR_NAMES[col])}" style="background:${col}"></button>`).join('')}<span style="font-size:12px;color:#9a6a80">${esc(COLOR_NAMES[p.color] || '')}</span></div>` : ''}
+      ${c ? `<div class="cs-bill"><div class="line"><span>${esc(c.icon)} ${esc(c.name)}${c.kind === 'acc' || c.fixedColor ? '' : ' · ' + esc(COLOR_NAMES[p.color] || '')}</span><b>${c.price}💰</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div></div>` : ''}
       <div class="cs-act">${this.confirm
         ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요! (${c.price}💰)</button>`
         : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? '✔ 이미 가방에 있어요' : c ? `💳 ${c.price}💰 사기` : '옷을 골라 봐요'}</button>`}</div>
       <div class="cs-msg"></div>`;
     // 썸네일: 지금 고른 색(액세서리는 제 색)으로 — 다 만들어지면 이모지 자리에 넣음
     for (const [id, it] of list) {
-      const col = it.kind === 'acc' ? it.color : p && CLOTHES[p.id]?.kind === it.kind ? p.color : '#ff7fbf';
+      const col = it.kind === 'acc' ? it.color : it.fixedColor ? '#ffffff' : p && CLOTHES[p.id]?.kind === it.kind ? p.color : '#ff7fbf';
       thumbUrl(id, col).then((u) => {
         const box = u && this.el?.querySelector(`[data-pic="${id}"]`);
         if (box) box.innerHTML = `<img src="${u}" alt="">`;

@@ -1,0 +1,15 @@
+{
+  "name": "top-sailor_top",
+  "kind": "item",
+  "tool": "server/tools/top-wear.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-w1/edit-wear-top-sailor_top.webp",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  }
+}

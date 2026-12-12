@@ -1,0 +1,15 @@
+{
+  "name": "top-knit_crop",
+  "kind": "item",
+  "tool": "server/tools/top-wear.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-w1/edit-wear-top-knit_crop.webp",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  }
+}

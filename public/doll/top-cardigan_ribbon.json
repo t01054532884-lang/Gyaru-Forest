@@ -1,0 +1,15 @@
+{
+  "name": "top-cardigan_ribbon",
+  "kind": "item",
+  "tool": "server/tools/top-wear.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-w1/edit-wear-top-cardigan_ribbon.webp",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  }
+}
