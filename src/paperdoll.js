@@ -285,11 +285,18 @@ const PARTS = {
 };
 
 // ── 이미지 캐시 (SVG 문자열 → Image) ──
-const imgCache = new Map();
+// 🧠 메모리 (12/13 성능 점검): 옷장·뷰티클리닉을 둘러보면 1024×1536 레이어가 끝없이 쌓여서
+//  최근에 쓴 IMG_MAX 개만 남김 (Map 순서 = 최근 사용 순). 그리는 중인 그림은 그 함수가 잡고 있어 안전
+const IMG_MAX = 160;
+export const imgCache = new Map();
 function loadSvg(str) {
   if (!str) return Promise.resolve(null);
   let p = imgCache.get(str);
-  if (!p) {
+  if (p) {
+    imgCache.delete(str);
+    imgCache.set(str, p);
+  } else {
+    while (imgCache.size >= IMG_MAX) imgCache.delete(imgCache.keys().next().value);
     p = new Promise((res) => {
       const im = new Image();
       im.onload = () => res(im);
