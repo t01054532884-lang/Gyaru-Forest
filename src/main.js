@@ -45,6 +45,7 @@ import { installPropFx } from './propFx.js'; // ✨ 신상 소품 특수 동작 
 import { Minimap, TravelUI } from './minimap.js';
 import { ambient } from './sfx.js';
 import { Snow, snowOn } from './winter.js';
+import { FeedUI, feedPost } from './feedUI.js';
 import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
@@ -445,6 +446,7 @@ const game = {
     applyEco(game, r);
     game.changed();
     fx('coin', player.position.clone().setY(1.2));
+    feedPost('attendance', { days: r.streak || 1 }); // 📰 새 소식 (서버 준비 전엔 조용히 넘어감)
     return r;
   },
   // 서버(eco_buy·eco_quest)가 만든 아이템 그대로 가방에
@@ -1087,6 +1089,7 @@ game.visitUI = new VisitUI(game);
 game.guestbook = new GuestbookUI(game);
 game.roomInfoUI = new RoomInfoUI(game);
 game.roomBar = new RoomBar(game);
+game.feed = new FeedUI(game); // 📰 새 소식 · 🏆 이달의 룸 (기획 24-5-1)
 game.roomBar.update(cur.id);
 game.nickUI = new NickUI(game);
 game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
@@ -1263,6 +1266,7 @@ async function saveMyRoom(layout, { force } = {}) {
     room.version = res.version;
     conflictVersion = null;
     setTimeout(() => game.dailyFirst('room_save'), 900);
+    if (isOnline(game)) feedPost('room_save', { name: game.myRoomInfo?.name || '' }); // 📰 새 소식 (하루 1줄, 서버가 묶음)
     net.send?.({ type: 'room-updated', version: res.version });
     setTimeout(async () => {
       await game.claimFirst('first_save');

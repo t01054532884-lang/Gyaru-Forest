@@ -963,3 +963,20 @@ body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #st
 .st-pol-h { margin: 12px 0 4px; font-size: 14px; }
 .st-pol { margin: 0 0 6px 18px; padding: 0; font-size: 12.5px; line-height: 1.55; }
 .st-pol li { margin: 2px 0; }
+
+/* 📰 새 소식 · 🏆 이달의 룸 (기획 24-5-1) */
+.feed-bg { position: fixed; inset: 0; z-index: 60; background: rgba(60, 20, 50, 0.35); display: flex; align-items: center; justify-content: center; }
+.feed-card { width: min(440px, 94vw); max-height: 82vh; display: flex; flex-direction: column; background: #fff7fb; border: 3px solid #ff9ec4; border-radius: 22px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(255, 79, 160, 0.25); }
+.feed-head { display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: #e8408c; }
+.feed-head .x { border: 0; background: #ffe0ee; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; }
+.feed-sub { font-size: 12px; color: #9a6a82; margin: 6px 0 10px; line-height: 1.4; }
+.feed-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.feed-empty { text-align: center; color: #9a6a82; padding: 26px 8px; font-size: 14px; }
+.feed-row { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 14px; padding: 8px 10px; border: 1.5px solid #ffd3e6; }
+.feed-ic { font-size: 22px; width: 30px; text-align: center; }
+.feed-rank { font-size: 18px; font-weight: 700; color: #e8408c; }
+.feed-txt { flex: 1; font-size: 13px; color: #5a3a4a; line-height: 1.35; }
+.feed-txt small { display: block; color: #b08aa0; font-size: 11px; }
+.feed-like, .feed-go { border: 1.5px solid #ffb3d1; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.feed-like.on { background: #ff7fb5; color: #fff; border-color: #ff7fb5; }
+.feed-go { background: #ffeaf3; }

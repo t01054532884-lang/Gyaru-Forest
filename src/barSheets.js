@@ -1,5 +1,5 @@
 // 하단 바 4칸의 🏘️ 빌리지 · ➕ 스토리 시트 (관리자팀 확정 12/6, 개발 2팀)
-// 🏘️ 빌리지: 🚶 마을 가기 · 💞 이웃 둘러보기 · 📰 새 소식(준비 중) · 🏆 이달의 룸(준비 중)
+// 🏘️ 빌리지: 🚶 마을 가기 · 💞 이웃 둘러보기 · 📰 새 소식 · 🏆 이달의 룸 (기획 24-5-1, 1팀 feedUI.js — 서버 SQL 적용 전엔 '준비 중' 안내)
 // ➕ 스토리: 😊 기분 · ✍️ 글 · 📷 사진(photoUpload 스위치) → 1팀 스토리 창(game.openStory) · 📸 방 사진 찍기
 import { esc } from './phoneKit.js';
 import { on } from './features.js';
@@ -42,8 +42,8 @@ export function openVillageSheet(game) {
     items: [
       { ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '빌리지 광장으로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
       { ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
-      { ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', soon: true },
-      { ic: '🏆', label: '이달의 룸', sub: '예쁜 방 모아 보기', soon: true },
+      { ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', fn: () => game.feed.openFeed() },
+      { ic: '🏆', label: '이달의 룸', sub: '이번 달 인기 방', fn: () => game.feed.openMonthRoom() },
     ],
   });
 }
