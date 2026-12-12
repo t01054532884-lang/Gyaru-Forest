@@ -4,7 +4,7 @@
 //     동글 얼굴에선 몸 턱선과 겹쳐 안 보였지만, 턱이 좁은 얼굴형(계란·V·긴)에선 그 자리에 점선처럼 드러남.
 // 하는 일 (턱 띠 y 540~730, 기본 몸 실루엣 안쪽만)
 //  1) 앞·뒷머리: 얇은 조각(열기 연산 r=6 로 사라지는 것)만 지움 — 넓은 머리채(볼 위로 내려오는 옆머리)는 그대로
-//  2) 뒷머리: 그 줄의 얼굴 바깥 40px 안에 머리(앞·뒤)가 있으면 얼굴 실루엣 안쪽(가운데까지)을 뒷머리 색(중앙값)으로 덮어 채움
+//  2) 뒷머리: 그 줄의 얼굴 바로 옆(12px 안)에 뒷머리가 붙어 있으면 얼굴 실루엣 안쪽(가운데까지)을 뒷머리 색(중앙값)으로 덮어 채움 — 얼굴 밖은 안 건드림
 //     → 턱이 좁아져도 얼굴 옆으로 배경 대신 뒷머리가 보임 (동글 얼굴에선 몸이 덮어서 안 보임)
 import sharp from 'sharp';
 import path from 'node:path';
@@ -56,11 +56,11 @@ for (const st of STYLES) for (const part of ['back', 'front']) {
     if (xl < 0) { if (lastL < 0) continue; xl = lastL; xr = lastR; } // 몸 마스크가 비는 줄(턱 끝·목 사이)은 윗줄 자리 그대로
     lastL = xl; lastR = xr;
     for (const [edge, dir] of [[xl, 1], [xr, -1]]) {
-      // 옆에 머리가 있나: 뒷머리 그늘은 fixed 에 있어서 mask·fixed 둘 다 봄. 가장 가까운 머리부터 채워 얼굴과 머리 사이 틈도 메움
+      // 얼굴 바로 옆(12px 안)에 뒷머리가 붙어 있는 줄만 — 뒷머리 그늘은 fixed 에 있어서 mask·fixed 둘 다 봄. 얼굴과 머리 사이가 원래 비어 있는 곳(트윈 꼬리 안쪽)은 안 채움
       let near = 0, first = 0;
-      for (let k = 3; k <= 40; k++) { const q = y * W + edge - dir * k; if (A[q] || HAIR_FRONT_NEAR(st, q)) { near++; if (!first) first = k; } }
-      if (near < 6) continue;
-      for (let x = edge - dir * first; dir > 0 ? x <= 512 : x >= 512; x += dir) {
+      for (let k = 3; k <= 12; k++) { const q = y * W + edge - dir * k; if (A[q]) { near++; if (!first) first = k; } }
+      if (near < 4) continue;
+      for (let x = edge - dir * Math.min(first, 4); dir > 0 ? x <= 512 : x >= 512; x += dir) {
         const p = (y * W + x) * 4;
         m[p] = m[p + 1] = m[p + 2] = v; m[p + 3] = 255; f[p + 3] = 0; fill++;
       }
