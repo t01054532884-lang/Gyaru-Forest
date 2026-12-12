@@ -37,7 +37,16 @@ export const ENERGY = {
   sleep: [[22 * 60, 70], [24 * 60, 60], [26 * 60 + 1, 45]],
   passOut: 30,
   morningMin: 40, // 아침 기력이 이보다 낮으면 여기까지 올려 줌
-  restPer10Min: 2, // 캠프 의자에 앉아 쉬면 게임 10분에 +2
+  restPer10Min: 2, // 캠프 해먹에서 쉬면 게임 10분에 +2
+  firePer10Min: 4, // 🔥 불멍(통나무에 앉기)은 게임 10분에 +4 (기획 24-4-1: +2 → +4)
+};
+// 💤 꿀잠 보너스 (기획 24-4-2) — ⚠️ 제작자 결정 전 제안값. 값은 여기서만 바꾸면 됨. 코인은 서버 eco_sleep_bonus 가 줌(docs/supabase-schema-33-sleep-bonus.sql, 적용 전)
+export const SLEEP_BONUS = {
+  on: true,
+  before: 22 * 60, // 이 시각(게임 분) 전에 텐트·내 방 침대에서 자면
+  coins: 30, // 다음 날 아침 코인 (서버 값과 같게)
+  gardenBoost: 0.1, // '☀️ 상쾌한 아침' — 그날 리본 가든 수확 +10% (서버 g_harvest 에서 적용 — SQL 초안)
+  stamps: { 3: '🌙 꿀잠 3일', 7: '🎁 꿀잠 7일 — 잠옷 세트' }, // 이어서 잔 날 수 도장 (7일 잠옷은 그림 C-5 오면 지급)
 };
 // 날것으로 먹을 수 있는 것 (튤립은 못 먹음)
 export const FOOD = { carrot: 5, strawberry: 10, apple: 12, peach: 15, paprika: 8 }; // 감자·옥수수는 구워야 먹음
@@ -93,6 +102,8 @@ export const BUFFS = {
   sweet: { name: '달달', icon: '🍬', desc: '낚시 희귀 물고기 확률 ×1.5' },
   sparkle: { name: '반짝 컨디션', icon: '✨', desc: '광산 원석 나올 확률 ×1.5' },
   master: { name: '캠프 마스터', icon: '👑', desc: '걷기 속도 +15%' },
+  fresh: { name: '상쾌한 아침', icon: '☀️', desc: '꿀잠 보너스 — 오늘 리본 가든 수확 +10%' },
+  glow: { name: '반짝 피부', icon: '✨', desc: '온천 효과 — 오늘 사진 모드에서 피부가 반짝' },
 };
 // 재료 하나짜리 요리 안내 (가방 정보용)
 for (const r of Object.values(RECIPES)) {

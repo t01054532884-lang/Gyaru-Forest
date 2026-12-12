@@ -91,6 +91,45 @@ function signpost(arrows) {
   });
   return g;
 }
+// 🪵 캠프 나무 표지판 (기획 24-4-1, 그림 C-1 오기 전 임시) — 글자는 판 폭에 맞춰 줄임. 다가가면 커짐(main.js 가 m.signs 를 키움)
+function campSign(m, text, x, z, rotY = 0) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#b07a4a';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 500, 148, 26);
+  ctx.fill();
+  ctx.strokeStyle = '#7a5236';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(122, 82, 54, 0.35)';
+  ctx.lineWidth = 3;
+  for (const y of [52, 108]) { ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(482, y + 4); ctx.stroke(); } // 나뭇결
+  let fs = 80;
+  ctx.font = `${fs}px "Jua", "Malgun Gothic", sans-serif`;
+  while (ctx.measureText(text).width > 460 && fs > 30) ctx.font = `${(fs -= 2)}px "Jua", "Malgun Gothic", sans-serif`;
+  ctx.fillStyle = '#fff8e8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 84);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.4, 8), '#7a5236', 0, 0.7, 0));
+  const board = new THREE.Group();
+  board.position.y = 1.4;
+  board.add(new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.66), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+  g.add(board);
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  m.root.add(g);
+  m.colliders.push({ x, z, r: 0.2 });
+  (m.signs ||= []).push({ board, pos: g.position });
+  return g;
+}
+
 const travelTarget = (m, pos, obj) => addTarget(m, { type: 'travel', pos, r: 1.6, obj, label: () => '🧭 맵 이동', act: (g) => g.openWorldMap() });
 
 function tree(color, s = 1, pine = false) {
@@ -301,7 +340,7 @@ export function campMap(state) {
     R.add(g);
     m.colliders.push({ x: pos.x, z: pos.z, r: 0.45 });
     const seat = { pos, ang, i };
-    addTarget(m, { type: 'seat', pos, r: 1.45, obj: g, label: () => '🪵 앉아서 불멍', act: (game) => game.sitAt(i) });
+    addTarget(m, { type: 'seat', pos, r: 1.45, obj: g, label: () => '🔥 불멍하기', act: (game) => game.sitAt(i) });
     return seat;
   });
 
@@ -316,7 +355,11 @@ export function campMap(state) {
   R.add(tent);
   m.colliders.push({ x: -6.5, z: -4.5, r: 1.6 });
   m.tentWake = new THREE.Vector3(-5.2, 0, -2.6);
-  addTarget(m, { type: 'tent', pos: new THREE.Vector3(-5.6, 0, -3.3), r: 1.6, obj: tent, label: () => '💤 텐트에서 자기', act: (g) => g.askSleep('camp') });
+  addTarget(m, { type: 'tent', pos: new THREE.Vector3(-5.6, 0, -3.3), r: 1.6, obj: tent, label: () => '💤 취침하기 (기력 회복)', act: (g) => g.askSleep('camp') });
+  // 🪵 장소마다 표지판 (기획 24-4-1) — 온천 표지판은 온천 만들 때
+  campSign(m, '🔥 불멍하기', -1.9, 4.3);
+  campSign(m, '🍖 바베큐', 1.9, 4.3);
+  campSign(m, '💤 취침하기 (기력 회복)', -3.7, -3.4, 0.5);
 
   // 🎣 호숫가 (동쪽) + 나무 부두
   const lake = new THREE.Mesh(new THREE.CircleGeometry(3.4, 32), new THREE.MeshToonMaterial({ color: '#3d6fa8', transparent: true, opacity: 0.92 }));
@@ -335,10 +378,7 @@ export function campMap(state) {
   m.colliders.push({ x: 9.6, z: 3, r: 3.3 });
   for (let k = 0; k < 5; k++) R.add(mesh(new THREE.BoxGeometry(0.4, 0.08, 1.2), '#a0703f', 5.0 + k * 0.42, 0.06, 3, { receive: true }));
   for (const z of [2.45, 3.55]) R.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6), '#7a5236', 6.9, 0.2, z));
-  const fishSign = signBoard('낚시터', '#3d6fa8', '#ffffff', 1.4);
-  fishSign.position.set(4.6, 0, 1.6);
-  fishSign.rotation.y = Math.PI / 2;
-  R.add(fishSign);
+  campSign(m, '🎣 낚시', 4.6, 1.4, -0.3);
   m.fishSpot = new THREE.Vector3(6.3, 0, 3);
   m.fishFace = Math.PI / 2; // 동쪽(호수)을 봄
   // 찌 (낚시할 때만)
@@ -408,7 +448,8 @@ export function campMap(state) {
   m.colliders.push({ x: 6.5, z: -5, r: 0.25 }, { x: 9.5, z: -5, r: 0.25 });
   const hamSeat = { pos: new THREE.Vector3(8, 0, -4.6), ang: Math.atan2(8, -4.6), i: m.seats.length, hammock: true };
   m.seats.push(hamSeat);
-  addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => '🛏️ 해먹에서 쉬기', act: (game) => game.sitAt(hamSeat.i) });
+  addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => '🌙 해먹에서 쉬기', act: (game) => game.sitAt(hamSeat.i) });
+  campSign(m, '🌙 해먹', 6.4, -3.2, -0.3);
 
   // ⭐ 별보기 언덕 (북쪽) + 별똥별
   const hill = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 0.25, 28), mat('#7fb87a'));

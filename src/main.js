@@ -36,13 +36,15 @@ import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
-import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText } from './eco.js';
+import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus } from './eco.js';
 import { loadServerFeatures } from './features.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { MenuBar } from './menubar.js';
 import { Phone } from './phone.js'; // 📱 갸루 폰 · 💬 DM · 👭 모임 (개발 2팀)
 import { installPropFx } from './propFx.js'; // ✨ 신상 소품 특수 동작 (개발 2팀)
 import { Minimap, TravelUI } from './minimap.js';
+import { ambient } from './sfx.js';
+import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
@@ -845,7 +847,10 @@ const game = {
     }
     game.ui.showCamp(true);
     game.ui.campUpdate(grilling);
-    game.toast('🔥 타닥타닥… 불멍 타임');
+    seat.sat = 0; // 🔥 불멍 연출(기획 24-4-1): 앉아 있는 시간 — 카메라가 천천히 모닥불로 다가가고 가끔 마음 하트
+    seat.heartT = 0;
+    ambient('fire');
+    game.toast('🔥 타닥타닥… 불멍 타임 (기력 천천히 회복)');
   },
   standUp() {
     if (game.mode !== 'camp') return;
@@ -860,6 +865,7 @@ const game = {
       player.position.copy(out);
     }
     campSeat = null;
+    ambient(null);
     player.visible = true;
     document.body.classList.remove('hammock-open');
     player.userData.body.position.y = 0;
@@ -1334,7 +1340,26 @@ function newDay(passedOut, where) {
   game.tutEvent('sleep');
 }
 
+// 💤 꿀잠 보너스 (기획 24-4-2, 값은 items.js SLEEP_BONUS — 제작자 결정 전 제안값). 코인은 서버 eco_sleep_bonus 만 줌
+async function sleepBonus() {
+  const prev = state.sleepStreak || { day: 0, n: 0 };
+  const n = prev.day === state.day - 1 ? prev.n + 1 : 1; // 어제 아침에도 받았으면 이어짐
+  state.sleepStreak = { day: state.day, n };
+  state.buff = { id: 'fresh', day: state.day };
+  game.ui.updateHUD();
+  game.changed();
+  let msg = `💤 꿀잠 보너스! ☀️ 상쾌한 아침 (오늘 가든 수확 +${Math.round(SLEEP_BONUS.gardenBoost * 100)}%) · 꿀잠 ${n}일째`;
+  if (isOnline(game)) {
+    const r = await claimSleepBonus(n);
+    if (r.ok) { applyEco(game, r); game.changed(); msg += ` · +${r.amount ?? SLEEP_BONUS.coins}💰`; }
+    else if (r.error !== 'already') msg += ' (코인 선물은 서버 준비 후)';
+  }
+  setTimeout(() => game.toast(msg), 1400);
+  if (SLEEP_BONUS.stamps[n]) setTimeout(() => game.toast(`🌙 도장 ${SLEEP_BONUS.stamps[n]}`), 2600);
+}
+
 function sleep(passedOut = false, where = 'home') {
+  const goodSleep = !passedOut && SLEEP_BONUS.on && state.time < SLEEP_BONUS.before && (where === 'camp' || where === 'home');
   if (game.mode === 'camp') game.standUp();
   if (game.mode === 'fish') game.stopFishing();
   game.cancelTeleport(true);
@@ -1343,7 +1368,7 @@ function sleep(passedOut = false, where = 'home') {
   game.talkingTo = null;
   game.mode = 'fade';
   moveTarget = null;
-  game.ui.fade(() => newDay(passedOut, where), () => (game.mode = 'play'));
+  game.ui.fade(() => { newDay(passedOut, where); if (goodSleep) sleepBonus(); }, () => (game.mode = 'play'));
 }
 
 // ── 이펙트 (하트·물방울·흙·반짝이) ──────────────────
@@ -1794,7 +1819,8 @@ function updateCamera(dt) {
     // 불멍: 앉은 자리 어깨 너머(살짝 옆)에서 천천히 흔들리며 모닥불을 바라봄
     const portrait = camera.aspect < 0.8; // 세로 화면은 옆 각도를 줄이고 더 멀리서 (내 캐릭터가 화면 안에 들어오게)
     const a = campSeat.ang + campSeat.side * ((portrait ? 0.22 : 0.62) + Math.sin(clock.elapsedTime * 0.12) * (portrait ? 0.1 : 0.22));
-    const fire = cur.fire, R = portrait ? 9.5 : mobile ? 7.4 : 6.3;
+    const near = 1 - 0.3 * Math.min(1, (campSeat.sat || 0) / 25); // 25초에 걸쳐 30% 다가감
+    const fire = cur.fire, R = (portrait ? 9.5 : mobile ? 7.4 : 6.3) * near;
     camPos.set(fire.x + Math.sin(a) * R, portrait ? 4.4 : mobile ? 3.6 : 3.0, fire.z + Math.cos(a) * R);
     camLook.set(fire.x, 0.7, fire.z);
     slow = true;
@@ -2171,6 +2197,11 @@ function tick() {
       });
     }
   }
+  // 🪵 캠프 표지판: 가까이 가면 판이 커짐 (기획 24-4-1)
+  if (cur.signs) for (const sg of cur.signs) {
+    const want = game.mode === 'play' && player.position.distanceTo(sg.pos) < 2.6 ? 1.35 : 1;
+    sg.board.scale.setScalar(sg.board.scale.x + (want - sg.board.scale.x) * Math.min(1, dt * 8));
+  }
   if (game.mode === 'fish' && fishing) {
     updateTime(dt);
     fishing.t -= dt;
@@ -2186,10 +2217,19 @@ function tick() {
   }
   if (game.mode === 'camp') {
     updateTime(dt);
-    // 앉아서 쉬면 기력이 아주 조금 참 (게임 10분에 +2)
+    // 앉아서 쉬면 기력이 참 — 불멍 게임 10분에 +4 · 해먹 +2
+    const per10 = campSeat?.hammock ? ENERGY.restPer10Min : ENERGY.firePer10Min;
     if (state.energy < ENERGY.max) {
-      state.energy = Math.min(ENERGY.max, state.energy + (dt * GAME_MIN_PER_SEC / 10) * ENERGY.restPer10Min);
+      state.energy = Math.min(ENERGY.max, state.energy + (dt * GAME_MIN_PER_SEC / 10) * per10);
       game.ui.updateEnergy();
+    }
+    if (campSeat && !campSeat.hammock) {
+      campSeat.sat = (campSeat.sat || 0) + dt;
+      campSeat.heartT = (campSeat.heartT || 0) + dt;
+      if (campSeat.heartT > 12) { // 💗 마음 하트: 모닥불 위로 하트가 몽글몽글
+        campSeat.heartT = 0;
+        fx('harvest', cur.fire.clone().setY(1.2), 5);
+      }
     }
     if (grilling && !grilling.burnt) {
       grilling.t += dt;
