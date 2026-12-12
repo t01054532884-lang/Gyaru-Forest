@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { createNPC, SORA } from './npcs.js';
 import { STAR } from './items.js';
+import { isWinter, xmasTree, lightString, snowCap } from './winter.js';
 
 export const MAP_INFO = {
   room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸' },
@@ -167,6 +168,34 @@ export function plazaMap(root, world, npcs) {
   m.spawnRot = 0;
   m.clamp = circleClamp(32);
   m.update = (t, dt) => world.update(t, dt);
+  // ❄️ 겨울 시즌 (기획 24-1): 분수 위에 큰 트리 + 하트 대신 · 이정표 둘레 전구 줄 · 🎄 소원 빌기(하루 1번)
+  if (isWinter()) {
+    const tr = xmasTree(0.85);
+    tr.group.position.set(0, 0.45, 0);
+    root.add(tr.group);
+    if (world.fountainHeart) world.fountainHeart.visible = false;
+    const strs = [];
+    // 광장 둘레 전구 줄: 분수 둘레 8개 기둥 사이
+    const poles = [];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + 0.2;
+      const p = new THREE.Vector3(Math.cos(a) * 4.4, 2.1, Math.sin(a) * 4.4);
+      poles.push(p);
+      root.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.1, 6), '#f8f4ff', p.x, 1.05, p.z));
+    }
+    for (let k = 0; k < 8; k++) {
+      const s = lightString(poles[k], poles[(k + 1) % 8], 10, 0.45);
+      root.add(s.group);
+      strs.push(s);
+    }
+    const base = m.update;
+    m.update = (t, dt) => {
+      base(t, dt);
+      tr.update(t);
+      for (const s of strs) s.update(t);
+    };
+    addTarget(m, { type: 'wish', pos: new THREE.Vector3(0, 0, 1.7), r: 1.4, obj: tr.group, label: () => '🎄 소원 빌기', act: (g) => g.xmasWish() });
+  }
   addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '💤 잠자기', act: (g) => g.askSleep('home') });
   // 🧭 순자 할머니 바로 옆 이정표 — 다가가면 [🧭 맵 이동] → 맵 카드
   const post = signpost([['♨️ 힐링캠프', 1, '#ff8a3c'], ['🏠 내 방', -1, '#ff7fbf']]);
@@ -352,6 +381,16 @@ export function campMap(state) {
   tb.rotation.y = Math.PI / 4;
   tent.add(tb);
   tent.add(mesh(new THREE.BoxGeometry(0.8, 1.2, 0.05), '#6b3a5a', 0, 0.6, 1.42));
+  if (isWinter()) { // ❄️ 눈 덮인 텐트 + 꼭대기 전구 (기획 24-4-3)
+    const cap = snowCap(new THREE.ConeGeometry(1.05, 1.0, 4), 1.95);
+    cap.rotation.y = Math.PI / 4;
+    tent.add(cap);
+    const s = lightString(new THREE.Vector3(-1.9, 0.25, 1.9), new THREE.Vector3(0, 2.3, 0), 10, 0.15);
+    tent.add(s.group);
+    const s2 = lightString(new THREE.Vector3(1.9, 0.25, 1.9), new THREE.Vector3(0, 2.3, 0), 10, 0.15);
+    tent.add(s2.group);
+    m.updaters.push((t) => { s.update(t); s2.update(t); });
+  }
   R.add(tent);
   m.colliders.push({ x: -6.5, z: -4.5, r: 1.6 });
   m.tentWake = new THREE.Vector3(-5.2, 0, -2.6);

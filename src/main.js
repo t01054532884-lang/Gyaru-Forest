@@ -44,6 +44,7 @@ import { Phone } from './phone.js'; // 📱 갸루 폰 · 💬 DM · 👭 모임
 import { installPropFx } from './propFx.js'; // ✨ 신상 소품 특수 동작 (개발 2팀)
 import { Minimap, TravelUI } from './minimap.js';
 import { ambient } from './sfx.js';
+import { Snow, snowOn } from './winter.js';
 import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
@@ -133,6 +134,7 @@ const ROOM_AVATAR_SCALE = 0.68;
 player.position.set(...state.pos);
 cur.clamp(player.position);
 scene.add(player);
+const snow = new Snow(scene, graphicsLevel() === 'low' ? 450 : 900);
 // 채팅창(multiplayer.js가 만듦) 접기·펴기: 넓은 화면은 펴진 채로, 좁은 화면은 💬 알약으로 접어 둠
 function setupChatBox() {
   const box = document.getElementById('chat');
@@ -851,6 +853,15 @@ const game = {
     seat.heartT = 0;
     ambient('fire');
     game.toast('🔥 타닥타닥… 불멍 타임 (기력 천천히 회복)');
+  },
+  // 🎄 소원 빌기 (기획 24-1): 하루 1번 반짝 + 소원 말풍선. 작은 선물(코인 20~50)은 서버 함수 생기면 (코인은 서버만)
+  xmasWish() {
+    if (state.wishDay === state.day) return game.toast('🎄 오늘 소원은 이미 빌었어요. 내일 또 와요!');
+    state.wishDay = state.day;
+    game.changed();
+    fx('sparkle', player.position.clone().setY(0.6), 24);
+    const wishes = ['새 옷이 잘 어울리게 해 주세요 ✨', '친구가 많이 생기게 해 주세요 💗', '가든이 무럭무럭 자라게 해 주세요 🌷', '눈이 펑펑 오게 해 주세요 ❄️'];
+    game.toast(`🎄 소원을 빌었어요: ${wishes[state.day % wishes.length]}`);
   },
   // ♨️ 온천 (기획 24-4): 어깨까지 잠김 + 수건 머리, 기력 +6/10분, 하루 첫 입욕에 '✨ 반짝 피부'(사진 모드 피부 광)
   soakOnsen() {
@@ -2302,6 +2313,7 @@ function tick() {
   }
   if (cur.npcs.length) updateNPCs(cur.npcs, dt, t, player.position, game.talkingTo);
   cur.update(t, dt);
+  snow.update(dt, camera.position, cur.id !== 'room' && snowOn()); // ❄️ 겨울 눈 (방은 2D 그림이라 뺌)
   if (cur.id === 'room') game.garden3d?.update(t);
   updateParticles(dt);
   updateLighting();

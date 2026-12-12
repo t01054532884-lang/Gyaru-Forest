@@ -413,6 +413,7 @@ export function buildWorld(scene) {
     colliders,
     farmOrigin,
     houseDoor: new THREE.Vector3(-9, 0, -6.3),
+    fountainHeart, // ❄️ 겨울엔 트리로 바꿔 숨김 (winter.js)
     spawn: new THREE.Vector3(0, 0, 4.5),
     update(t, dt) {
       for (const u of updaters) u(t, dt);

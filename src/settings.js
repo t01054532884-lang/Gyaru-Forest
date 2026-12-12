@@ -16,6 +16,7 @@ const DEFAULTS = {
   bgm: 70,
   sfx: 80,
   graphics: null, // low | mid | high (null = 기기에 맞게 자동)
+  snow: true, // ❄️ 겨울 시즌 눈 내림 (기획 24-1, 저사양 폰은 끌 수 있게)
 };
 
 export function loadSettings() {
@@ -279,6 +280,7 @@ export class SettingsUI {
     } else if (id === 'graphics') {
       row('🖥️ 그래픽', choice('graphics', [['auto', `자동 (${{ low: '가볍게', mid: '보통' }[autoGraphics()]})`], ['low', '가볍게'], ['mid', '보통'], ['high', '예쁘게']], () => this.applyGraphics(graphicsLevel())));
       p('가볍게: 그림자 끄고 해상도 낮춤 (폰·배터리 절약) · 예쁘게: 그림자·해상도 최고');
+      row('❄️ 눈 내림', choice('snow', [[true, '켜기'], [false, '끄기']]), '겨울 시즌(12/15~1/6)에 하늘에서 눈이 내려요. 폰이 느리면 꺼 주세요');
     } else if (id === 'account') {
       const s = this.game.state;
       p(`<b>닉네임</b> ${esc(s.name || '-')}${this.game.net?.online ? ' <small>(서버에 등록된 닉네임 · 바꾸기는 곧 열려요)</small>' : ''}`, 'st-info');
