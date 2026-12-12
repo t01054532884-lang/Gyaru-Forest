@@ -71,19 +71,33 @@ for (const st of STYLES) for (const part of ['back', 'front']) {
   console.log(st, part, '지운 픽셀', cut, '채운 픽셀', fill);
 }
 // --crown <y>: 올림머리처럼 그림의 머리통이 기본 몸 B1 보다 작은 스타일 — 앞머리 레이어에서 y 위쪽 정수리에 비는 맨살(선 말고)을
-// 머리 그늘 톤(앞머리 회색 아래쪽 25%)으로 메움. 뒷모습 back-hair.mjs --crown 과 같은 방식 (B1 머리 윤곽선은 그대로 보임)
+// 머리색(앞머리 회색 위쪽 75% × 0.96)으로 메우고, 메운 곳 옆 원래 머리 외곽선(이음매)은 지움. 뒷모습 back-hair.mjs --crown 과 같은 방식 (B1 머리 윤곽선은 그대로 보임)
 if (args.crown) {
   const Y = +args.crown, Y2 = +(args.temple || Y), SIDE = 150; // --temple <y>: 그 아래로는 관자놀이(가운데에서 SIDE px 밖)만 — 이마·얼굴은 안 덮음
   for (const st of STYLES) {
     const mf = `hair_${st}_front_mask.png`, ff = `hair_${st}_front_fixed.png`;
     const m = await raw(mf), f = await raw(ff);
     const gs = []; for (let p = 0; p < Y * W; p++) if (m[p * 4 + 3] > 200) gs.push(m[p * 4]);
-    gs.sort((a, b) => a - b); const g = gs[Math.floor(gs.length * 0.25)] ?? 200;
+    // 원래 머리 밝은 쪽(75%)보다 아주 살짝만 어둡게 (어두운 톤은 금발에서 올리브색 머리띠처럼 보였음, 관리자팀 12/13)
+    gs.sort((a, b) => a - b); const g = Math.round((gs[Math.floor(gs.length * 0.75)] ?? 230) * 0.96);
+    const KX = +(args.keepx || 115), filled = new Uint8Array(W * Y2);
     let n = 0;
     for (let p = 0; p < Y2 * W; p++) if ((p < Y * W || Math.abs((p % W) - 512) > SIDE) && bm[p * 4 + 3] > 128 && bfx[p * 4 + 3] < 64 && m[p * 4 + 3] < 128 && f[p * 4 + 3] < 128) {
       const a = m[p * 4 + 3] / 255;
-      m[p * 4] = m[p * 4 + 1] = m[p * 4 + 2] = Math.round(m[p * 4] * a + g * (1 - a)); m[p * 4 + 3] = 255; n++;
+      m[p * 4] = m[p * 4 + 1] = m[p * 4 + 2] = Math.round(m[p * 4] * a + g * (1 - a)); m[p * 4 + 3] = 255; filled[p] = 1; n++;
     }
+  // 메운 곳과 원래 머리 사이에 남은 머리 외곽선(이음매)은 지우고 같은 색으로 — 바깥 테두리는 몸 머리 윤곽선 하나만 (똥머리 둘레 가운데 ±KX 는 그대로)
+  {
+    const RS = 8, near = new Uint8Array(W * Y2);
+    for (let p = 0; p < W * Y2; p++) if (filled[p]) { const x = p % W, y = (p / W) | 0; for (let j = -RS; j <= RS; j++) for (let i = -RS; i <= RS; i++) { const yy = y + j, xx = x + i; if (yy >= 0 && yy < Y2 && xx >= 0 && xx < W) near[yy * W + xx] = 1; } }
+    let s = 0;
+    for (let p = 0; p < W * Y2; p++) if (near[p] && f[p * 4 + 3] && Math.abs((p % W) - 512) > KX) {
+      m[p * 4] = m[p * 4 + 1] = m[p * 4 + 2] = g; m[p * 4 + 3] = Math.max(m[p * 4 + 3], f[p * 4 + 3]);
+      f[p * 4 + 3] = 0; s++;
+    }
+    console.log('이음매 선', s, 'px 지움');
+  }
+    await save(ff, f);
     await save(mf, m);
     console.log(st, 'front crown: y <', Y, '맨살', n, 'px → 회색', g);
   }

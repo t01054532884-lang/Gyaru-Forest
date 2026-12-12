@@ -16,7 +16,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (
 const EDIT = args.edit, STYLE = args.style, OUT = args.out || 'public/doll';
 const BASE = args.base || 'docs/art-ref/edits-v1/B2-base-back.png';
 if (!EDIT || !STYLE) {
-  console.error('사용법: --edit 편집본 --style long|twin|bob|bun|updo [--part yes] [--fit yes | --k 1.4 --dy -130] [--crown 450]');
+  console.error('사용법: --edit 편집본 --style long|twin|bob|bun|updo [--part yes] [--fit yes | --k 1.4 --dy -130] [--crown 450 [--keepx 115]]');
   process.exit(1);
 }
 const T = { w: 1024, h: 1536, foot: [512, 1480], headTop: 196 };
@@ -169,15 +169,29 @@ if (args.trim) {
   let n = 0; for (let p = 0; p < T.w * T.h; p++) if (fixed[p * 4 + 3] && !near[p]) { fixed[p * 4 + 3] = 0; n++; }
   console.log(`trim: 머리에서 ${R}px 넘게 떨어진 선 ${n}px 버림`);
 }
-// 6) --crown <템플릿 y>: 올림머리처럼 머리통이 B2 머리보다 낮게 그려진 그림 — y 위쪽에서 머리가 못 덮은 B2 맨살(선 말고)을 머리색으로 메움 (B2 머리 윤곽선은 그대로 보임)
+// 6) --crown <템플릿 y>: 올림머리처럼 머리통이 B2 머리보다 낮게 그려진 그림 — y 위쪽에서 머리가 못 덮은 B2 맨살(선 말고)을 머리색으로 메우고, 그 옆 원래 머리 외곽선(이음매)은 지움 (B2 머리 윤곽선 하나만 남음)
 if (args.crown) {
   const Y = +args.crown;
   const bm = await sharp('public/doll/body_back_mask.png').ensureAlpha().raw().toBuffer();
   const bf = await sharp('public/doll/body_back_fixed.png').ensureAlpha().raw().toBuffer();
   const gs = []; for (let o = 0; o < Y * T.w * 4; o += 4) if (mask[o + 3]) gs.push(mask[o]);
-  gs.sort((a, b) => a - b); const g = gs[Math.floor(gs.length * 0.25)] ?? 200; // 똥머리 아래 그늘 톤 (가운데값이면 납작하게 밝아 보임)
+  // 원래 머리 밝은 쪽(75%)보다 아주 살짝만 어둡게 — 어두운 톤(25%)은 금발에서 올리브색 머리띠처럼 보였음 (관리자팀 12/13)
+  gs.sort((a, b) => a - b); const g = Math.round((gs[Math.floor(gs.length * 0.75)] ?? 230) * 0.96);
+  const KX = +(args.keepx || 115), filled = new Uint8Array(T.w * Y);
   let n = 0;
-  for (let o = 0; o < Y * T.w * 4; o += 4) if (bm[o + 3] > 128 && bf[o + 3] < 64 && !mask[o + 3] && !fixed[o + 3]) { mask[o] = mask[o + 1] = mask[o + 2] = g; mask[o + 3] = 255; n++; }
+  for (let o = 0; o < Y * T.w * 4; o += 4) if (bm[o + 3] > 128 && bf[o + 3] < 64 && !mask[o + 3] && !fixed[o + 3]) { mask[o] = mask[o + 1] = mask[o + 2] = g; mask[o + 3] = 255; filled[o / 4] = 1; n++; }
+  // 메운 곳과 원래 머리 사이에 남은 머리 외곽선(이음매)은 지우고 같은 색으로 — 바깥 테두리는 몸 머리 윤곽선 하나만 (똥머리 둘레 가운데 ±${KX} 는 그대로)
+  {
+    const RS = 8, near = new Uint8Array(T.w * Y);
+    for (let p = 0; p < T.w * Y; p++) if (filled[p]) { const x = p % T.w, y = (p / T.w) | 0; for (let j = -RS; j <= RS; j++) for (let i = -RS; i <= RS; i++) { const yy = y + j, xx = x + i; if (yy >= 0 && yy < Y && xx >= 0 && xx < T.w) near[yy * T.w + xx] = 1; } }
+    let s = 0;
+    for (let p = 0; p < T.w * Y; p++) if (near[p] && fixed[p * 4 + 3] && Math.abs((p % T.w) - 512) > KX) {
+      const a = fixed[p * 4 + 3] / 255;
+      mask[p * 4] = mask[p * 4 + 1] = mask[p * 4 + 2] = g; mask[p * 4 + 3] = Math.max(mask[p * 4 + 3], fixed[p * 4 + 3]);
+      fixed[p * 4 + 3] = 0; s += a > 0 ? 1 : 0;
+    }
+    console.log('이음매 선', s, 'px 지움');
+  }
   console.log(`crown: y<${Y} 맨살 ${n}px 를 머리색(회색 ${g})으로`);
 }
 const save = (buf, name) => sharp(Buffer.from(buf), { raw: { width: T.w, height: T.h, channels: 4 } }).png().toFile(path.join(OUT, name));
