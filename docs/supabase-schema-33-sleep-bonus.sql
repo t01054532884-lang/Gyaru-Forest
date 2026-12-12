@@ -13,7 +13,7 @@ begin
   -- 서버 기준 이어서 잔 날 수: 어제 받았으면 +1, 아니면 1 (클라이언트 값은 참고만, 서버 값보다 크면 서버 값)
   n := case when r.claims->>'sleep_last' = (today - 1)::text then coalesce((r.claims->>'sleep_streak')::int, 0) + 1 else 1 end;
   n := least(n, greatest(1, coalesce(streak, 1)));
-  g := g_today(r.garden) || jsonb_build_object('fresh', today); -- g_harvest 가 fresh = 오늘이면 수확 +10% (아래 메모)
+  g := g_today(r.garden) || jsonb_build_object('fresh', g_kst()); -- garden_sell 이 fresh = 오늘이면 판매 코인 +10% (파일 아래)
   update player_economy set coins = coins + amount, garden = g,
     claims = claims || jsonb_build_object('sleep_last', today, 'sleep_streak', n), updated_at = now()
   where user_id = auth.uid();
@@ -23,9 +23,36 @@ end $$;
 revoke execute on function public.eco_sleep_bonus(integer) from public, anon;
 grant execute on function public.eco_sleep_bonus(integer) to authenticated;
 
--- 📝 가든 +10% 적용 메모 (이 파일엔 g_harvest 를 다시 쓰지 않음 — 지금 서버 함수를 덮어쓸 위험이 있어서):
---   g_harvest 에서 수확 코인을 정한 뒤  if g->>'fresh' = today::text then amt := ceil(amt * 1.1); end if;  한 줄 추가.
---   적용할 때 지금 서버의 g_harvest 본문을 가져와 그 자리에 넣어 주세요.
 -- 🌙 7일 도장 잠옷 세트는 그림 C-5(잠옷·수면 안대) 오면 catalog 에 cloth:pajama_* 넣고 sleep_streak >= 7 일 때 지급하는 함수로 따로.
 
+notify pgrst, 'reload schema';
+
+-- ☀️ 상쾌한 아침 = 그날 리본 가든 판매 코인 +10% (관리자팀 12/13). 코인은 수확(g_harvest)이 아니라 판매(garden_sell)에서 나와서 여기에 넣음.
+-- garden_sell 본문은 schema-08 그대로 + 'fresh' 한 줄 (적용 전 서버 함수 md5·길이를 확인해 08과 같은지 봄)
+create or replace function public.garden_sell(crop text, qty integer default 1, shiny boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r player_economy; g jsonb; c jsonb := g_cfg(); k text; have integer; price integer; gain integer; total integer; cap integer;
+begin
+  r := eco_row(); g := g_today(r.garden);
+  if qty is null or qty < 1 or qty > 999 then return jsonb_build_object('error', 'qty'); end if;
+  price := (c->'crops'->crop->>'sell')::int;
+  if price is null then return jsonb_build_object('error', 'unknown_crop'); end if;
+  k := crop || case when coalesce(shiny, false) then '*' else '' end;
+  have := coalesce((g->'bag'->>k)::int, 0);
+  if have < qty then return jsonb_build_object('error', 'not_owned', 'have', have); end if;
+  gain := price * qty; cap := (c->>'sellCapPerDay')::int;
+  if g->>'fresh' = g_kst() then gain := ceil(gain * 1.1)::int; end if; -- ☀️ 상쾌한 아침 +10%
+  if g_int(g, 'stoday') + gain > cap then
+    return jsonb_build_object('error', 'garden_cap', 'left', greatest(0, cap - g_int(g, 'stoday')), 'price', price); end if;
+  total := case when r.earned_day = current_date then r.earned_today else 0 end;
+  if total + gain > eco_daily_cap() then return jsonb_build_object('error', 'daily_cap', 'left', greatest(0, eco_daily_cap() - total)); end if;
+  g := jsonb_set(g, '{bag}', (g->'bag') || jsonb_build_object(k, have - qty));
+  g := jsonb_set(g, '{sold}', coalesce(g->'sold', '{}'::jsonb) || jsonb_build_object(crop, coalesce((g->'sold'->>crop)::int, 0) + qty));
+  g := g || jsonb_build_object('stoday', g_int(g, 'stoday') + gain, 'soldt', g_int(g, 'soldt') + qty);
+  update player_economy set coins = coins + gain, garden = g, earned_day = current_date, earned_today = total + gain, updated_at = now()
+  where user_id = auth.uid();
+  insert into eco_log (user_id, sku, qty, delta) values (auth.uid(), 'gcrop:' || k, qty, gain);
+  return jsonb_build_object('ok', true, 'coins', r.coins + gain, 'gain', gain, 'bag', g->'bag',
+    'sell_left', greatest(0, cap - g_int(g, 'stoday')));
+end $$;
 notify pgrst, 'reload schema';
