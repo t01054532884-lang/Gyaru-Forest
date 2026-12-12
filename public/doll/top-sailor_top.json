@@ -1,9 +1,9 @@
 {
   "name": "top-sailor_top",
-  "kind": "item",
-  "tool": "server/tools/top-wear.mjs",
+  "kind": "top",
+  "tool": "server/tools/wear-layer.mjs",
   "base": "docs/art-ref/nana-base-blank-v1.png",
-  "edit": "docs/art-ref/edits-w1/edit-wear-top-sailor_top.webp",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/top/edit-wear-top-sailor_top.png",
   "template": {
     "scale": 0.542,
     "headTop": 196,
@@ -11,5 +11,11 @@
       512,
       1480
     ]
+  },
+  "px": {
+    "mask": 77025,
+    "skin": 1328,
+    "fixed": 7181,
+    "erase": 482
   }
 }

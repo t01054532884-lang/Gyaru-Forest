@@ -1,9 +1,9 @@
 {
   "name": "top-lace_blouse",
-  "kind": "item",
-  "tool": "server/tools/top-wear.mjs",
+  "kind": "top",
+  "tool": "server/tools/wear-layer.mjs",
   "base": "docs/art-ref/nana-base-blank-v1.png",
-  "edit": "docs/art-ref/edits-w1/edit-wear-top-lace_blouse.webp",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/top/edit-wear-top-lace_blouse.png",
   "template": {
     "scale": 0.542,
     "headTop": 196,
@@ -11,5 +11,11 @@
       512,
       1480
     ]
+  },
+  "px": {
+    "mask": 81090,
+    "skin": 1157,
+    "fixed": 7484,
+    "erase": 1841
   }
 }
