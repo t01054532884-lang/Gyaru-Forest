@@ -45,8 +45,14 @@ const opt = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, type
 // ⚠️ 한 종류 안에서 값 이름이 겹치면 안 됨 (서버 eco_makeup 이 '값'으로 특별 옵션 추가금을 찾음)
 const G = (key, name, opts) => ({ key, name, opts });
 const NAIL = [C('#ff9ec4', '베이비 핑크'), C('#ff3d7f', '핫핑크'), C('#ffffff', '화이트'), C('#1f1a1d', '블랙'), C('#e8202a', '레드'), C('#c8a2ff', '라벤더'), C('#9ad8ff', '하늘'), C('#ffe58a', '골드')];
-// 💅 네일 아트 (그림: public/makeup/nail/art — 아몬드 모양 기준, 다른 모양은 그 모양으로 잘라 얹음)
-const NAIL_ART = { noart: '없음', french: '프렌치', glitter: '글리터', leopard: '호피', heart_charm: '하트 파츠', rhinestone: '큐빅', marble: '마블', ribbon: '리본', checker: '체커', chrome: '크롬' };
+// 💅 네일 아트 (기획 23 N-2 텍스처: public/makeup/nail/art/nail-art-<그림>.png 128×128 — 손톱 모양과 따로, 모양으로 잘라 얹음)
+//   흰 무늬 = 색 바꿈(아트 색, '원래 색'이면 ART_ORIG) · 글리터·크롬·큐빅 = 은색 고정(아트 색 고르면 그 색으로 물듦)
+const NAIL_ART = { noart: '없음', french: '프렌치', glitter: '글리터', leopard: '호피', heart_charm: '하트 파츠', rhinestone: '큐빅', marble: '마블', ribbon: '리본', checker: '체커', chrome: '크롬', zebra: '지브라', star: '별', flower: '꽃' };
+const ART_FILE = { heart_charm: 'heart' }; // 게임 키 → 그림 이름 (나머지는 같음)
+const ART_FIXED = new Set(['glitter', 'chrome', 'rhinestone']);
+const ART_WHOLE = new Set(['french', 'chrome']); // 손톱 한 개에 그대로 늘림 (나머지는 무늬 반복)
+const ART_ORIG = { french: '#ffffff', leopard: '#3a2620', checker: '#1f1a1d', heart_charm: '#ff3d7f', marble: '#ffffff', ribbon: '#ffffff', zebra: '#1f1a1d', star: '#ffe58a', flower: '#ffffff' };
+const nailArtKey = (a) => `nail/art/nail-art-${ART_FILE[a] || a}`;
 // 💅 길이·아트 색 (제작자 12/11 "손톱 길이 선택, 아트 색 조합(검정 + 호피 등)") — 둘 다 무료 옵션
 const NAIL_LEN = { mid: '보통', short: '짧게', long: '길게' };
 const NAIL_ARTC = { orig: '원래 색', black: '블랙', white: '화이트', gold: '골드', silver: '실버', hotpink: '핫핑크', red: '레드' };
@@ -112,7 +118,7 @@ export const MAKEUP_LOCKED = {
   glitter: { color: ['#e8eef8', '#ffc4ec'] },
   sticker: { shape: ['ribbon', 'moon', 'cherry', 'clover', 'bolt', 'crown', 'flame'] }, // 7 (나비 = 기본 열림)
   piercing: { shape: ['ear_hoop_gold', 'ear_star', 'ear_triple'], face: ['nose_ring', 'lip_ring', 'brow_bar', 'brow_ring'] }, // 7 (볼·실버 링·하트·코 스터드·입술 스터드 = 열림)
-  nail: { art: ['glitter', 'leopard', 'heart_charm', 'rhinestone', 'marble', 'ribbon', 'checker', 'chrome'] }, // 8 (프렌치 = 열림) // 2 (골드 = 원래 반짝 색이라 열림)
+  nail: { art: ['glitter', 'leopard', 'heart_charm', 'rhinestone', 'marble', 'ribbon', 'checker', 'chrome', 'zebra', 'star', 'flower'] }, // 11 (프렌치 = 열림) // 2 (골드 = 원래 반짝 색이라 열림)
 };
 // 해금 키 — 오버립 1~3단계는 한 번 열면 다 (lip:over:on)
 export const lockKey = (cat, field, val) => (cat === 'lip' && field === 'over' ? 'lip:over:on' : `${cat}:${field}:${val}`);
@@ -391,7 +397,7 @@ export function faceArtReady(makeup) {
   return Promise.all(want.map(loadArt));
 }
 export function nailArtReady() {
-  return Promise.all(['nail/hand', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').map((k) => `nail/shape/${k}`), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map((k) => `nail/art/${k}`)].map(loadArt));
+  return Promise.all(['nail/hand', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').map((k) => `nail/shape/${k}`), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map(nailArtKey)].map(loadArt));
 }
 // 얼굴 피어싱 자리 [x, y, 너비, 기울기] (얼굴 512×448 좌표)
 export const PIERCE_AT = { nose_stud: [270, 283, 13, 0], nose_ring: [266, 291, 17, 0], lip_stud: [280, 350, 9, 0], lip_ring: [272, 337, 18, 0], brow_bar: [EYE_R + 46, BROW_Y - 8, 36, -0.7], brow_ring: [EYE_R + 52, BROW_Y + 4, 24, 0.2] };
@@ -897,31 +903,52 @@ const NAIL_TIPS = [ // [x, y, 폭, 기울기] 새끼·약지·중지·검지·�
 ];
 // 길이: 손 그림의 원래 손톱(≈ 폭 × 1.5)을 다 덮는 게 '짧게' — 그보다 짧으면 원래 손톱이 비쳐 보임
 const LEN_K = { short: 1.5, mid: 1.75, long: 2.1 };
-// 아트 그림(분홍 바탕 손톱 한 개)에서 '무늬'만: 가장 많은 색 = 바탕, 바탕과 다른 만큼 무늬 → 고른 바탕색 위에 얹음
-const PATTERN = new Map();
-function artPattern(art, W, H) {
-  const key = `${art.src}|${W}|${H}`;
-  if (PATTERN.has(key)) return PATTERN.get(key);
+// 아트 텍스처 → 손톱 크기 W×H 무늬 한 장 (색 바꾸는 무늬는 고른 색으로 칠함)
+function artLayer(art, id, W, H, tint) {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
-  g.drawImage(art, 0, 0, W, H);
-  const im = g.getImageData(0, 0, W, H), d = im.data;
-  const hist = new Map();
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) {
-    const q = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
-    hist.set(q, (hist.get(q) || 0) + 1);
+  if (ART_WHOLE.has(id)) g.drawImage(art, 0, 0, W, id === 'french' ? H * 3.4 : H); // 프렌치: 끝 흰 띠를 길게 (뾰족한 손톱에서도 보이게)
+  else {
+    const t = W * 1.15 / art.naturalWidth; // 무늬 한 칸 = 손톱 폭쯤
+    const p = g.createPattern(art, 'repeat');
+    p.setTransform(new DOMMatrix([t, 0, 0, t, (W - art.naturalWidth * t) / 2, 0]));
+    g.fillStyle = p;
+    g.fillRect(0, 0, W, H);
   }
-  let best = 0, bq = 0;
-  for (const [q, n] of hist) if (n > best) ((best = n), (bq = q));
-  const br = ((bq >> 8) << 4) + 8, bg = (((bq >> 4) & 15) << 4) + 8, bb = ((bq & 15) << 4) + 8;
+  const col = ART_FIXED.has(id) ? tint : tint || ART_ORIG[id] || '#ffffff';
+  if (col) {
+    g.globalCompositeOperation = ART_FIXED.has(id) ? 'multiply' : 'source-in';
+    g.fillStyle = col;
+    g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'destination-in'; // multiply가 투명한 곳까지 칠하지 않게
+    if (ART_WHOLE.has(id)) g.drawImage(art, 0, 0, W, id === 'french' ? H * 3.4 : H); // 프렌치: 끝 흰 띠를 길게 (뾰족한 손톱에서도 보이게)
+    else {
+      const t = W * 1.15 / art.naturalWidth, p = g.createPattern(art, 'repeat');
+      p.setTransform(new DOMMatrix([t, 0, 0, t, (W - art.naturalWidth * t) / 2, 0]));
+      g.fillStyle = p;
+      g.fillRect(0, 0, W, H);
+    }
+  }
+  return c;
+}
+// 손톱 모양 그림의 테두리(어두운 선)만 — 아트(프렌치 흰 끝 등)가 테두리를 덮지 않게 마지막에 다시 얹음
+const OUTLINE = new Map();
+function outlineOf(shape) {
+  if (OUTLINE.has(shape.src)) return OUTLINE.get(shape.src);
+  const c = document.createElement('canvas');
+  c.width = shape.naturalWidth;
+  c.height = shape.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(shape, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
   for (let i = 0; i < d.length; i += 4) {
-    const dist = Math.hypot(d[i] - br, d[i + 1] - bg, d[i + 2] - bb);
-    d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, (dist - 18) / 50)));
+    const l = (d[i] + d[i + 1] + d[i + 2]) / 3;
+    d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, (150 - l) / 90)));
   }
   g.putImageData(im, 0, 0);
-  PATTERN.set(key, c);
+  OUTLINE.set(shape.src, c);
   return c;
 }
 export function drawHand(canvas, nail) {
@@ -930,13 +957,14 @@ export function drawHand(canvas, nail) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const hand = artImg('nail/hand');
   if (!hand) return;
-  const k = Math.min(canvas.width / hand.naturalWidth, canvas.height / hand.naturalHeight);
-  ctx.setTransform(k, 0, 0, k, (canvas.width - hand.naturalWidth * k) / 2, (canvas.height - hand.naturalHeight * k) / 2);
+  const TOP = 44; // 긴 손톱 끝이 캔버스 위로 잘리지 않게 손 위 여백 (손 그림 좌표)
+  const k = Math.min(canvas.width / hand.naturalWidth, canvas.height / (hand.naturalHeight + TOP));
+  ctx.setTransform(k, 0, 0, k, (canvas.width - hand.naturalWidth * k) / 2, (canvas.height - (hand.naturalHeight + TOP) * k) / 2 + TOP * k);
   ctx.drawImage(hand, 0, 0);
   const n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
   const shape = n.shape !== 'none' && artImg(`nail/shape/${n.shape}`);
   if (!shape) return ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const art = n.art && n.art !== 'noart' ? artImg(`nail/art/${n.art}`) : null;
+  const art = n.art && n.art !== 'noart' ? artImg(nailArtKey(n.art)) : null;
   // 손톱 하나 그림 (한 번 만들어 5개에 씀): 모양에 바탕색 → 명암 → 아트 무늬(원래 색 또는 고른 아트 색)
   const W = shape.naturalWidth, H = shape.naturalHeight;
   const one = document.createElement('canvas');
@@ -952,24 +980,19 @@ export function drawHand(canvas, nail) {
   g.drawImage(shape, 0, 0); // 원래 그림의 명암
   g.globalAlpha = 1;
   if (art) {
-    let pat = artPattern(art, W, H);
-    const tint = ARTC_HEX[n.artc];
-    if (tint) {
-      const t = document.createElement('canvas');
-      t.width = W;
-      t.height = H;
-      const tg = t.getContext('2d');
-      tg.drawImage(pat, 0, 0);
-      tg.globalCompositeOperation = 'source-in';
-      tg.fillStyle = tint;
-      tg.fillRect(0, 0, W, H);
-      tg.globalCompositeOperation = 'multiply';
-      tg.globalAlpha = 0.35;
-      tg.drawImage(pat, 0, 0); // 무늬 안 명암 조금
-      pat = t;
-    }
-    g.globalCompositeOperation = 'source-atop';
+    const pat = artLayer(art, n.art, W, H, ARTC_HEX[n.artc]);
+    if (n.art === 'glitter' || n.art === 'rhinestone') {
+      // 반짝이는 '더하기'(screen)로 — 바탕색 위에서 탁해지지 않게, 손톱 모양 밖은 잘라 냄
+      const pg = pat.getContext('2d');
+      pg.globalCompositeOperation = 'destination-in';
+      pg.drawImage(shape, 0, 0);
+      g.globalCompositeOperation = 'screen';
+    } else g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = n.art === 'chrome' ? 0.9 : 1;
     g.drawImage(pat, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-atop';
+    g.drawImage(outlineOf(shape), 0, 0);
   }
   // 반짝 (젤 광택) — 스티커처럼 납작해 보이지 않게
   g.globalCompositeOperation = 'source-atop';

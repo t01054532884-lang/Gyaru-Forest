@@ -1,5 +1,5 @@
 // 💅 네일숍 (기획 12번 L·v8 · 제작자 12/7 "네일숍 따로 만들어") — 마을 뷰티 거리의 새 가게
-// - 큰 2D 손 그림(public/makeup/nail/hand.png) 위에 모양 4 · 색 8 · 아트 9 (face.js drawHand)
+// - 큰 2D 손 그림(public/makeup/nail/hand.png) 위에 모양 4 · 색 8 · 아트 12 (기획 23 N-2 텍스처) (face.js drawHand)
 // - 미리보기는 무료 → [결제] 때 시술비(makeup:nail 40, 지우기는 무료) = 서버 eco_makeup 의 nail 칸
 // - 잠긴 아트는 🔒 → [💗 100으로 열기] = eco_makeup_unlock (처음 한 번, 그 뒤 계속 사용)
 // 열기: shop.open({ base: makeup, unlocks:Set, coins:()=>n, onUnlock(key)→{ok}|{error,msg}, onPay(nail, cost)→{ok}|{error,msg}, onClose() })
