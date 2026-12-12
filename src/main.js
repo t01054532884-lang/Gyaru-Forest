@@ -2050,6 +2050,7 @@ const view2DOpts = () => ({
   onTapPerson: (p) => game.mode === 'play' && game.openProfile(p.me ? { me: true } : { uid: p.key, nick: (p.label || '').split(' · ')[0], outfit: p.outfit }),
   onToast: (t) => game.toast(t),
 });
+let splashOff = false, splashFrames = 0;
 function update2DRoom() {
   if (!CHAR2D || r2Pending || room2d.editing) return;
   const room = getMap('room');
@@ -2063,6 +2064,7 @@ function update2DRoom() {
   if (want && !room2d.visible) {
     r2Pending = true;
     r2Layout = room.room;
+    window.__splashStep?.(70);
     room2d.view(view2DOpts()).finally(() => (r2Pending = false));
   } else if (!want && room2d.visible) room2d.hide();
   else if (want && r2Layout !== room.room) {
@@ -2335,9 +2337,18 @@ function tick() {
   game.social.update(); // 차단한 사람 숨김
   update2DRoom();
   if ((frameN = (frameN + 1) % 20) === 0) game.chat?.updateAccess?.(); // 채팅 권한 (방 주인·단짝, 기능 스위치)
-  if (!room2d.visible) renderer.render(scene, camera); // 2D 방이 화면을 덮으면 3D 는 안 그림
+  // 2D 방이 화면을 덮으면 3D 는 안 그림 · 2D 방 그림을 불러오는 동안에도 안 그림 (옛 3D 빈 분홍 방이 잠깐 보이던 것, 제작자 12/13)
+  if (!room2d.visible && !r2Pending) renderer.render(scene, camera);
+  // 🎀 첫 로딩 화면(index.html #splash) 닫기: 방이면 2D 방이 다 그려진 뒤, 다른 맵이면 3D 가 몇 장 그려진 뒤
+  if (window.__splashDone && !splashOff) {
+    if (room2d.visible || (!r2Pending && !(CHAR2D && cur.id === 'room' && !getMap('room').gardenView) && ++splashFrames > 3)) {
+      splashOff = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => window.__splashDone()));
+    }
+  }
   requestAnimationFrame(tick);
 }
+window.__splashStep?.(40); // 게임 코드까지 불러옴
 tick();
 
 // ── 시작 ──────────────────────────────────────
