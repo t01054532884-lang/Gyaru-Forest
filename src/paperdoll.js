@@ -625,6 +625,17 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     putArt(ctx, `piercing/${pf}`, x, y, w, r);
     ctx.restore();
   }
+  // 🧖 온천 수건 머리 (그림 C-3 camp-onsen-avatar, 몸 틀 같은 자리) — outfit.towel 일 때 맨 위에
+  //   수건 위로 삐져나오는 머리(볼륨·올림머리·묶음)는 먼저 지움: onsen-towel-erase = 열마다 수건 아래 끝보다 위 (수건 없는 열은 수건 맨 위보다 위)
+  if (outfit?.towel && !only) {
+    const [er, tw] = await Promise.all([loadSvg('/doll/onsen-towel-erase.png'), loadSvg('/doll/onsen-towel.webp')]);
+    if (er && tw) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.drawImage(er, ox, oy, TW, TH);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(tw, ox, oy, TW, TH);
+    }
+  }
   return canvas;
 }
 // 얼굴형 패치 자리 [x, y, w, h] (큰 그림 좌표) — server/tools/face-shape.mjs 가 만든 public/doll/face_shapes.json 과 같게

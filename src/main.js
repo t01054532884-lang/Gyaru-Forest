@@ -227,6 +227,8 @@ const game = {
       return it ? { id: it.id, color: it.color || CLOTHES[it.id]?.defColor } : null; // 색 없이 받은 나나 세트는 원래 색
     };
     const makeup = game.makeupDraft || state.makeup;
+    // 🧖 온천에 들어가 있으면 수건 머리 (그림 C-3, paperdoll outfit.towel) — 머리 장식은 수건 아래라 뺌
+    if (game.towelOn) return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: null, neck: worn('neck'), hand: worn('hand'), towel: true };
     return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: worn('acc'), neck: worn('neck'), hand: worn('hand') };
   },
   // ── 메이크업 (세라 샵) ──
@@ -1384,9 +1386,15 @@ function newDay(passedOut, where) {
   game.tutEvent('sleep');
 }
 
-// 🧖 온천 수건 머리 (그림 C-5 오기 전 임시: 하얀 수건 뭉치를 머리 위에)
+// 🧖 온천 수건 머리: 2D 캐릭터는 그림 C-3 을 머리카락 위 레이어로 (outfit.towel → paperdoll), 3D 캐릭터(옛 모드)만 하얀 수건 뭉치
 let towel = null;
 function setTowel(on) {
+  if (player.userData.doll) {
+    if (!!game.towelOn === on) return;
+    game.towelOn = on;
+    game.refreshAvatar();
+    return;
+  }
   if (on && !towel) {
     towel = new THREE.Group();
     const m = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#f4f0ff", emissiveIntensity: 0.55, roughness: 0.9 });
