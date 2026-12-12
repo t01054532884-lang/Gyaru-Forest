@@ -968,15 +968,18 @@ function maskBox(m) {
   MASK_BOX.set(m.src, box);
   return box;
 }
-export function drawHand(canvas, nail) {
+// box: [x0, y0, x1, y1] 손 그림 좌표로 이 부분만 크게 (네일숍 '손끝 확대' — 제작자 12/13 "네일은 손가락만 크게")
+export const HAND_TIPS_BOX = [-10, -44, 300, 266];
+export function drawHand(canvas, nail, box = null) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const hand = artImg('nail/hand');
   if (!hand) return;
   const TOP = 44; // 긴 손톱 끝이 캔버스 위로 잘리지 않게 손 위 여백 (손 그림 좌표)
-  const k = Math.min(canvas.width / hand.naturalWidth, canvas.height / (hand.naturalHeight + TOP));
-  ctx.setTransform(k, 0, 0, k, (canvas.width - hand.naturalWidth * k) / 2, (canvas.height - (hand.naturalHeight + TOP) * k) / 2 + TOP * k);
+  const [x0, y0, x1, y1] = box || [0, -TOP, hand.naturalWidth, hand.naturalHeight];
+  const k = Math.min(canvas.width / (x1 - x0), canvas.height / (y1 - y0));
+  ctx.setTransform(k, 0, 0, k, (canvas.width - (x1 - x0) * k) / 2 - x0 * k, (canvas.height - (y1 - y0) * k) / 2 - y0 * k);
   ctx.drawImage(hand, 0, 0);
   const pc = nailPiece(nail);
   if (!pc) return ctx.setTransform(1, 0, 0, 1, 0, 0);

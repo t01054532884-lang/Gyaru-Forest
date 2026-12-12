@@ -882,7 +882,7 @@ body.dialog-open #chat, body.dialog-open #checklist, body.dialog-open #quest, bo
 #checklist .ck-row { display: none; width: 100%; text-align: left; border: none; background: #fff; border-radius: 10px; padding: 6px 8px; margin-top: 4px; font-size: 13px; }
 #checklist.open .ck-row { display: block; }
 #checklist .ck-row.done { opacity: 0.55; }
-body.decor-open #checklist, body.photo-open #checklist, body.closet-open #checklist, body.bag-open #checklist { display: none; }
+body.decor-open #checklist, body.photo-open #checklist, body.closet-open #checklist, body.bag-open #checklist, body.makeup-open #checklist { display: none; }
 @media (max-width: 760px) { #checklist { top: auto; bottom: 200px; width: 220px; } }
 #bag-repick { margin: 6px 0; border: 2px solid #f3c2da; background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
 /* 🏠 내 홈피 카드·창 + 📝 스토리 (home.js) — 테마 색은 body[data-home-theme] */
@@ -985,3 +985,35 @@ body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #st
 .lens-chip { display: inline-flex; align-items: center; gap: 5px; }
 .lens-swatch { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: inline-block; flex: none; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.15); }
 .lens-swatch img { width: 100%; height: 100%; display: block; mix-blend-mode: multiply; }
+
+/* 📱 폰(≤760): 화장 종류 탭을 한 줄 가로 스크롤로 — 전엔 4줄 격자가 패널을 다 차지해서 옵션 칸 높이가 0이었음 (12/13 아이폰 390×844 점검) */
+@media (max-width: 760px) {
+  #mk-tabs { display: flex; flex: none; overflow-x: auto; gap: 6px; margin: 4px 0 8px; padding: 6px 2px 4px; scrollbar-width: none; }
+  #mk-tabs::-webkit-scrollbar { display: none; }
+  #mk-tabs .mk-tab { flex: none; min-width: 62px; padding: 5px 6px; }
+  #makeup .closet-head span { display: none; }
+  #mk-body { min-height: 120px; }
+}
+/* 📱 아이폰 세로 390×844 점검 (12/13, 개발 1팀) — 누르는 칸 40px 이상 · 글자 12px 이상 · 위쪽 안전 영역(홈 화면에 추가한 웹앱의 노치)
+   아래쪽 홈 막대는 phone.css --bar-lift 가 이미 맡음. 앱(Capacitor)은 contentInset 'always' 라 env() 가 0 → 여기 값은 그대로 */
+#hud { top: calc(12px + env(safe-area-inset-top, 0px)); }
+#doll-stage { padding-top: env(safe-area-inset-top, 0px); box-sizing: border-box; }
+#makeup { max-height: calc(100vh - 16px - env(safe-area-inset-top, 0px)); }
+@media (max-width: 760px) {
+  #travel-btn { padding: 9px 0; }
+  #minimap-name { font-size: 11px; }
+  #menubar .nm { font-size: 12px; }
+  #room-bar button, body #room-bar button { min-height: 42px; }
+  #checklist .ck-head button { width: 32px; height: 32px; }
+  #doll-stage .ds-expr button { width: 44px; height: 44px; }
+}
+/* 큰 창(월드맵·도움말)이 뜨면 '처음 해 보기' 칸이 [닫기] 버튼을 덮던 것 — 창 아래로 (12/13 390×844) */
+body:has(.overlay:not(.hidden)) #checklist { display: none; }
+/* 📱 아이패드 세로(820×1180 등 761px↑ 세로로 긴 화면): 꾸미기·메이크업 창이 아래 절반으로 가는데 큰 그림은 왼쪽 380px 세로 띠에 남아 창에 가려졌음 → 위쪽 빈 곳 전체로 */
+@media (min-width: 761px) and (max-aspect-ratio: 4/5) {
+  #doll-stage, #doll-stage.bag { right: 0; bottom: auto; height: calc(50vh - 12px); }
+  #doll-stage canvas { height: 92%; }
+  /* 탭 4줄 격자가 옵션 칸을 115px로 줄이던 것 → 폰처럼 한 줄 가로 스크롤 */
+  #mk-tabs { display: flex; flex: none; overflow-x: auto; gap: 6px; padding: 6px 2px 4px; scrollbar-width: none; }
+  #mk-tabs .mk-tab { flex: none; min-width: 72px; padding: 6px 8px; font-size: 12px; }
+}

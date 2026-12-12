@@ -5,13 +5,27 @@ import { renderDoll, BIG, CHAR2D } from './paperdoll.js';
 let el = null, canvas = null, last = null, expr = 'basic', dir = 'front', seq = 0, curMode = '', faceZoom = true;
 // 💄 메이크업은 얼굴만 크게 (제작자 12/11 "화장할 때 얼굴만 확대해서 변화가 보이게") — 큰 그림 좌표의 머리 부분
 const FACE_CROP = [272, 250, 480, 470];
+// 🔍 꾸미는 곳에 맞춰 더 가까이 (제작자 12/13 "네일은 손가락만 크게처럼 꾸미는 대상에 맞게") — 화장 탭마다 [x, y, w, h], 얼굴 확대와 같은 비율(≈1.02)
+//   눈 (412·612, 510) · 눈썹 ≈450 · 코 ≈546 · 입 ≈581 (큰 그림 좌표)
+const EYES_CROP = [352, 350, 320, 313], LENS_CROP = [377, 380, 270, 264], LIPS_CROP = [392, 466, 240, 235], NOSE_CROP = [392, 424, 240, 235];
+const FOCUS = {
+  lens: LENS_CROP, liner: EYES_CROP, lashes: EYES_CROP, shadow: EYES_CROP, aegyo: EYES_CROP, glitter: EYES_CROP,
+  brow: [352, 318, 320, 313], lip: LIPS_CROP, nose: NOSE_CROP, piercing: [232, 240, 560, 548],
+};
+let focus = 'face';
+if (typeof window !== 'undefined') addEventListener('garu-mk-tab', (e) => {
+  const f = FOCUS[e.detail] ? e.detail : 'face';
+  if (f === focus) return;
+  focus = f;
+  if (curMode === 'makeup') draw();
+});
 if (CHAR2D && typeof document !== 'undefined') document.body.classList.add('char2d'); // 가방 창 자리 옮기기 (style.css)
 function ensure() {
   if (el) return;
   el = document.createElement('div');
   el.id = 'doll-stage';
   el.className = 'hidden';
-  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" title="뒷모습">↻</button><button data-z="1" class="ds-zoom" title="얼굴 확대 ↔ 전신">🔍</button></div>`;
+  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" title="뒷모습">↻</button><button data-z="1" class="ds-zoom" title="확대 ↔ 전신">🔍</button></div>`;
   document.body.appendChild(el);
   canvas = el.querySelector('canvas');
   el.querySelector('.ds-expr').onclick = (e) => {
@@ -42,7 +56,7 @@ async function draw() {
   if (my !== seq) return; // 더 새 요청이 있음
   const zoom = curMode === 'makeup' && faceZoom && dir === 'front';
   el.querySelector('.ds-zoom').classList.toggle('on', zoom);
-  const [sx, sy, sw, sh] = zoom ? FACE_CROP : [0, 0, BIG.w, BIG.h];
+  const [sx, sy, sw, sh] = zoom ? FOCUS[focus] || FACE_CROP : [0, 0, BIG.w, BIG.h];
   if (canvas.width !== sw || canvas.height !== sh) Object.assign(canvas, { width: sw, height: sh });
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, sw, sh);

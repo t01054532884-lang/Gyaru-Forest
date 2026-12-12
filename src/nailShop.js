@@ -3,7 +3,7 @@
 // - 미리보기는 무료 → [결제] 때 시술비(makeup:nail 40, 지우기는 무료) = 서버 eco_makeup 의 nail 칸
 // - 잠긴 아트는 🔒 → [💗 100으로 열기] = eco_makeup_unlock (처음 한 번, 그 뒤 계속 사용)
 // 열기: shop.open({ base: makeup, unlocks:Set, coins:()=>n, onUnlock(key)→{ok}|{error,msg}, onPay(nail, cost)→{ok}|{error,msg}, onClose() })
-import { MAKEUP_CATS, BARE_MAKEUP, isLocked, lockKey, UNLOCK_PRICE, nailArtReady, drawHand, normalizeMakeup } from './face.js';
+import { MAKEUP_CATS, BARE_MAKEUP, isLocked, lockKey, UNLOCK_PRICE, nailArtReady, drawHand, normalizeMakeup, HAND_TIPS_BOX } from './face.js';
 
 const CAT = MAKEUP_CATS.find((c) => c.id === 'nail');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -13,8 +13,10 @@ const G = (k) => CAT.groups.find((g) => g.key === k);
 const CSS = `
 #nail-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}
 #nail-shop .ns-box{display:flex;gap:14px;width:min(860px,96vw);max-height:94vh;background:#fff7fb;border:3px solid #ff9ec4;border-radius:22px;box-shadow:0 10px 30px rgba(255,79,160,.25);padding:14px;box-sizing:border-box}
-#nail-shop .ns-hand{flex:0 0 42%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffe3ef,#fff);border-radius:16px}
+#nail-shop .ns-hand{position:relative;flex:0 0 42%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffe3ef,#fff);border-radius:16px}
 #nail-shop .ns-hand canvas{max-width:100%;max-height:80vh;height:auto}
+#nail-shop .ns-zoom{position:absolute;left:8px;bottom:8px;border:2px solid #f3c2da;background:#fff;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700;color:#c0306e;cursor:pointer}
+#nail-shop .ns-zoom.on{border-color:#ff4fa0;box-shadow:0 0 0 3px #ffd1e6}
 #nail-shop .ns-side{flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto}
 #nail-shop .ns-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 #nail-shop .ns-head b{font-size:18px;color:#e0307e}
@@ -33,7 +35,7 @@ const CSS = `
 #nail-shop .ns-act .main:disabled{background:#f3b6cf}
 #nail-shop .ns-msg{min-height:18px;color:#7a3a5a;font-size:13px;margin-top:8px}
 #nail-shop .ns-msg:not(:empty){background:#fff;border:2px solid #ffc4dd;border-radius:14px;padding:7px 10px}
-@media (max-width:640px){#nail-shop .ns-box{flex-direction:column;padding:10px;max-height:96vh}#nail-shop .ns-hand{flex:0 0 auto;height:34vh}#nail-shop .ns-hand canvas{max-height:32vh;width:auto}}
+@media (max-width:640px){#nail-shop .ns-box{flex-direction:column;padding:10px;max-height:96vh}#nail-shop .ns-hand{flex:0 0 auto;height:36vh}#nail-shop .ns-hand canvas{max-height:35vh;width:auto}}
 `;
 
 export class NailShop {
@@ -58,11 +60,19 @@ export class NailShop {
     this.confirm = false;
     const el = document.createElement('div');
     el.id = 'nail-shop';
-    el.innerHTML = `<div class="ns-box"><div class="ns-hand"><canvas width="420" height="640"></canvas></div><div class="ns-side"></div></div>`;
+    el.innerHTML = `<div class="ns-box"><div class="ns-hand"><canvas width="460" height="476"></canvas><button class="ns-zoom on" title="손끝 확대 ↔ 손 전체">🔍 손끝</button></div><div class="ns-side"></div></div>`;
     document.body.appendChild(el);
     this.el = el;
     document.body.classList.add('nail-open');
     this.cv = el.querySelector('canvas');
+    this.zoom = true; // 💅 손끝부터 크게 (제작자 12/13) — 🔍 로 손 전체
+    el.querySelector('.ns-zoom').onclick = (e) => {
+      this.zoom = !this.zoom;
+      Object.assign(this.cv, this.zoom ? { width: 460, height: 476 } : { width: 420, height: 640 });
+      e.currentTarget.classList.toggle('on', this.zoom);
+      e.currentTarget.textContent = this.zoom ? '🔍 손끝' : '🖐 손 전체';
+      this.drawHand();
+    };
     this.render();
     await nailArtReady();
     this.drawHand();
@@ -77,7 +87,7 @@ export class NailShop {
   }
 
   drawHand() {
-    if (this.el) drawHand(this.cv, this.draft);
+    if (this.el) drawHand(this.cv, this.draft, this.zoom ? HAND_TIPS_BOX : null);
   }
 
   locked(field, val) {
