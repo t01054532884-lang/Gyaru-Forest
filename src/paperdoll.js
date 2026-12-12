@@ -97,7 +97,7 @@ const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...
 // 편집본 v1 (관리자팀 7e03d39, 얼굴 비운 기본 몸 B1 위에서 하나씩) — server/tools/extract-all-v1.sh 로 뽑음
 const REAL = {
   body: { front: { mask: null, skin: '/doll/body_mask.png', fixed: '/doll/body_fixed.png' }, back: { mask: null, skin: '/doll/body_back_mask.png', fixed: '/doll/body_back_fixed.png' } },
-  hair_long: RH('long'), hair_bob: RH('bob'), hair_twin: RH('twin'), hair_bun: RH('bun'),
+  hair_long: RH('long'), hair_bob: RH('bob'), hair_twin: RH('twin'), hair_bun: RH('bun'), hair_updo: RH('updo'),
   // 💇 뒷모습 머리 실제 그림 (기획 23번 H-B, server/tools/back-hair.mjs) — 없는 스타일은 앞 그림 뒷머리 + 코드 뒤통수
   backview: Object.fromEntries(BACKVIEW.map((h) => [h, { mask: `/doll/hair_${h}_backview_mask.png`, fixed: `/doll/hair_${h}_backview_fixed.png`, skin: null, line: null }])),
   items: {
@@ -111,7 +111,7 @@ const REAL = {
   // 👁️👃👄 얼굴 파츠 (기획 23 추가 2 P-E/P-N/P-L): 그림 오면 avatar FACE_PARTS 의 ready 를 켜면 여기서 자동으로 씀
   //   눈 face-eyes-<id>: 흰자·속눈썹·선만(fixed + skin), 홍채는 기본 눈 홍채 마스크를 FACE_PARTS.eyes iris 자리로 옮겨 렌즈 색으로
   //   코 face-nose-<id>: skin + fixed · 입술 face-lips-<id>: mask(회색 = 립 색) + fixed
-  part: (k, id) => R3(`face-${k}-${id}`),
+  part: (k, id) => ({ ...R3(`face-${k}-${id}`), clip: k === 'eyes' ? `/doll/face-eyes-${id}_clip.png` : null }),
   acc: { ribbon: { fixed: '/doll/acc_ribbons_fixed.png' }, ribbon_brown: { fixed: '/doll/acc_ribbons_fixed.png' } },
   hand: { bear_bag: { fixed: '/doll/hand_bear_bag_fixed.png' } },
 };
@@ -368,7 +368,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic
       const eyeId = facePart(o, 'eyes'), eyeShape = expr === 'basic' && eyeId !== FACE_PARTS.eyes.def;
       const iris = eyeShape ? FACE_PARTS.eyes.list[eyeId].iris : null;
       if (eyeShape) {
-        L.push({ n: 6, name: 'eyes', part: { mask: REAL.eyes.basic.mask }, color: withDefault(o.makeup).lens.color, iris });
+        L.push({ n: 6, name: 'eyes', part: { mask: REAL.eyes.basic.mask, irisFixed: REAL.eyes.basic.fixed, clip: REAL.part('eyes', eyeId).clip }, color: withDefault(o.makeup).lens.color, iris });
         L.push({ n: 6, name: 'eyeShape', part: { ...REAL.part('eyes', eyeId), mask: null } });
       } else L.push({ n: 6, name: 'eyes', part: REAL.eyes[expr] || REAL.eyes.basic, color: withDefault(o.makeup).lens.color });
       const noseId = facePart(o, 'nose');
@@ -431,6 +431,8 @@ function faceCanvas(makeup, big, expr, stages, iris) {
 }
 // 얼굴 캔버스(512×448 좌표) → 템플릿: 눈 (142,220)·(370,220) → (412,560)·(612,560)
 const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
+// 기본 눈(eyes_basic_mask) 홍채 원 — 눈 모양 파츠로 옮길 때 이 원만 잘라 씀 (윗눈꺼풀 선이 안 딸려 오게 반지름 조금 작게)
+const IRIS_AT = [[406, 506], [612, 508]], IRIS_R = 44;
 const FACE_X = EYES.L[0] - 142 * FACE_S, FACE_Y = EYES.L[1] - 220 * FACE_S;
 
 // 👀 큰 눈: 얼굴 캔버스에서 눈 둘레(눈썹 아래 ~ 애교살)만 잘라 눈 가운데 기준 EYE_ZOOM 배로 다시 그림
@@ -461,7 +463,7 @@ function starEyes(ctx, s, ox, oy, wink, iris) {
   ctx.fillStyle = '#ffffff';
   for (const [k, [x, y]] of [EYES.L, EYES.R].entries()) {
     if (wink && k === 1) continue;
-    const cx = x + ir.dx * FACE_S, cy = y + ir.dy * FACE_S;
+    const cx = x + (ir.dx + (ir.mx || 0) * (k ? -1 : 1)) * FACE_S, cy = y + ir.dy * FACE_S;
     star(cx - 12 * ir.k, cy - 6 * ir.k, 19 * ir.k);
     star(cx + 15 * ir.k, cy + 22 * ir.k, 8 * ir.k);
   }
@@ -480,7 +482,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const fr = dir === 'front' && realBody() && FACE_RECT[outfit?.faceShape];
   const bodyErase = (await Promise.all((layers.find((l) => l.name === 'body')?.erase || []).map(loadSvg))).filter(Boolean);
   const facePatch = fr && layers.some((l) => l.name === 'body') ? { rect: fr, skin: await loadSvg(`/doll/face_${outfit.faceShape}_mask.png`), fixed: await loadSvg(`/doll/face_${outfit.faceShape}_fixed.png`) } : null;
-  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed) } : null)));
+  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed), clip: await loadSvg(l.part.clip), irisFixed: await loadSvg(l.part.irisFixed) } : null)));
   const skin = outfit?.skin || '#f6c7a8';
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -524,16 +526,31 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (im.skin) ctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
     if (im.mask && l.iris) {
       // 눈 모양 홍채: 기본 홍채를 눈마다 모양 자리로 옮김 (얼굴 좌표 dx·dy → 그림 좌표 FACE_S, 크기 k)
-      const t = tint(im.mask, l.color || '#ffffff', TW, TH);
-      for (const [ex, ey] of [EYES.L, EYES.R]) {
+      // 눈 그림 안쪽(clip)으로만 보이게 따로 그린 뒤 잘라서 얹음
+      // 기본 눈 홍채 = 렌즈 색(mask) + 동공·윗부분·반짝임(fixed) → 홍채 원(반지름 IRIS_R)만 잘라 옮김
+      const t = document.createElement('canvas');
+      t.width = TW; t.height = TH;
+      const tx = t.getContext('2d');
+      tx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), 0, 0);
+      if (im.irisFixed) tx.drawImage(im.irisFixed, 0, 0, TW, TH);
+      tx.globalCompositeOperation = 'destination-in';
+      tx.beginPath();
+      for (const [cx, cy] of IRIS_AT) { tx.moveTo((cx + IRIS_R) * TW / BIG.w, cy * TH / BIG.h); tx.ellipse(cx * TW / BIG.w, cy * TH / BIG.h, IRIS_R * TW / BIG.w, IRIS_R * TH / BIG.h, 0, 0, Math.PI * 2); }
+      tx.fill();
+      const ic = document.createElement('canvas');
+      ic.width = canvas.width; ic.height = canvas.height;
+      const ix = ic.getContext('2d');
+      for (const [i, [ex, ey]] of [EYES.L, EYES.R].entries()) {
         const half = 110, sx = ex - half, sy = ey - half, k = l.iris.k;
-        const cx = ex + l.iris.dx * FACE_S, cy = ey + l.iris.dy * FACE_S;
-        ctx.drawImage(t, sx * (t.width / BIG.w), sy * (t.height / BIG.h), half * 2 * (t.width / BIG.w), half * 2 * (t.height / BIG.h),
+        const cx = ex + (l.iris.dx + (l.iris.mx || 0) * (i ? -1 : 1)) * FACE_S, cy = ey + l.iris.dy * FACE_S;
+        ix.drawImage(t, sx * (t.width / BIG.w), sy * (t.height / BIG.h), half * 2 * (t.width / BIG.w), half * 2 * (t.height / BIG.h),
           ox + (cx - half * k) * s, oy + (cy - half * k) * s, half * 2 * k * s, half * 2 * k * s);
       }
+      if (im.clip) { ix.globalCompositeOperation = 'destination-in'; ix.drawImage(im.clip, ox, oy, TW, TH); }
+      ctx.drawImage(ic, 0, 0);
     } else if (im.mask) ctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) ctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
-    if (im.fixed) ctx.drawImage(im.fixed, ox, oy, TW, TH);
+    if (im.fixed && !(l.iris && im.irisFixed)) ctx.drawImage(im.fixed, ox, oy, TW, TH);
     if (im.line) ctx.drawImage(im.line, ox, oy, TW, TH);
     // 렌즈 '별 반짝': 실제 눈 그림 위 하이라이트에 별 (웃는 눈은 감은 눈이라 없음, 윙크는 뜬 눈만)
     if (l.name === 'eyes' && expr !== 'smile' && withDefault(outfit?.makeup).lens.shape === 'star') starEyes(ctx, s, ox, oy, expr === 'wink', l.iris);

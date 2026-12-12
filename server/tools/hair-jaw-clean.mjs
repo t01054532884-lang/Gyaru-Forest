@@ -1,5 +1,5 @@
 // 💉 얼굴형(F-1) 준비: 앞모습 머리 레이어에 남은 '기본 얼굴 턱선 찌꺼기'를 지우고, 뒷머리는 얼굴 뒤까지 채움 (저장소 맨 위에서)
-//   node server/tools/hair-jaw-clean.mjs [--styles long,bob,twin,bun] [--dir public/doll]
+//   node server/tools/hair-jaw-clean.mjs [--styles long,bob,twin,bun] [--dir public/doll] [--crown 340 --temple 450  (올림머리: 정수리·관자놀이 맨살 메움)]
 // 왜: 머리 그림을 뽑을 때 기본 몸 턱선·귀 테두리 조각(얇은 선·흰 점)이 머리 레이어에 같이 들어감.
 //     동글 얼굴에선 몸 턱선과 겹쳐 안 보였지만, 턱이 좁은 얼굴형(계란·V·긴)에선 그 자리에 점선처럼 드러남.
 // 하는 일 (턱 띠 y 540~730, 기본 몸 실루엣 안쪽만)
@@ -69,4 +69,22 @@ for (const st of STYLES) for (const part of ['back', 'front']) {
   await save(mf, m);
   await save(ff, f);
   console.log(st, part, '지운 픽셀', cut, '채운 픽셀', fill);
+}
+// --crown <y>: 올림머리처럼 그림의 머리통이 기본 몸 B1 보다 작은 스타일 — 앞머리 레이어에서 y 위쪽 정수리에 비는 맨살(선 말고)을
+// 머리 그늘 톤(앞머리 회색 아래쪽 25%)으로 메움. 뒷모습 back-hair.mjs --crown 과 같은 방식 (B1 머리 윤곽선은 그대로 보임)
+if (args.crown) {
+  const Y = +args.crown, Y2 = +(args.temple || Y), SIDE = 150; // --temple <y>: 그 아래로는 관자놀이(가운데에서 SIDE px 밖)만 — 이마·얼굴은 안 덮음
+  for (const st of STYLES) {
+    const mf = `hair_${st}_front_mask.png`, ff = `hair_${st}_front_fixed.png`;
+    const m = await raw(mf), f = await raw(ff);
+    const gs = []; for (let p = 0; p < Y * W; p++) if (m[p * 4 + 3] > 200) gs.push(m[p * 4]);
+    gs.sort((a, b) => a - b); const g = gs[Math.floor(gs.length * 0.25)] ?? 200;
+    let n = 0;
+    for (let p = 0; p < Y2 * W; p++) if ((p < Y * W || Math.abs((p % W) - 512) > SIDE) && bm[p * 4 + 3] > 128 && bfx[p * 4 + 3] < 64 && m[p * 4 + 3] < 128 && f[p * 4 + 3] < 128) {
+      const a = m[p * 4 + 3] / 255;
+      m[p * 4] = m[p * 4 + 1] = m[p * 4 + 2] = Math.round(m[p * 4] * a + g * (1 - a)); m[p * 4 + 3] = 255; n++;
+    }
+    await save(mf, m);
+    console.log(st, 'front crown: y <', Y, '맨살', n, 'px → 회색', g);
+  }
 }

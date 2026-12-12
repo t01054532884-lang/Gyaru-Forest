@@ -27,8 +27,8 @@ export const HAIR_STYLES = {
   bob: { name: '단발 보브', price: 80 },
   twin: { name: '트윈테일', price: 120 },
   bun: { name: '똥머리', price: 150 },
-  // 기획 23 추가 3 H-5 (제작자 12/13): 정수리 똥머리 1개. 뒷모습만 있음 → 앞모습 그림(edit-hair-updo-front.png) 오면 ready 지우기
-  updo: { name: '올림머리', price: 150, ready: false },
+  // 기획 23 추가 3 H-5 (제작자 12/13): 정수리 똥머리 1개 (앞 face-hair-15/hair · 뒤 incoming-12-12 bun1-alt)
+  updo: { name: '올림머리', price: 150 },
 };
 
 // 얼굴형 (처음 만들 때 고르고, 이후엔 뷰티클리닉에서만 변경)
@@ -50,20 +50,21 @@ export const FACE_PARTS = {
     title: '눈', icon: '👁️', def: 'normal',
     list: {
       normal: { name: '보통 눈', ready: true, iris: { dx: 0, dy: 0, k: 1 } },
-      small: { name: '작은 눈', ready: false, iris: { dx: 0, dy: 2, k: 0.85 } },
-      big: { name: '큰 눈', ready: false, iris: { dx: 0, dy: -2, k: 1.15 } },
-      droopy: { name: '처진 눈', ready: false, iris: { dx: 0, dy: 4, k: 1 } },
-      cat: { name: '고양이 눈', ready: false, iris: { dx: 0, dy: -3, k: 0.95 } },
+      // 12/13 그림(face-hair-15) 값: server/tools/face-part.mjs 가 뽑은 눈 안쪽(public/doll/face-parts.json)에 맞춤. mx = 좌우 대칭 이동(왼눈 +, 오른눈 −)
+      small: { name: '작은 눈', ready: true, iris: { dx: 1.5, mx: 11.8, dy: 5.8, k: 0.7 } },
+      big: { name: '큰 눈', ready: true, iris: { dx: 2.9, mx: 18.3, dy: -8.2, k: 1.11 } },
+      droopy: { name: '처진 눈', ready: true, iris: { dx: 2, mx: 22, dy: 5.7, k: 0.84 } },
+      cat: { name: '고양이 눈', ready: true, iris: { dx: 2.1, mx: 18.1, dy: 8.4, k: 0.95 } },
     },
   },
   nose: {
     title: '코', icon: '👃', def: 'dot',
-    list: { dot: { name: '점 코', ready: true }, small: { name: '작은 코', ready: false }, line: { name: '콧날 코', ready: false }, button: { name: '동글 코', ready: false } },
+    list: { dot: { name: '점 코', ready: true }, small: { name: '작은 코', ready: true }, line: { name: '콧날 코', ready: true }, button: { name: '동글 코', ready: true } },
   },
   lips: {
     title: '입술', icon: '👄', def: 'basic',
     // basic = 지금 입(몸 그림에 있음). 새 5종은 입술 색 부분이 회색 → 립 메이크업 색이 입혀짐
-    list: { basic: { name: '기본 입', ready: true }, small: { name: '작은 입술', ready: false }, full: { name: '도톰 입술', ready: false }, heart: { name: '하트 입술', ready: false }, pout: { name: '뾰로통 입술', ready: false }, smile: { name: '웃는 입술', ready: false } },
+    list: { basic: { name: '기본 입', ready: true }, small: { name: '작은 입술', ready: true }, full: { name: '도톰 입술', ready: true }, heart: { name: '하트 입술', ready: true }, pout: { name: '뾰로통 입술', ready: true }, smile: { name: '웃는 입술', ready: true } },
   },
 };
 // 고를 수 있는 값으로 (모르는 값·준비 중이면 기본) — 그림·저장 둘 다 이걸 거침
@@ -362,7 +363,7 @@ export function buildAvatar(g, outfit) {
   } else if (L.hairStyle === 'bob') {
     add(new THREE.SphereGeometry(0.33, 20, 16), L.hair, 0, 0, -0.12, head).scale.set(1.05, 0.92, 1);
     for (const sd of [-1, 1]) add(new THREE.CapsuleGeometry(0.06, 0.16, 4, 8), L.hair, 0.27 * sd, -0.12, 0.04, head);
-  } else if (L.hairStyle === 'bun') {
+  } else if (L.hairStyle === 'bun' || L.hairStyle === 'updo') { // 3D(예전 화면)는 정수리 똥머리 하나로 같이
     add(new THREE.SphereGeometry(0.3, 18, 14), L.hair, 0, -0.02, -0.08, head);
     add(new THREE.SphereGeometry(0.16, 14, 12), L.hair, 0, 0.33, -0.08, head);
     add(new THREE.TorusGeometry(0.12, 0.025, 8, 16), '#ff4fa0', 0, 0.25, -0.08, head).rotation.x = Math.PI / 2;

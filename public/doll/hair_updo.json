@@ -1,0 +1,44 @@
+{
+  "name": "hair_updo",
+  "kind": "hair",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/face-hair-15/hair/edit-hair-updo-front.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.63
+  },
+  "hairRef": {
+    "v10": 0.667,
+    "v90": 0.937
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "public/doll/hair_updo_front_mask.png",
+    "public/doll/hair_updo_front_fixed.png",
+    "public/doll/hair_updo_back_mask.png",
+    "public/doll/hair_updo_back_fixed.png"
+  ]
+}

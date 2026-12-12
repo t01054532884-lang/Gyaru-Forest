@@ -709,9 +709,9 @@ const STAGES = [
     if (!opts?.only) return;
     const lens = m.lens.color, K = { n: 1, l: 1.08, xl: 1.17 }[m.lens.big] || 1;
     const ir = opts.iris || { dx: 0, dy: 0, k: 1 }; // 눈 모양(avatar FACE_PARTS.eyes)의 홍채 자리 — 렌즈 덧그림도 같이 옮김
-    for (const [cx] of EYES) {
+    for (const [i, [cx]] of EYES.entries()) {
       ctx.save();
-      ctx.translate(cx + ir.dx, EYE_Y + ir.dy);
+      ctx.translate(cx + ir.dx + (ir.mx || 0) * (i ? -1 : 1), EYE_Y + ir.dy);
       ctx.scale(ir.k, ir.k);
       ctx.translate(-cx, -EYE_Y);
       if (m.lens.pattern === 'radial') {
