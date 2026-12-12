@@ -11,8 +11,10 @@ import { STAR } from './items.js';
 export const MAP_INFO = {
   room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸' },
   plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을' },
-  camp: { name: '힐링캠프', emoji: '🔥', desc: '밤하늘 아래 불멍 · 바베큐' },
+  camp: { name: '힐링캠프', emoji: '🔥', desc: '불멍 · 온천 · 해먹 · 바베큐' },
 };
+// 맵 카드 '지금 있는 사람 수': 서버 /channels?map= 의 채널 인원 합 (내 방은 없음). 그림 C-6 오면 MAP_INFO[id].art = '/ui/map-<id>.png'
+export const MAP_COUNTED = new Set(['plaza', 'camp']);
 export const MAP_ORDER = ['room', 'plaza', 'camp'];
 
 const clampN = THREE.MathUtils.clamp;
@@ -69,6 +71,28 @@ function signBoard(text, bg, fg, w = 2.2) {
   return g;
 }
 
+// 🧭 맵 이동 이정표 (기획 24-3, 그림 S-7 오기 전 임시): 기둥 + 화살표 팻말 [글자, 방향(1 = 오른쪽, -1 = 왼쪽), 색]
+function signpost(arrows) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.3, 8), '#9c6a46', 0, 1.15, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), '#ffd54a', 0, 2.35, 0));
+  arrows.forEach(([text, dir, bg], i) => {
+    const a = new THREE.Group();
+    a.position.set(dir * 0.8, 1.95 - i * 0.56, 0.09);
+    const tex = signTexture(text, bg, '#ffffff');
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.42), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    a.add(board);
+    const tip = new THREE.Mesh(new THREE.CircleGeometry(0.24, 3), new THREE.MeshBasicMaterial({ color: bg, side: THREE.DoubleSide }));
+    tip.position.x = dir * 0.86;
+    tip.rotation.z = dir > 0 ? 0 : Math.PI;
+    tip.scale.y = 0.72;
+    a.add(tip);
+    g.add(a);
+  });
+  return g;
+}
+const travelTarget = (m, pos, obj) => addTarget(m, { type: 'travel', pos, r: 1.6, obj, label: () => '🧭 맵 이동', act: (g) => g.openWorldMap() });
+
 function tree(color, s = 1, pine = false) {
   const t = new THREE.Group();
   t.scale.setScalar(s);
@@ -105,6 +129,14 @@ export function plazaMap(root, world, npcs) {
   m.clamp = circleClamp(32);
   m.update = (t, dt) => world.update(t, dt);
   addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '💤 잠자기', act: (g) => g.askSleep('home') });
+  // 🧭 순자 할머니 바로 옆 이정표 — 다가가면 [🧭 맵 이동] → 맵 카드
+  const post = signpost([['♨️ 힐링캠프', 1, '#ff8a3c'], ['🏠 내 방', -1, '#ff7fbf']]);
+  post.position.set(3.5, 0, -4.9);
+  post.rotation.y = -0.35;
+  root.add(post);
+  m.colliders.push({ x: 3.5, z: -4.9, r: 0.3 });
+  m.travelPost = post.position;
+  travelTarget(m, post.position, post);
   m.mini = {
     x0: -34, x1: 34, z0: -34, z1: 34,
     draw(ctx, P, sc) {
@@ -146,6 +178,14 @@ export function campMap(state) {
   m.spawn = new THREE.Vector3(0, 0, 8.5);
   m.sky = { bg: '#161443', fog: [22, 80], sun: 0.55, hemi: 0.55, sunColor: '#a9b8ff', night: true };
   m.fire = new THREE.Vector3(0, 0, 0);
+  // 🧭 들어오는 곳 옆 이정표 (돌아가는 길)
+  {
+    const post = signpost([['⛲ 마을', -1, '#6bb7ff'], ['🏠 내 방', 1, '#ff7fbf']]);
+    post.position.set(2.4, 0, 9.6);
+    R.add(post);
+    m.colliders.push({ x: 2.4, z: 9.6, r: 0.3 });
+    travelTarget(m, post.position, post);
+  }
 
   // 밤하늘: 별 + 달
   const N = 500, sp = new Float32Array(N * 3);

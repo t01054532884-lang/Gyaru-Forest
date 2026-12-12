@@ -1074,6 +1074,7 @@ game.phone = new Phone(game); // 📱 하단 바 [📱 폰] · P 키
 installPropFx(game); // 🌋 라바 램프 · 📱 데코폰 반짝 · 🪑 앉기
 const bigMap = () => (cur.mini?.icons?.length || 0) > 1; // 가게가 여럿인 맵(마을·캠프)만 큰 지도, 내 방은 예전처럼 월드맵
 const minimap = new Minimap(() => (bigMap() ? game.openMapView() : game.openWorldMap())); // 제작자 12/11: 큰 지도(라벨·이름·길 안내) → 그 안에서 🌍 다른 맵
+document.getElementById('travel-btn').onclick = () => game.openWorldMap(); // 🧭 이동 (기획 24-3)
 const travel = new TravelUI({
   onPick: (id) => game.startTeleport(id),
   onClose: () => game.closeWorldMap(),

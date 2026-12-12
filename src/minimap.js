@@ -1,5 +1,23 @@
 // 미니맵(오른쪽 위) + 월드맵 창 + 텔레포트 카운트다운
-import { MAP_INFO, MAP_ORDER } from './maps.js';
+import { MAP_INFO, MAP_ORDER, MAP_COUNTED } from './maps.js';
+import { PLAZA_SERVER } from './config.js';
+
+// 맵마다 지금 있는 사람 수 (실패하면 null → 숫자 안 보임). 30초 동안은 다시 안 물어봄
+const countCache = new Map();
+async function mapCount(id) {
+  const c = countCache.get(id);
+  if (c && performance.now() - c.t < 30000) return c.n;
+  try {
+    const r = await fetch(`${PLAZA_SERVER}/channels?map=${id}`, { signal: AbortSignal.timeout?.(4000) });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    const n = (j.channels || []).reduce((a, ch) => a + (ch.n || 0), 0);
+    countCache.set(id, { n, t: performance.now() });
+    return n;
+  } catch {
+    return null;
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 const SIZE = 240; // 캔버스 내부 해상도 (CSS로 줄여서 선명하게)
@@ -95,7 +113,8 @@ export class TravelUI {
       const info = MAP_INFO[id];
       const b = document.createElement('button');
       b.className = 'wm-card' + (id === curId ? ' here' : '');
-      b.innerHTML = `<span class="wm-emo">${info.emoji}</span><span class="wm-txt"><b>${info.name}</b><small>${info.desc}</small></span>${id === curId ? '<span class="wm-here">지금 여기</span>' : '<span class="wm-go">이동 ✨</span>'}`;
+      b.innerHTML = `<span class="wm-emo">${info.art ? `<img src="${info.art}" alt="">` : info.emoji}</span><span class="wm-txt"><b>${info.name}</b><small>${info.desc}<span class="wm-n"></span></small></span>${id === curId ? '<span class="wm-here">지금 여기</span>' : '<span class="wm-go">이동 ✨</span>'}`;
+      if (MAP_COUNTED.has(id)) mapCount(id).then((n) => { if (n != null) b.querySelector('.wm-n').textContent = ` · 지금 ${n}명`; });
       b.disabled = id === curId;
       b.onclick = () => this.onPick(id);
       list.appendChild(b);
@@ -113,6 +132,12 @@ export class TravelUI {
     const ro = c >= 0 && c < 11172 && c % 28 !== 0 && c % 28 !== 8 ? '으로' : '로'; // 받침 있으면 '으로'
     $('tp-text').textContent = `${MAP_INFO[id].emoji} ${nm}${ro} 텔레포트까지`;
     $('tp-banner').classList.remove('hidden');
+    // 도착할 맵 카드 (기획 24-3-4: 카운트다운은 그대로, 위에 도착 맵을 띄움)
+    const info = MAP_INFO[id];
+    $('tp-card-emo').innerHTML = info.art ? `<img src="${info.art}" alt="">` : info.emoji;
+    $('tp-card-name').textContent = info.name;
+    $('tp-card-desc').textContent = info.desc;
+    $('tp-card').classList.remove('hidden');
     document.body.classList.add('tp-on');
     this.last = null;
   }
@@ -129,6 +154,7 @@ export class TravelUI {
 
   hideCountdown() {
     $('tp-banner').classList.add('hidden');
+    $('tp-card').classList.add('hidden');
     document.body.classList.remove('tp-on');
   }
 }
