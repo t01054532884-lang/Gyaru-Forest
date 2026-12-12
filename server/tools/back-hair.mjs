@@ -16,7 +16,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (
 const EDIT = args.edit, STYLE = args.style, OUT = args.out || 'public/doll';
 const BASE = args.base || 'docs/art-ref/edits-v1/B2-base-back.png';
 if (!EDIT || !STYLE) {
-  console.error('사용법: --edit 편집본 --style long|twin|bob|bun [--part yes] [--fit yes]');
+  console.error('사용법: --edit 편집본 --style long|twin|bob|bun|updo [--part yes] [--fit yes | --k 1.4 --dy -130] [--crown 450]');
   process.exit(1);
 }
 const T = { w: 1024, h: 1536, foot: [512, 1480], headTop: 196 };
@@ -161,8 +161,27 @@ for (let ty = 0; ty < T.h; ty++) for (let tx = 0; tx < T.w; tx++) {
   const g = grey(v);
   mask[o] = mask[o + 1] = mask[o + 2] = g; mask[o + 3] = 255;
 }
+// 5b) --trim R: 머리(mask)에서 R px 넘게 떨어진 선은 버림 — 편집본 귀 윤곽처럼 머리 밖에 남은 선(B2 귀와 겹쳐 고리처럼 보임)
+if (args.trim) {
+  const R = +args.trim, near = new Uint8Array(T.w * T.h);
+  for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (mask[(y * T.w + x) * 4 + 3])
+    for (let j = -R; j <= R; j++) { const yy = y + j; if (yy < 0 || yy >= T.h) continue; for (let i = -R; i <= R; i++) { const xx = x + i; if (xx >= 0 && xx < T.w) near[yy * T.w + xx] = 1; } }
+  let n = 0; for (let p = 0; p < T.w * T.h; p++) if (fixed[p * 4 + 3] && !near[p]) { fixed[p * 4 + 3] = 0; n++; }
+  console.log(`trim: 머리에서 ${R}px 넘게 떨어진 선 ${n}px 버림`);
+}
+// 6) --crown <템플릿 y>: 올림머리처럼 머리통이 B2 머리보다 낮게 그려진 그림 — y 위쪽에서 머리가 못 덮은 B2 맨살(선 말고)을 머리색으로 메움 (B2 머리 윤곽선은 그대로 보임)
+if (args.crown) {
+  const Y = +args.crown;
+  const bm = await sharp('public/doll/body_back_mask.png').ensureAlpha().raw().toBuffer();
+  const bf = await sharp('public/doll/body_back_fixed.png').ensureAlpha().raw().toBuffer();
+  const gs = []; for (let o = 0; o < Y * T.w * 4; o += 4) if (mask[o + 3]) gs.push(mask[o]);
+  gs.sort((a, b) => a - b); const g = gs[Math.floor(gs.length * 0.25)] ?? 200; // 똥머리 아래 그늘 톤 (가운데값이면 납작하게 밝아 보임)
+  let n = 0;
+  for (let o = 0; o < Y * T.w * 4; o += 4) if (bm[o + 3] > 128 && bf[o + 3] < 64 && !mask[o + 3] && !fixed[o + 3]) { mask[o] = mask[o + 1] = mask[o + 2] = g; mask[o + 3] = 255; n++; }
+  console.log(`crown: y<${Y} 맨살 ${n}px 를 머리색(회색 ${g})으로`);
+}
 const save = (buf, name) => sharp(Buffer.from(buf), { raw: { width: T.w, height: T.h, channels: 4 } }).png().toFile(path.join(OUT, name));
 await save(mask, `hair_${STYLE}_backview_mask.png`);
 await save(fixed, `hair_${STYLE}_backview_fixed.png`);
-fs.writeFileSync(path.join(OUT, `hair_${STYLE}_backview.json`), JSON.stringify({ style: STYLE, edit: EDIT.replace(/\\/g, '/').split('/').slice(-1)[0], st: +st.toFixed(4), fit: args.k ? +args.k : args.fit === 'yes', part: args.part === 'yes', hairRef: { v10: +v10.toFixed(3), v90: +v90.toFixed(3) }, comps: comps.filter((c) => c.hair).length }, null, 2));
+fs.writeFileSync(path.join(OUT, `hair_${STYLE}_backview.json`), JSON.stringify({ style: STYLE, edit: EDIT.replace(/\\/g, '/').split('/').slice(-1)[0], st: +st.toFixed(4), fit: args.k ? +args.k : args.fit === 'yes', part: args.part === 'yes', dy: +(args.dy || 0), crown: args.crown ? +args.crown : null, hairRef: { v10: +v10.toFixed(3), v90: +v90.toFixed(3) }, comps: comps.filter((c) => c.hair).length }, null, 2));
 console.log(`${STYLE}: st ${st.toFixed(4)} (body_back.json 0.5411), 머리 덩어리 ${comps.filter((c) => c.hair).length}개`);

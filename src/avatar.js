@@ -27,6 +27,8 @@ export const HAIR_STYLES = {
   bob: { name: '단발 보브', price: 80 },
   twin: { name: '트윈테일', price: 120 },
   bun: { name: '똥머리', price: 150 },
+  // 기획 23 추가 3 H-5 (제작자 12/13): 정수리 똥머리 1개. 뒷모습만 있음 → 앞모습 그림(edit-hair-updo-front.png) 오면 ready 지우기
+  updo: { name: '올림머리', price: 150, ready: false },
 };
 
 // 얼굴형 (처음 만들 때 고르고, 이후엔 뷰티클리닉에서만 변경)

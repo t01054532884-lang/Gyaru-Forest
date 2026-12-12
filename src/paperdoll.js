@@ -92,7 +92,7 @@ const WEAR = {
 };
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
-const BACKVIEW = ['long', 'twin', 'bob', 'bun'];
+const BACKVIEW = ['long', 'twin', 'bob', 'bun', 'updo'];
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
 // 편집본 v1 (관리자팀 7e03d39, 얼굴 비운 기본 몸 B1 위에서 하나씩) — server/tools/extract-all-v1.sh 로 뽑음
 const REAL = {

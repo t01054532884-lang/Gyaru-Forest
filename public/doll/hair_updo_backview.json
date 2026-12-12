@@ -1,0 +1,14 @@
+{
+  "style": "updo",
+  "edit": "edit-back-hair-bun1-alt.webp",
+  "st": 0.5411,
+  "fit": 1.24,
+  "part": false,
+  "dy": -110,
+  "crown": 470,
+  "hairRef": {
+    "v10": 0.765,
+    "v90": 0.957
+  },
+  "comps": 2
+}

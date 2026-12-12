@@ -314,6 +314,7 @@ insert into public.catalog (sku, kind, price) values
   ('hairstyle:bob', 'body', 80),
   ('hairstyle:twin', 'body', 120),
   ('hairstyle:bun', 'body', 150),
+  ('hairstyle:updo', 'body', 150),
   ('makeup:lens', 'makeup', 30),
   ('makeup:shadow', 'makeup', 25),
   ('makeup:liner', 'makeup', 20),
