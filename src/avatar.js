@@ -52,7 +52,8 @@ export const FACE_PARTS = {
       normal: { name: '보통 눈', ready: true, iris: { dx: 0, dy: 0, k: 1 } },
       // 12/13 그림(face-hair-15) 값: server/tools/face-part.mjs 가 뽑은 눈 안쪽(public/doll/face-parts.json)에 맞춤. mx = 좌우 대칭 이동(왼눈 +, 오른눈 −)
       small: { name: '작은 눈', ready: true, iris: { dx: 1.5, mx: 11.8, dy: 5.8, k: 0.7 } },
-      big: { name: '큰 눈', ready: true, iris: { dx: 2.9, mx: 18.3, dy: -8.2, k: 1.11 } },
+      // 큰 눈 12/13 제작자 "너무 커요, 실제 눈 기준" → 그림을 가로 0.86·세로 0.78 로 줄임 (server/tools/eye-scale.mjs), 홍채는 위가 윗눈꺼풀에 살짝 가리게
+      big: { name: '큰 눈', ready: true, iris: { dx: 2.9, mx: 17.3, dy: -9, k: 1.16 } },
       droopy: { name: '처진 눈', ready: true, iris: { dx: 2, mx: 22, dy: 5.7, k: 0.84 } },
       cat: { name: '고양이 눈', ready: true, iris: { dx: 2.1, mx: 18.1, dy: 8.4, k: 0.95 } },
     },
