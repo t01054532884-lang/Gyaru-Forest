@@ -11,8 +11,22 @@ const EYE_Y = 220, EYE_L = 142, EYE_R = 370, MOUTH_Y = 329, BROW_Y = 136, CHEEK_
 
 // ── 색 팔레트 ─────────────────────────────
 const C = (c, n) => ({ c, n });
-export const LENS = [C('#3a2a33', '블랙'), C('#7a4a2a', '브라운'), C('#8d8f99', '그레이'), C('#4aa3ff', '블루'), C('#ff6fb5', '핑크'), C('#9b6bff', '바이올렛'), C('#3fbf9a', '에메랄드'),
-  C('#a8742a', '헤이즐'), C('#7a8a3a', '올리브'), C('#3fd0d0', '아쿠아'), C('#c8a2ff', '라일락'), C('#d0303a', '레드')];
+// 👁️ 렌즈 색 20 (기획 24 5-3, 실제 컬러렌즈 색 이름). 예전 12색 값은 그대로 두고 이름만 실제 렌즈 이름으로 → 옛 저장도 같은 색
+export const LENS = [C('#3a2a33', '블랙'), C('#5a3424', '초코'), C('#7a4a2a', '모카'), C('#a8742a', '헤이즐'), C('#b0713a', '카라멜'), C('#c08a3a', '꿀브라운'),
+  C('#a8998a', '그레이지'), C('#8d8f99', '애쉬그레이'), C('#5f6068', '스모키그레이'), C('#7a8a3a', '올리브'), C('#6f8fb0', '애쉬블루'), C('#4aa3ff', '스카이블루'),
+  C('#3fd0d0', '아쿠아'), C('#3fbf9a', '에메랄드'), C('#b49ae0', '라벤더'), C('#c8a2ff', '라일락'), C('#9b6bff', '바이올렛'), C('#d9a090', '핑크베이지'),
+  C('#ff6fb5', '로즈핑크'), C('#d0303a', '체리레드')];
+// 👁️ 렌즈 디자인 22 (기획서 23 '추가 4', 그림 public/doll/lens/lens-design-<id>.png 흑백 256 × 렌즈 색 곱하기)
+//   예전 '렌즈 모양(기본/별 반짝)'·'무늬(방사/2색)'는 디자인 하나로 합침 → 칸 이름은 shape 그대로 (예전 star = 새 star 디자인, 방사 → 선버스트, 2색 → 투톤)
+export const LENS_DESIGNS = {
+  nudy_ring: ['누디 링', 'daily'], dark_ring: ['다크 링', 'daily'], glow: ['글로우', 'daily'], tear: ['티어(물광)', 'daily'], real: ['리얼 홍채', 'daily'],
+  mood_blur: ['무드 블러', 'daily'], smoky: ['스모키', 'daily'], two_tone: ['투톤', 'daily'], three_tone: ['쓰리톤', 'daily'], shine: ['샤인', 'daily'],
+  gal_circle: ['갸루 서클', 'gal'], gal_halo: ['갸루 헤일로', 'gal'], dot_ring: ['도트 링', 'gal'], double_ring: ['더블 링', 'gal'], sunburst: ['선버스트', 'gal'],
+  crystal: ['크리스탈', 'gal'], big_glow: ['빅 글로우', 'gal'],
+  star: ['스타', 'point'], heart: ['하트', 'point'], flower: ['플라워', 'point'], art_ring: ['아트 링', 'point'], glitter: ['글리터', 'point'],
+};
+export const LENS_DESIGN_FREE = ['nudy_ring', 'dark_ring', 'glow', 'real', 'tear']; // 처음부터 열림 (나머지 데일리·왕눈 100 · 포인트 150)
+export const lensDesignUrl = (id) => (LENS_DESIGNS[id] ? `/doll/lens/lens-design-${id}.png` : null);
 const SHADOW = [C('#ff9ec4', '핑크'), C('#ffb38a', '피치'), C('#c98a5e', '브라운'), C('#c9a0ff', '라벤더'), C('#ffd54a', '골드'), C('#4a3a4a', '스모키'), C('#7fd0ff', '아쿠아'),
   C('#ff8a6a', '코랄'), C('#8a2a3a', '버건디'), C('#8a8a4a', '카키'), C('#2a3a6a', '네이비'), C('#c8ccd4', '실버'), C('#1f1a1d', '블랙'), C('#ff9a3a', '오렌지'), C('#8ae0c0', '민트'), C('#e0a090', '로즈골드')];
 const LINER = [C('#2b2230', '블랙'), C('#6b4a3a', '브라운'), C('#2a3a6a', '네이비'), C('#ffffff', '화이트'), C('#ff6fb5', '핑크'), C('#d8c8ff', '글리터')];
@@ -61,8 +75,8 @@ const ARTC_HEX = { black: '#1f1a1d', white: '#ffffff', gold: '#e8b830', silver: 
 const PIERCE_EAR = { none: '없음', ear_ball: '볼 귀걸이', ear_hoop_silver: '실버 링', ear_heart: '하트 귀걸이', ear_hoop_gold: '골드 링', ear_star: '별 귀걸이', ear_triple: '귀 3연 피어싱' };
 const PIERCE_FACE = { noface: '없음', nose_stud: '코 스터드', lip_stud: '입술 스터드', nose_ring: '코 링', lip_ring: '입술 링', brow_bar: '눈썹 바', brow_ring: '눈썹 링' };
 export const MAKEUP_CATS = [
-  { id: 'lens', name: '렌즈', icon: '👁️', price: 30, shape: { basic: '기본', star: '별 반짝' }, colors: LENS,
-    groups: [G('big', '📏 크기', { n: '자연', l: '크게', xl: '왕눈' }), G('ring', '⭕ 테두리', { noring: '없음', thin: '얇은 링', dark: '진한 링' }), G('pattern', '🌀 무늬', { plain: '없음', radial: '방사', duo: '2색 그라데이션' })] },
+  { id: 'lens', name: '렌즈', icon: '👁️', price: 30, shape: { basic: '기본', ...Object.fromEntries(Object.entries(LENS_DESIGNS).map(([k, [n]]) => [k, n])) }, shapeLabel: '디자인', colors: LENS,
+    groups: [G('big', '📏 크기', { n: '자연', l: '크게', xl: '왕눈' }), G('ring', '⭕ 테두리', { noring: '없음', thin: '얇은 링', dark: '진한 링' })] },
   { id: 'shadow', name: '아이섀도', icon: '🎨', price: 25, shape: { none: '없음', soft: '은은하게', deep: '진하게', grad3: '3색 그라데이션' }, colors: SHADOW, amount: true,
     groups: [G('dir', '↔️ 방향', { lid: '아이홀', wide: '가로', up: '세로', tail: '꼬리' }), G('pearl', '✨ 펄', { nopearl: '없음', pearl: '은은 펄', sparkle: '글리터' })] },
   { id: 'liner', name: '아이라인', icon: '✒️', price: 20, shape: { none: '없음', basic: '기본', cat: '고양이 윙', gyaru: '갸루 풀라인', tight: '점막 채우기', puppy: '처진 강아지', double: '투 윙', graphic: '그래픽(빈 윙)' }, colors: LINER,
@@ -108,9 +122,14 @@ export const MAKEUP_OPTION_PRICES = {};
 // 지금까지 있던 모양·색은 그대로 열림 + 새 종류는 기본 약 5개 열림 → 나머지(아래 표)는 처음 한 번 100💰 해금 → 계속 사용, 쓸 때마다 시술비
 // 키 = '<종류>:<칸>:<값>' (서버 가격표 makeup_unlock:<종류>:<칸>:<값> = 100, 표 makeup_unlocks)
 export const UNLOCK_PRICE = 100;
+// 해금 값이 100이 아닌 것 (서버 가격표 makeup_unlock:<키>, 없으면 makeup_unlock 100) — 렌즈 포인트 디자인 150 (기획 24 5-3)
+export const UNLOCK_PRICES = Object.fromEntries(Object.entries(LENS_DESIGNS).filter(([, [, g]]) => g === 'point').map(([k]) => [`lens:shape:${k}`, 150]));
+export const unlockPrice = (key) => UNLOCK_PRICES[key] ?? UNLOCK_PRICE;
 export const MAKEUP_LOCKED = {
   // 기획 21번 2-1 표 '🔒 해금 100' 칸 그대로 (크기·굵기·진하기·이너 색 같은 조절값과 2-2 새 종류는 전부 열림)
-  lens: { ring: ['dark'], color: ['#a8742a', '#7a8a3a', '#3fd0d0', '#c8a2ff', '#d0303a'] }, // 6
+  // 렌즈: 디자인 22 중 5개 열림 · 색 20 중 8개 열림(예전 열린 7색 + 초코) · 진한 링
+  lens: { ring: ['dark'], shape: Object.keys(LENS_DESIGNS).filter((k) => !LENS_DESIGN_FREE.includes(k)),
+    color: ['#a8742a', '#b0713a', '#c08a3a', '#a8998a', '#5f6068', '#7a8a3a', '#6f8fb0', '#3fd0d0', '#b49ae0', '#c8a2ff', '#d9a090', '#d0303a'] },
   shadow: { dir: ['wide', 'up'], pearl: ['pearl', 'sparkle'], color: ['#ff8a6a', '#8a2a3a', '#8a8a4a', '#2a3a6a', '#c8ccd4', '#1f1a1d', '#ff9a3a', '#8ae0c0', '#e0a090'] }, // 13
   liner: { shape: ['double', 'graphic'], color: ['#d8c8ff'] }, // 3
   lashes: { shape: ['zigzag', 'gyarufull', 'colortip'], lower: ['single', 'dolllow', 'drawn'] }, // 6
@@ -126,12 +145,14 @@ export const lockKey = (cat, field, val) => (cat === 'lip' && field === 'over' ?
 export const UNLOCK_KEYS = [...new Set(Object.entries(MAKEUP_LOCKED).flatMap(([c, fs]) => Object.entries(fs).flatMap(([k, vs]) => vs.map((v) => lockKey(c, k, v)))))];
 export const isLocked = (cat, field, val) => !!MAKEUP_LOCKED[cat]?.[field]?.includes(val);
 // 화장에서 쓰는 잠긴 옵션 중 아직 해금 안 한 것 [{ key, cat, field, val, name }]
-export function lockedInUse(makeup, unlocks = new Set()) {
-  const m = normalizeMakeup(makeup);
+// base 를 주면 안 바뀐 종류는 건너뜀 (서버 eco_makeup 과 같은 규칙 — 예전에 열려 있던 값(예: 별 렌즈)을 이미 쓰는 사람은 다른 화장만 바꿀 때 안 막힘)
+export function lockedInUse(makeup, unlocks = new Set(), base = null) {
+  const m = normalizeMakeup(makeup), b = base ? normalizeMakeup(base) : null;
   const out = [];
   for (const cat of MAKEUP_CATS) {
     const L = MAKEUP_LOCKED[cat.id];
     if (!L) continue;
+    if (b && JSON.stringify(b[cat.id]) === JSON.stringify(m[cat.id])) continue;
     for (const [field, vals] of Object.entries(L)) {
       const v = m[cat.id][field];
       if (!vals.includes(v) || unlocks.has(lockKey(cat.id, field, v))) continue;
@@ -144,7 +165,7 @@ export function lockedInUse(makeup, unlocks = new Set()) {
 
 // 맨얼굴 (클렌징 = 무료)
 export const BARE_MAKEUP = {
-  lens: { shape: 'basic', color: '#3a2a33', big: 'n', ring: 'noring', pattern: 'plain' },
+  lens: { shape: 'basic', color: '#3a2a33', big: 'n', ring: 'noring' },
   shadow: { shape: 'none', color: '#ff9ec4', amount: 100, dir: 'lid', pearl: 'nopearl' },
   liner: { shape: 'none', color: '#2b2230', weight: 'mid' },
   lashes: { shape: 'basic', lower: 'nolower' },
@@ -184,6 +205,8 @@ const clampInt = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(
 // 카테고리 값 하나를 허용 범위로 (서버 eco_makeup 도 같은 규칙으로 자름)
 function cleanCat(id, v) {
   const cat = CAT[id], b = BARE_MAKEUP[id], out = {};
+  // 예전 렌즈 무늬 → 디자인 (기획 24 5-3에서 합침)
+  if (id === 'lens' && (!v.shape || v.shape === 'basic') && v.pattern) v = { ...v, shape: { radial: 'sunburst', duo: 'two_tone' }[v.pattern] || v.shape };
   // Object.hasOwn: 'toString' 같은 값이 통과하지 않게 (서버 mk_norm 과 같은 규칙)
   if (cat.shape) out.shape = typeof v.shape === 'string' && Object.hasOwn(cat.shape, v.shape) ? v.shape : b.shape;
   if (cat.colors) out.color = typeof v.color === 'string' && /^#[0-9a-f]{6}$/i.test(v.color) ? v.color.toLowerCase() : b.color;
@@ -661,12 +684,12 @@ const STAGES = [
       const g = ctx.createLinearGradient(0, cy - 44, 0, cy + 48);
       g.addColorStop(0, '#1d1620');
       g.addColorStop(0.45, lens);
-      g.addColorStop(1, m.lens.pattern === 'duo' ? mix(lens, '#ffffff', 0.55) : hexA(lens, 0.85));
+      g.addColorStop(1, m.lens.shape === 'two_tone' ? mix(lens, '#ffffff', 0.55) : hexA(lens, 0.85));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.ellipse(cx, cy + 4, 33 * K, 45 * K, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (m.lens.pattern === 'radial') {
+      if (m.lens.shape === 'sunburst') { // 3D 코드 얼굴: 디자인 그림 대신 비슷한 무늬
         ctx.strokeStyle = hexA(mix(lens, '#ffffff', 0.5), 0.7);
         ctx.lineWidth = 1.6;
         for (let i = 0; i < 18; i++) {
@@ -714,18 +737,7 @@ const STAGES = [
       ctx.translate(cx + ir.dx + (ir.mx || 0) * (i ? -1 : 1), EYE_Y + ir.dy);
       ctx.scale(ir.k, ir.k);
       ctx.translate(-cx, -EYE_Y);
-      if (m.lens.pattern === 'radial') {
-        ctx.strokeStyle = hexA(mix(lens, '#ffffff', 0.5), 0.6);
-        ctx.lineWidth = 1.4;
-        for (let i = 0; i < 18; i++) {
-          const a = (i / 18) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(a) * 14, EYE_Y + 6 + Math.sin(a) * 19);
-          ctx.lineTo(cx + Math.cos(a) * 26 * K, EYE_Y + 4 + Math.sin(a) * 36 * K);
-          ctx.stroke();
-        }
-      }
-      if (m.lens.pattern === 'duo') softBlob(ctx, cx, EYE_Y + 24, 24 * K, 18 * K, mix(lens, '#ffffff', 0.6), 0.55);
+      // 방사·2색 무늬는 렌즈 디자인 그림이 그림 (paperdoll lensDesign)
       if (m.lens.ring !== 'noring' || m.lens.big === 'xl') {
         ctx.strokeStyle = m.lens.ring === 'dark' ? '#140e16' : hexA('#140e16', 0.55);
         ctx.lineWidth = m.lens.ring === 'dark' ? 5 : 2.5;

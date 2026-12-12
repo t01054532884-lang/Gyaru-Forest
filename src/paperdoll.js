@@ -7,7 +7,7 @@
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
 import { FACE_PARTS, facePart, CLOTHES as CLOTHES_FLAGS } from './avatar.js';
-import { drawFace, FW, FH, withDefault, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT } from './face.js';
+import { drawFace, FW, FH, withDefault, lensDesignUrl, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
@@ -433,6 +433,49 @@ function faceCanvas(makeup, big, expr, stages, iris) {
 const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 // 기본 눈(eyes_basic_mask) 홍채 원 — 눈 모양 파츠로 옮길 때 이 원만 잘라 씀 (윗눈꺼풀 선이 안 딸려 오게 반지름 조금 작게)
 const IRIS_AT = [[406, 506], [612, 508]], IRIS_R = 44;
+// 👁️ 렌즈 디자인 (기획 24 5-3): 기본 눈 그림의 실제 홍채 타원 (eyes_basic_fixed 에서 잰 값, 템플릿 좌표 [cx, cy, rx, ry])
+//   눈동자가 안쪽을 보고 있어서 IRIS_AT(잘라 옮길 때 쓰는 원)과 가운데가 조금 다름
+const LENS_AT = [[424, 514, 31, 38], [594, 516, 32, 38]];
+// 템플릿 크기 캔버스에 두 눈 렌즈를 그림: 바탕(렌즈 색 진하게) → 동공 → 흑백 디자인 × 렌즈 색 → 원래 반짝임(eyes_basic_hl)
+//   동공을 직접 그려서, 디자인 그림마다 동공 구멍 크기가 달라도 원래 홍채가 틈으로 안 보임
+function lensLayer(TW, TH, design, hl, color, wink) {
+  const c = document.createElement('canvas');
+  c.width = TW;
+  c.height = TH;
+  const x = c.getContext('2d'), k = TW / BIG.w;
+  const tinted = tint(design, color, design.width, design.height);
+  const dc = document.createElement('canvas'); // tint 는 작업 캔버스를 같이 써서 복사해 둠
+  dc.width = design.width;
+  dc.height = design.height;
+  dc.getContext('2d').drawImage(tinted, 0, 0);
+  for (const [i, [cx, cy, rx, ry]] of LENS_AT.entries()) {
+    if (wink && i === 1) continue;
+    x.save();
+    x.beginPath();
+    x.ellipse(cx * k, cy * k, rx * k, ry * k, 0, 0, Math.PI * 2);
+    x.clip();
+    x.fillStyle = color;
+    x.fill();
+    x.globalCompositeOperation = 'multiply';
+    x.fillStyle = '#6a6070';
+    x.fill();
+    x.globalCompositeOperation = 'source-over';
+    x.fillStyle = '#1c1218'; // 동공
+    x.beginPath();
+    x.ellipse(cx * k, (cy + 3) * k, rx * 0.4 * k, ry * 0.36 * k, 0, 0, Math.PI * 2);
+    x.fill();
+    const R = ry * 1.08 * k; // 디자인 바깥 원(256 중 반지름 119)이 홍채 타원을 덮게
+    x.drawImage(dc, cx * k - R * (128 / 119), cy * k - R * (128 / 119), R * 2 * (128 / 119), R * 2 * (128 / 119));
+    const g = x.createLinearGradient(0, (cy - ry) * k, 0, (cy - ry * 0.2) * k); // 윗눈꺼풀 그늘
+    g.addColorStop(0, 'rgba(30, 15, 25, 0.55)');
+    g.addColorStop(1, 'rgba(30, 15, 25, 0)');
+    x.fillStyle = g;
+    x.fillRect((cx - rx) * k, (cy - ry) * k, rx * 2 * k, ry * k);
+    x.restore();
+  }
+  if (hl) x.drawImage(hl, 0, 0, TW, TH);
+  return c;
+}
 const FACE_X = EYES.L[0] - 142 * FACE_S, FACE_Y = EYES.L[1] - 220 * FACE_S;
 
 // 👀 큰 눈: 얼굴 캔버스에서 눈 둘레(눈썹 아래 ~ 애교살)만 잘라 눈 가운데 기준 EYE_ZOOM 배로 다시 그림
@@ -483,6 +526,9 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const bodyErase = (await Promise.all((layers.find((l) => l.name === 'body')?.erase || []).map(loadSvg))).filter(Boolean);
   const facePatch = fr && layers.some((l) => l.name === 'body') ? { rect: fr, skin: await loadSvg(`/doll/face_${outfit.faceShape}_mask.png`), fixed: await loadSvg(`/doll/face_${outfit.faceShape}_fixed.png`) } : null;
   const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed), clip: await loadSvg(l.part.clip), irisFixed: await loadSvg(l.part.irisFixed) } : null)));
+  const lensMk = withDefault(outfit?.makeup).lens;
+  const lensImg = layers.some((l) => l.name === 'eyes') && (expr === 'basic' || expr === 'wink') && lensDesignUrl(lensMk.shape)
+    ? { design: await loadSvg(lensDesignUrl(lensMk.shape)), hl: await loadSvg('/doll/eyes_basic_hl.png') } : null;
   const skin = outfit?.skin || '#f6c7a8';
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -533,6 +579,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       const tx = t.getContext('2d');
       tx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), 0, 0);
       if (im.irisFixed) tx.drawImage(im.irisFixed, 0, 0, TW, TH);
+      if (lensImg?.design) tx.drawImage(lensLayer(TW, TH, lensImg.design, lensImg.hl, l.color || '#3a2a33', false), 0, 0); // 👁️ 렌즈 디자인도 같이 옮김
       tx.globalCompositeOperation = 'destination-in';
       tx.beginPath();
       for (const [cx, cy] of IRIS_AT) { tx.moveTo((cx + IRIS_R) * TW / BIG.w, cy * TH / BIG.h); tx.ellipse(cx * TW / BIG.w, cy * TH / BIG.h, IRIS_R * TW / BIG.w, IRIS_R * TH / BIG.h, 0, 0, Math.PI * 2); }
@@ -551,9 +598,11 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     } else if (im.mask) ctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) ctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (im.fixed && !(l.iris && im.irisFixed)) ctx.drawImage(im.fixed, ox, oy, TW, TH);
+    // 👁️ 기본 눈(기본·윙크 표정): 눈 그림 위 홍채 타원에 렌즈 디자인 (윙크는 감은 오른눈 빼고)
+    if (l.name === 'eyes' && !l.iris && lensImg?.design) ctx.drawImage(lensLayer(TW, TH, lensImg.design, lensImg.hl, l.color || '#3a2a33', expr === 'wink'), ox, oy);
     if (im.line) ctx.drawImage(im.line, ox, oy, TW, TH);
     // 렌즈 '별 반짝': 실제 눈 그림 위 하이라이트에 별 (웃는 눈은 감은 눈이라 없음, 윙크는 뜬 눈만)
-    if (l.name === 'eyes' && expr !== 'smile' && withDefault(outfit?.makeup).lens.shape === 'star') starEyes(ctx, s, ox, oy, expr === 'wink', l.iris);
+    // (예전 '별 반짝' 렌즈는 렌즈 디자인 '스타'로 합침 — starEyes 는 코드 얼굴용으로만 남김)
   });
   // 💅 손끝 네일 색 (제작자 12/7 "네일이 티가 안 난다") — 실제 그림 몸 정면만, 작아도 보이게 테두리 + 흰 반짝
   if (dir === 'front' && realBody() && !only) nailTips(ctx, withDefault(outfit?.makeup).nail, s, ox, oy, big);

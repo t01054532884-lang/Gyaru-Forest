@@ -6,7 +6,7 @@ import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT_VERSION, migrateTutorial, GIFTS, CHECKLIST } from './tutorial.js';
-import { withDefault, normalizeMakeup, UNLOCK_PRICE } from './face.js';
+import { withDefault, normalizeMakeup, unlockPrice } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
 import { NailShop } from './nailShop.js';
 import { ClothShop } from './clothShop.js';
@@ -262,8 +262,9 @@ const game = {
   // 🔒 화장 옵션 해금 (기획 21번 2-3) — 화장 창·네일숍 같이 씀
   async unlockMakeup(key) {
     const [kind, ...rest] = key.split(':');
-    if (state.coins < UNLOCK_PRICE) return { error: 'no_money', msg: `💸 해금은 ${UNLOCK_PRICE}💰 — 가든에서 모아요` };
-    const r = await ecoPay(game, 'eco_makeup_unlock', { kind, opt: rest.join(':') }, () => void (state.coins -= UNLOCK_PRICE));
+    const price = unlockPrice(key); // 렌즈 포인트 디자인 150, 나머지 100
+    if (state.coins < price) return { error: 'no_money', msg: `💸 해금은 ${price}💰 — 가든에서 모아요` };
+    const r = await ecoPay(game, 'eco_makeup_unlock', { kind, opt: rest.join(':') }, () => void (state.coins -= price));
     if (r.error && r.error !== 'owned') return r;
     game.makeupUnlocks.add(key);
     state.makeupUnlocks = [...game.makeupUnlocks];

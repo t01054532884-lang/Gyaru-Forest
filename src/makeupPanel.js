@@ -4,10 +4,29 @@
 //   - 미리보기는 무료, [결제] 때 바뀐 카테고리 수만큼 (지우기·맨얼굴 무료)
 //   - 진하기 슬라이더 · 3단계(두께·높이) · 질감 · 앞머리 흐림 · 전/후 비교 · 되돌리기(30) · 화장 저장 3칸
 //   - 🔒 잠긴 옵션(기획 21번 2-3): 미리보기는 무료, [결제] 전에 처음 한 번 100💰 해금 → 계속 사용 (onUnlock(key) → 서버 eco_makeup_unlock)
-import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE, faceArtReady, nailArtReady, drawHand } from './face.js';
+import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE, unlockPrice, LENS_DESIGNS, lensDesignUrl, faceArtReady, nailArtReady, drawHand } from './face.js';
 
 const UNDO_MAX = 30;
 const clone = (o) => JSON.parse(JSON.stringify(o));
+// 👁️ 렌즈 디자인 칩 (기획 24 5-3): 기본 + 데일리 10 · 갸루 왕눈 7 · 포인트 5, 흑백 그림 × 지금 렌즈 색 미리보기
+function lensChips(sec, v, set, lockOf) {
+  const groups = [['daily', '👁️ 데일리 렌즈'], ['gal', '💖 갸루 왕눈'], ['point', '✨ 포인트']];
+  const chip = (row, val, name) => {
+    const b = document.createElement('button');
+    const locked = val !== 'basic' && lockOf('shape', val);
+    b.className = 'chip lens-chip' + (v.shape === val ? ' on' : '') + (locked ? ' locked' : '');
+    const url = lensDesignUrl(val);
+    b.innerHTML = `<span class="lens-swatch" style="background:${v.color}">${url ? `<img src="${url}" alt="">` : ''}</span><span>${esc(name)}${locked ? ' 🔒' : ''}</span>`;
+    if (locked) b.title = `🔒 ${unlockPrice(lockKey('lens', 'shape', val))}💰 해금 · 미리보기는 무료`;
+    b.onclick = () => set(val);
+    row.appendChild(b);
+  };
+  chip(sec('✏️ 디자인'), 'basic', '기본(무늬 없음)');
+  for (const [g, title] of groups) {
+    const row = sec(title);
+    for (const [val, [name, gg]] of Object.entries(LENS_DESIGNS)) if (gg === g) chip(row, val, name);
+  }
+}
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export class MakeupPanel {
@@ -123,7 +142,7 @@ export class MakeupPanel {
   }
 
   pay() {
-    if (lockedInUse(this.draft, this.unlocks).length) return this.game.toast('🔒 잠긴 화장품은 먼저 해금해요 (미리보기는 무료)');
+    if (lockedInUse(this.draft, this.unlocks, this.base).length) return this.game.toast('🔒 잠긴 화장품은 먼저 해금해요 (미리보기는 무료)');
     // 연타 막기: 결제 처리 중엔 다시 안 받음 (서버도 행 잠금으로 1번만)
     if (this.paying) return;
     this.paying = true;
@@ -175,7 +194,7 @@ export class MakeupPanel {
     const cat = MAKEUP_CATS.find((c) => c.id === this.tab);
     const v = this.draft[cat.id];
     const body = this.el.querySelector('#mk-body');
-    body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (몇 번을 바꿔도 1번 · 지우기는 무료) · 🔒 = 처음 한 번 ${UNLOCK_PRICE}💰 해금, 미리보기는 무료</div>`;
+    body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (몇 번을 바꿔도 1번 · 지우기는 무료) · 🔒 = 처음 한 번 ${cat.id === 'lens' ? '100~150' : UNLOCK_PRICE}💰 해금, 미리보기는 무료</div>`;
     // 💅 손에 하는 화장(네일)은 얼굴 대신 손 그림으로 미리보기
     if (cat.hand) {
       const cv = document.createElement('canvas');
@@ -221,7 +240,8 @@ export class MakeupPanel {
           b.onclick = () => this.change((c) => (c.shape = val));
           row.appendChild(b);
         }
-      } else chips('✏️ 스타일', Object.entries(cat.shape), v.shape, (c, x) => (c.shape = x), 'shape');
+      } else if (cat.id === 'lens') lensChips(sec, v, (x) => this.change((c) => (c.shape = x)), lockOf);
+      else chips('✏️ 스타일', Object.entries(cat.shape), v.shape, (c, x) => (c.shape = x), 'shape');
     }
     if (cat.colors) {
       const row = sec('🎨 색');
@@ -230,7 +250,7 @@ export class MakeupPanel {
         const locked = lockOf('color', o.c);
         b.className = 'sw' + (v.color === o.c ? ' on' : '') + (locked ? ' locked' : '');
         b.style.background = o.c;
-        b.title = o.n + (locked ? ` · 🔒 ${UNLOCK_PRICE}💰 해금` : '');
+        b.title = o.n + (locked ? ` · 🔒 ${unlockPrice(lockKey(cat.id, 'color', o.c))}💰 해금` : '');
         b.onclick = () => this.change((c) => (c.color = o.c));
         row.appendChild(b);
       }
@@ -264,8 +284,8 @@ export class MakeupPanel {
     const coins = this.game.state.coins;
     const total = used.reduce((a, u) => a + u.price, 0);
     const short = total > coins;
-    const locked = lockedInUse(this.draft, this.unlocks);
-    const lockHtml = locked.map((l) => `<div class="line lock"><span>🔒 ${l.cat.icon} ${l.cat.name} · ${esc(l.name)} 해금 필요</span><button class="soft" data-unlock="${esc(l.key)}">💗 ${UNLOCK_PRICE}으로 열기</button></div>`).join('');
+    const locked = lockedInUse(this.draft, this.unlocks, this.base);
+    const lockHtml = locked.map((l) => `<div class="line lock"><span>🔒 ${l.cat.icon} ${l.cat.name} · ${esc(l.name)} 해금 필요</span><button class="soft" data-unlock="${esc(l.key)}">💗 ${unlockPrice(l.key)}으로 열기</button></div>`).join('');
     this.el.querySelector('#mk-receipt').innerHTML = lockHtml + (used.length
       ? used.map((u) => `<div class="line"><span>${u.cat.icon} ${u.cat.name} · ${esc(u.label)}</span><span>${u.free ? '<b class="mk-free">0💰</b>' : u.price + '💰'}</span></div>`).join('') +
         `<div class="total"><span>쓴 화장품 ${used.length}개</span><b>${total}💰</b></div>` +
