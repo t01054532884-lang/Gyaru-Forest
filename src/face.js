@@ -960,9 +960,30 @@ export function drawHand(canvas, nail) {
   const k = Math.min(canvas.width / hand.naturalWidth, canvas.height / (hand.naturalHeight + TOP));
   ctx.setTransform(k, 0, 0, k, (canvas.width - hand.naturalWidth * k) / 2, (canvas.height - (hand.naturalHeight + TOP) * k) / 2 + TOP * k);
   ctx.drawImage(hand, 0, 0);
+  const pc = nailPiece(nail);
+  if (!pc) return ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const { one, W, H, o } = pc, n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
+  for (const [x, y, w, r] of NAIL_TIPS) {
+    // 손톱 뿌리(큐티클)를 원래 손톱 아래쪽에 고정하고 마스크 길이만큼 위로 — '짧게'도 원래 손톱을 다 덮음
+    const h0 = w * 1.5, f = (w * 1.25) / W, fy = f * (LEN_Y[n.len] || 1);
+    ctx.save();
+    ctx.translate(x - Math.sin(r) * h0 * 0.5, y + Math.cos(r) * h0 * 0.5);
+    ctx.rotate(r);
+    ctx.drawImage(one, (-W / 2 - o) * f, (-H - o) * fy, one.width * f, one.height * fy);
+    ctx.restore();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+// 손톱 한 개 그림 (마스크 모양·길이 + 색 + 아트 + 광택 + 테두리) — 손 미리보기와 인형 손(paperdoll)이 같이 씀. 먼저 await nailArtReady()
+// → { one: 캔버스(테두리 여백 o 포함), W, H: 손톱 본체 크기, o } 또는 null. 손톱 끝 = 위, 뿌리 = 아래 가운데
+const PIECE = new Map();
+export function nailPiece(nail) {
+  if (typeof document === 'undefined') return null;
   const n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
   const mask = n.shape !== 'none' && artImg(nailMaskKey(NAIL_LEN[n.len] ? n.len : 'mid', n.shape));
-  if (!mask) return ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!mask) return null;
+  const pkey = JSON.stringify([n.shape, n.len, n.color, n.art, n.artc]);
+  if (PIECE.has(pkey)) return PIECE.get(pkey);
   const art = n.art && n.art !== 'noart' ? artImg(nailArtKey(n.art)) : null;
   // 손톱 하나 그림 (한 번 만들어 5개에 씀): 마스크에 바탕색 → 양옆 그늘 → 아트 → 광택 → 테두리
   const [bx, by, bw, bh] = maskBox(mask), S = 4; // 4배로 그려 가장자리 매끈하게
@@ -1016,16 +1037,10 @@ export function drawHand(canvas, nail) {
   lg.fillRect(0, 0, W, H);
   for (let i = 0; i < 8; i++) og.drawImage(line, o + Math.round(Math.cos((i * Math.PI) / 4) * o), o + Math.round(Math.sin((i * Math.PI) / 4) * o));
   og.drawImage(body, o, o);
-  for (const [x, y, w, r] of NAIL_TIPS) {
-    // 손톱 뿌리(큐티클)를 원래 손톱 아래쪽에 고정하고 마스크 길이만큼 위로 — '짧게'도 원래 손톱을 다 덮음
-    const h0 = w * 1.5, f = (w * 1.25) / W, fy = f * (LEN_Y[n.len] || 1);
-    ctx.save();
-    ctx.translate(x - Math.sin(r) * h0 * 0.5, y + Math.cos(r) * h0 * 0.5);
-    ctx.rotate(r);
-    ctx.drawImage(one, (-W / 2 - o) * f, (-H - o) * fy, one.width * f, one.height * fy);
-    ctx.restore();
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const pc = { one, W, H, o };
+  if (PIECE.size > 40) PIECE.clear();
+  PIECE.set(pkey, pc);
+  return pc;
 }
 
 // 브라우저에선 시작할 때 스티커·주얼 그림을 미리 불러 둠 (작은 PNG 13장)

@@ -6,7 +6,7 @@
 // - 그림체: 나나 참고 시트 v1 (docs/art-ref/nana-sheet-v1.png) — 진한 갈색 선 · 2단 셀 음영 · 약 3등신(머리 = 키의 ~1/3, 관리자팀 12/5)
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
-import { drawFace, FW, FH, withDefault, faceArtReady, piercingEar, putArt, PIERCE_AT } from './face.js';
+import { drawFace, FW, FH, withDefault, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
@@ -434,6 +434,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   ctx.clearRect(0, 0, W, H);
   const TW = Math.round(BIG.w * s), TH = Math.round(BIG.h * s);
   await faceArtReady(outfit?.makeup); // 스티커·주얼 그림 (drawFace 는 동기)
+  if (big && dir === 'front' && outfit?.makeup?.nail?.shape && outfit.makeup.nail.shape !== 'none') await nailArtReady(); // 인형 손 손톱 (N-1 마스크·N-2 아트)
   layers.forEach((l, i) => {
     if (l.name === 'face') {
       // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림
@@ -523,30 +524,38 @@ const EAR_AT = (k) => {
   const [x, y] = EAR_L, dy = k.endsWith('triple') ? -22 : k.includes('hoop') ? 12 : 8;
   return [[x, y + dy, false], [1024 - x, y + dy, true]];
 };
-// 실제 그림 몸의 손끝 (큰 그림 좌표, 손가락 붙은 손이라 끝에 3개 + 엄지 1개). 오른손 = 512 기준 거울
-const NAIL_TIPS_L = [[205, 950], [201, 959], [205, 968], [259, 975]];
+// 실제 그림 몸의 손톱 자리 (기획 23 N-3 손끝 편집본에서 뽑음: server/tools/hand-tips.mjs) — 큰 그림 좌표 [x, y, 맨손톱 폭, 기울기(0 = 위, 손끝 쪽)]
+// 왼손 새끼·약지·엄지·중지·검지, 오른손 = 512 거울
+const NAIL_AT = [[199.7, 933.1, 6.8, -1.8], [197.2, 962.8, 5.6, -2.11], [298.8, 986.6, 7.1, 2.87], [213.2, 987.2, 7.6, -2.41], [242.3, 999.6, 7.9, -2.74]];
 function nailTips(ctx, nail, s, ox, oy, big) {
   if (!nail || nail.shape === 'none') return;
-  const r = Math.max(big ? 6.5 * s : 2.2, 6.5 * s); // 작은 인형도 2px 넘게
-  const dark = (() => {
-    const c = nail.color.replace('#', '');
-    const n = parseInt(c.length === 3 ? c.split('').map((h) => h + h).join('') : c, 16);
-    return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 < 110;
-  })();
+  const pc = big && nailPiece(nail);
   ctx.save();
   for (const side of [1, -1]) {
-    for (const [x0, y] of NAIL_TIPS_L) {
-      const x = side === 1 ? x0 : 1024 - x0;
+    for (const [x0, y, w0, r0] of NAIL_AT) {
+      const x = side === 1 ? x0 : 1024 - x0, r = side * r0;
       const px = ox + x * s, py = oy + y * s;
+      if (pc) {
+        // 맨손톱(연분홍 타원) 뿌리에 손톱 뿌리를 맞추고 끝 쪽으로 — 폭은 맨손톱보다 조금 넓게 덮음
+        const w = Math.max(6.5, w0) * 1.25 * s, f = w / pc.W, back = w0 * 0.75 * s;
+        ctx.save();
+        ctx.translate(px - Math.sin(r) * back, py + Math.cos(r) * back);
+        ctx.rotate(r);
+        ctx.drawImage(pc.one, (-pc.W / 2 - pc.o) * f, (-pc.H - pc.o) * f, pc.one.width * f, pc.one.height * f);
+        ctx.restore();
+        continue;
+      }
+      // 작은 인형: 손톱 그림은 1~2px라 안 보여서 색 점 (작아도 2px 넘게, 어두운 색은 흰 테두리)
+      const rr = Math.max(2.2, 6.5 * s);
+      const c = nail.color.replace('#', ''), nn = parseInt(c.length === 3 ? c.split('').map((h) => h + h).join('') : c, 16);
+      const dark = ((nn >> 16) & 255) * 0.3 + ((nn >> 8) & 255) * 0.59 + (nn & 255) * 0.11 < 110;
       ctx.beginPath();
-      ctx.ellipse(px, py, r, r * 0.72, side * 0.45, 0, Math.PI * 2);
+      ctx.ellipse(px, py, rr, rr * 0.72, r, 0, Math.PI * 2);
       ctx.fillStyle = nail.color;
       ctx.fill();
       ctx.lineWidth = Math.max(1, 1.6 * s);
-      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.9)' : '#3a2a33'; // 어두운 색(보라·검정)은 흰 테두리
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.9)' : '#3a2a33';
       ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(px - r * 0.35, py - r * 0.4, Math.max(1, r * 0.28), Math.max(1, r * 0.22)); // 흰 하이라이트
     }
   }
   ctx.restore();
