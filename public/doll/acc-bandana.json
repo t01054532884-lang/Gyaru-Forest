@@ -1,0 +1,21 @@
+{
+  "name": "acc-bandana",
+  "kind": "acc",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/acc/edit-wear-acc-bandana.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 37599,
+    "skin": 6,
+    "fixed": 6101,
+    "erase": 4694
+  }
+}

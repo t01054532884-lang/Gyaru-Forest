@@ -1,0 +1,21 @@
+{
+  "name": "legs-loose_socks",
+  "kind": "legs",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/socks/edit-wear-leg-loose_socks.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 38296,
+    "skin": 0,
+    "fixed": 4979,
+    "erase": 615
+  }
+}

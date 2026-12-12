@@ -1,0 +1,21 @@
+{
+  "name": "neck-hoop_big",
+  "kind": "neck",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/jewelry/edit-wear-neck-hoop_big.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 122,
+    "skin": 0,
+    "fixed": 16269,
+    "erase": 543
+  }
+}

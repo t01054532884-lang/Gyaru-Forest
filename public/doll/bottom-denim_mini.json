@@ -1,0 +1,21 @@
+{
+  "name": "bottom-denim_mini",
+  "kind": "bottom",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/bottom/edit-wear-bottom-denim_mini.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 26634,
+    "skin": 2177,
+    "fixed": 6754,
+    "erase": 203
+  }
+}

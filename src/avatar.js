@@ -115,7 +115,11 @@ function shapeHead(geo, shapeId, R) {
 }
 
 // 옷·액세서리 아이템 템플릿. 가방에는 {uid, id, color}로 들어간다.
-export const KIND_NAME = { top: '상의', bottom: '하의', shoes: '신발', acc: '액세서리', hand: '손' };
+export const KIND_NAME = { top: '상의', bottom: '하의', dress: '원피스', shoes: '신발', legs: '양말', acc: '머리 장식', neck: '목·귀', hand: '가방' };
+// 벗을 수 있는 칸 (상의·하의·신발은 다른 옷으로만 갈아입기). 원피스를 입으면 상의·하의는 안 보임
+export const REMOVABLE = new Set(['acc', 'hand', 'dress', 'legs', 'neck']);
+// 색 고르기가 있는 옷: 제 색(color)이 있는 소품·무늬 고정(fixedColor)·이벤트 세트는 색 고르기 없음
+export const hasColorPick = (c) => !!c && !c.color && !c.fixedColor && !c.event;
 export const CLOTHES = {
   tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
   heart_tee: { kind: 'top', name: '하트 티', price: 80, icon: '👚' },
@@ -131,6 +135,52 @@ export const CLOTHES = {
   leopard_tee: { kind: 'top', name: '호피 티', price: 110, icon: '🐆', fixedColor: true },
   sailor_top: { kind: 'top', name: '세일러 탑', price: 130, icon: '⚓' },
   cardigan_ribbon: { kind: 'top', name: '리본 가디건', price: 140, icon: '🎀' },
+  // 👗 기획 23 W 옷·잡화 44종 (2D 그림: public/doll/<칸>-<id>, server/tools/wear-layer.mjs) — 가격 임시(관리자팀 12/13)
+  // long: 긴 바지(신발·양말이 바지 아래) · under: 하의 아래로 신는 신발(롱부츠) · ear: 귀걸이(머리카락 위에 그림)
+  cargo_mini: { kind: 'bottom', name: '카고 미니', price: 110, icon: '🩳' },
+  leather_pleats: { kind: 'bottom', name: '레더 플리츠', price: 130, icon: '👗' },
+  denim_mini: { kind: 'bottom', name: '데님 미니', price: 110, icon: '👖' },
+  frill_tiered: { kind: 'bottom', name: '티어드 프릴', price: 120, icon: '👗' },
+  checker_mini: { kind: 'bottom', name: '체크 미니', price: 120, icon: '🏁', fixedColor: true },
+  low_jeans: { kind: 'bottom', name: '로우라이즈 와이드', price: 150, icon: '👖', long: true },
+  fur_mini: { kind: 'bottom', name: '퍼 미니', price: 140, icon: '🧸' },
+  tennis_skirt: { kind: 'bottom', name: '테니스 스커트', price: 100, icon: '🎾' },
+  black_onepiece: { kind: 'dress', name: '블랙 미니 원피스', price: 200, icon: '🖤', fixedColor: true },
+  slip_dress: { kind: 'dress', name: '슬립 원피스', price: 180, icon: '👗' },
+  santa_dress: { kind: 'dress', name: '산타 원피스', price: 220, icon: '🎅', fixedColor: true, season: 'xmas' },
+  lace_babydoll: { kind: 'dress', name: '레이스 베이비돌', price: 200, icon: '🤍' },
+  maryjane_platform: { kind: 'shoes', name: '메리제인 통굽', price: 140, icon: '👞' },
+  fur_boots: { kind: 'shoes', name: '퍼 부츠', price: 150, icon: '👢' },
+  long_boots: { kind: 'shoes', name: '니하이 롱부츠', price: 180, icon: '👢', under: true },
+  chunky_sneakers: { kind: 'shoes', name: '청키 스니커', price: 130, icon: '👟' },
+  heart_heels: { kind: 'shoes', name: '하트 힐', price: 150, icon: '👠' },
+  ugg_mini: { kind: 'shoes', name: '양털 미니 부츠', price: 140, icon: '🥾' },
+  ribbon_loafer: { kind: 'shoes', name: '리본 로퍼', price: 120, icon: '🎀' },
+  clear_heels: { kind: 'shoes', name: '투명 힐', price: 160, icon: '👡' },
+  loose_socks: { kind: 'legs', name: '루즈삭스', price: 60, icon: '🧦' },
+  knee_socks: { kind: 'legs', name: '니삭스', price: 60, icon: '🧦' },
+  fishnet: { kind: 'legs', name: '망사 스타킹', price: 70, icon: '🕸️', fixedColor: true },
+  leg_warmer_knit: { kind: 'legs', name: '니트 레그워머', price: 80, icon: '🧶' },
+  mini_bag_heart: { kind: 'hand', name: '하트 미니백', price: 120, icon: '👛' },
+  fur_bag: { kind: 'hand', name: '퍼 숄더백', price: 150, icon: '👜' },
+  leopard_tote: { kind: 'hand', name: '호피 토트', price: 160, icon: '🐆', fixedColor: true },
+  chain_bag: { kind: 'hand', name: '체인 백', price: 170, icon: '👜' },
+  plush_bag_bunny: { kind: 'hand', name: '토끼 인형 가방', price: 140, icon: '🐰' },
+  phone_deco: { kind: 'hand', name: '데코 폰', price: 100, icon: '📱' },
+  big_ribbon: { kind: 'acc', name: '큰 리본', price: 80, icon: '🎀', fixedColor: true },
+  hair_clips: { kind: 'acc', name: '똑딱핀 세트', price: 60, icon: '📎' },
+  santa_hat: { kind: 'acc', name: '산타 모자', price: 90, icon: '🎅', fixedColor: true, season: 'xmas' },
+  fur_earmuff: { kind: 'acc', name: '퍼 귀마개', price: 100, icon: '🎧' },
+  cat_ears: { kind: 'acc', name: '고양이 귀', price: 90, icon: '🐱' },
+  tiara_heart: { kind: 'acc', name: '하트 티아라', price: 150, icon: '👑' },
+  headband_pearl: { kind: 'acc', name: '진주 머리띠', price: 100, icon: '🦪' },
+  bandana: { kind: 'acc', name: '반다나', price: 70, icon: '🧣' },
+  choker_heart: { kind: 'neck', name: '하트 초커', price: 80, icon: '💗' },
+  pearl_necklace: { kind: 'neck', name: '진주 목걸이', price: 120, icon: '📿' },
+  cross_chain: { kind: 'neck', name: '체인 목걸이', price: 100, icon: '✝️' },
+  hoop_big: { kind: 'neck', name: '큰 링 귀걸이', price: 90, icon: '⭕', fixedColor: true, ear: true },
+  star_drop: { kind: 'neck', name: '별 드롭 귀걸이', price: 90, icon: '⭐', ear: true },
+  fur_scarf: { kind: 'neck', name: '퍼 머플러', price: 110, icon: '🧣' },
   skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },
   pleats: { kind: 'bottom', name: '플리츠 미니', price: 80, icon: '👗' },
   tutu: { kind: 'bottom', name: '프릴 튜튜', price: 120, icon: '🩰' },

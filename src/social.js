@@ -4,7 +4,7 @@
 import { on as featureOn } from './features.js';
 import * as THREE from 'three';
 import { getSession, reportUser, blockUser, unblockUser, myBlocks } from './auth.js';
-import { CLOTHES, COLOR_NAMES } from './avatar.js';
+import { CLOTHES, COLOR_NAMES, hasColorPick } from './avatar.js';
 import { MAP_INFO } from './maps.js';
 
 const NICKS = 'garu-blocked-nicks'; // 차단한 사람 닉네임 (차단 목록에 이름 보여 주려고 이 기기에만)
@@ -196,7 +196,7 @@ export class Social {
   // 꾸민 모습 카드 (입은 옷 이름) + 차단·신고
   card(p) {
     const o = this.outfitOf(p);
-    const wear = ['top', 'bottom', 'shoes', 'acc'].map((k) => o[k] && CLOTHES[o[k].id] && `${CLOTHES[o[k].id].icon} ${CLOTHES[o[k].id].name}${o[k].color && k !== 'acc' ? ` (${COLOR_NAMES[o[k].color] || ''})` : ''}`).filter(Boolean);
+    const wear = ['dress', 'top', 'bottom', 'shoes', 'legs', 'acc', 'neck', 'hand'].filter((k) => !(o.dress && (k === 'top' || k === 'bottom'))).map((k) => o[k] && CLOTHES[o[k].id] && `${CLOTHES[o[k].id].icon} ${CLOTHES[o[k].id].name}${o[k].color && hasColorPick(CLOTHES[o[k].id]) ? ` (${COLOR_NAMES[o[k].color] || ''})` : ''}`).filter(Boolean);
     this.showModal(`
       <div class="pp-card">
         <div class="pp-card-head"><span class="pp-ava big" style="--hair:${o.hair || '#ffe38a'};--top:${o.top?.color || '#ff7fbf'};--skin:${o.skin || '#f6c7a8'}"><i></i><b></b></span><b>${esc(p.nick)}</b></div>

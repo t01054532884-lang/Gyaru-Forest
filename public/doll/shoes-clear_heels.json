@@ -1,0 +1,21 @@
+{
+  "name": "shoes-clear_heels",
+  "kind": "shoes",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/shoes/edit-wear-shoes-clear_heels.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 10626,
+    "skin": 10576,
+    "fixed": 9477,
+    "erase": 1672
+  }
+}

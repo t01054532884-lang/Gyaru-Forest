@@ -1,0 +1,21 @@
+{
+  "name": "hand-mini_bag_heart",
+  "kind": "hand",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/bag/edit-wear-hand-mini_bag_heart.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 11562,
+    "skin": 35,
+    "fixed": 6158,
+    "erase": 461
+  }
+}

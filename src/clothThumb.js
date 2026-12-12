@@ -4,7 +4,7 @@
 import { renderDoll } from './paperdoll.js';
 import { CLOTHES } from './avatar.js';
 
-const LAYER = { top: 'top', bottom: 'bottom', shoes: 'shoes', acc: 'acc', hand: 'hand' };
+const LAYER = { top: 'top', bottom: 'bottom', dress: 'dress', shoes: 'shoes', legs: 'legs', acc: 'acc', neck: 'neck', hand: 'hand' };
 const cache = new Map();
 let work = Promise.resolve(); // 큰 캔버스를 한 번에 하나씩만 (폰 메모리)
 

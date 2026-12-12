@@ -1,0 +1,21 @@
+{
+  "name": "shoes-chunky_sneakers",
+  "kind": "shoes",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/shoes/edit-wear-shoes-chunky_sneakers.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 32683,
+    "skin": 4,
+    "fixed": 11144,
+    "erase": 1652
+  }
+}

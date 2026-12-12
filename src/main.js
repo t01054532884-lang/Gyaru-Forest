@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { buildWorld } from './world.js';
-import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf } from './avatar.js';
+import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf, REMOVABLE } from './avatar.js';
 import { createNPCs, updateNPCs } from './npcs.js';
 import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
@@ -94,6 +94,7 @@ for (const k of Object.keys(state.inv || {})) if (k.startsWith('seed_')) delete 
 // 🎀 리본룸 전환: 예전 튜토리얼 저장 옮기기 + 게임은 항상 내 방에서 시작
 migrateTutorial(state);
 state.wear.hand ??= null; // 예전 저장: 손 칸 (나나 곰인형 가방)
+for (const k of ['dress', 'legs', 'neck']) state.wear[k] ??= null; // 기획 23 W 새 칸: 원피스·양말·목/귀
 state.mapId = 'room';
 state.pos = [0.5, 0, 2.5];
 
@@ -220,7 +221,7 @@ const game = {
       return it ? { id: it.id, color: it.color || CLOTHES[it.id]?.defColor } : null; // 색 없이 받은 나나 세트는 원래 색
     };
     const makeup = game.makeupDraft || state.makeup;
-    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), shoes: worn('shoes'), acc: worn('acc'), hand: worn('hand') };
+    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: worn('acc'), neck: worn('neck'), hand: worn('hand') };
   },
   // ── 메이크업 (세라 샵) ──
   makeupDraft: null,
@@ -460,9 +461,12 @@ const game = {
     const kind = CLOTHES[it.id]?.kind;
     if (!kind) return;
     if (state.wear[kind] === uid) {
-      if (kind !== 'acc' && kind !== 'hand') return; // 옷은 다른 옷으로만 갈아입기 (액세서리·손은 벗기 가능)
+      if (!REMOVABLE.has(kind)) return; // 옷은 다른 옷으로만 갈아입기 (액세서리·손·원피스·양말·목은 벗기 가능)
       state.wear[kind] = null;
-    } else state.wear[kind] = uid;
+    } else {
+      state.wear[kind] = uid;
+      if (kind === 'top' || kind === 'bottom') state.wear.dress = null; // 원피스 위에 상·하의를 고르면 원피스를 벗음
+    }
     game.refreshAvatar();
     fx('harvest', player.position);
     game.changed();
@@ -674,7 +678,9 @@ const game = {
   // 👗 옷가게 입어 보기: 지금 모습 + 고른 옷 한 벌 → 큰 그림 (null 이면 닫기)
   previewOutfit(part) {
     if (!part) return updateDollStage(game.mode, game.outfit());
-    updateDollStage('tryon', { ...game.outfit(), [part.kind]: { id: part.id, color: part.color } });
+    const o = { ...game.outfit(), [part.kind]: { id: part.id, color: part.color } };
+    if (part.kind === 'top' || part.kind === 'bottom') o.dress = null; // 원피스 입은 채 상·하의 입어 보기
+    updateDollStage('tryon', o);
   },
   endTalk() {
     game.previewOutfit(null);

@@ -1,0 +1,21 @@
+{
+  "name": "bottom-low_jeans",
+  "kind": "bottom",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/bottom/edit-wear-bottom-low_jeans.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 121519,
+    "skin": 432,
+    "fixed": 16765,
+    "erase": 97
+  }
+}

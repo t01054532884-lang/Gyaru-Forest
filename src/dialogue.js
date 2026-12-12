@@ -1,4 +1,4 @@
-import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './avatar.js';
+import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
 import { FISH, CAMP_SHOP } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -115,8 +115,12 @@ function shopMenu(npc, game, msg) {
   game.ui.dialog(npc.def.name, msg || `뭐 보러 왔어? (지금 ${s.coins}💰)\n하트핀이랑 꽃왕관은 순자 할머니가 주신대!`, [
     { label: '👚 상의', fn: () => kindMenu(npc, game, 'top') },
     { label: '👗 하의', fn: () => kindMenu(npc, game, 'bottom') },
+    { label: '👘 원피스', fn: () => kindMenu(npc, game, 'dress') },
     { label: '👢 신발', fn: () => kindMenu(npc, game, 'shoes') },
-    { label: '🎀 액세서리', fn: () => kindMenu(npc, game, 'acc') },
+    { label: '🧦 양말', fn: () => kindMenu(npc, game, 'legs') },
+    { label: '🎀 머리 장식', fn: () => kindMenu(npc, game, 'acc') },
+    { label: '📿 목·귀', fn: () => kindMenu(npc, game, 'neck') },
+    { label: '👜 가방', fn: () => kindMenu(npc, game, 'hand') },
     { label: '↩ 돌아가기', fn: () => mina(npc, game) },
   ], { grid: true });
 }
@@ -126,12 +130,12 @@ function kindMenu(npc, game, kind) {
   const opts = [];
   for (const [id, c] of Object.entries(CLOTHES)) {
     if (c.kind !== kind || !c.price) continue;
-    const ownedAcc = kind === 'acc' && s.items.some((i) => i.id === id);
+    const ownedAcc = !!c.color && s.items.some((i) => i.id === id);
     opts.push({
       label: ownedAcc ? `✔ ${c.icon} ${c.name} (가방에 있음)` : `${c.icon} ${c.name} · ${c.price}💰`,
       disabled: ownedAcc || s.coins < c.price,
       fn: () => {
-        if (kind === 'acc') tryOn(npc, game, id, c.color);
+        if (!hasColorPick(c)) tryOn(npc, game, id, c.color || '#ffffff');
         else colorMenu(npc, game, id);
       },
     });
@@ -142,7 +146,7 @@ function kindMenu(npc, game, kind) {
 
 function colorMenu(npc, game, id) {
   const c = CLOTHES[id];
-  if (c.fixedColor) return tryOn(npc, game, id, '#ffffff'); // 무늬·색 고정 옷(산타·호피)은 색 고르기 없음
+  if (!hasColorPick(c)) return tryOn(npc, game, id, c.color || '#ffffff'); // 무늬·색 고정 옷(산타·호피)은 색 고르기 없음
   const opts = CLOTH_COLORS.map((col) => ({ label: COLOR_NAMES[col], swatch: col, fn: () => tryOn(npc, game, id, col) }));
   opts.push({ label: '↩ 다른 거 볼래', fn: () => kindMenu(npc, game, c.kind) });
   game.ui.dialog(npc.def.name, `${c.name}, 무슨 색으로 할래? (${c.price}💰)`, opts, { grid: true });
@@ -154,13 +158,13 @@ function tryOn(npc, game, id, color) {
   game.previewOutfit?.({ kind: c.kind, id, color });
   const back = () => {
     game.previewOutfit?.(null);
-    if (c.kind === 'acc' || c.fixedColor) kindMenu(npc, game, c.kind);
+    if (!hasColorPick(c)) kindMenu(npc, game, c.kind);
     else colorMenu(npc, game, id);
   };
-  game.ui.dialog(npc.def.name, `어때? 잘 어울린다~ 💕 (${c.name}${c.kind === 'acc' || c.fixedColor ? '' : ' · ' + COLOR_NAMES[color]} · ${c.price}💰)`, [
+  game.ui.dialog(npc.def.name, `어때? 잘 어울린다~ 💕 (${c.name}${!hasColorPick(c) ? '' : ' · ' + COLOR_NAMES[color]} · ${c.price}💰)`, [
     { label: `💳 살래 (${c.price}💰)`, disabled: game.state.coins < c.price, fn: () => { game.previewOutfit?.(null); buy(npc, game, id, color); } },
     { label: game.isWished?.(`cloth:${id}`) ? '💔 찜 빼기' : '💗 찜', fn: async () => { await game.toggleWish?.(`cloth:${id}`, c.name); tryOn(npc, game, id, color); } },
-    { label: c.kind === 'acc' || c.fixedColor ? '↩ 다른 거 볼래' : '🎨 다른 색', fn: back },
+    { label: !hasColorPick(c) ? '↩ 다른 거 볼래' : '🎨 다른 색', fn: back },
   ]);
 }
 

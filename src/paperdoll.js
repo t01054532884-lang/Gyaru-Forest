@@ -6,7 +6,7 @@
 // - 그림체: 나나 참고 시트 v1 (docs/art-ref/nana-sheet-v1.png) — 진한 갈색 선 · 2단 셀 음영 · 약 3등신(머리 = 키의 ~1/3, 관리자팀 12/5)
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
-import { FACE_PARTS, facePart } from './avatar.js';
+import { FACE_PARTS, facePart, CLOTHES as CLOTHES_FLAGS } from './avatar.js';
 import { drawFace, FW, FH, withDefault, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
@@ -78,7 +78,19 @@ const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 
 
 // 🖼️ 실제 그림 부품 — server/tools/extract-layer.mjs 로 뽑은 PNG (mask = 머리색 곱하기, fixed = 선·리본)
 // 실제 그림 부품 한 장 = mask(곱하기 색칠: 머리색·옷 색·렌즈 색) · skin(맨살 → 피부색) · fixed(선·무늬·고정 색)
-const W1_ERASE = new Set(['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon']); // top-wear.mjs 가 지우개(_erase.png)를 만든 상의
+// 👗 기획 23 W 옷·잡화 54종 (server/tools/wear-layer.mjs → public/doll/<칸>-<id>_{mask,skin,fixed,erase}.png)
+// erase = 기본 몸의 티·쇼츠가 이 옷 밖으로 삐져나오는 곳 (몸 그릴 때 지움 — 옷 칸만. 잡화는 지우개 안 씀)
+const WEAR = {
+  top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon'],
+  bottom: ['cargo_mini', 'leather_pleats', 'denim_mini', 'frill_tiered', 'checker_mini', 'low_jeans', 'fur_mini', 'tennis_skirt'],
+  dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll'],
+  shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels'],
+  legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit'],
+  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco'],
+  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana'],
+  neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf'],
+};
+const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
 const BACKVIEW = ['long', 'twin', 'bob', 'bun'];
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
@@ -90,8 +102,7 @@ const REAL = {
   backview: Object.fromEntries(BACKVIEW.map((h) => [h, { mask: `/doll/hair_${h}_backview_mask.png`, fixed: `/doll/hair_${h}_backview_fixed.png`, skin: null, line: null }])),
   items: {
     crop: R3('top-nana-crop'), tee: R3('top-basic-tee'), heart_tee: R3('top-heart-tee'),
-    // 기획 23 W-1 (server/tools/top-wear.mjs) — erase = 기본 몸의 흰 티가 이 상의 밖으로 삐져나오는 곳(몸 그릴 때 지움)
-    ...Object.fromEntries(Object.entries({ knit_crop: 1, fur_collar_jacket: 1, lace_blouse: 1, off_shoulder: 1, zip_hoodie: 1, corset_top: 1, santa_crop: 1, leopard_tee: 1, sailor_top: 1, cardigan_ribbon: 1 }).map(([id]) => [id, { ...R3('top-' + id), erase: W1_ERASE.has(id) ? `/doll/top-${id}_erase.png` : null }])),
+    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), erase: WEAR_ERASE.has(k) ? `/doll/${k}-${id}_erase.png` : null }]))),
     shorts: R3('bottom-nana-shorts'), skirt: R3('bottom-basic-skirt'), pleats: R3('bottom-heart-pleats'),
     // 레그워머: mask = 털(옷 색, 크림) · mask2 = 통굽 부츠(color2, 기본 갈색) — split-mask.mjs 로 나눔
     legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533' }, boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
@@ -327,14 +338,28 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic
   // 1 뒷머리 (뒤 모습은 아직 코드 그림 — 몸 위에 덮음)
   if (front) L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
   // 2 몸 (실제 그림: 앞 = B1 얼굴 비운 몸, 뒤 = B2)
-  L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8', erase: front && real ? REAL.items[top.id]?.erase : null });
+  // 원피스(기획 23 W 새 칸)를 입으면 상의·하의는 안 그림
+  const dress = real && o.dress?.id && REAL.items[o.dress.id] ? o.dress : null;
+  const erase = front && real ? (dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]).filter(Boolean) : [];
+  L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8', erase });
+  // 양말·레그: 몸 바로 위, 하의·신발 아래 (니삭스·루즈삭스 위로 치마가 덮음)
+  if (real && o.legs?.id && REAL.items[o.legs.id]) item(2, 'legs', o.legs);
+  // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
+  const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
+  if (shoesUnder) item(2, 'shoes', shoes);
   // 3·4·5 옷 (실제 그림은 앞 모습 그림을 뒤에서도 씀 — 뒤 모습 옷 그림은 다음)
   // 상의가 드러낸 맨살(배꼽 크롭의 배·어깨·팔)은 하의 아래에 깔아야 하의 허리를 안 덮음 → 상의 skin 만 떼서 하의 전에
-  const topReal = real && REAL.items[top.id];
-  if (topReal?.skin) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin }, color: '#ffffff' });
-  item(3, 'bottom', bottom);
-  item(4, 'top', topReal?.skin ? { ...top, noSkin: true } : top);
-  item(5, 'shoes', shoes);
+  if (dress) item(4, 'dress', dress);
+  else {
+    const topReal = real && REAL.items[top.id];
+    if (topReal?.skin) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin }, color: '#ffffff' });
+    item(3, 'bottom', bottom);
+    item(4, 'top', topReal?.skin ? { ...top, noSkin: true } : top);
+  }
+  if (!shoesUnder) item(5, 'shoes', shoes);
+  // 목걸이·머플러: 옷 위, 앞머리 아래 (귀걸이는 앞머리 위 — 아래 9번 뒤)
+  const neck = front && real && o.neck?.id && REAL.items[o.neck.id] ? o.neck : null;
+  if (neck && !CLOTHES_FLAGS[neck.id]?.ear) item(5, 'neck', neck);
   if (front) {
     if (real) {
       // 6 얼굴: 눈 아래 화장(볼·눈썹·섀도) → 7 눈 표정 그림(홍채 = 렌즈 색) → 화장 위(립·포인트)
@@ -364,15 +389,16 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic
     L.push({ n: 1, name: 'hairBack', part: PARTS.hairNape(hs), color: o.hair });
     L.push({ n: 1, name: 'hairBack', part: REAL['hair_' + hs].back, color: o.hair });
   } else L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
-  // 9 머리 장식 · 10 손 소품
+  // 9 머리 장식 · 귀걸이 · 10 손 소품
+  if (neck && CLOTHES_FLAGS[neck.id]?.ear) item(9, 'neck', neck);
   if (o.acc?.id) {
-    const p = real && REAL.acc[o.acc.id];
-    if (p) { if (front) L.push({ n: 9, name: 'acc', part: p, color: '#ffffff' }); }
+    const p = real && (REAL.acc[o.acc.id] || REAL.items[o.acc.id]);
+    if (p) { if (front) L.push({ n: 9, name: 'acc', part: p, color: REAL.acc[o.acc.id] ? '#ffffff' : o.acc.color || '#ffffff' }); }
     else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   }
   if (o.hand?.id) {
-    const p = real && front ? REAL.hand[o.hand.id] : PARTS.hand(o.hand.id, opt); // 뒤 모습이면 없음
-    if (p) L.push({ n: 10, name: 'hand', part: p, color: '#ffffff' });
+    const p = real && front ? REAL.hand[o.hand.id] || REAL.items[o.hand.id] : PARTS.hand(o.hand.id, opt); // 뒤 모습이면 없음
+    if (p) L.push({ n: 10, name: 'hand', part: p, color: o.hand.color || '#ffffff' });
   }
   return L;
 }
@@ -452,7 +478,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const layers = layersOf(outfit, { dir, frame, expr }).filter((l) => !only || only.includes(l.name));
   // 💉 얼굴형 (기획 23 F-1 그림): 실제 그림 몸 정면이면 몸의 머리 아래쪽 띠를 그 얼굴형 그림으로 바꿔 끼움 ('동글' = 기본 몸 그대로)
   const fr = dir === 'front' && realBody() && FACE_RECT[outfit?.faceShape];
-  const bodyErase = await loadSvg(layers.find((l) => l.name === 'body')?.erase);
+  const bodyErase = (await Promise.all((layers.find((l) => l.name === 'body')?.erase || []).map(loadSvg))).filter(Boolean);
   const facePatch = fr && layers.some((l) => l.name === 'body') ? { rect: fr, skin: await loadSvg(`/doll/face_${outfit.faceShape}_mask.png`), fixed: await loadSvg(`/doll/face_${outfit.faceShape}_fixed.png`) } : null;
   const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed) } : null)));
   const skin = outfit?.skin || '#f6c7a8';
@@ -476,7 +502,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     }
     const im = imgs[i];
     if (!im) return;
-    if (l.name === 'body' && (facePatch?.skin || bodyErase)) {
+    if (l.name === 'body' && (facePatch?.skin || bodyErase.length)) {
       // 몸을 따로 그린 뒤 얼굴형 띠 자리만 지우고 패치(같은 피부색 곱하기 + 선)를 끼움 — 앞·뒷머리는 그대로 (턱만 바뀌어 머리와 안 겹침)
       // 상의 지우개: 기본 몸의 흰 티가 좁은 상의 밖으로 삐져나오는 곳을 몸에서만 지움 (뒷머리는 그대로)
       const tmp = document.createElement('canvas');
@@ -485,7 +511,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       const tc = tmp.getContext('2d');
       if (im.skin) tc.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
       if (im.fixed) tc.drawImage(im.fixed, ox, oy, TW, TH);
-      if (bodyErase) { tc.globalCompositeOperation = 'destination-out'; tc.drawImage(bodyErase, ox, oy, TW, TH); tc.globalCompositeOperation = 'source-over'; }
+      if (bodyErase.length) { tc.globalCompositeOperation = 'destination-out'; for (const er of bodyErase) tc.drawImage(er, ox, oy, TW, TH); tc.globalCompositeOperation = 'source-over'; }
       if (facePatch?.skin) {
       const [rx, ry, rw, rh] = facePatch.rect, px = ox + rx * s, py = oy + ry * s, pw = Math.max(1, Math.round(rw * s)), ph = Math.max(1, Math.round(rh * s));
       tc.clearRect(px, py, pw, ph);

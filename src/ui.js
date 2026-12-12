@@ -1,4 +1,4 @@
-import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart } from './avatar.js';
+import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, REMOVABLE } from './avatar.js';
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
@@ -397,7 +397,7 @@ export class UI {
 
     const entries = [];
     if (this.bagTab === 'clothes') {
-      const order = { top: 0, bottom: 1, shoes: 2, acc: 3 };
+      const order = { top: 0, bottom: 1, dress: 2, shoes: 3, legs: 4, acc: 5, neck: 6, hand: 7 };
       const items = [...s.items].sort((a, b) => order[CLOTHES[a.id].kind] - order[CLOTHES[b.id].kind]);
       for (const it of items) {
         const c = CLOTHES[it.id];
@@ -408,7 +408,7 @@ export class UI {
           color: it.color,
           badge: worn ? '착용' : '',
           on: worn,
-          info: `${c.name} · ${KIND_NAME[c.kind]}${c.kind !== 'acc' && c.kind !== 'hand' && !c.event ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (c.kind === 'acc' || c.kind === 'hand' ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
+          info: `${c.name} · ${KIND_NAME[c.kind]}${hasColorPick(c) ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (REMOVABLE.has(c.kind) ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
           fn: () => g.equip(it.uid),
         });
       }

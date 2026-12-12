@@ -1,0 +1,21 @@
+{
+  "name": "dress-santa_dress",
+  "kind": "dress",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "C:/Users/t0105/garu-app/docs/art-ref/wear-54/dress/edit-wear-dress-santa_dress.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 39809,
+    "skin": 11948,
+    "fixed": 79518,
+    "erase": 3072
+  }
+}

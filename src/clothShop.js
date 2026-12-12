@@ -2,13 +2,13 @@
 // 왼쪽 = 지금 내 모습에 고른 옷을 입힌 큰 그림(무료 미리보기), 오른쪽 = 종류 탭 · 옷 그림 카드(썸네일 = 실제 입은 그림) · 색 · [사기]
 // 결제는 부르는 쪽 onBuy(id, color) → 서버 eco_buy (돈은 브라우저에서 안 바꿈)
 // 열기: shop.open({ outfit:()=>지금 겉모습, coins:()=>n, owned:(id)=>bool(액세서리 이미 있음), onBuy(id,color)→{ok}|{error,msg}, onClose() })
-import { CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES } from './avatar.js';
+import { CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
 import { renderDoll } from './paperdoll.js';
 import { thumbUrl } from './clothThumb.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const KINDS = ['top', 'bottom', 'shoes', 'acc'];
-const KIND_ICON = { top: '👚', bottom: '👗', shoes: '👢', acc: '🎀' };
+const KINDS = ['top', 'bottom', 'dress', 'shoes', 'legs', 'acc', 'neck', 'hand'];
+const KIND_ICON = { top: '👚', bottom: '👗', dress: '👘', shoes: '👢', legs: '🧦', acc: '🎀', neck: '📿', hand: '👜' };
 
 const CSS = `
 #cloth-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}
@@ -19,8 +19,8 @@ const CSS = `
 #cloth-shop .cs-side{flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto}
 #cloth-shop .cs-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 #cloth-shop .cs-head b{font-size:18px;color:#e0307e}
-#cloth-shop .cs-tabs{display:flex;gap:6px;margin:4px 0 8px}
-#cloth-shop .cs-tabs button{flex:1;border:2px solid #ffc4dd;background:#fff;border-radius:12px;padding:7px 4px;font-weight:700;color:#a04070;cursor:pointer}
+#cloth-shop .cs-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+#cloth-shop .cs-tabs button{flex:1 0 22%;border:2px solid #ffc4dd;background:#fff;border-radius:12px;padding:7px 4px;font-weight:700;color:#a04070;cursor:pointer}
 #cloth-shop .cs-tabs button.on{background:#ff6fb5;border-color:#ff6fb5;color:#fff}
 #cloth-shop .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 #cloth-shop .card{position:relative;border:2px solid #ffd3e6;background:#fff;border-radius:14px;padding:6px 4px;cursor:pointer;text-align:center;font-size:12px;color:#7a3a5a}
@@ -87,8 +87,8 @@ export class ClothShop {
   choose(id) {
     if (!id) return this.render();
     const c = CLOTHES[id];
-    const keep = this.pick && CLOTHES[this.pick.id]?.kind !== 'acc' ? this.pick.color : null;
-    this.pick = { id, color: c.kind === 'acc' ? c.color : c.fixedColor ? '#ffffff' : keep || CLOTH_COLORS.find((x) => x === '#ff7fbf') || CLOTH_COLORS[0] };
+    const keep = this.pick && hasColorPick(CLOTHES[this.pick.id]) ? this.pick.color : null;
+    this.pick = { id, color: !hasColorPick(c) ? c.color || '#ffffff' : keep || CLOTH_COLORS.find((x) => x === '#ff7fbf') || CLOTH_COLORS[0] };
     this.confirm = false;
     this.render();
     this.drawDoll();
@@ -99,6 +99,7 @@ export class ClothShop {
     const p = this.pick;
     const o = { ...(this.cb.outfit?.() || {}) };
     if (p) o[CLOTHES[p.id].kind] = { id: p.id, color: p.color };
+    if (p && ['top', 'bottom'].includes(CLOTHES[p.id].kind)) o.dress = null; // 원피스 입은 채 상·하의 입어 보기
     const token = (this.drawTok = (this.drawTok || 0) + 1);
     const tmp = document.createElement('canvas');
     tmp.width = this.cv.width;
@@ -114,24 +115,24 @@ export class ClothShop {
     const side = this.el.querySelector('.cs-side');
     const p = this.pick, c = p && CLOTHES[p.id];
     const coins = this.cb.coins?.() ?? 0;
-    const have = c && c.kind === 'acc' && this.cb.owned?.(p.id);
+    const have = c && c.color && this.cb.owned?.(p.id); // 제 색 소품은 하나만 (서버 acc_colors)
     const list = shopList(this.kind);
     side.innerHTML = `
       <div class="cs-head"><b>🛍️ 미나 꾸미기샵</b><button class="soft" data-a="close">✕</button></div>
       <div style="font-size:12px;color:#9a6a80">눌러서 입어 보고, 마음에 들면 [사기] · 산 옷은 가방(🎒)에 들어가요</div>
       <div class="cs-tabs">${KINDS.map((k) => `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_ICON[k]} ${KIND_NAME[k]}</button>`).join('')}</div>
       <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
-        ${it.kind === 'acc' && this.cb.owned?.(id) ? '<span class="tag">있음</span>' : ''}
+        ${it.color && this.cb.owned?.(id) ? '<span class="tag">있음</span>' : ''}
         <div class="pic" data-pic="${id}">${esc(it.icon)}</div><div class="nm">${esc(it.name)}</div><div class="pr">${it.price}💰</div></button>`).join('')}</div>
-      ${c && c.kind !== 'acc' && !c.fixedColor ? `<div class="cs-sec">🎨 색</div><div class="cs-row">${CLOTH_COLORS.map((col) => `<button class="sw${p.color === col ? ' on' : ''}" data-c="${col}" title="${esc(COLOR_NAMES[col])}" style="background:${col}"></button>`).join('')}<span style="font-size:12px;color:#9a6a80">${esc(COLOR_NAMES[p.color] || '')}</span></div>` : ''}
-      ${c ? `<div class="cs-bill"><div class="line"><span>${esc(c.icon)} ${esc(c.name)}${c.kind === 'acc' || c.fixedColor ? '' : ' · ' + esc(COLOR_NAMES[p.color] || '')}</span><b>${c.price}💰</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div></div>` : ''}
+      ${c && hasColorPick(c) ? `<div class="cs-sec">🎨 색</div><div class="cs-row">${CLOTH_COLORS.map((col) => `<button class="sw${p.color === col ? ' on' : ''}" data-c="${col}" title="${esc(COLOR_NAMES[col])}" style="background:${col}"></button>`).join('')}<span style="font-size:12px;color:#9a6a80">${esc(COLOR_NAMES[p.color] || '')}</span></div>` : ''}
+      ${c ? `<div class="cs-bill"><div class="line"><span>${esc(c.icon)} ${esc(c.name)}${!hasColorPick(c) ? '' : ' · ' + esc(COLOR_NAMES[p.color] || '')}</span><b>${c.price}💰</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div></div>` : ''}
       <div class="cs-act">${this.confirm
         ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요! (${c.price}💰)</button>`
         : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? '✔ 이미 가방에 있어요' : c ? `💳 ${c.price}💰 사기` : '옷을 골라 봐요'}</button>`}</div>
       <div class="cs-msg"></div>`;
     // 썸네일: 지금 고른 색(액세서리는 제 색)으로 — 다 만들어지면 이모지 자리에 넣음
     for (const [id, it] of list) {
-      const col = it.kind === 'acc' ? it.color : it.fixedColor ? '#ffffff' : p && CLOTHES[p.id]?.kind === it.kind ? p.color : '#ff7fbf';
+      const col = !hasColorPick(it) ? it.color || '#ffffff' : p && hasColorPick(CLOTHES[p.id]) && CLOTHES[p.id]?.kind === it.kind ? p.color : '#ff7fbf';
       thumbUrl(id, col).then((u) => {
         const box = u && this.el?.querySelector(`[data-pic="${id}"]`);
         if (box) box.innerHTML = `<img src="${u}" alt="">`;
