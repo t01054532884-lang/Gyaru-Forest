@@ -427,6 +427,9 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const ox = big ? 0 : SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s;
   const oy = big ? 0 : SMALL.foot[1] * (W / SMALL.w) - BIG.foot[1] * s;
   const layers = layersOf(outfit, { dir, frame, expr }).filter((l) => !only || only.includes(l.name));
+  // 💉 얼굴형 (기획 23 F-1 그림): 실제 그림 몸 정면이면 몸의 머리 아래쪽 띠를 그 얼굴형 그림으로 바꿔 끼움 ('동글' = 기본 몸 그대로)
+  const fr = dir === 'front' && realBody() && FACE_RECT[outfit?.faceShape];
+  const facePatch = fr && layers.some((l) => l.name === 'body') ? { rect: fr, skin: await loadSvg(`/doll/face_${outfit.faceShape}_mask.png`), fixed: await loadSvg(`/doll/face_${outfit.faceShape}_fixed.png`) } : null;
   const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed) } : null)));
   const skin = outfit?.skin || '#f6c7a8';
   const ctx = canvas.getContext('2d');
@@ -449,20 +452,19 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     }
     const im = imgs[i];
     if (!im) return;
-    // 💉 얼굴형 (제작자 12/11 "뷰티클리닉에서 얼굴형을 바꿔도 반영이 안 됨"): 실제 그림 몸 정면은 턱선을 줄·늘려 그림
-    // 앞·뒷머리도 얼굴 자리가 비어 있는 그림이라 같이 줄여야 틈이 안 생김
-    const shape = ['body', 'hairBack', 'hairFront'].includes(l.name) && dir === 'front' && realBody() && JAW[outfit?.faceShape];
-    if (shape) {
+    if (l.name === 'body' && facePatch?.skin) {
+      // 몸을 따로 그린 뒤 얼굴형 띠 자리만 지우고 패치(같은 피부색 곱하기 + 선)를 끼움 — 앞·뒷머리는 그대로 (턱만 바뀌어 머리와 안 겹침)
       const tmp = document.createElement('canvas');
       tmp.width = canvas.width;
       tmp.height = canvas.height;
       const tc = tmp.getContext('2d');
       if (im.skin) tc.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
-      if (im.mask) tc.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
-      if (im.mask2) tc.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
       if (im.fixed) tc.drawImage(im.fixed, ox, oy, TW, TH);
-      if (im.line) tc.drawImage(im.line, ox, oy, TW, TH);
-      warpJaw(ctx, tmp, shape, s, ox, oy);
+      const [rx, ry, rw, rh] = facePatch.rect, px = ox + rx * s, py = oy + ry * s, pw = Math.max(1, Math.round(rw * s)), ph = Math.max(1, Math.round(rh * s));
+      tc.clearRect(px, py, pw, ph);
+      tc.drawImage(tint(facePatch.skin, skin, pw, ph), px, py);
+      if (facePatch.fixed) tc.drawImage(facePatch.fixed, px, py, pw, ph);
+      ctx.drawImage(tmp, 0, 0);
       return;
     }
     if (im.skin) ctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
@@ -496,27 +498,8 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   }
   return canvas;
 }
-// 얼굴형별 가로 비율 (큰 그림 y → 배율). 머리 가운데 x=512, 턱 끝 y≈668, 목은 그대로
-//   [시작 y, 끝 y, 끝에서 배율, 곡선] — 시작~끝 사이를 곡선으로 줄이거나 늘림
-const JAW = {
-  oval: [540, 672, 0.8, 1.3],
-  vline: [520, 676, 0.64, 1.1],
-  square: [560, 664, 1.14, 0.6],
-  long: [430, 676, 0.87, 0.5],
-};
-function warpJaw(ctx, src, [y0, y1, k, pw], s, ox, oy) {
-  const cx = ox + 512 * s, top = Math.floor(oy + y0 * s), bot = Math.ceil(oy + y1 * s);
-  ctx.drawImage(src, 0, 0, src.width, top, 0, 0, src.width, top); // 위쪽 그대로
-  ctx.drawImage(src, 0, bot, src.width, src.height - bot, 0, bot, src.width, src.height - bot); // 목·몸 그대로
-  for (let y = top; y < bot; y++) {
-    const t = Math.pow((y - top) / Math.max(1, bot - top), pw);
-    // 턱 끝 가까이(마지막 15%)는 목 폭으로 부드럽게 돌아오게
-    const back = Math.max(0, ((y - top) / (bot - top) - 0.85) / 0.15);
-    const f = 1 + (k - 1) * t * (1 - back * 0.6);
-    const w = src.width;
-    ctx.drawImage(src, 0, y, w, 1, cx - cx * f, y, w * f, 1);
-  }
-}
+// 얼굴형 패치 자리 [x, y, w, h] (큰 그림 좌표) — server/tools/face-shape.mjs 가 만든 public/doll/face_shapes.json 과 같게
+const FACE_RECT = { oval: [284, 555, 457, 152], vline: [284, 555, 457, 152], square: [284, 555, 457, 152], long: [284, 555, 457, 150] };
 // 귀 피어싱 자리: 매달리는 건 귓불 아래, 3연은 귓바퀴 따라
 const EAR_L = [300, 572];
 const EAR_W = { 'piercing/ear_ball': 18, 'piercing/ear_heart': 24, 'piercing/ear_star': 26, 'piercing/ear_hoop_silver': 30, 'piercing/ear_hoop_gold': 30, 'piercing/ear_triple': 34 };

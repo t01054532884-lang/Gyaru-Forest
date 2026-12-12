@@ -1,0 +1,30 @@
+{
+  "source": "docs/plan 23 F-1 (server/tools/face-shape.mjs)",
+  "base": "docs/art-ref/nana-base-blank-v1-hands.png",
+  "rect": {
+    "oval": [
+      284,
+      555,
+      457,
+      152
+    ],
+    "vline": [
+      284,
+      555,
+      457,
+      152
+    ],
+    "square": [
+      284,
+      555,
+      457,
+      152
+    ],
+    "long": [
+      284,
+      555,
+      457,
+      150
+    ]
+  }
+}
