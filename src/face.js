@@ -52,6 +52,7 @@ const ART_FILE = { heart_charm: 'heart' }; // 게임 키 → 그림 이름 (나�
 const ART_FIXED = new Set(['glitter', 'chrome', 'rhinestone']);
 const ART_WHOLE = new Set(['french', 'chrome']); // 손톱 한 개에 그대로 늘림 (나머지는 무늬 반복)
 const ART_ORIG = { french: '#ffffff', leopard: '#3a2620', checker: '#1f1a1d', heart_charm: '#ff3d7f', marble: '#ffffff', ribbon: '#ffffff', zebra: '#1f1a1d', star: '#ffe58a', flower: '#ffffff' };
+const nailMaskKey = (len, shape) => `nail/mask/nail-mask-${len}-${shape}`; // 기획 23 N-1: 길이 3 × 모양 4, 흰 실루엣 128×128 (아래 가운데 = 손끝)
 const nailArtKey = (a) => `nail/art/nail-art-${ART_FILE[a] || a}`;
 // 💅 길이·아트 색 (제작자 12/11 "손톱 길이 선택, 아트 색 조합(검정 + 호피 등)") — 둘 다 무료 옵션
 const NAIL_LEN = { mid: '보통', short: '짧게', long: '길게' };
@@ -397,7 +398,7 @@ export function faceArtReady(makeup) {
   return Promise.all(want.map(loadArt));
 }
 export function nailArtReady() {
-  return Promise.all(['nail/hand', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').map((k) => `nail/shape/${k}`), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map(nailArtKey)].map(loadArt));
+  return Promise.all(['nail/hand', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').flatMap((k) => Object.keys(NAIL_LEN).map((l) => nailMaskKey(l, k))), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map(nailArtKey)].map(loadArt));
 }
 // 얼굴 피어싱 자리 [x, y, 너비, 기울기] (얼굴 512×448 좌표)
 export const PIERCE_AT = { nose_stud: [270, 283, 13, 0], nose_ring: [266, 291, 17, 0], lip_stud: [280, 350, 9, 0], lip_ring: [272, 337, 18, 0], brow_bar: [EYE_R + 46, BROW_Y - 8, 36, -0.7], brow_ring: [EYE_R + 52, BROW_Y + 4, 24, 0.2] };
@@ -901,15 +902,13 @@ export function makeupSchema() {
 const NAIL_TIPS = [ // [x, y, 폭, 기울기] 새끼·약지·중지·검지·엄지 — 손 그림에 원래 그려진 손톱 가운데
   [20, 126, 24, -0.2], [80, 68, 27, -0.12], [141, 42, 28, -0.02], [205, 64, 27, 0.16], [255, 204, 28, 0.72],
 ];
-// 길이: 손 그림의 원래 손톱(≈ 폭 × 1.5)을 다 덮는 게 '짧게' — 그보다 짧으면 원래 손톱이 비쳐 보임
-const LEN_K = { short: 1.5, mid: 1.75, long: 2.1 };
 // 아트 텍스처 → 손톱 크기 W×H 무늬 한 장 (색 바꾸는 무늬는 고른 색으로 칠함)
 function artLayer(art, id, W, H, tint) {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
-  if (ART_WHOLE.has(id)) g.drawImage(art, 0, 0, W, id === 'french' ? H * 3.4 : H); // 프렌치: 끝 흰 띠를 길게 (뾰족한 손톱에서도 보이게)
+  if (ART_WHOLE.has(id)) g.drawImage(art, 0, 0, W, id === 'french' ? H * 1.8 : H); // 프렌치: 끝 흰 띠를 길게 (뾰족한 손톱에서도 보이게)
   else {
     const t = W * 1.15 / art.naturalWidth; // 무늬 한 칸 = 손톱 폭쯤
     const p = g.createPattern(art, 'repeat');
@@ -923,7 +922,7 @@ function artLayer(art, id, W, H, tint) {
     g.fillStyle = col;
     g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'destination-in'; // multiply가 투명한 곳까지 칠하지 않게
-    if (ART_WHOLE.has(id)) g.drawImage(art, 0, 0, W, id === 'french' ? H * 3.4 : H); // 프렌치: 끝 흰 띠를 길게 (뾰족한 손톱에서도 보이게)
+    if (ART_WHOLE.has(id)) g.drawImage(art, 0, 0, W, id === 'french' ? H * 1.8 : H); // 프렌치: 끝 흰 띠를 길게 (뾰족한 손톱에서도 보이게)
     else {
       const t = W * 1.15 / art.naturalWidth, p = g.createPattern(art, 'repeat');
       p.setTransform(new DOMMatrix([t, 0, 0, t, (W - art.naturalWidth * t) / 2, 0]));
@@ -933,23 +932,23 @@ function artLayer(art, id, W, H, tint) {
   }
   return c;
 }
-// 손톱 모양 그림의 테두리(어두운 선)만 — 아트(프렌치 흰 끝 등)가 테두리를 덮지 않게 마지막에 다시 얹음
-const OUTLINE = new Map();
-function outlineOf(shape) {
-  if (OUTLINE.has(shape.src)) return OUTLINE.get(shape.src);
+// 손 그림에 원래 그려진 손톱이 길어서, 짧은 마스크는 세로로 조금 늘려야 다 덮임
+const LEN_Y = { short: 1.3, mid: 1.12, long: 1 };
+// 마스크(128×128 안의 흰 실루엣)에서 손톱이 있는 칸만 [x, y, w, h]
+const MASK_BOX = new Map();
+function maskBox(m) {
+  if (MASK_BOX.has(m.src)) return MASK_BOX.get(m.src);
   const c = document.createElement('canvas');
-  c.width = shape.naturalWidth;
-  c.height = shape.naturalHeight;
+  c.width = m.naturalWidth;
+  c.height = m.naturalHeight;
   const g = c.getContext('2d');
-  g.drawImage(shape, 0, 0);
-  const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const l = (d[i] + d[i + 1] + d[i + 2]) / 3;
-    d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, (150 - l) / 90)));
-  }
-  g.putImageData(im, 0, 0);
-  OUTLINE.set(shape.src, c);
-  return c;
+  g.drawImage(m, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 60) ((x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y)));
+  const box = x1 < 0 ? [0, 0, c.width, c.height] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+  MASK_BOX.set(m.src, box);
+  return box;
 }
 export function drawHand(canvas, nail) {
   const ctx = canvas.getContext('2d');
@@ -962,37 +961,40 @@ export function drawHand(canvas, nail) {
   ctx.setTransform(k, 0, 0, k, (canvas.width - hand.naturalWidth * k) / 2, (canvas.height - (hand.naturalHeight + TOP) * k) / 2 + TOP * k);
   ctx.drawImage(hand, 0, 0);
   const n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
-  const shape = n.shape !== 'none' && artImg(`nail/shape/${n.shape}`);
-  if (!shape) return ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const mask = n.shape !== 'none' && artImg(nailMaskKey(NAIL_LEN[n.len] ? n.len : 'mid', n.shape));
+  if (!mask) return ctx.setTransform(1, 0, 0, 1, 0, 0);
   const art = n.art && n.art !== 'noart' ? artImg(nailArtKey(n.art)) : null;
-  // 손톱 하나 그림 (한 번 만들어 5개에 씀): 모양에 바탕색 → 명암 → 아트 무늬(원래 색 또는 고른 아트 색)
-  const W = shape.naturalWidth, H = shape.naturalHeight;
-  const one = document.createElement('canvas');
-  one.width = W;
-  one.height = H;
-  const g = one.getContext('2d');
-  g.drawImage(shape, 0, 0);
+  // 손톱 하나 그림 (한 번 만들어 5개에 씀): 마스크에 바탕색 → 양옆 그늘 → 아트 → 광택 → 테두리
+  const [bx, by, bw, bh] = maskBox(mask), S = 4; // 4배로 그려 가장자리 매끈하게
+  const W = bw * S, H = bh * S;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const clip = mk();
+  clip.getContext('2d').drawImage(mask, bx, by, bw, bh, 0, 0, W, H);
+  const body = mk(), g = body.getContext('2d');
+  g.drawImage(clip, 0, 0);
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = n.color;
   g.fillRect(0, 0, W, H);
-  g.globalCompositeOperation = 'multiply';
-  g.globalAlpha = 0.45;
-  g.drawImage(shape, 0, 0); // 원래 그림의 명암
-  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-atop';
+  const sh = g.createLinearGradient(0, 0, W, 0); // 둥근 손톱처럼 양옆 살짝 그늘
+  sh.addColorStop(0, 'rgba(90,30,60,0.28)');
+  sh.addColorStop(0.22, 'rgba(90,30,60,0)');
+  sh.addColorStop(0.78, 'rgba(90,30,60,0)');
+  sh.addColorStop(1, 'rgba(90,30,60,0.32)');
+  g.fillStyle = sh;
+  g.fillRect(0, 0, W, H);
   if (art) {
     const pat = artLayer(art, n.art, W, H, ARTC_HEX[n.artc]);
     if (n.art === 'glitter' || n.art === 'rhinestone') {
       // 반짝이는 '더하기'(screen)로 — 바탕색 위에서 탁해지지 않게, 손톱 모양 밖은 잘라 냄
       const pg = pat.getContext('2d');
       pg.globalCompositeOperation = 'destination-in';
-      pg.drawImage(shape, 0, 0);
+      pg.drawImage(clip, 0, 0);
       g.globalCompositeOperation = 'screen';
     } else g.globalCompositeOperation = 'source-atop';
     g.globalAlpha = n.art === 'chrome' ? 0.9 : 1;
     g.drawImage(pat, 0, 0);
     g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-atop';
-    g.drawImage(outlineOf(shape), 0, 0);
   }
   // 반짝 (젤 광택) — 스티커처럼 납작해 보이지 않게
   g.globalCompositeOperation = 'source-atop';
@@ -1001,15 +1003,26 @@ export function drawHand(canvas, nail) {
   gl.addColorStop(0.3, 'rgba(255,255,255,0.45)');
   gl.addColorStop(0.42, 'rgba(255,255,255,0)');
   g.fillStyle = gl;
-  g.fillRect(0, H * 0.12, W, H * 0.6);
-  const L = LEN_K[n.len] || LEN_K.mid;
+  g.fillRect(0, H * 0.1, W, H * 0.62);
+  // 테두리: 실루엣을 진한 색으로 8방향 살짝 밀어 뒤에 깔고 그 위에 손톱
+  const o = Math.round(S * 1.6), one = document.createElement('canvas');
+  one.width = W + o * 2;
+  one.height = H + o * 2;
+  const og = one.getContext('2d');
+  const line = mk(), lg = line.getContext('2d');
+  lg.drawImage(clip, 0, 0);
+  lg.globalCompositeOperation = 'source-in';
+  lg.fillStyle = '#5a2a3e';
+  lg.fillRect(0, 0, W, H);
+  for (let i = 0; i < 8; i++) og.drawImage(line, o + Math.round(Math.cos((i * Math.PI) / 4) * o), o + Math.round(Math.sin((i * Math.PI) / 4) * o));
+  og.drawImage(body, o, o);
   for (const [x, y, w, r] of NAIL_TIPS) {
-    // 손톱 뿌리(큐티클)를 원래 손톱 아래쪽에 고정하고 길이만큼 위로 — 원래 손톱을 다 덮음
-    const h0 = w * 1.5, ww = w * 1.2, h = h0 * L;
+    // 손톱 뿌리(큐티클)를 원래 손톱 아래쪽에 고정하고 마스크 길이만큼 위로 — '짧게'도 원래 손톱을 다 덮음
+    const h0 = w * 1.5, f = (w * 1.25) / W, fy = f * (LEN_Y[n.len] || 1);
     ctx.save();
     ctx.translate(x - Math.sin(r) * h0 * 0.5, y + Math.cos(r) * h0 * 0.5);
     ctx.rotate(r);
-    ctx.drawImage(one, -ww / 2, -h, ww, h);
+    ctx.drawImage(one, (-W / 2 - o) * f, (-H - o) * fy, one.width * f, one.height * fy);
     ctx.restore();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
