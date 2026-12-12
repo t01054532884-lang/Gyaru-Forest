@@ -9,6 +9,7 @@ import { uploadPhotoFlow, signedUrls, markReported } from './photoUpload.js';
 import { room2d } from './room2d.js';
 import { on } from './features.js';
 import { themeButtonsHtml, openThemeShop } from './themeShop.js'; // 🎨 테마 상점 (2팀, 기획 21)
+import { bgmVolume, pauseForHome } from './bgm.js'; // 🎵 설정 배경음 볼륨 · 맵 곡 잠깐 멈춤
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const poseName = (p) => POSES.find(([k]) => k === p)?.[1] || '';
@@ -16,6 +17,7 @@ const BGM_OFF_KEY = 'garu-bgm-others-off';
 
 export class HomeUI {
   constructor(game) {
+    addEventListener('garu-volume', () => { if (this.audio) this.audio.volume = bgmVolume(); }); // 🎵 설정 배경음 볼륨 바로 반영
     this.game = game;
     this.owner = null; // null = 내 홈피
     this.data = null;
@@ -137,6 +139,7 @@ export class HomeUI {
     if (!id) return;
     if (this.audio && !this.audio.paused) {
       this.audio.pause();
+      pauseForHome(false);
       return this.renderCard();
     }
     if (!this.audio || this.audio.dataset.id !== id) {
@@ -144,11 +147,13 @@ export class HomeUI {
       this.audio = new Audio(`/bgm/${BGMS.some(([k]) => k === id) ? id : DEFAULT_BGM}.mp3`); // 곡 파일 없는 번호(예전 기본 bgm_01)는 기본 곡
       this.audio.dataset.id = id;
       this.audio.loop = true;
-      this.audio.volume = 0.5;
+      this.audio.volume = bgmVolume();
     }
+    pauseForHome(true); // 홈피 곡 나오는 동안 맵 곡은 잠깐 멈춤
     this.audio.play().then(() => this.renderCard()).catch(() => this.game.toast('🎵 배경음악은 곧 들어와요 (곡 준비 중)'));
   }
   stopBgm() {
+    pauseForHome(false);
     if (this.audio) {
       this.audio.pause();
       this.audio = null;

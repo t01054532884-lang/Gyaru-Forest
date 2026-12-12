@@ -211,6 +211,7 @@ export class SettingsUI {
       inp.onchange = () => {
         settings[key] = +inp.value;
         this.save();
+        dispatchEvent(new Event('garu-volume')); // 🎵 배경음·효과음 바로 반영 (bgm.js · home.js)
       };
       w.append(inp, v);
       return w;
@@ -276,7 +277,7 @@ export class SettingsUI {
     } else if (id === 'sound') {
       row('🎵 배경음', slider('bgm'));
       row('🔔 효과음', slider('sfx'));
-      p('🎶 음악·효과음은 곧 추가돼요. 지금 맞춰 두면 그대로 적용돼요.');
+      p('🎵 배경음: 맵마다 바뀌는 음악 · 홈피 음악 (0이면 꺼짐) · 🔔 효과음: 모닥불 타닥·온천 물소리 등. 맵별 새 곡은 곧 추가돼요.');
     } else if (id === 'graphics') {
       row('🖥️ 그래픽', choice('graphics', [['auto', `자동 (${{ low: '가볍게', mid: '보통' }[autoGraphics()]})`], ['low', '가볍게'], ['mid', '보통'], ['high', '예쁘게']], () => this.applyGraphics(graphicsLevel())));
       p('가볍게: 그림자 끄고 해상도 낮춤 (폰·배터리 절약) · 예쁘게: 그림자·해상도 최고');

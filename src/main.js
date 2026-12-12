@@ -46,6 +46,7 @@ import { Minimap, TravelUI } from './minimap.js';
 import { ambient } from './sfx.js';
 import { Snow, snowOn } from './winter.js';
 import { FeedUI, feedPost } from './feedUI.js';
+import { updateBgm } from './bgm.js';
 import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
 
@@ -2318,6 +2319,7 @@ function tick() {
   if (cur.npcs.length) updateNPCs(cur.npcs, dt, t, player.position, game.talkingTo);
   cur.update(t, dt);
   snow.update(dt, camera.position, cur.id !== 'room' && snowOn()); // ❄️ 겨울 눈 (방은 2D 그림이라 뺌)
+  updateBgm(cur.id, state.time, game.bgmOverride || null); // 🎵 맵별 배경음악 (곡 바뀔 때만 일함, 가게는 game.bgmOverride = 'shop')
   if (cur.id === 'room') game.garden3d?.update(t);
   updateParticles(dt);
   updateLighting();
