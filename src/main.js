@@ -1412,7 +1412,7 @@ async function sleepBonus() {
   state.buff = { id: 'fresh', day: state.day };
   game.ui.updateHUD();
   game.changed();
-  let msg = `💤 꿀잠 보너스! ☀️ 상쾌한 아침 (오늘 가든 수확 +${Math.round(SLEEP_BONUS.gardenBoost * 100)}%) · 꿀잠 ${n}일째`;
+  let msg = `💤 꿀잠 보너스! ☀️ 상쾌한 아침 (오늘 가든 납품 +${Math.round(SLEEP_BONUS.gardenBoost * 100)}%) · 꿀잠 ${n}일째`;
   if (isOnline(game)) {
     const r = await claimSleepBonus(n);
     if (r.ok) { applyEco(game, r); game.changed(); msg += ` · +${r.amount ?? SLEEP_BONUS.coins}💰`; }

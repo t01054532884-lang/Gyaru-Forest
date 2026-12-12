@@ -136,7 +136,7 @@ export class SettingsUI {
     const s = await getSession();
     if (!s) return null;
     const [row] = (await rest(s, 'user_settings?select=*')) || [];
-    this.server = row || { whisper_policy: 'friends', friend_requests_on: true, presence_policy: 'map', island_visit: 'friends', friend_login_toast: true };
+    this.server = row || { whisper_policy: 'friends', friend_requests_on: true, presence_policy: 'map', island_visit: 'friends', friend_login_toast: true, feed_share: 'friends' };
     this.uid = s.uid;
     return this.server;
   }
@@ -255,6 +255,8 @@ export class SettingsUI {
         row('📍 친구에게 내 접속 보이기', schoice('presence_policy', [['map', '맵까지'], ['online_only', '접속만'], ['hidden', '안 보이기']]), '안 보이기면 오프라인처럼 보여요');
         // (예전 '내 섬 구경 허락'은 리본룸 ⚙️ 방 설정의 공개 범위로 바뀜)
         row('🔔 친구 접속 알림', schoice('friend_login_toast', [[true, '켜기'], [false, '끄기']]));
+        // 📰 새 소식 (기획 24-5-1, schema-34 user_settings.feed_share) — 출석·방 저장 같은 내 활동을 친구·모임 새 소식에
+        row('📰 내 활동 새 소식에 올리기', schoice('feed_share', [['friends', '친구·모임에게'], ['nobody', '안 올리기']]), '방 꾸밈·출석 같은 활동이 친구와 모임 멤버의 📰 새 소식에 떠요');
       }
     } else if (id === 'block') {
       const list = this.game.social.blockedList();
