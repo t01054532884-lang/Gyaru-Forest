@@ -125,7 +125,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x order by (x->>'votes')::int desc, x->>'nick'), '[]'::jsonb) from (
     select jsonb_build_object('owner', r.owner, 'nick', p.nickname, 'name', r.name, 'votes', count(v.*),
       'voted_today', bool_or(v.voter = auth.uid() and v.day = (now() at time zone 'Asia/Seoul')::date)) x
-    from rooms r join profiles p on p.id = r.owner, m
+    from m cross join rooms r join profiles p on p.id = r.owner
     left join room_votes v on v.owner = r.owner and v.day >= m.d and v.day < (m.d + interval '1 month')::date
     where r.visibility = 'public' and not room_is_banned(r.owner) and not is_blocked_either(auth.uid(), r.owner)
     group by r.owner, p.nickname, r.name
