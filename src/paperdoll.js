@@ -78,7 +78,7 @@ const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 
 // 🖼️ 실제 그림 부품 — server/tools/extract-layer.mjs 로 뽑은 PNG (mask = 머리색 곱하기, fixed = 선·리본)
 // 실제 그림 부품 한 장 = mask(곱하기 색칠: 머리색·옷 색·렌즈 색) · skin(맨살 → 피부색) · fixed(선·무늬·고정 색)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
-const BACKVIEW = ['long', 'twin', 'bob']; // 똥머리는 초안이 번 1개(앞 그림은 2개)라 다시 받는 중 — 코드 뒤통수 그대로
+const BACKVIEW = ['long', 'twin', 'bob', 'bun'];
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
 // 편집본 v1 (관리자팀 7e03d39, 얼굴 비운 기본 몸 B1 위에서 하나씩) — server/tools/extract-all-v1.sh 로 뽑음
 const REAL = {

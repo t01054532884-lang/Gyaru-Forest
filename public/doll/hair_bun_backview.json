@@ -1,0 +1,12 @@
+{
+  "style": "bun",
+  "edit": "edit-back-hair-bun-v3.png",
+  "st": 0.5411,
+  "fit": 1.02,
+  "part": false,
+  "hairRef": {
+    "v10": 0.745,
+    "v90": 0.925
+  },
+  "comps": 3
+}
