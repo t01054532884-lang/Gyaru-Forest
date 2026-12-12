@@ -1432,7 +1432,10 @@ function sleep(passedOut = false, where = 'home') {
   game.talkingTo = null;
   game.mode = 'fade';
   moveTarget = null;
-  game.ui.fade(() => { newDay(passedOut, where); if (goodSleep) sleepBonus(); }, () => (game.mode = 'play'));
+  const go = () => game.ui.fade(() => { newDay(passedOut, where); if (goodSleep) sleepBonus(); }, () => (game.mode = 'play'));
+  // ⛺ 캠프 텐트에서 자면 텐트 안 화면(그림 C-4 + 잠옷 C-5)을 잠깐 보여 준 뒤 아침으로
+  if (where === 'camp' && !passedOut) import('./sleepScene.js').then((s) => s.showSleepScene(game.outfit())).catch(() => {}).finally(go);
+  else go();
 }
 
 // ── 이펙트 (하트·물방울·흙·반짝이) ──────────────────
@@ -2269,6 +2272,23 @@ function tick() {
       });
     }
   }
+  // 🌲 캐릭터보다 카메라 쪽(앞)에 있어 화면 아래를 막는 나무는 반투명 (maps.js m.fadeTrees) — 캐릭터를 가리거나 화면 앞을 덮는 소나무
+  if (cur.fadeTrees) {
+    const px = player.position.x, pz = player.position.z;
+    for (const ft of cur.fadeTrees) {
+      const dx = ft.obj.position.x - px, dz = ft.obj.position.z - pz;
+      const block = dz > 1.2 && dz < 16 && Math.abs(dx) < 3.2 + ft.r + dz * 0.35; // 앞쪽으로 갈수록 화면에 넓게 보이므로 폭도 넓힘
+      const want = block ? 0.28 : 1;
+      if (Math.abs(ft.op - want) < 0.01) continue;
+      ft.op += (want - ft.op) * Math.min(1, dt * 6);
+      ft.obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material.transparent = ft.op < 0.99;
+        o.material.opacity = ft.op;
+        o.material.depthWrite = ft.op > 0.99;
+      });
+    }
+  }
   // 🪵 캠프 표지판: 가까이 가면 판이 커짐 (기획 24-4-1)
   if (cur.signs) for (const sg of cur.signs) {
     const want = game.mode === 'play' && player.position.distanceTo(sg.pos) < 2.6 ? 1.35 : 1;
@@ -2313,7 +2333,7 @@ function tick() {
   }
   animateAvatar(player, t, moving, dt);
   if (game.mode === 'camp' && campSeat?.onsen) {
-    player.userData.body.position.y = -0.4 + Math.sin(t * 1.2) * 0.02; // ♨️ 어깨까지 잠김 (살짝 둥실)
+    player.userData.body.position.y = -0.6 + Math.sin(t * 1.2) * 0.02; // ♨️ 어깨까지 잠김 (살짝 둥실) — 그림 C-2 물은 땅 높이(0.03)라 예전(물 0.42)보다 더 내림
   } else if (game.mode === 'camp') {
     // 앉은 자세: 다리를 앞으로 펴고 몸을 통나무 높이로
     for (const l of player.userData.legs || []) l.rotation.x = -1.45;

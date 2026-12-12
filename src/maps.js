@@ -10,9 +10,10 @@ import { STAR } from './items.js';
 import { isWinter, xmasTree, lightString, snowCap } from './winter.js';
 
 export const MAP_INFO = {
-  room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸' },
-  plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을' },
-  camp: { name: '힐링캠프', emoji: '🔥', desc: '불멍 · 온천 · 해먹 · 바베큐' },
+  // art = 그림 C-6 맵 카드 (12/13)
+  room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸', art: '/camp/map-card-room.webp' },
+  plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을', art: '/camp/map-card-plaza.webp' },
+  camp: { name: '힐링캠프', emoji: '🔥', desc: '불멍 · 온천 · 해먹 · 바베큐', art: '/camp/map-card-camp.webp' },
 };
 // 맵 카드 '지금 있는 사람 수': 서버 /channels?map= 의 채널 인원 합 (내 방은 없음). 그림 C-6 오면 MAP_INFO[id].art = '/ui/map-<id>.png'
 export const MAP_COUNTED = new Set(['plaza', 'camp']);
@@ -62,15 +63,6 @@ function ground(m, w, d, color, y = 0) {
   return g;
 }
 
-function signBoard(text, bg, fg, w = 2.2) {
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8), '#c98a5e', -w * 0.4, 0.7, 0));
-  g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8), '#c98a5e', w * 0.4, 0.7, 0));
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.25), new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg), side: THREE.DoubleSide }));
-  s.position.y = 1.35;
-  g.add(s);
-  return g;
-}
 
 // 🧭 맵 이동 이정표 (기획 24-3, 그림 S-7 오기 전 임시): 기둥 + 화살표 팻말 [글자, 방향(1 = 오른쪽, -1 = 왼쪽), 색]
 function signpost(arrows) {
@@ -92,36 +84,53 @@ function signpost(arrows) {
   });
   return g;
 }
-// 🪵 캠프 나무 표지판 (기획 24-4-1, 그림 C-1 오기 전 임시) — 글자는 판 폭에 맞춰 줄임. 다가가면 커짐(main.js 가 m.signs 를 키움)
+// 🪵 캠프 나무 표지판 (기획 24-4-1) — 그림 C-1 판 위에 글자, 판 폭에 맞춰 줄임. 다가가면 커짐(main.js 가 m.signs 를 키움)
+// 🪵 그림 C-1 camp-sign-board (판 비어 있음, 겨울 12/15~1/6 은 눈 쌓인 판) 위에 게임이 글자를 씀
+// 원본 1448×1086 중 그림이 있는 곳 x 205~1235 · y 110~1005 만 씀. 판 가운데 = 위에서 37%
+const SIGN_CROP = [205, 110, 1030, 895], SIGN_TEXT_Y = 0.369;
+let signImg = null;
+function signArt() {
+  if (!signImg) {
+    signImg = new Promise((res) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = isWinter() ? '/camp/sign-board-snow.webp' : '/camp/sign-board.webp';
+    });
+  }
+  return signImg;
+}
 function campSign(m, text, x, z, rotY = 0) {
   const c = document.createElement('canvas');
   c.width = 512;
-  c.height = 160;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#b07a4a';
-  ctx.beginPath();
-  ctx.roundRect(6, 6, 500, 148, 26);
-  ctx.fill();
-  ctx.strokeStyle = '#7a5236';
-  ctx.lineWidth = 8;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(122, 82, 54, 0.35)';
-  ctx.lineWidth = 3;
-  for (const y of [52, 108]) { ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(482, y + 4); ctx.stroke(); } // 나뭇결
-  let fs = 80;
-  ctx.font = `${fs}px "Jua", "Malgun Gothic", sans-serif`;
-  while (ctx.measureText(text).width > 460 && fs > 30) ctx.font = `${(fs -= 2)}px "Jua", "Malgun Gothic", sans-serif`;
-  ctx.fillStyle = '#fff8e8';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 256, 84);
+  c.height = Math.round((512 * SIGN_CROP[3]) / SIGN_CROP[2]);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  signArt().then((im) => {
+    const ctx = c.getContext('2d');
+    if (im) {
+      const k = im.naturalWidth / 1448; // 줄인 그림 배율
+      ctx.drawImage(im, SIGN_CROP[0] * k, SIGN_CROP[1] * k, SIGN_CROP[2] * k, SIGN_CROP[3] * k, 0, 0, c.width, c.height);
+    }
+    let fs = 84;
+    ctx.font = `${fs}px "Jua", "Malgun Gothic", sans-serif`;
+    while (ctx.measureText(text).width > 430 && fs > 30) ctx.font = `${(fs -= 2)}px "Jua", "Malgun Gothic", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 9;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#fff3dc'; // 밝은 나무판 위에서 잘 읽히게: 진한 갈색 글자 + 크림 테두리
+    ctx.strokeText(text, 256, c.height * SIGN_TEXT_Y + 4);
+    ctx.fillStyle = '#5a2e14';
+    ctx.fillText(text, 256, c.height * SIGN_TEXT_Y + 4);
+    tex.needsUpdate = true;
+  });
+  const W = 2.2, H = (W * SIGN_CROP[3]) / SIGN_CROP[2];
   const g = new THREE.Group();
-  g.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.4, 8), '#7a5236', 0, 0.7, 0));
-  const board = new THREE.Group();
-  board.position.y = 1.4;
-  board.add(new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.66), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+  const board = new THREE.Group(); // 다가가면 커짐 (땅에서부터)
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: '#e9e4f2' }));
+  pl.position.y = H / 2;
+  board.add(pl);
   g.add(board);
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
@@ -478,11 +487,13 @@ export function campMap(state) {
   // 🛏️ 해먹 (북동쪽, 앉아서 쉬기 — 기력 조금씩)
   const ham = new THREE.Group();
   ham.position.set(8, 0, -5);
-  for (const x of [-1.5, 1.5]) ham.add(mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.8, 8), '#7a5236', x, 0.9, 0));
-  const net = mesh(new THREE.SphereGeometry(1.4, 16, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), '#ff9ec4', 0, 1.65, 0);
-  net.scale.set(1.05, 0.7, 0.42);
-  ham.add(net);
-  ham.add(mesh(new THREE.BoxGeometry(0.5, 0.12, 0.3), '#ffffff', -0.5, 0.78, 0)); // 베개
+  { // 그림 C-7 camp-hammock-night (나무 두 그루 + 해먹, 둥근 별밤 배경은 투명하게 뺀 판) — 카메라 쪽(+z)을 보는 판
+    const tex = new THREE.TextureLoader().load('/camp/hammock.webp');
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: '#e6e0f0' }));
+    pl.position.set(0, 1.5, -0.2); // 그림 아래 풀밭(위에서 85%)이 땅에 닿게
+    ham.add(pl);
+  }
   R.add(ham);
   m.colliders.push({ x: 6.5, z: -5, r: 0.25 }, { x: 9.5, z: -5, r: 0.25 });
   const hamSeat = { pos: new THREE.Vector3(8, 0, -4.6), ang: Math.atan2(8, -4.6), i: m.seats.length, hammock: true };
@@ -496,18 +507,16 @@ export function campMap(state) {
     m.onsen = O;
     const og = new THREE.Group();
     og.position.copy(O);
-    const water = new THREE.Mesh(new THREE.CircleGeometry(RAD, 36), new THREE.MeshStandardMaterial({ color: '#7fd6d0', emissive: '#2a8f9a', emissiveIntensity: 0.55, roughness: 0.2, transparent: true, opacity: 0.93 }));
+    // 그림 C-2 camp-onsen 1448×1086 (그림 있는 곳 x 120~1297 · y 81~951). 탕 폭이 그림 폭의 약 80% → 판 폭 = 탕 지름 / 0.8
+    // 땅에 눕히고 세로를 1/sin(40°) 만큼 늘림 (캠프 카메라 높이 11 · 뒤 13 = 40° 내려다봄) → 화면에선 그린 시점 그대로
+    const otex = new THREE.TextureLoader().load('/camp/onsen.webp');
+    otex.colorSpace = THREE.SRGBColorSpace;
+    const OW = (RAD * 2 + 0.6) / 0.8, OD = (OW * (1086 / 1448)) / Math.sin(Math.atan2(11, 13));
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(OW, OD), new THREE.MeshBasicMaterial({ map: otex, transparent: true, alphaTest: 0.35, color: '#eae6f4' }));
     water.rotation.x = -Math.PI / 2;
-    water.position.y = 0.42;
+    water.position.set(0, 0.03, -0.25); // 그림 속 물 가운데가 온천 자리(O)에 오게 살짝 뒤로
+    water.renderOrder = -1;
     og.add(water);
-    og.add(mesh(new THREE.CylinderGeometry(RAD, RAD, 0.4, 36), '#3d6f78', 0, 0.2, 0)); // 물 아래 (어두운 안쪽)
-    for (let k = 0; k < 22; k++) { // 돌 테두리
-      const a = (k / 22) * Math.PI * 2, s = 0.32 + rand() * 0.16;
-      const st = mesh(new THREE.DodecahedronGeometry(s, 0), k % 3 ? '#8a8f99' : '#a3a7b0', Math.cos(a) * (RAD + 0.12), 0.25, Math.sin(a) * (RAD + 0.12));
-      st.scale.y = 0.75;
-      st.rotation.set(rand() * 3, rand() * 3, 0);
-      og.add(st);
-    }
     // 김: 반투명 하얀 구름 덩어리가 천천히 오르며 사라짐
     const sc = document.createElement('canvas');
     sc.width = sc.height = 64;
@@ -540,7 +549,6 @@ export function campMap(state) {
         p.scale.setScalar(0.5 + k * 1.1);
         p.material.opacity = Math.sin(k * Math.PI) * 0.32;
       }
-      water.material.emissiveIntensity = 0.5 + Math.sin(t * 1.3) * 0.08;
     });
     campSign(m, '♨️ 온천', -7.4, -1.6, 0.9);
     addTarget(m, { type: 'onsen', pos: O, r: RAD + 1.6, obj: og, label: () => '♨️ 온천 들어가기', act: (g) => g.soakOnsen() });
@@ -555,9 +563,7 @@ export function campMap(state) {
     const a = rand() * Math.PI * 2, r = 0.6 + rand() * 2;
     R.add(mesh(new THREE.SphereGeometry(0.06, 6, 5), ['#fff6d0', '#c9a0ff', '#ffffff'][k % 3], -1 + Math.cos(a) * r, 0.24, -10.5 + Math.sin(a) * r, { cast: false }));
   }
-  const starSign = signBoard('별보기 언덕', '#3a3570', '#fff6d0', 1.6);
-  starSign.position.set(1.6, 0, -8.4);
-  R.add(starSign);
+  campSign(m, '⭐ 별보기 언덕', 1.6, -8.4); // 그림 C-1 판
   m.hill = new THREE.Vector3(-1, 0, -10.5);
   // 별똥별: 하늘을 가로지르는 빛줄기 (21시 이후 몇 초~십몇 초마다)
   const streak = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.22, 4.5, 8), new THREE.MeshBasicMaterial({ color: '#fff6d0', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
@@ -615,6 +621,11 @@ export function campMap(state) {
     t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
     R.add(t);
     if (r < 17.5) m.colliders.push({ x: t.position.x, z: t.position.z, r: 0.5 });
+    // 🌲 카메라와 캐릭터 사이에 오면 반투명 (세로 폰에서 앞쪽 소나무가 캐릭터를 가리던 것, 12/13) — main.js 가 m.fadeTrees 를 처리
+    if (Math.sin(a) > 0) { // 카메라 쪽(남쪽, +z) 나무만
+      t.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
+      (m.fadeTrees ||= []).push({ obj: t, h: 1.6 * t.scale.x, r: 1.0 * t.scale.x, op: 1 });
+    }
   }
   const flies = [];
   const flyMat = new THREE.MeshBasicMaterial({ color: '#e6ff8a', transparent: true });
