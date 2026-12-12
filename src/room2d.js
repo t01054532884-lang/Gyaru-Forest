@@ -727,6 +727,12 @@ function drawNana(n = S.nana) {
     ctx.ellipse(sx, sy, 34, 13, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  if (n.me && S.mode === 'view') {
+    // 내가 침대에 막 누우면 한 번 알림 (내 방이면 main 이 '잘까요?')
+    const lying = seat?.[3] === 'lie';
+    if (lying && !S.meLying) S.opts?.onLie?.();
+    S.meLying = lying;
+  }
   ctx.translate(sx, sy - bob);
   if (seat?.[3] === 'lie') {
     // 🛏️ 누운 자세 (제작자 12/13 "몸이 떠 있고 다리가 침대 밖으로"): 침대 긴 방향(안 뒤집기 = 쿼터뷰 x축, 뒤집기 = z축)으로 눕히고

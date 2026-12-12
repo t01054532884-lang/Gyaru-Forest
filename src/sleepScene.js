@@ -78,3 +78,35 @@ export async function showSleepScene(outfit, ms = 2600) {
   setTimeout(() => el.classList.remove('on'), 350);
   setTimeout(() => el.remove(), 1100);
 }
+
+// 🛏️ 내 방(홈피) 침대에서 자기 (제작자 12/13 "내 방에서 '자기'를 누르면 홈피에서 자고 일어난 것처럼")
+// 방 화면은 그대로 두고 (캐릭터는 이미 침대에 누워 있음) 위에 밤 하늘색을 천천히 덮고 Zz → 몇 초 뒤(또는 누르면) 아침
+const ROOM_CSS = `
+#room-sleep{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 45%,rgba(40,30,90,.55),rgba(14,10,40,.92));opacity:0;transition:opacity 1s ease}
+#room-sleep.on{opacity:1}
+#room-sleep .zz{position:absolute;left:50%;top:36%;font-family:'Jua',sans-serif;color:#fff;text-shadow:0 0 12px #9fb4ff;white-space:nowrap;animation:rs-z 2.4s ease-in infinite;opacity:0}
+#room-sleep .zz.b{animation-delay:.8s;font-size:1.25em}#room-sleep .zz.c{animation-delay:1.6s;font-size:1.5em}
+#room-sleep .moon{position:absolute;right:12%;top:12%;font-size:clamp(40px,10vw,64px);filter:drop-shadow(0 0 16px #fff6c0)}
+#room-sleep .hint{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-family:'Jua',sans-serif;font-size:13px;color:#fff;opacity:.8}
+@keyframes rs-z{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(40px,-90px);opacity:0}}
+`;
+export function showRoomSleep(ms = 2600) {
+  return new Promise((done) => {
+    if (!document.getElementById('room-sleep-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'room-sleep-css', textContent: ROOM_CSS }));
+    const el = document.createElement('div');
+    el.id = 'room-sleep';
+    el.innerHTML = `<div class="moon">🌙</div><div class="zz" style="font-size:clamp(22px,6vw,34px)">Z</div><div class="zz b" style="font-size:clamp(22px,6vw,34px)">z</div><div class="zz c" style="font-size:clamp(22px,6vw,34px)">z</div><div class="hint">쿨쿨… (누르면 아침으로)</div>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('on'));
+    let t = 0;
+    const end = () => {
+      if (t < 0) return;
+      clearTimeout(t);
+      t = -1;
+      done();
+      setTimeout(() => el.remove(), 700); // 아침 페이드가 덮은 뒤 치움
+    };
+    el.onclick = end;
+    t = setTimeout(end, ms);
+  });
+}

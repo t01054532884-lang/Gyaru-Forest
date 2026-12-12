@@ -206,7 +206,8 @@ export function plazaMap(root, world, npcs) {
     };
     addTarget(m, { type: 'wish', pos: new THREE.Vector3(-3.1, 0, -1.2), r: 1.4, obj: tr.group, label: () => '🎄 소원 빌기', act: (g) => g.xmasWish() });
   }
-  addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '💤 잠자기', act: (g) => g.askSleep('home') });
+  // 🏠 마을 집 = 내 방(홈피) 들어가는 문 (제작자 12/13: '내 방'은 홈피만. 자는 건 내 방 침대에서)
+  addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '🏠 내 방 들어가기', act: (g) => g.goRoom() });
   // 🧭 순자 할머니 바로 옆 이정표 — 다가가면 [🧭 맵 이동] → 맵 카드
   const post = signpost([['♨️ 힐링캠프', 1, '#ff8a3c'], ['🏠 내 방', -1, '#ff7fbf']]);
   post.position.set(3.5, 0, -4.9);
@@ -235,7 +236,7 @@ export function plazaMap(root, world, npcs) {
     },
     icons: [
       // [x, z, 아이콘, 라벨] — 라벨은 큰 지도(mapView)에 (제작자 12/11 "가게가 어디인지")
-      [0, 0, '⛲', '분수 광장'], [-9, -9, '🏠', '우리 집'], [10.5, 4, '🎀', '팬시숍'], [-11, 5, '👗', '꾸미기샵'], [13, -2.5, '💄', '메이크업샵'],
+      [0, 0, '⛲', '분수 광장'], [-9, -9, '🏠', '내 방 (집)'], [10.5, 4, '🎀', '팬시숍'], [-11, 5, '👗', '꾸미기샵'], [13, -2.5, '💄', '메이크업샵'],
       [-6.5, 17, '💇', '헤어살롱'], [0, 19, '☀️', '태닝샵'], [6.5, 17, '💉', '뷰티클리닉'], [15.5, 16.5, '💅', '네일숍'], [1, -7.5, '☕', '레트로 카페'],
     ],
   };
@@ -404,11 +405,11 @@ export function campMap(state) {
   R.add(tent);
   m.colliders.push({ x: -6.5, z: -4.5, r: 1.6 });
   m.tentWake = new THREE.Vector3(-5.2, 0, -2.6);
-  addTarget(m, { type: 'tent', pos: new THREE.Vector3(-5.6, 0, -3.3), r: 1.6, obj: tent, label: () => '💤 취침하기 (기력 회복)', act: (g) => g.askSleep('camp') });
+  addTarget(m, { type: 'tent', pos: new THREE.Vector3(-5.6, 0, -3.3), r: 1.6, obj: tent, label: () => '🏕️ 베이스캠프에서 취침', act: (g) => g.askSleep('camp') });
   // 🪵 장소마다 표지판 (기획 24-4-1) — 온천 표지판은 온천 만들 때
   campSign(m, '🔥 불멍하기', -1.9, 4.3);
   campSign(m, '🍖 바베큐', 1.9, 4.3);
-  campSign(m, '💤 취침하기 (기력 회복)', -3.7, -3.4, 0.5);
+  campSign(m, '🏕️ 베이스캠프 (취침)', -3.7, -3.4, 0.5);
 
   // 🎣 호숫가 (동쪽) + 나무 부두
   const lake = new THREE.Mesh(new THREE.CircleGeometry(3.4, 32), new THREE.MeshToonMaterial({ color: '#3d6fa8', transparent: true, opacity: 0.92 }));
@@ -654,7 +655,7 @@ export function campMap(state) {
       circle(ctx, P(0, 0), 9 * sc, '#6fa86a');
       for (const s of m.seats) circle(ctx, P(s.pos.x, s.pos.z), 0.6 * sc, '#c98a5e');
     },
-    icons: [[0, 0, '🔥', '모닥불'], [-6.5, -4.5, '⛺', '텐트'], [9.6, 3, '🎣', '낚시터'], [-6.8, 6.2, '🏪', '소라 매점'], [8, -5, '🛏️', '해먹'], [-1, -10.5, '⭐', '별 보기']],
+    icons: [[0, 0, '🔥', '모닥불'], [-6.5, -4.5, '🏕️', '베이스캠프 (취침)'], [9.6, 3, '🎣', '낚시터'], [-6.8, 6.2, '🏪', '소라 매점'], [8, -5, '🛏️', '해먹'], [-1, -10.5, '⭐', '별 보기']],
   };
   return m;
 }

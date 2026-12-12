@@ -705,10 +705,11 @@ const game = {
   },
   askSleep(where = 'home') {
     game.mode = 'dialog';
-    const title = where === 'camp' ? '⛺ 텐트' : '🏠 우리 집';
+    // 제작자 12/13: '내 방' = 내 홈피(2D 룸)에서만 쓰는 말. 자는 곳은 내 방 침대(room) · 캠프 🏕️ 베이스캠프(camp)
+    const title = where === 'camp' ? '🏕️ 베이스캠프' : '🛏️ 내 방 침대';
     game.ui.dialog(title, `지금 ${state.day}일째 ${formatTime(state.time)}이에요. 오늘은 이만 잘까요?`, [
       { label: '잘래 💤', fn: () => sleep(false, where) },
-      { label: '더 놀래', fn: () => game.endTalk() },
+      { label: where === 'room' ? '더 누워 있을래' : '더 놀래', fn: () => game.endTalk() },
     ]);
   },
   // 🏠 내 방 ↔ 🏘️ 마을 (내 방이라 5초 카운트다운 없이 바로). 남의 방에서 [🏠 내 방] = 귀가
@@ -1381,7 +1382,7 @@ function newDay(passedOut, where) {
     switchMap('room', null, null, true); // 리본룸: 아침엔 내 방에서
   }
   game.changed();
-  game.toast(passedOut ? '😵 너무 늦게까지 놀았어요… 집에서 눈을 떴어요' : `☀️ ${state.day}일째 아침! 굿모닝~`);
+  game.toast(passedOut ? '😵 너무 늦게까지 놀았어요… 내 방에서 눈을 떴어요' : `☀️ ${state.day}일째 아침! 굿모닝~`);
   setTimeout(() => game.toast(`💗 기력 ${eBefore} → ${Math.round(state.energy)}${passedOut ? ' (쓰러져서 조금만 찼어요)' : ''}`), 600);
   game.tutEvent('sleep');
 }
@@ -1431,7 +1432,7 @@ async function sleepBonus() {
 }
 
 function sleep(passedOut = false, where = 'home') {
-  const goodSleep = !passedOut && SLEEP_BONUS.on && state.time < SLEEP_BONUS.before && (where === 'camp' || where === 'home');
+  const goodSleep = !passedOut && SLEEP_BONUS.on && state.time < SLEEP_BONUS.before && (where === 'camp' || where === 'home' || where === 'room');
   if (game.mode === 'camp') game.standUp();
   if (game.mode === 'fish') game.stopFishing();
   game.cancelTeleport(true);
@@ -1443,6 +1444,8 @@ function sleep(passedOut = false, where = 'home') {
   const go = () => game.ui.fade(() => { newDay(passedOut, where); if (goodSleep) sleepBonus(); }, () => (game.mode = 'play'));
   // ⛺ 캠프 텐트에서 자면 텐트 안 화면(그림 C-4 + 잠옷 C-5)을 잠깐 보여 준 뒤 아침으로
   if (where === 'camp' && !passedOut) import('./sleepScene.js').then((s) => s.showSleepScene(game.outfit())).catch(() => {}).finally(go);
+  // 🛏️ 내 방 침대: 누운 채로 방이 어두워지고 Zz → 아침 (내 방에서 그대로 일어남)
+  else if (where === 'room' && !passedOut) import('./sleepScene.js').then((s) => s.showRoomSleep()).catch(() => {}).finally(go);
   else go();
 }
 
@@ -2060,6 +2063,8 @@ const view2DOpts = () => ({
   },
   onTapPerson: (p) => game.mode === 'play' && game.openProfile(p.me ? { me: true } : { uid: p.key, nick: (p.label || '').split(' · ')[0], outfit: p.outfit }),
   onToast: (t) => game.toast(t),
+  // 🛏️ 내 방 침대에 누우면 '잘까요?' (남의 방에선 눕기만)
+  onLie: () => { if (!game.roomOwner && game.mode === 'play') game.askSleep('room'); },
 });
 let splashOff = false, splashFrames = 0;
 function update2DRoom() {
