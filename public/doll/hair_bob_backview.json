@@ -1,0 +1,12 @@
+{
+  "style": "bob",
+  "edit": "edit-back-hair-bob.webp",
+  "st": 0.5411,
+  "fit": 1.04,
+  "part": true,
+  "hairRef": {
+    "v10": 0.812,
+    "v90": 0.945
+  },
+  "comps": 1
+}

@@ -78,11 +78,14 @@ const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 
 // 🖼️ 실제 그림 부품 — server/tools/extract-layer.mjs 로 뽑은 PNG (mask = 머리색 곱하기, fixed = 선·리본)
 // 실제 그림 부품 한 장 = mask(곱하기 색칠: 머리색·옷 색·렌즈 색) · skin(맨살 → 피부색) · fixed(선·무늬·고정 색)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
+const BACKVIEW = ['long', 'twin', 'bob']; // 똥머리는 초안이 번 1개(앞 그림은 2개)라 다시 받는 중 — 코드 뒤통수 그대로
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
 // 편집본 v1 (관리자팀 7e03d39, 얼굴 비운 기본 몸 B1 위에서 하나씩) — server/tools/extract-all-v1.sh 로 뽑음
 const REAL = {
   body: { front: { mask: null, skin: '/doll/body_mask.png', fixed: '/doll/body_fixed.png' }, back: { mask: null, skin: '/doll/body_back_mask.png', fixed: '/doll/body_back_fixed.png' } },
   hair_long: RH('long'), hair_bob: RH('bob'), hair_twin: RH('twin'), hair_bun: RH('bun'),
+  // 💇 뒷모습 머리 실제 그림 (기획 23번 H-B, server/tools/back-hair.mjs) — 없는 스타일은 앞 그림 뒷머리 + 코드 뒤통수
+  backview: Object.fromEntries(BACKVIEW.map((h) => [h, { mask: `/doll/hair_${h}_backview_mask.png`, fixed: `/doll/hair_${h}_backview_fixed.png`, skin: null, line: null }])),
   items: {
     crop: R3('top-nana-crop'), tee: R3('top-basic-tee'), heart_tee: R3('top-heart-tee'),
     shorts: R3('bottom-nana-shorts'), skirt: R3('bottom-basic-skirt'), pleats: R3('bottom-heart-pleats'),
@@ -332,6 +335,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic
       L.push({ n: 7, name: 'face', stages: [...eyeFx, 'lip', 'mole', 'point'] });
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
+  } else if (real && REAL.backview[hs]) {
+    L.push({ n: 1, name: 'hairBack', part: REAL.backview[hs], color: o.hair });
   } else if (real && REAL['hair_' + hs]) {
     // 💇 뒷모습 (제작자 12/11 "뒷머리 모양이 부자연스러움"): 실제 그림 머리(앞 모습의 뒷머리 = 어깨 뒤로 내려오는 머리)를 그대로 쓰고,
     // 얼굴 자리 구멍만 뒤통수(코드)로 메움 → 앞모습과 같은 머리 모양·결

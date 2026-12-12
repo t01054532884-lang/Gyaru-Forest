@@ -1,0 +1,12 @@
+{
+  "style": "twin",
+  "edit": "edit-back-hair-twin.webp",
+  "st": 0.5411,
+  "fit": 1.12,
+  "part": true,
+  "hairRef": {
+    "v10": 0.816,
+    "v90": 0.961
+  },
+  "comps": 1
+}

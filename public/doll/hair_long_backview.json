@@ -1,0 +1,12 @@
+{
+  "style": "long",
+  "edit": "edit-back-hair-long.webp",
+  "st": 0.5411,
+  "fit": false,
+  "part": false,
+  "hairRef": {
+    "v10": 0.839,
+    "v90": 0.976
+  },
+  "comps": 1
+}
