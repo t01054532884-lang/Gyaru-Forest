@@ -1,5 +1,79 @@
 import * as THREE from 'three';
 import { mat, mesh, rng, heartGeometry, signTexture } from './util.js';
+import { isWinter } from './winter.js';
+
+// 🏘️ 마을 건물 그림 (14번 bld-*, 12/13): 상자·원기둥 건물을 그림 판으로 바꿈
+//  public/bld/<id>(-snow).webp — 원본(1254px 안팎)을 투명 여백 잘라 640px 로. 그림 아래 가운데 = 땅에 닿는 자리
+//  [그림 폭, 높이(px), 간판: 가운데 x·y 비율, 간판 폭 비율]  (간판판은 비어 있어서 가게 이름을 게임이 씀)
+const BLD = {
+  home: [537, 640, null],
+  'fancy-lulu': [640, 574, [0.405, 0.255, 0.33]],
+  'wear-mina': [472, 640, [0.355, 0.165, 0.42]],
+  'makeup-sera': [593, 640, [0.33, 0.445, 0.33]],
+  hair: [640, 601, [0.405, 0.3, 0.27]],
+  tanning: [640, 573, [0.39, 0.33, 0.4]],
+  clinic: [610, 640, [0.41, 0.385, 0.22]],
+  nail: [640, 545, [0.36, 0.33, 0.42, 0.085]], // 간판이 커서 글씨도 크게 (4번째 = 글씨 높이 비율)
+  'fountain-heart': [578, 640, null],
+  'garden-plot': [640, 516, null],
+};
+// 판 하나: 원점 = 그림 아래 가운데, 카메라 쪽(+z)을 봄. w = 세상 폭
+function bldArt(id, w, sign) {
+  const [pw, ph, sp] = BLD[id];
+  const h = (w * ph) / pw;
+  const geo = new THREE.PlaneGeometry(w, h);
+  geo.translate(0, h / 2, 0);
+  const cv = document.createElement('canvas');
+  cv.width = pw;
+  cv.height = ph;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const im = new Image();
+  im.onload = () => {
+    const c = cv.getContext('2d');
+    c.drawImage(im, 0, 0, pw, ph);
+    if (sign && sp) {
+      // 간판 글씨: 진한 분홍 + 흰 테두리, 간판 폭에 맞춰 크기
+      const [sx, sy, sw, fk = 0.06] = sp;
+      let fs = Math.round(ph * fk);
+      c.font = `900 ${fs}px "Jua", "Apple SD Gothic Neo", sans-serif`;
+      while (fs > 10 && c.measureText(sign).width > sw * pw) { fs -= 1; c.font = `900 ${fs}px "Jua", "Apple SD Gothic Neo", sans-serif`; }
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineJoin = 'round';
+      c.lineWidth = Math.max(3, fs * 0.22);
+      c.strokeStyle = '#ffffff';
+      c.strokeText(sign, sx * pw, sy * ph);
+      c.fillStyle = '#b3306e';
+      c.fillText(sign, sx * pw, sy * ph);
+    }
+    tex.needsUpdate = true;
+  };
+  im.src = `/bld/${id}${isWinter() ? '-snow' : ''}.webp`;
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.35 }));
+  m.castShadow = false;
+  m.receiveShadow = false;
+  return m;
+}
+const SHADOW_GEO = new THREE.CircleGeometry(1, 28);
+const SHADOW_MAT = new THREE.MeshBasicMaterial({ color: '#3a5a2a', transparent: true, opacity: 0.18, depthWrite: false });
+// 도형 건물 그룹을 비우고 그 자리에 그림 판 (그룹 회전은 풀어서 판이 늘 카메라 쪽을 보게)
+function toArt(g, id, w, sign, dz = 0) {
+  g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose?.(); } });
+  g.clear();
+  g.rotation.set(0, 0, 0);
+  const a = bldArt(id, w, sign);
+  a.position.z = dz;
+  g.add(a);
+  // 바닥 그림자 (그림 판은 그림자를 안 드리워서 떠 보임 → 아래에 옅은 타원)
+  const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
+  sh.rotation.x = -Math.PI / 2;
+  sh.scale.set(w * 0.5, w * 0.22, 1);
+  sh.position.set(0, 0.03, dz - w * 0.12);
+  g.add(sh);
+  return a;
+}
 
 export const ISLAND_R = 30;
 
@@ -53,18 +127,10 @@ export function buildWorld(scene) {
 
   // ── 광장 + 하트 분수 ────────────────────────
   scene.add(mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.025, 40), '#f7e3c4', 0, 0.013, 0, { cast: false, receive: true }));
-  scene.add(mesh(new THREE.CylinderGeometry(1.45, 1.55, 0.45, 28), '#f8f4ff', 0, 0.22, 0, { receive: true }));
-  scene.add(mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.06, 28), '#a9ecff', 0, 0.44, 0, { cast: false }));
-  scene.add(mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 12), '#f8f4ff', 0, 0.85, 0));
-  scene.add(mesh(new THREE.CylinderGeometry(0.55, 0.3, 0.16, 20), '#f8f4ff', 0, 1.3, 0));
-  const fountainHeart = new THREE.Mesh(heartGeometry(0.7, 0.18), mat('#ff7fbf'));
-  fountainHeart.position.set(0, 1.85, 0);
-  fountainHeart.castShadow = true;
-  scene.add(fountainHeart);
-  updaters.push((t) => {
-    fountainHeart.rotation.y = t * 0.8;
-    fountainHeart.position.y = 1.85 + Math.sin(t * 2) * 0.08;
-  });
+  // 하트 분수 = 그림 bld-fountain-heart (겨울판은 물가에 눈). fountainHeart = 이 판 (겨울 트리가 덮을 때 숨김)
+  const fountain = new THREE.Group();
+  scene.add(fountain);
+  const fountainHeart = toArt(fountain, 'fountain-heart', 3.7, null, 0.2);
   colliders.push({ x: 0, z: 0, r: 1.55 });
 
   // ── 내 집 ──────────────────────────────────
@@ -229,12 +295,14 @@ export function buildWorld(scene) {
   const farmOrigin = new THREE.Vector3(4, 0, -11);
   const fx1 = 3.2, fx2 = 10.3, fz1 = -11.8, fz2 = -6.9;
   const gateA = 6.0, gateB = 7.6;
+  const fenceG = new THREE.Group(); // 울타리 도형 → 아래에서 그림(bld-garden-plot)으로 바꿈 (충돌은 그대로)
+  scene.add(fenceG);
   function fenceLine(x1, z1, x2, z2) {
     const len = Math.hypot(x2 - x1, z2 - z1);
     const n = Math.max(1, Math.round(len / 0.9));
     for (let i = 0; i <= n; i++) {
       const x = x1 + ((x2 - x1) * i) / n, z = z1 + ((z2 - z1) * i) / n;
-      scene.add(mesh(new THREE.BoxGeometry(0.14, 0.7, 0.14), '#fff6ea', x, 0.35, z));
+      fenceG.add(mesh(new THREE.BoxGeometry(0.14, 0.7, 0.14), '#fff6ea', x, 0.35, z));
       colliders.push({ x, z, r: 0.22 });
       if (i < n) {
         const mx = x + (x2 - x1) / n / 2, mz = z + (z2 - z1) / n / 2;
@@ -244,7 +312,7 @@ export function buildWorld(scene) {
     for (const y of [0.25, 0.52]) {
       const rail = mesh(new THREE.BoxGeometry(0.06, 0.08, len), '#fff6ea', (x1 + x2) / 2, y, (z1 + z2) / 2);
       rail.rotation.y = Math.atan2(x2 - x1, z2 - z1);
-      scene.add(rail);
+      fenceG.add(rail);
     }
   }
   fenceLine(fx1, fz1, fx2, fz1);
@@ -260,8 +328,20 @@ export function buildWorld(scene) {
   crow.add(mesh(new THREE.ConeGeometry(0.3, 0.55, 10), '#ff9ec4', 0, 1.0, 0));
   crow.add(mesh(new THREE.SphereGeometry(0.22, 14, 12), '#fff3c4', 0, 1.55, 0));
   crow.add(mesh(new THREE.ConeGeometry(0.3, 0.25, 12), '#ffe38a', 0, 1.78, 0));
-  scene.add(crow);
-  colliders.push({ x: 11.3, z: -7.5, r: 0.35 });
+  // 허수아비는 밭 그림 안에 있어서 도형은 안 씀
+  crow.traverse((o) => o.isMesh && o.geometry.dispose());
+  fenceG.position.set((fx1 + fx2) / 2, 0, fz2 - 0.6);
+  toArt(fenceG, 'garden-plot', 7.6, null);
+
+  // 🏘️ 건물 그림으로 바꾸기 (그림 폭은 옛 상자 + 옆면이 보이는 만큼)
+  toArt(house, 'home', 4.6, null, 0.4);
+  toArt(stall, 'fancy-lulu', 4.0, '루루 팬시숍');
+  toArt(shop, 'wear-mina', 3.8, '미나 꾸미기', 0.3);
+  toArt(beauty, 'makeup-sera', 4.4, '세라 메이크업');
+  toArt(hair, 'hair', 4.6, '헤어살롱 레나');
+  toArt(tan, 'tanning', 4.6, '태닝샵 썬샤인');
+  toArt(clinic, 'clinic', 4.4, '뷰티클리닉');
+  toArt(nail, 'nail', 4.6, '네일숍 리코');
 
   // ── 자연물 배치 ─────────────────────────────
   const zones = [

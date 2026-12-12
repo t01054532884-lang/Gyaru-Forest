@@ -180,9 +180,9 @@ export function plazaMap(root, world, npcs) {
   // ❄️ 겨울 시즌 (기획 24-1): 분수 위에 큰 트리 + 하트 대신 · 이정표 둘레 전구 줄 · 🎄 소원 빌기(하루 1번)
   if (isWinter()) {
     const tr = xmasTree(0.85);
-    tr.group.position.set(0, 0.45, 0);
+    // 12/13: 분수가 그림(겨울판 = 눈 얹은 분수)이 되어 트리는 분수 바로 뒤에 (분수를 가리지 않게)
+    tr.group.position.set(0, 0, -2.7);
     root.add(tr.group);
-    if (world.fountainHeart) world.fountainHeart.visible = false;
     const strs = [];
     // 광장 둘레 전구 줄: 분수 둘레 8개 기둥 사이
     const poles = [];
