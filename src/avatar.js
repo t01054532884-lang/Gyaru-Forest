@@ -50,12 +50,14 @@ export const FACE_PARTS = {
     title: '눈', icon: '👁️', def: 'normal',
     list: {
       normal: { name: '보통 눈', ready: true, iris: { dx: 0, dy: 0, k: 1 } },
-      // 12/13 그림(face-hair-15) 값: server/tools/face-part.mjs 가 뽑은 눈 안쪽(public/doll/face-parts.json)에 맞춤. mx = 좌우 대칭 이동(왼눈 +, 오른눈 −)
-      small: { name: '작은 눈', ready: true, iris: { dx: 1.5, mx: 11.8, dy: 5.8, k: 0.7 } },
-      // 큰 눈 12/13 제작자 "너무 커요, 실제 눈 기준" → 그림을 가로 0.86·세로 0.78 로 줄임 (server/tools/eye-scale.mjs), 홍채는 위가 윗눈꺼풀에 살짝 가리게
-      big: { name: '큰 눈', ready: true, iris: { dx: 2.9, mx: 17.3, dy: -9, k: 1.16 } },
-      droopy: { name: '처진 눈', ready: true, iris: { dx: 2, mx: 22, dy: 5.7, k: 0.84 } },
-      cat: { name: '고양이 눈', ready: true, iris: { dx: 2.1, mx: 18.1, dy: 8.4, k: 0.95 } },
+      // 12/13 새 그림(15번 눈 6종, 아몬드형·흰자 칠함): server/tools/face-part.mjs --dy -39 (01 몸 틀 → 게임 몸 틀), 흰자 = _white 레이어(홍채 밑)
+      // iris = 흰자 자리(public/doll/face-parts.json)에 맞춤 — 지름 ≈ 흰자 높이 ×1.7, 가운데는 지름의 18% 위 (기본 홍채 윗부분의 눈꺼풀 선·진한 그늘이 새 윗눈꺼풀 밖으로 가려지게). mx = 좌우 대칭 이동(왼눈 +, 오른눈 −)
+      // clear(새, 12/13): 서버 docs/supabase-schema-32-face-parts.sql 눈 목록에도 넣음 (schema-32 적용 전엔 다른 파츠처럼 서버가 무시)
+      clear: { name: '또렷한 눈', ready: true, white: true, iris: { dx: 2.5, mx: 9.3, dy: -10.5, k: 0.97, clean: true } },
+      small: { name: '작은 눈', ready: true, white: true, iris: { dx: 1.6, mx: 11.3, dy: -9, k: 0.81, clean: true } },
+      big: { name: '큰 눈', ready: true, white: true, iris: { dx: 2.4, mx: 7.5, dy: -15.8, k: 1.12, clean: true } },
+      droopy: { name: '처진 눈', ready: true, white: true, iris: { dx: 1.2, mx: 13.2, dy: -8.9, k: 0.86, clean: true } },
+      cat: { name: '고양이 눈', ready: true, white: true, iris: { dx: -0.1, mx: 14.7, dy: -5.8, k: 0.71, clean: true } },
     },
   },
   nose: {

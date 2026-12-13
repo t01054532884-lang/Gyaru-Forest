@@ -1,4 +1,4 @@
--- 👁️👃👄 얼굴 파츠 (기획 23 추가 2, 제작자 12/12): 눈 5 · 코 4 · 입술 5 — 외형 데이터 body.eyes · body.nose · body.lips
+-- 👁️👃👄 얼굴 파츠 (기획 23 추가 2, 제작자 12/12): 눈 5(+12/13 또렷한 눈 clear) · 코 4 · 입술 5 — 외형 데이터 body.eyes · body.nose · body.lips
 -- ⚠️ 아직 적용하지 않음 (제작자 확인 필요). 적용 순서: docs/supabase-catalog.sql (body:eyes·nose·lips 가격 줄) → 이 파일
 -- 적용 전에도 화면은 안전: 그림이 없어 기본값만 고를 수 있고, 지금 eco_body 는 모르는 키를 그냥 무시함 (body 에 안 남음 → 기본으로 보임)
 -- 값 목록은 src/avatar.js FACE_PARTS 와 같아야 함 (기본값: eyes normal · nose dot · lips basic)
@@ -7,7 +7,7 @@
 create or replace function public.eco_body(new_body jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r player_economy; cost integer := 0; b jsonb; hs text; free boolean; k text; v text;
-  parts constant jsonb := '{"eyes":["normal","small","big","droopy","cat"],"nose":["dot","small","line","button"],"lips":["basic","small","full","heart","pout","smile"]}'::jsonb;
+  parts constant jsonb := '{"eyes":["normal","clear","small","big","droopy","cat"],"nose":["dot","small","line","button"],"lips":["basic","small","full","heart","pout","smile"]}'::jsonb;
   defs constant jsonb := '{"eyes":"normal","nose":"dot","lips":"basic"}'::jsonb;
 begin
   r := eco_row();

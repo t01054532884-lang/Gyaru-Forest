@@ -13,8 +13,11 @@ import path from 'node:path';
 
 const argv = process.argv.slice(2);
 const OUT = argv.includes('--out') ? argv[argv.indexOf('--out') + 1] : 'public/doll';
-const files = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--out');
-const T = { w: 1024, h: 1536 }, ST = 0.542, OX = 52, OY = 152;
+const files = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--out' && argv[i - 1] !== '--dy');
+// --dy N: 위아래로 옮기기 (템플릿 px). 12/13 눈 6종(15번)은 01 몸 틀 기준이라 눈이 B1 요청 자리(y 660)보다 71px(1696 기준) 아래 → --dy -38
+//   (배율·좌우는 이 틀 그대로 맞음 — 01 몸 머리 폭 471 → body_fixed 420 = 0.892 ≈ 0.542×1024/1696). 입력 크기는 1696×2528 비율이면 아무 크기나
+const DY = argv.includes('--dy') ? Number(argv[argv.indexOf('--dy') + 1]) : 0;
+const T = { w: 1024, h: 1536 }, ST = 0.542, OX = 52, OY = 152 + DY;
 const REF = [246, 199, 168]; // 그림을 그린 피부색 근처 (기본 피부 #f6c7a8) — 코 그림자를 이 색에 대한 비율로
 const TEETH = new Set(['smile']);
 
@@ -34,7 +37,14 @@ for (const f of files) {
   if (!m) { console.error('이름이 face-<eyes|nose|lips>-<id>.png 가 아님:', f); continue; }
   const [, kind, id] = m, name = `face-${kind}-${id}`;
   const d = await toTemplate(f), N = T.w * T.h;
-  const mask = new Uint8ClampedArray(N * 4), skin = new Uint8ClampedArray(N * 4), fixed = new Uint8ClampedArray(N * 4);
+  const mask = new Uint8ClampedArray(N * 4), skin = new Uint8ClampedArray(N * 4), fixed = new Uint8ClampedArray(N * 4), white = new Uint8ClampedArray(N * 4);
+  // 12/13 눈 6종: 흰자가 칠해져 있음 → 흰자는 white 레이어(홍채 밑), 선·속눈썹만 fixed(홍채 위), clip = 흰자 자리
+  // 흰자 = 밝은 회백색(흰자 그림자 포함). 선·속눈썹(진한 갈색)만 fixed 에 남겨야 홍채 위에 회색 줄이 안 생김
+  const isWhite = (r, g, b, a) => a > 60 && 0.3 * r + 0.59 * g + 0.11 * b > 140 && Math.max(r, g, b) - Math.min(r, g, b) < 70;
+  const isWhiteCore = (r, g, b, a) => a > 120 && Math.min(r, g, b) > 185 && Math.max(r, g, b) - Math.min(r, g, b) < 40;
+  let whites = 0;
+  if (kind === 'eyes') for (let p = 0; p < N; p++) if (isWhiteCore(d[p * 4], d[p * 4 + 1], d[p * 4 + 2], d[p * 4 + 3])) whites++;
+  const filled = whites > 2000;
   const put = (L, p, r, g, b, a) => { L[p * 4] = r; L[p * 4 + 1] = g; L[p * 4 + 2] = b; L[p * 4 + 3] = a; };
   let brow = 0;
   for (let p = 0; p < N; p++) {
@@ -43,7 +53,8 @@ for (const f of files) {
     const [s, v] = hsv(r, g, b);
     if (kind === 'eyes') {
       if (v > 0.55 && s > 0.3 && r > g + 40) { brow++; continue; } // 분홍 눈썹
-      put(fixed, p, r, g, b, a);
+      if (filled && isWhite(r, g, b, a)) put(white, p, r, g, b, a);
+      else put(fixed, p, r, g, b, a);
     } else if (kind === 'nose') {
       const k = (r / REF[0] + g / REF[1] + b / REF[2]) / 3;
       if (k > 1.04) put(fixed, p, 255, 255, 255, Math.min(255, Math.round(a * Math.min(1, (k - 1) * 4)))); // 하이라이트
@@ -73,7 +84,7 @@ for (const f of files) {
   }
   if (kind === 'eyes') {
     // 눈 안쪽 = 바깥에서 투명한 곳을 따라 못 닿는 투명 픽셀. 눈마다 가장 큰 덩어리 (속눈썹 사이 작은 구멍은 뺌)
-    const solid = (p) => fixed[p * 4 + 3] >= 100;
+    const solid = filled ? (p) => white[p * 4 + 3] < 100 : (p) => fixed[p * 4 + 3] >= 100; // 칠한 흰자면: 흰자가 아닌 곳이 '벽'
     const out = new Uint8Array(N), q = new Int32Array(N); let t = 0;
     const push = (p) => { if (!out[p] && !solid(p)) { out[p] = 1; q[t++] = p; } };
     for (let x = 0; x < T.w; x++) { push(x); push((T.h - 1) * T.w + x); }
@@ -95,6 +106,10 @@ for (const f of files) {
     for (let p = 0; p < N; p++) if (keep.has(comp[p])) for (const nb of [p, p - 1, p + 1, p - T.w, p + T.w, p - 2, p + 2, p - 2 * T.w, p + 2 * T.w]) put(clip, nb, 255, 255, 255, 255);
     await save(clip, `${name}_clip.png`);
     info[`eyes-${id}`] = two.map((c) => ({ cx: (c.x0 + c.x1) / 2, cy: (c.y0 + c.y1) / 2, w: c.x1 - c.x0 + 1, h: c.y1 - c.y0 + 1 }));
+  }
+  if (kind === 'eyes') {
+    if (filled) await save(white, `${name}_white.png`);
+    else if (fs.existsSync(path.join(OUT, `${name}_white.png`))) fs.unlinkSync(path.join(OUT, `${name}_white.png`));
   }
   await save(mask, `${name}_mask.png`);
   await save(skin, `${name}_skin.png`);

@@ -378,6 +378,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       const eyeId = facePart(o, 'eyes'), eyeShape = expr === 'basic' && eyeId !== FACE_PARTS.eyes.def;
       const iris = eyeShape ? FACE_PARTS.eyes.list[eyeId].iris : null;
       if (eyeShape) {
+        if (FACE_PARTS.eyes.list[eyeId].white) L.push({ n: 6, name: 'eyeWhite', part: { fixed: `/doll/face-eyes-${eyeId}_white.png` } }); // 칠한 흰자 (홍채 밑)
         L.push({ n: 6, name: 'eyes', part: { mask: REAL.eyes.basic.mask, irisFixed: REAL.eyes.basic.fixed, clip: REAL.part('eyes', eyeId).clip }, color: withDefault(o.makeup).lens.color, iris });
         L.push({ n: 6, name: 'eyeShape', part: { ...REAL.part('eyes', eyeId), mask: null } });
       } else L.push({ n: 6, name: 'eyes', part: REAL.eyes[expr] || REAL.eyes.basic, color: withDefault(o.makeup).lens.color });
@@ -442,7 +443,7 @@ function faceCanvas(makeup, big, expr, stages, iris) {
 // 얼굴 캔버스(512×448 좌표) → 템플릿: 눈 (142,220)·(370,220) → (412,560)·(612,560)
 const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 // 기본 눈(eyes_basic_mask) 홍채 원 — 눈 모양 파츠로 옮길 때 이 원만 잘라 씀 (윗눈꺼풀 선이 안 딸려 오게 반지름 조금 작게)
-const IRIS_AT = [[406, 506], [612, 508]], IRIS_R = 44;
+const IRIS_AT = [[406, 506], [612, 508]], IRIS_R = 44, CLEAN_R = 0.84;
 // 👁️ 렌즈 디자인 (기획 24 5-3): 기본 눈 그림의 실제 홍채 타원 (eyes_basic_fixed 에서 잰 값, 템플릿 좌표 [cx, cy, rx, ry])
 //   눈동자가 안쪽을 보고 있어서 IRIS_AT(잘라 옮길 때 쓰는 원)과 가운데가 조금 다름
 const LENS_AT = [[424, 514, 31, 38], [594, 516, 32, 38]];
@@ -591,15 +592,30 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       tx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), 0, 0);
       if (im.irisFixed) tx.drawImage(im.irisFixed, 0, 0, TW, TH);
       if (lensImg?.design) tx.drawImage(lensLayer(TW, TH, lensImg.design, lensImg.hl, l.color || '#3a2a33', false), 0, 0); // 👁️ 렌즈 디자인도 같이 옮김
+      if (l.iris.clean) {
+        // 새 눈(흰자 칠한 아몬드형, 12/13): 기본 홍채 윗부분엔 기본 눈의 윗눈꺼풀 선·흰자 틈이 섞여 있음 → 진한 홍채색 그라데이션으로 덮어 깨끗한 '윗부분 그늘'로
+        const hex = (l.color || '#3a2a33').replace('#', ''), n = parseInt(hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex, 16);
+        const dk = `rgb(${Math.round(((n >> 16) & 255) * 0.3 + 40 * 0.7)},${Math.round(((n >> 8) & 255) * 0.3 + 18 * 0.7)},${Math.round((n & 255) * 0.3 + 30 * 0.7)})`;
+        const gy = (y) => (y * TH) / BIG.h;
+        const gr = tx.createLinearGradient(0, gy(466), 0, gy(486));
+        gr.addColorStop(0, dk);
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        tx.fillStyle = dk;
+        tx.fillRect(0, gy(440), TW, gy(466) - gy(440));
+        tx.fillStyle = gr;
+        tx.fillRect(0, gy(466), TW, gy(486) - gy(466));
+      }
       tx.globalCompositeOperation = 'destination-in';
+      tx.fillStyle = '#000'; // 잘라내기는 불투명으로 (위 그라데이션 채우기가 남아 있으면 아래쪽이 지워짐)
       tx.beginPath();
-      for (const [cx, cy] of IRIS_AT) { tx.moveTo((cx + IRIS_R) * TW / BIG.w, cy * TH / BIG.h); tx.ellipse(cx * TW / BIG.w, cy * TH / BIG.h, IRIS_R * TW / BIG.w, IRIS_R * TH / BIG.h, 0, 0, Math.PI * 2); }
+      const IR = l.iris.clean ? IRIS_R * CLEAN_R : IRIS_R; // 새 눈: 기본 홍채 가장자리에 섞인 기본 눈 테두리·흰자를 빼고 안쪽만 (크기는 k 에서 1/CLEAN_R 배)
+      for (const [cx, cy] of IRIS_AT) { tx.moveTo((cx + IR) * TW / BIG.w, cy * TH / BIG.h); tx.ellipse(cx * TW / BIG.w, cy * TH / BIG.h, IR * TW / BIG.w, IR * TH / BIG.h, 0, 0, Math.PI * 2); }
       tx.fill();
       const ic = document.createElement('canvas');
       ic.width = canvas.width; ic.height = canvas.height;
       const ix = ic.getContext('2d');
       for (const [i, [ex, ey]] of [EYES.L, EYES.R].entries()) {
-        const half = 110, sx = ex - half, sy = ey - half, k = l.iris.k;
+        const half = 110, sx = ex - half, sy = ey - half, k = l.iris.k / (l.iris.clean ? CLEAN_R : 1);
         const cx = ex + (l.iris.dx + (l.iris.mx || 0) * (i ? -1 : 1)) * FACE_S, cy = ey + l.iris.dy * FACE_S;
         ix.drawImage(t, sx * (t.width / BIG.w), sy * (t.height / BIG.h), half * 2 * (t.width / BIG.w), half * 2 * (t.height / BIG.h),
           ox + (cx - half * k) * s, oy + (cy - half * k) * s, half * 2 * k * s, half * 2 * k * s);
