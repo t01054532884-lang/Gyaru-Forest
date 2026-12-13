@@ -361,9 +361,10 @@ const rodLine = (r) => `입질 ${r.wait[0]}~${r.wait[1]}초 · 희귀 물고기 
 function soraRods(npc, game, msg) {
   const s = game.state;
   const cur = game.rodLevel();
-  const opts = FISH_RODS.filter((r) => r.lv > 0).map((r) => {
+  const opts = [];
+  for (const r of FISH_RODS.filter((x) => x.lv > 0)) {
     const owned = r.lv <= cur;
-    return {
+    opts.push({
       icon: r.img || undefined, // 아이콘 이름(icons.js) — 그림이 오기 전엔 null 이라 그림 칸 없이 글자만 (26번 그림 요청)
       label: `${r.name} · ${owned ? (r.lv === cur ? '쓰는 중 ✔' : '더 좋은 걸 쓰는 중') : `${r.price.toLocaleString()}💰`} · ${rodLine(r)}`,
       disabled: owned || s.coins < r.price,
@@ -378,11 +379,22 @@ function soraRods(npc, game, msg) {
         game.changed();
         soraRods(npc, game, `${r.name} 득템! ${rodLine(r)} 🎣✨`);
       },
-    };
-  });
+    });
+    // 🎣 사기 전 체험: 낚싯대마다 무료 시험 던지기 1번 (다음 한 번 던질 때 그 낚싯대로)
+    if (!owned && !s.rodTried?.[r.id]) opts.push({
+      icon: r.img || undefined,
+      label: `🎣 ${r.name} 한 번 던져 보기 · 무료`,
+      fn: () => {
+        s.rodTried = { ...(s.rodTried || {}), [r.id]: true };
+        s.rodTrial = r.lv;
+        game.changed();
+        game.ui.dialog(npc.def.name, `자 빌려줄게! 호숫가 낚시 자리에서 다음 한 번은 ${r.name}(${rodLine(r)})로 던져져 🎣`, [{ label: '고마워 💕', fn: () => game.endTalk() }]);
+      },
+    });
+  }
   opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
   const mine = FISH_RODS[cur];
-  game.ui.dialog(npc.def.name, msg || `지금 ${mine.name} (${rodLine(mine)}) 쓰고 있네~ 생선은 하루 ${FISHING.dayCap}💰까지 사 줄게! (지금 ${s.coins}💰)`, opts);
+  game.ui.dialog(npc.def.name, msg || `지금 ${mine.name} (${rodLine(mine)}) 쓰고 있네~ 좋은 낚싯대는 더 빨리 낚여! 생선 판매 한도는 하루 ${FISHING.dayCap}💰로 똑같아 (지금 ${s.coins}💰)`, opts);
 }
 
 // ── 코코 (마을): 방 구경 입구 안내원 — "오늘의 방" 추천은 방 구경(list_rooms) 붙이면 열림

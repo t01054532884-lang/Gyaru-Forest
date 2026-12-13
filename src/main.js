@@ -1058,10 +1058,14 @@ const game = {
     player.position.copy(cur.fishSpot);
     player.rotation.y = cur.fishFace;
     setHeld(player, { type: 'rod' });
-    const [wMin, wMax] = game.rod().wait; // 낚싯대가 좋을수록 입질이 빨리 옴 (정해진 범위, 뽑기 없음)
-    fishing = { phase: 'wait', t: wMin + Math.random() * (wMax - wMin) };
+    // 시험 던지기(소라 매점, 낚싯대마다 1번)면 이번 한 번만 그 낚싯대
+    const trial = Number.isInteger(state.rodTrial) && state.rodTrial > game.rodLevel() ? FISH_RODS[state.rodTrial] : null;
+    if (state.rodTrial != null) { delete state.rodTrial; game.changed(); }
+    const rod = trial || game.rod();
+    const [wMin, wMax] = rod.wait; // 낚싯대가 좋을수록 입질이 빨리 옴 (정해진 범위, 뽑기 없음)
+    fishing = { phase: 'wait', t: wMin + Math.random() * (wMax - wMin), rod };
     cur.setBobber('wait');
-    game.ui.showFish(true, `🎣 ${game.rod().name} · 찌를 지켜봐요… 쑥 잠기면 당겨요!`);
+    game.ui.showFish(true, `🎣 ${rod.name}${trial ? ' (시험)' : ''} · 찌를 지켜봐요… 쑥 잠기면 당겨요!`);
     game.ui.updateEnergy();
   },
   pullFish() {
@@ -1072,7 +1076,7 @@ const game = {
     }
     // 입질 중에 당김 → 낚음 (희귀 물고기 × 낚싯대 배수, 달달 효과면 ×1.5 더)
     const sweet = game.buff() === 'sweet';
-    const rare = game.rod().rare * (sweet ? 1.5 : 1);
+    const rare = (fishing.rod || game.rod()).rare * (sweet ? 1.5 : 1);
     const ids = Object.keys(FISH);
     const w = ids.map((id) => FISH[id].w * (FISH[id].rare ? rare : 1));
     let x = Math.random() * w.reduce((a, b) => a + b, 0), got = ids[0];
