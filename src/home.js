@@ -5,12 +5,13 @@
 // 서버: homeNet.js (schema-18·19). 서버가 없으면 내 홈피만 이 기기 값(state.home)으로
 import * as net from './homeNet.js';
 import { trialBlocked } from './trial.js';
-import { POSES, MOODS, BGMS, DEFAULT_BGM, VIS, homeErrText } from './homeNet.js';
+import { POSES, MOODS, VIS, homeErrText } from './homeNet.js';
+import { SONGS, FREE_SONG, songOf, ownsSong, loadOwnedSongs, openSongShop } from './songShop.js'; // 🎵 홈피 곡 상점 (12/13)
 import { uploadPhotoFlow, signedUrls, markReported } from './photoUpload.js';
 import { room2d } from './room2d.js';
 import { on } from './features.js';
 import { themeButtonsHtml, openThemeShop } from './themeShop.js'; // 🎨 테마 상점 (2팀, 기획 21)
-import { bgmVolume, pauseForHome } from './bgm.js'; // 🎵 설정 배경음 볼륨 · 맵 곡 잠깐 멈춤
+import { pauseForHome, bgmPaused, setRoomSong } from './bgm.js'; // 🎵 방 곡 = 이 홈피 곡 (bgm.js 가 틀고, 여기선 곡 고르기·잠깐 끄기)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const poseName = (p) => POSES.find(([k]) => k === p)?.[1] || '';
@@ -18,11 +19,9 @@ const BGM_OFF_KEY = 'garu-bgm-others-off';
 
 export class HomeUI {
   constructor(game) {
-    addEventListener('garu-volume', () => { if (this.audio) this.audio.volume = bgmVolume(); }); // 🎵 설정 배경음 볼륨 바로 반영
     this.game = game;
     this.owner = null; // null = 내 홈피
     this.data = null;
-    this.audio = null;
     this.card = document.createElement('div');
     this.card.id = 'home-card';
     this.card.className = 'hidden';
@@ -59,12 +58,14 @@ export class HomeUI {
     // 서버 없으면 내 홈피만 이 기기 값
     this.data = d || { owner: null, nick: g.state.name || '나', ...(g.state.home || {}), theme: g.state.home?.theme || 'ribbon_pink', today: 0, total: 0, notes: [], local: true };
     this.applyTheme();
+    this.applySong();
     this.renderCard();
     this.stories.refresh();
   }
   hide() {
     this.card.classList.add('hidden');
     this.stopBgm();
+    setRoomSong(null);
     document.body.removeAttribute('data-home-theme');
     this.stories.hide();
   }
@@ -91,7 +92,7 @@ export class HomeUI {
       </div>
       <div class="hc-pill" title="TODAY">${m ? esc(m.emoji || '💭') : '💭'} · 👀 <b>${d.today | 0}</b></div>
       <div class="hc-side"><div class="hc-count">TODAY <b>${d.today | 0}</b> · TOTAL <b>${d.total | 0}</b></div>
-        ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악">${this.audio && !this.audio.paused ? '⏸' : '▶'} 🎵 ${esc(BGMS.find(([k]) => k === d.bgm)?.[1] || BGMS[0][1])}</button>` : ''}</div>`;
+        ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악 잠깐 끄기/켜기">${this.bgmOn ? '⏸' : '▶'} 🎵 ${esc(songOf(d.bgm)?.name || songOf(FREE_SONG).name)}</button>` : ''}</div>`;
     this.place();
     if (d.banner_path) {
       const urls = await signedUrls('banners', [d.banner_path]);
@@ -134,37 +135,30 @@ export class HomeUI {
       st.bottom = `${Math.round(innerHeight - hit.top + 6)}px`;
     }
   }
-  // 🎵 배경음악: 들어오면 바로 안 나오고 ▶ 눌러야 재생 (브라우저 규칙 + 갑자기 소리 나지 않게)
+  // 🎵 배경음악 (12/13 제작자 확정): 방에 들어오면 이 홈피 곡이 맵 배경음악으로 바로 나옴 (bgm.js, 첫 터치 뒤)
+  //  카드 ⏸/▶ · 턴테이블 = 잠깐 끄기/켜기. 다른 홈피 곡 끄기를 켠 손님은 기본 곡
+  applySong() {
+    const d = this.data;
+    const off = !this.mine && localStorage.getItem(BGM_OFF_KEY) === '1';
+    setRoomSong(d?.bgm && !off && songOf(d.bgm) ? d.bgm : null); // 곡 없음·곡 파일 없는 번호(예전 bgm_01)·끄기 = 기본 곡
+  }
+  get bgmOn() {
+    return !!this.data?.bgm && !bgmPaused();
+  }
   toggleBgm() {
-    const id = this.data?.bgm;
-    if (!id) return;
-    if (this.audio && !this.audio.paused) {
-      this.audio.pause();
-      pauseForHome(false);
-      return this.renderCard();
-    }
-    if (!this.audio || this.audio.dataset.id !== id) {
-      this.stopBgm();
-      this.audio = new Audio(`/bgm/${BGMS.some(([k]) => k === id) ? id : DEFAULT_BGM}.mp3`); // 곡 파일 없는 번호(예전 기본 bgm_01)는 기본 곡
-      this.audio.dataset.id = id;
-      this.audio.loop = true;
-      this.audio.volume = bgmVolume();
-    }
-    pauseForHome(true); // 홈피 곡 나오는 동안 맵 곡은 잠깐 멈춤
-    this.audio.play().then(() => this.renderCard()).catch(() => this.game.toast('🎵 배경음악은 곧 들어와요 (곡 준비 중)'));
+    if (!this.data?.bgm) return;
+    pauseForHome(!bgmPaused());
+    this.renderCard();
   }
   stopBgm() {
     pauseForHome(false);
-    if (this.audio) {
-      this.audio.pause();
-      this.audio = null;
-    }
   }
 
   // 홈피 창
   async openPanel() {
     const d = this.data;
     if (!d) return;
+    if (this.mine) await loadOwnedSongs(this.game); // 🎵 가진 곡만 고르게
     document.getElementById('home-panel')?.remove();
     const el = document.createElement('div');
     el.id = 'home-panel';
@@ -185,6 +179,7 @@ export class HomeUI {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (e.target === el || a === 'close') return el.remove();
       if (a === 'theme-shop') return el.remove(), openThemeShop(this.game, e.target.closest('[data-v]')?.dataset.v); // 🔒 잠긴 테마·🎨 상점 (2팀)
+      if (a === 'songs') return el.remove(), openSongShop(this.game, this.data?.bgm);
       if (a === 'gb') return el.remove(), this.game.guestbook?.open(this.owner || this.game.myUid, this.owner ? this.game.roomOwnerName : null, this.mine);
       if (a === 'mood') return el.remove(), this.stories.compose('mood');
       if (a === 'note') {
@@ -193,7 +188,7 @@ export class HomeUI {
       }
       if (a === 'bgmoff') {
         localStorage.setItem(BGM_OFF_KEY, e.target.checked ? '1' : '0');
-        if (e.target.checked) this.stopBgm();
+        this.applySong();
         return this.renderCard();
       }
       if (a === 'theme' || a === 'bgm' || a === 'vis') {
@@ -202,6 +197,7 @@ export class HomeUI {
         const r = await this.save({ [key]: v });
         if (r) msg('✅ 바꿨어요');
         if (a === 'theme') this.applyTheme();
+        if (a === 'bgm') this.applySong();
         return this.openPanel();
       }
       if (a === 'intro') {
@@ -229,7 +225,7 @@ export class HomeUI {
       <div class="hp-sec">🎨 홈피 테마 <small>(홈피 + 방 벽지·바닥)</small></div>
       <div class="hp-row">${themeButtonsHtml(d.theme, this.game)}</div>
       <div class="hp-sec">🎵 배경음악</div>
-      <div class="hp-row"><select data-a="bgm"><option value="">없음</option>${BGMS.map(([k, n]) => `<option value="${k}" ${d.bgm === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="hp-row"><select data-a="bgm"><option value="">없음</option>${SONGS.filter((x) => ownsSong(x.id) || d.bgm === x.id).map((x) => `<option value="${x.id}" ${d.bgm === x.id ? 'selected' : ''}>${x.emoji} ${esc(x.name)}</option>`).join('')}</select><button data-a="songs">🛍️ 곡 상점 · 🎧 미리 듣기</button></div>
       <div class="hp-sec">🔒 홈피 공개 범위</div>
       <div class="hp-row">${VIS.map(([k, n]) => `<button data-a="vis" data-v="${k}" class="${(d.visibility || 'private') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       ${d.local ? '' : '<div class="hp-sec">⏳ 승인 대기 친구평</div><ul class="hp-pending"><li class="empty">불러오는 중…</li></ul>'}`;

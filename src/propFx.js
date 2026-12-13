@@ -251,10 +251,10 @@ export function installPropFx(game) {
           api.toast(h?.mine ? '🎵 내 홈피 창에서 배경음악을 먼저 골라 봐요' : '🎵 이 홈피에는 배경음악이 없어요');
           return true;
         }
-        const was = !!h.audio && !h.audio.paused;
-        h.toggleBgm(); // 곡 파일이 없으면 home.js 가 '곡 준비 중' 안내
+        const was = h.bgmOn;
+        h.toggleBgm(); // 방 곡 잠깐 끄기/켜기 (bgm.js)
         if (was) api.toast('🎵 턴테이블을 껐어요');
-        else setTimeout(() => h.audio && !h.audio.paused && api.toast('🎵 턴테이블을 켰어요 ♪'), 600);
+        else setTimeout(() => h.bgmOn && api.toast('🎵 턴테이블을 켰어요 ♪'), 600);
         return true;
       }
       if (D.sit && it.kind === 'furniture') return sit(it, D, api);
@@ -274,7 +274,7 @@ export function installPropFx(game) {
         if (!rect?.[2] || !D) continue;
         if (D.light) drawWarm(ctx, rect, t);
         if (D.tapFx === 'claw' && claws.has(it.uid) && !drawClaw(ctx, rect, claws.get(it.uid), t)) claws.delete(it.uid);
-        if (D.tapFx === 'bgm' && gameRef?.home?.audio && !gameRef.home.audio.paused) drawNotes(ctx, rect, t);
+        if (D.tapFx === 'bgm' && gameRef?.home?.bgmOn) drawNotes(ctx, rect, t);
         if (!D.fx) continue;
         if (D.fx === 'lava' && !offSet.has(lampKey(it))) drawLava(ctx, rect, t, api);
         else if (D.fx === 'sparkle' && sparkles.has(it.uid) && !drawSparkle(ctx, rect, sparkles.get(it.uid), t)) sparkles.delete(it.uid);

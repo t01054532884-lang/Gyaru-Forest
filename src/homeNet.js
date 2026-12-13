@@ -47,7 +47,7 @@ export const POSES = [
   ['makeup', '💄 화장 중'], ['sleeping', '😴 자는 중'], ['party', '🎉 파티'], ['shopping', '🛍️ 쇼핑'], ['music', '🎧 음악'], ['gaming', '🎮 게임'],
 ];
 export const MOODS = ['😊', '🥰', '😴', '😎', '🥺', '😤', '🤩', '😵‍💫', '🫠', '💖'];
-// 🎵 홈피 배경음악: 지금은 기본 곡 하나(제작자 12/7 선택 — Higgsfield 'Y2K 갸루팝', public/bgm/bgm_03.mp3).
+// 🎵 홈피 배경음악: 12/13부터 곡 목록은 src/songs.js (곡 상점 songShop.js) — 아래 BGMS 는 예전 이름, 지금은 안 씀
 // 서버는 bgm_01~12 를 받지만 곡 파일이 있는 것만 고를 수 있게 보여 줌. 유료 음악은 아직 안 함(제작자 12/7).
 export const DEFAULT_BGM = 'bgm_03';
 export const BGMS = [['bgm_03', 'Y2K 갸루팝']];
