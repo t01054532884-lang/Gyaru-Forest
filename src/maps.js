@@ -8,6 +8,7 @@ import { mat, mesh, rng, signTexture } from './util.js';
 import { createNPC, SORA } from './npcs.js';
 import { STAR } from './items.js';
 import { isWinter, xmasTree, lightString, snowCap } from './winter.js';
+import { addShibuya, signpostArt } from './shibuya.js';
 
 export const MAP_INFO = {
   // art = 그림 C-6 맵 카드 (12/13)
@@ -64,26 +65,7 @@ function ground(m, w, d, color, y = 0) {
 }
 
 
-// 🧭 맵 이동 이정표 (기획 24-3, 그림 S-7 오기 전 임시): 기둥 + 화살표 팻말 [글자, 방향(1 = 오른쪽, -1 = 왼쪽), 색]
-function signpost(arrows) {
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.3, 8), '#9c6a46', 0, 1.15, 0));
-  g.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), '#ffd54a', 0, 2.35, 0));
-  arrows.forEach(([text, dir, bg], i) => {
-    const a = new THREE.Group();
-    a.position.set(dir * 0.8, 1.95 - i * 0.56, 0.09);
-    const tex = signTexture(text, bg, '#ffffff');
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.42), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-    a.add(board);
-    const tip = new THREE.Mesh(new THREE.CircleGeometry(0.24, 3), new THREE.MeshBasicMaterial({ color: bg, side: THREE.DoubleSide }));
-    tip.position.x = dir * 0.86;
-    tip.rotation.z = dir > 0 ? 0 : Math.PI;
-    tip.scale.y = 0.72;
-    a.add(tip);
-    g.add(a);
-  });
-  return g;
-}
+// 🧭 맵 이동 이정표 = 그림 S-7 (src/shibuya.js signpostArt)
 // 🪵 캠프 나무 표지판 (기획 24-4-1) — 그림 C-1 판 위에 글자, 판 폭에 맞춰 줄임. 다가가면 커짐(main.js 가 m.signs 를 키움)
 // 🪵 그림 C-1 camp-sign-board (판 비어 있음, 겨울 12/15~1/6 은 눈 쌓인 판) 위에 게임이 글자를 씀
 // 원본 1448×1086 중 그림이 있는 곳 x 205~1235 · y 110~1005 만 씀. 판 가운데 = 위에서 37%
@@ -176,7 +158,12 @@ export function plazaMap(root, world, npcs) {
   m.spawn = new THREE.Vector3(0, 0, 4.5);
   m.spawnRot = 0;
   m.clamp = circleClamp(32);
-  m.update = (t, dt) => world.update(t, dt);
+  // 🏙️ 시부야 마을 (그림 13번 S-1~6): GAL TOWER · 전광판 · 모모 동상 · 스티커 사진 부스 · 잡지 가판대 · 네온 간판
+  const shibuya = addShibuya(m, root, { addTarget, colliders: m.colliders });
+  m.update = (t, dt) => {
+    world.update(t, dt);
+    shibuya.update(t, dt);
+  };
   // ❄️ 겨울 시즌 (기획 24-1): 분수 위에 큰 트리 + 하트 대신 · 이정표 둘레 전구 줄 · 🎄 소원 빌기(하루 1번)
   if (isWinter()) {
     const tr = xmasTree(1.0);
@@ -209,9 +196,10 @@ export function plazaMap(root, world, npcs) {
   // 🏠 마을 집 = 내 방(홈피) 들어가는 문 (제작자 12/13: '내 방'은 홈피만. 자는 건 내 방 침대에서)
   addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '🏠 내 방 들어가기', act: (g) => g.goRoom() });
   // 🧭 순자 할머니 바로 옆 이정표 — 다가가면 [🧭 맵 이동] → 맵 카드
-  const post = signpost([['♨️ 힐링캠프', 1, '#ff8a3c'], ['🏠 내 방', -1, '#ff7fbf']]);
+  // 그림 S-7 이정표: 팻말 [분홍 ←, 민트 →, 크림 ←]
+  const post = new THREE.Group();
+  post.add(signpostArt(['🏠 내 방', '♨️ 힐링캠프', '🧭 맵 이동']));
   post.position.set(3.5, 0, -4.9);
-  post.rotation.y = -0.35;
   root.add(post);
   m.colliders.push({ x: 3.5, z: -4.9, r: 0.3 });
   m.travelPost = post.position;
@@ -259,7 +247,8 @@ export function campMap(state) {
   m.fire = new THREE.Vector3(0, 0, 0);
   // 🧭 들어오는 곳 옆 이정표 (돌아가는 길)
   {
-    const post = signpost([['⛲ 마을', -1, '#6bb7ff'], ['🏠 내 방', 1, '#ff7fbf']]);
+    const post = new THREE.Group();
+    post.add(signpostArt(['⛲ 마을', '🏠 내 방', '🧭 맵 이동']));
     post.position.set(2.4, 0, 9.6);
     R.add(post);
     m.colliders.push({ x: 2.4, z: 9.6, r: 0.3 });
