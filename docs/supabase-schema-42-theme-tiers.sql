@@ -1,4 +1,5 @@
 -- 🎨 테마 등급 바꾸기 + 고급 테마 보너스 소품 (기획 30번 · 13번 3-2, 개발 1팀 2026-12-14)
+-- ⚠️ 이 파일의 eco_buy_theme 는 변수 items 이름 겹침 오류(42702)가 있음 → schema-43 이 고친 판으로 덮어씀 (42 다음에 43 꼭 적용)
 -- ⚠️ 적용은 제작자 확인 후 관리자팀이 (이 파일은 만들기만 함)
 -- 순서: ① 이 파일 → ② docs/supabase-catalog.sql (node server/gen-catalog.mjs 로 새로 만든 것)
 --        (catalog.sql 을 먼저 돌리면 catalog_kind_check 에 'bonus' 가 없어 실패함)
