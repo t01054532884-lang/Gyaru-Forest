@@ -1701,6 +1701,96 @@
     276
    ],
    "src": "garu-app/docs/art-ref/w-winter/props/wall_wreath.png"
+  },
+  {
+   "id": "neon_bed_leopard",
+   "name": "네온 호피 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/neon_bed_leopard.png",
+   "w": 461,
+   "h": 386,
+   "anchor": [
+    231,
+    382
+   ],
+   "src": "docs/art-ref/neon-gyaru-hf/neon_bed_leopard.png",
+   "theme": "neon_gyaru"
+  },
+  {
+   "id": "neon_vanity",
+   "name": "네온 조명 화장대",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/neon_vanity.png",
+   "w": 353,
+   "h": 442,
+   "anchor": [
+    177,
+    438
+   ],
+   "src": "docs/art-ref/neon-gyaru-hf/neon_vanity.png",
+   "theme": "neon_gyaru"
+  },
+  {
+   "id": "neon_rack",
+   "name": "네온 옷걸이 행거",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/neon_rack.png",
+   "w": 269,
+   "h": 462,
+   "anchor": [
+    135,
+    458
+   ],
+   "src": "docs/art-ref/neon-gyaru-hf/neon_rack.png",
+   "theme": "neon_gyaru"
+  },
+  {
+   "id": "neon_stool_fur",
+   "name": "네온 퍼 스툴",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/neon_stool_fur.png",
+   "w": 206,
+   "h": 199,
+   "anchor": [
+    103,
+    195
+   ],
+   "src": "docs/art-ref/neon-gyaru-hf/neon_stool_fur.png",
+   "theme": "neon_gyaru"
+  },
+  {
+   "id": "neon_table_acrylic",
+   "name": "네온 아크릴 테이블",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/neon_table_acrylic.png",
+   "w": 342,
+   "h": 228,
+   "anchor": [
+    171,
+    224
+   ],
+   "src": "docs/art-ref/neon-gyaru-hf/neon_table_acrylic.png",
+   "theme": "neon_gyaru"
   }
  ]
 }

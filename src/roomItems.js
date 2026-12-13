@@ -190,6 +190,13 @@ const R2D = [
   ['wall_garland_lights', 'WALL_Garland_Lights_A', 'wall', [2, 1], '전구 가랜드', 180, 0, { newLine: 4, winter: true, shear: false, scale: 1.7, light: true }],
   ['wall_snow_window', 'WALL_Snow_Window_A', 'wall', [2, 2], '눈 스프레이 창문', 250, 0, { newLine: 4, winter: true, shear: false, scale: 1.3, overDecor: true }],
   ['wall_wreath', 'WALL_Wreath_Ribbon_A', 'wall', [1, 1], '리본 리스', 120, 0, { newLine: 4, winter: true, shear: false, scale: 1.3 }],
+  // 🎁 고급 테마 보너스 소품 (기획 30번 2·5번 표) — theme: 테마 id. 상점에선 안 팔고(isOpen false · 가격 0) 테마를 산 사람 소품함에만 (서버가 같은 거래 안에 지급)
+  //   블랙 갸루 · 화이트 크리스마스 5개씩은 관리자팀 그림이 오면 같은 방식으로 추가
+  ['neon_bed_leopard', 'FUR_Neon_Bed_Leopard_A', 'floor', [3, 2], '네온 호피 침대', 0, 0, { theme: 'neon_gyaru', sit: true }],
+  ['neon_vanity', 'FUR_Neon_Vanity_A', 'floor', [2, 1], '네온 조명 화장대', 0, 0, { theme: 'neon_gyaru', surfaceK: 0.42, light: true }],
+  ['neon_rack', 'FUR_Neon_Rack_A', 'floor', [2, 1], '네온 옷걸이 행거', 0, 0, { theme: 'neon_gyaru' }],
+  ['neon_stool_fur', 'FUR_Neon_Stool_Fur_A', 'floor', [1, 1], '네온 퍼 스툴', 0, 0, { theme: 'neon_gyaru', sit: true }],
+  ['neon_table_acrylic', 'FUR_Neon_Table_Acrylic_A', 'floor', [2, 1], '네온 아크릴 테이블', 0, 0, { theme: 'neon_gyaru', surfaceK: 0.55 }],
 ];
 // 신상 공개일이 지났는지 (openAt 없으면 늘 공개) — 상점·꾸미기 '살 수 있는 것' 목록에서 씀. 이미 가진 건 언제든 놓을 수 있음
 // ❄️ 겨울 시즌 (winter.js WINTER 와 같은 날짜 — three 를 안 부르려고 여기 따로): 12/15 ~ 1/6, 테스트 주소 ?winter=1 / ?winter=0
@@ -199,7 +206,8 @@ export function inWinter(now = Date.now()) {
   const d = new Date(now), md = (d.getMonth() + 1) * 100 + d.getDate();
   return md >= 1215 || md <= 106;
 }
-export const isOpen = (d, now = Date.now()) => (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now));
+// theme = 고급 테마 보너스 소품 → 상점·위시 목록엔 늘 안 나옴 (가진 사람은 소품함에서 놓을 수 있음)
+export const isOpen = (d, now = Date.now()) => !d?.theme && (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now));
 const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
 export const ART2CODE = {};
 for (const [art, code, kind2d, size2d, name, price, start, fit] of R2D) {
