@@ -1,8 +1,9 @@
 // 하단 바 4칸의 🏘️ 빌리지 · ➕ 스토리 시트 (관리자팀 확정 12/6, 개발 2팀)
 // 🏘️ 빌리지: 🚶 마을 가기 · 💞 이웃 둘러보기 · 📰 새 소식 · 🏆 이달의 룸 (기획 24-5-1, 1팀 feedUI.js — 서버 SQL 적용 전엔 '준비 중' 안내)
-// ➕ 스토리: 😊 기분 · ✍️ 글 · 📷 사진(photoUpload 스위치) → 1팀 스토리 창(game.openStory) · 📸 방 사진 찍기
+// ➕ 스토리: 😊 기분 · ✍️ 글 · 👀 구경하기(storyBrowse.js) · 📷 사진(photoUpload 스위치) → 1팀 스토리 창(game.openStory) · 📸 방 사진 찍기
 import { esc } from './phoneKit.js';
 import { on } from './features.js';
+import { openStoryBrowse } from './storyBrowse.js'; // 👀 스토리 구경하기 (제작자 12/14)
 
 function openSheet(game, { title, items, note = '' }) {
   document.querySelector('.bar-sheet-bg')?.remove();
@@ -57,6 +58,7 @@ export function openStorySheet(game) {
     items: [
       { tut: 'story.mood', ic: '😊', label: '기분 올리기', sub: '오늘의 기분 한 줄', fn: () => story('mood') },
       { tut: 'story.text', ic: '✍️', label: '글 올리기', sub: '오늘 이야기 100자', fn: () => story('text') },
+      { tut: 'story.view', ic: '👀', label: '스토리 구경하기', sub: '친구·모임 스토리 보기', fn: () => openStoryBrowse(game) },
       ...(on('photoUpload') ? [{ tut: 'story.photo', ic: '📷', label: '사진 올리기', sub: '위치 정보는 빼고 올려요', fn: () => story('photo') }] : []),
       {
         tut: 'story.roomshot',
