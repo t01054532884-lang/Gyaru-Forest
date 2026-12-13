@@ -82,6 +82,42 @@ export function lightString(a, b, n = 14, sag = 0.5) {
   return { group: g, update(t) { for (const m of bulbs) m.visible = Math.sin(t * 1.8 + m.userData.ph) > -0.4; } };
 }
 
+// 🎄 그림 W-1·W-2·W-4 (13번 GPT 12/13, public/winter/): 큰 트리 · 리스 · 일루미네이션 전구 줄
+const winterTex = new Map();
+function wtex(name, repeat = false) {
+  if (!winterTex.has(name)) {
+    const t = new THREE.TextureLoader().load(`/winter/${name}.webp`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    if (repeat) t.wrapS = THREE.RepeatWrapping;
+    winterTex.set(name, t);
+  }
+  return winterTex.get(name);
+}
+// 판 그림 (아래 가운데 = 원점, +z 를 봄). xmas-tree-big 457×720 · wreath 242×256
+export function winterArt(name, w, ratio) {
+  const h = w * ratio;
+  const geo = new THREE.PlaneGeometry(w, h);
+  geo.translate(0, h / 2, 0);
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: wtex(name), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: wtex(name), emissiveIntensity: 0.4 }));
+}
+// 전구 줄 그림 (좌우 이음매 없음, 1024×78 = 한 장 세상 길이 TILE) 을 두 점 사이에 처지게 걸침. 반짝임 = 밝기 출렁
+export function lightStringArt(a, b, sag = 0.45) {
+  const TILE = 4.2, H = (TILE * 78) / 1024, L = a.distanceTo(b), SEG = 16;
+  const geo = new THREE.PlaneGeometry(L, H, SEG, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const k = pos.getX(i) / L + 0.5; pos.setY(i, pos.getY(i) - Math.sin(k * Math.PI) * sag); }
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (L / TILE));
+  const mat = new THREE.MeshBasicMaterial({ map: wtex('lights-string', true), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(a).lerp(b, 0.5);
+  m.position.y -= H * 0.3;
+  m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+  const ph = Math.random() * 6;
+  return { group: m, update(t) { const v = 0.82 + Math.sin(t * 1.8 + ph) * 0.18; mat.color.setRGB(v, v, v); } };
+}
+
 // 하얀 눈 덮개 (지붕·텐트 위). 원뿔/상자 모양 위에 얹을 납작한 눈
 export function snowCap(geo, y, scale = 1) {
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }));

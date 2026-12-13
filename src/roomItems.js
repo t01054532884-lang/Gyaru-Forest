@@ -164,9 +164,37 @@ const R2D = [
   ['shelf_ribbon', 'WALL_Shelf_Ribbon_A', 'wall', [2, 1], '리본 벽선반', 300, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.3 }],
   ['clock_heart_gold', 'WALL_Clock_HeartGold_A', 'wall', [1, 1], '하트 벽시계 골드', 200, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.4 }],
   ['butterfly_wall', 'WALL_Butterfly_Sticker_A', 'wall', [2, 2], '나비 스티커 벽', 200, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.3 }],
+  // ❄️ 13번 W 겨울 인테리어 20 (GPT 12/13, server/tools/winter-props.mjs · 가격 임시) — winter: 겨울 시즌(12/15~1/6)에만 상점에 나옴 (가진 건 언제나 놓음)
+  ['xmas_tree_big', 'FUR_XmasTree_Big_A', 'floor', [1, 1], '큰 크리스마스 트리', 600, 0, { newLine: 4, winter: true, light: true, scale: 1.25 }],
+  ['fireplace', 'FUR_Fireplace_Ribbon_A', 'floor', [2, 1], '리본 벽난로', 900, 0, { newLine: 4, winter: true, light: true }],
+  ['kotatsu', 'FUR_Kotatsu_Check_A', 'floor', [2, 2], '체크 코타츠', 700, 0, { newLine: 4, winter: true, sit: true, surfaceK: 0.6 }],
+  ['cocoa_cart', 'FUR_CocoaCart_A', 'floor', [2, 1], '핫초코 카트', 650, 0, { newLine: 4, winter: true }],
+  ['snowman', 'FUR_Snowman_A', 'floor', [1, 1], '털모자 눈사람', 350, 0, { newLine: 4, winter: true }],
+  ['sleigh_chair', 'FUR_Sleigh_Chair_A', 'floor', [2, 1], '루돌프 썰매 의자', 600, 0, { newLine: 4, winter: true, sit: true }],
+  ['lamp_star', 'FUR_Lamp_Star_A', 'floor', [1, 1], '별 스탠드 조명', 300, 0, { newLine: 4, winter: true, light: true }],
+  ['rug_fur_white', 'RUG_Fur_White_A', 'rug', [3, 2], '흰 퍼 러그', 320, 0, { newLine: 4, winter: true }],
+  ['xmas_tree_small', 'PROP_XmasTree_Small_A', 'top', [1, 1], '탁상 크리스마스 트리', 150, 0, { newLine: 4, winter: true }],
+  ['snowglobe', 'PROP_Snowglobe_A', 'top', [1, 1], '스노우볼', 100, 0, { newLine: 4, winter: true }],
+  ['candle_xmas', 'PROP_Candle_Xmas_A', 'top', [1, 1], '크리스마스 캔들', 80, 0, { newLine: 4, winter: true, light: true }],
+  ['gingerbread_house', 'PROP_Gingerbread_House_A', 'top', [1, 1], '진저브레드 하우스', 150, 0, { newLine: 4, winter: true }],
+  ['cocoa_mug', 'PROP_Cocoa_Mug_A', 'top', [1, 1], '핫초코 머그', 60, 0, { newLine: 4, winter: true }],
+  ['mini_tree', 'PROP_MiniTree_Pot_A', 'top', [1, 1], '미니 트리 화분', 120, 0, { newLine: 4, winter: true }],
+  ['gift_pile', 'SMALL_Gift_Pile_A', 'small', [1, 1], '선물 더미', 200, 0, { newLine: 4, winter: true }],
+  ['ornament_basket', 'SMALL_Ornament_Basket_A', 'small', [1, 1], '오너먼트 바구니', 120, 0, { newLine: 4, winter: true }],
+  ['poinsettia', 'SMALL_Poinsettia_A', 'small', [1, 1], '포인세티아 화분', 120, 0, { newLine: 4, winter: true }],
+  ['xmas_stocking', 'WALL_Xmas_Stocking_A', 'wall', [1, 1], '크리스마스 양말', 90, 0, { newLine: 4, winter: true, shear: false, scale: 1.3 }],
+  ['wall_neon_merry', 'WALL_Neon_Merry_A', 'wall', [2, 1], 'Merry Xmas 네온', 250, 0, { newLine: 4, winter: true, shear: false, scale: 1.7, light: true }],
+  ['wall_winter_frame', 'WALL_Frame_Winter_A', 'wall', [1, 1], '겨울 풍경 액자', 150, 0, { newLine: 4, winter: true, shear: false, scale: 1.4 }],
 ];
 // 신상 공개일이 지났는지 (openAt 없으면 늘 공개) — 상점·꾸미기 '살 수 있는 것' 목록에서 씀. 이미 가진 건 언제든 놓을 수 있음
-export const isOpen = (d, now = Date.now()) => !d?.openAt || now >= Date.parse(d.openAt);
+// ❄️ 겨울 시즌 (winter.js WINTER 와 같은 날짜 — three 를 안 부르려고 여기 따로): 12/15 ~ 1/6, 테스트 주소 ?winter=1 / ?winter=0
+export function inWinter(now = Date.now()) {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('winter') : null;
+  if (q === '1' || q === '0') return q === '1';
+  const d = new Date(now), md = (d.getMonth() + 1) * 100 + d.getDate();
+  return md >= 1215 || md <= 106;
+}
+export const isOpen = (d, now = Date.now()) => (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now));
 const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
 export const ART2CODE = {};
 for (const [art, code, kind2d, size2d, name, price, start, fit] of R2D) {

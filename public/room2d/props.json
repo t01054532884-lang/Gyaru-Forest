@@ -1293,6 +1293,346 @@
     349
    ],
    "src": "docs/art-ref/room/props/new3-05.png"
+  },
+  {
+   "id": "xmas_tree_big",
+   "name": "큰 크리스마스 트리",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_tree_big.png",
+   "w": 321,
+   "h": 440,
+   "anchor": [
+    161,
+    436
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/xmas_tree_big.png"
+  },
+  {
+   "id": "xmas_tree_small",
+   "name": "탁상 크리스마스 트리",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_tree_small.png",
+   "w": 170,
+   "h": 300,
+   "anchor": [
+    85,
+    296
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/xmas_tree_small.png"
+  },
+  {
+   "id": "fireplace",
+   "name": "리본 벽난로",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/fireplace.png",
+   "w": 392,
+   "h": 400,
+   "anchor": [
+    196,
+    396
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/fireplace.png"
+  },
+  {
+   "id": "kotatsu",
+   "name": "체크 코타츠",
+   "kind": "floor",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/kotatsu.png",
+   "w": 380,
+   "h": 259,
+   "anchor": [
+    190,
+    255
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/kotatsu.png"
+  },
+  {
+   "id": "cocoa_cart",
+   "name": "핫초코 카트",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/cocoa_cart.png",
+   "w": 352,
+   "h": 400,
+   "anchor": [
+    176,
+    396
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/cocoa_cart.png"
+  },
+  {
+   "id": "snowman",
+   "name": "털모자 눈사람",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/snowman.png",
+   "w": 244,
+   "h": 360,
+   "anchor": [
+    122,
+    356
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/snowman.png"
+  },
+  {
+   "id": "gift_pile",
+   "name": "선물 더미",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/gift_pile.png",
+   "w": 271,
+   "h": 320,
+   "anchor": [
+    136,
+    316
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/gift_pile.png"
+  },
+  {
+   "id": "sleigh_chair",
+   "name": "루돌프 썰매 의자",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/sleigh_chair.png",
+   "w": 400,
+   "h": 372,
+   "anchor": [
+    200,
+    368
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/sleigh_chair.png"
+  },
+  {
+   "id": "snowglobe",
+   "name": "스노우볼",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/snowglobe.png",
+   "w": 196,
+   "h": 260,
+   "anchor": [
+    98,
+    256
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/snowglobe.png"
+  },
+  {
+   "id": "candle_xmas",
+   "name": "크리스마스 캔들",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/candle_xmas.png",
+   "w": 194,
+   "h": 240,
+   "anchor": [
+    97,
+    236
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/candle_xmas.png"
+  },
+  {
+   "id": "gingerbread_house",
+   "name": "진저브레드 하우스",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/gingerbread_house.png",
+   "w": 263,
+   "h": 280,
+   "anchor": [
+    132,
+    276
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/gingerbread_house.png"
+  },
+  {
+   "id": "cocoa_mug",
+   "name": "핫초코 머그",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/cocoa_mug.png",
+   "w": 230,
+   "h": 206,
+   "anchor": [
+    115,
+    202
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/cocoa_mug.png"
+  },
+  {
+   "id": "xmas_stocking",
+   "name": "크리스마스 양말",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_stocking.png",
+   "w": 184,
+   "h": 260,
+   "anchor": [
+    92,
+    256
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/xmas_stocking.png"
+  },
+  {
+   "id": "ornament_basket",
+   "name": "오너먼트 바구니",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/ornament_basket.png",
+   "w": 260,
+   "h": 290,
+   "anchor": [
+    130,
+    286
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/ornament_basket.png"
+  },
+  {
+   "id": "mini_tree",
+   "name": "미니 트리 화분",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/mini_tree.png",
+   "w": 145,
+   "h": 280,
+   "anchor": [
+    73,
+    276
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/mini_tree.png"
+  },
+  {
+   "id": "poinsettia",
+   "name": "포인세티아 화분",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/poinsettia.png",
+   "w": 241,
+   "h": 300,
+   "anchor": [
+    121,
+    296
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/poinsettia.png"
+  },
+  {
+   "id": "lamp_star",
+   "name": "별 스탠드 조명",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/lamp_star.png",
+   "w": 182,
+   "h": 420,
+   "anchor": [
+    91,
+    416
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/lamp_star.png"
+  },
+  {
+   "id": "rug_fur_white",
+   "name": "흰 퍼 러그",
+   "kind": "rug",
+   "cells": [
+    3,
+    2
+   ],
+   "file": "props/rug_fur_white.png",
+   "w": 460,
+   "h": 266,
+   "anchor": [
+    230,
+    262
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/rug_fur_white.png"
+  },
+  {
+   "id": "wall_neon_merry",
+   "name": "Merry Xmas 네온",
+   "kind": "wall",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/wall_neon_merry.png",
+   "w": 380,
+   "h": 125,
+   "anchor": [
+    190,
+    121
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/wall_neon_merry.png"
+  },
+  {
+   "id": "wall_winter_frame",
+   "name": "겨울 풍경 액자",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/wall_winter_frame.png",
+   "w": 300,
+   "h": 296,
+   "anchor": [
+    150,
+    292
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/wall_winter_frame.png"
   }
  ]
 }

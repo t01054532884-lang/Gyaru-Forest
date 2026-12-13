@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { createNPC, SORA } from './npcs.js';
 import { STAR } from './items.js';
-import { isWinter, xmasTree, lightString, snowCap } from './winter.js';
+import { isWinter, winterArt, lightStringArt } from './winter.js';
 import { addShibuya, signpostArt } from './shibuya.js';
 
 export const MAP_INFO = {
@@ -166,11 +166,18 @@ export function plazaMap(root, world, npcs) {
   };
   // ❄️ 겨울 시즌 (기획 24-1): 분수 위에 큰 트리 + 하트 대신 · 이정표 둘레 전구 줄 · 🎄 소원 빌기(하루 1번)
   if (isWinter()) {
-    const tr = xmasTree(1.0);
     // 12/13: 분수가 그림(겨울판 = 눈 얹은 분수)이 되어 트리는 분수 왼쪽 뒤 광장 가장자리에 (분수를 가리지 않게)
+    // 그림 W-1 village-xmas-tree-big (오너먼트·전구·별 + 아래 선물 상자)
+    const tr = { group: new THREE.Group(), update() {} };
+    tr.group.add(winterArt('xmas-tree-big', 2.6, 720 / 457));
     tr.group.position.set(-3.1, 0, -2.4);
     m.colliders.push({ x: -3.1, z: -2.4, r: 0.8 });
     root.add(tr.group);
+    // 그림 W-2 리스: 내 방(집) 문 위
+    // 집 그림 판(z -8.6)이 카메라 쪽으로 기울어 보여서 1m 앞에 띄움 — 화면에선 문 위에 걸린 자리
+    const wreath = winterArt('wreath', 0.8, 256 / 242);
+    wreath.position.set(-9.3, 1.45, -7.6);
+    root.add(wreath);
     const strs = [];
     // 광장 둘레 전구 줄: 분수 둘레 8개 기둥 사이
     const poles = [];
@@ -181,7 +188,7 @@ export function plazaMap(root, world, npcs) {
       root.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.1, 6), '#f8f4ff', p.x, 1.05, p.z));
     }
     for (let k = 0; k < 8; k++) {
-      const s = lightString(poles[k], poles[(k + 1) % 8], 10, 0.45);
+      const s = lightStringArt(poles[k], poles[(k + 1) % 8], 0.45); // 그림 W-4 전구 줄
       root.add(s.group);
       strs.push(s);
     }
