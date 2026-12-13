@@ -97,7 +97,7 @@ export const MAKEUP_CATS = [
     groups: [G('over', '👄 오버립', { o0: '0', o1: '1', o2: '2', o3: '3' }), G('inner', '🍒 이너', { same: '같은 색', deep: '진한 안쪽' }), G('gloss', '💧 글로스', { nogloss: '없음', clear: '투명', pearlgloss: '펄', gglitter: '글리터' })] },
   // 💄 새 종류 (기획 21번 2-2) — 그림 0장, 코드로 그림
   { id: 'aegyo', name: '애교살', icon: '🥹', price: 15, shape: { none: '없음', soft: '은은하게', line: '애교살 + 눈밑 라인', deep: '진하게' }, amount: true },
-  { id: 'highlight', name: '하이라이터', icon: '💎', price: 20, shape: { none: '없음', cheek: '광대', forehead: '이마', chin: '턱', browbone: '눈썹뼈', all: '전부' }, amount: true },
+  { id: 'highlight', name: '하이라이터', icon: '🌟', price: 20, shape: { none: '없음', cheek: '광대', forehead: '이마', chin: '턱', browbone: '눈썹뼈', all: '전부' }, amount: true },
   { id: 'nose', name: '코', icon: '👃', price: 15, shape: { none: '없음', hl: '코 하이라이트', shade: '코 쉐딩', both: '하이라이트 + 쉐딩', gyarunose: '갸루 코' }, amount: true },
   { id: 'contour', name: '쉐딩', icon: '🌗', price: 20, shape: { none: '없음', side: '얼굴 옆선', jaw: '턱선', both: '옆선 + 턱' }, amount: true },
   { id: 'foundation', name: '파데 질감', icon: '🧴', price: 20, shape: { none: '기본', matte: '매트', semi: '세미 매트', dewy: '물광' } },
@@ -107,7 +107,7 @@ export const MAKEUP_CATS = [
   { id: 'sticker', name: '페이스 스티커', icon: '💗', price: 15, shape: { none: '없음', heart: '하트', star: '별', tear: '눈물점', hearts: '하트 3개',
     butterfly: '나비', ribbon: '리본', moon: '달', cherry: '체리', clover: '클로버', bolt: '번개', crown: '왕관', flame: '불꽃' } },
   // 기획 21번 2-2 (그림 a670d72) — 주얼은 다 열림, 네일은 아트 8종 🔒
-  { id: 'jewel', name: '페이스 주얼', icon: '💎', price: 30, shape: { none: '없음', rhinestone_line: '눈밑 라인스톤', pearl_line: '눈꼬리 진주', heart_gem: '하트 큐빅', star_gem: '별 큐빅', forehead: '이마 보석' } },
+  { id: 'jewel', name: '페이스 주얼', icon: '💠', price: 30, shape: { none: '없음', rhinestone_line: '눈밑 라인스톤', pearl_line: '눈꼬리 진주', heart_gem: '하트 큐빅', star_gem: '별 큐빅', forehead: '이마 보석' } },
   { id: 'nail', name: '네일', icon: '💅', price: 40, shape: { none: '없음', round: '라운드', almond: '아몬드', square: '스퀘어', stiletto: '스틸레토' }, colors: NAIL,
     groups: [G('art', '🎨 아트', NAIL_ART), G('len', '📏 길이', NAIL_LEN), G('artc', '🖌️ 아트 색', NAIL_ARTC)], hand: true },
   // 👂 피어싱 (기획 21번 2-2 · 그림 496fa2d) — 귀 1개 + 코·입술·눈썹 1개 같이 가능. 시술비 30, 5개 열림 · 7개 🔒

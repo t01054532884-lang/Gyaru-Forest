@@ -52,6 +52,7 @@ import { bbqIcon, gi } from './icons.js'; // 🖼️ 바베큐 메뉴 그림 · 
 const SHOP_MODES = new Set(['clothshop', 'fancyshop', 'nailshop', 'makeup']); // 🎵 가게 안 곡 (c7)
 import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, FISH_RODS, STAR, CAMP_SHOP } from './items.js';
+import { initCurrencyIcons } from './currency.js'; // 💰💎 재화 그림 (public/ui/ui-coin.png · ui-ruby.png 넣으면 자동으로 바뀜)
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -2541,6 +2542,7 @@ if (state.started && state.tut >= 1) {
   setTimeout(() => game.tutPrompt(), 900);
 }
 addEventListener('beforeunload', () => game.save());
+initCurrencyIcons(); // 💰💎 → 그림 (파일 없으면 아무것도 안 함)
 if (import.meta.env.DEV) {
   window.__game = game;
   game.renderer = renderer; // 성능 점검용 (renderer.info)
