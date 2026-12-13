@@ -75,7 +75,8 @@ export async function initCurrencyIcons() {
   ready.ruby = ruby;
   if (!coin && !ruby) return; // 그림이 아직 없으면 아무것도 안 함 (관찰자도 안 켬)
   const css = document.createElement('style');
-  css.textContent = '.cur-ic{height:1.15em;width:auto;vertical-align:-0.22em;display:inline-block;pointer-events:none;user-select:none}';
+  // 하얀 테두리(drop-shadow): 핑크 버튼·검은 칸 위에서도 핑크 지폐·골드 루비가 묻히지 않게 (관리자팀 27번 확인)
+  css.textContent = '.cur-ic{height:1.15em;width:auto;vertical-align:-0.22em;margin:0 .06em;display:inline-block;pointer-events:none;user-select:none;filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 .5px #fff)}';
   document.head.appendChild(css);
   swapTree(document.body);
   new MutationObserver((muts) => {
