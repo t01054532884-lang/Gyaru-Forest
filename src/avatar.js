@@ -28,7 +28,8 @@ export const HAIR_STYLES = {
   twin: { name: '트윈테일', price: 120 },
   bun: { name: '똥머리', price: 150 },
   // 기획 23 추가 3 H-5 (제작자 12/13): 정수리 똥머리 1개 (앞 face-hair-15/hair · 뒤 incoming-12-12 bun1-alt)
-  updo: { name: '올림머리', price: 150 },
+  // 🙅 제작자 12/14: 게임 취지와 안 맞음 → 새로 못 고름 (retired). 이미 고른 사람은 그대로 보이게 그림·이름은 남김 — 새 헤어 그림 오면 그걸로
+  updo: { name: '올림머리', price: 150, retired: true },
 };
 
 // 얼굴형 (처음 만들 때 고르고, 이후엔 뷰티클리닉에서만 변경)

@@ -271,6 +271,7 @@ export class UI {
     const chips = (title, table, key, priceOf, curOf = (o) => o?.[key]) => {
       const row = section(title);
       for (const [id, v] of Object.entries(table)) {
+        if (v.retired && curOf(s.look) !== id) continue; // 🙅 판매 끝난 선택지: 지금 그걸 쓰는 사람한테만 '(지금)'으로 보임
         const b = document.createElement('button');
         b.className = 'chip' + (curOf(L) === id ? ' on' : '');
         const cur = curOf(s.look) === id && kind !== 'first';
