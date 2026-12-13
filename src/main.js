@@ -773,13 +773,13 @@ const game = {
       switchMap('room', null, null, true);
     }, () => (game.mode = 'play'));
   },
-  // 🚕 홈피 테마 버튼 → 갸루 부동산 앞으로 (기획 25 5-3, 제작자 12/14: 테마는 부동산에서만 삼, 가진 테마 바꾸기는 홈피 그대로)
+  // 🚕 홈피 테마 버튼 → 하우스 메이커 샵 앞으로 (옛 갸루 부동산) (기획 25 5-3, 제작자 12/14: 테마는 부동산에서만 삼, 가진 테마 바꾸기는 홈피 그대로)
   askRealty() {
     if (game.roomOwner) return; // 남의 방 구경 중엔 안 함
     game.mode = 'dialog';
-    game.ui.dialog('🚕 갸루 부동산', '갸루 부동산으로 이동할까요? 방 테마·방 넓히기는 부동산에서 구경하고 살 수 있어요.', [
-      { label: '🚕 이동하기', fn: () => { game.endTalk(); game.goRealty(); } },
-      { label: '다음에', fn: () => game.endTalk() },
+    game.ui.dialog('🏠 하우스 메이커 샵', '하우스 메이커 샵으로 이동할까요? 방 테마·방 넓히기는 하우스 메이커 샵에서 구경하고 살 수 있어요.', [
+      { label: '하우스 메이커 샵으로 이동하기', fn: () => { game.endTalk(); game.goRealty(); } },
+      { label: '그대로 두기', fn: () => game.endTalk() },
     ]);
   },
   goRealty() {
@@ -789,7 +789,7 @@ const game = {
     const pos = new THREE.Vector3(door.x, 0, door.z + (world.city ? 1.0 : 1.4));
     const hello = () => {
       game.mode = 'play';
-      game.toast('🏠 키라: 어서 와~ 방 보러 왔구나? 키라나 부동산 건물을 눌러 봐! ✨');
+      game.toast('🏠 키라: 어서 와~ 방 보러 왔구나? 키라나 하우스 메이커 샵 건물을 눌러 봐! ✨');
     };
     if (cur.id === 'plaza') {
       player.position.copy(pos);
@@ -825,7 +825,7 @@ const game = {
     game.toast(`🏠 모델하우스: ${n}×${n} 방 미리 보기 (1분) — 소품은 지금 자리 그대로예요`);
     game.roomPreviewT = setTimeout(() => {
       game.roomPreview = 0;
-      if (cur.id === 'room' && !game.roomOwner) game.toast('🏠 모델하우스 미리 보기가 끝났어요 — 넓히기는 갸루 부동산 키라에게!');
+      if (cur.id === 'room' && !game.roomOwner) game.toast('🏠 모델하우스 미리 보기가 끝났어요 — 넓히기는 하우스 메이커 샵 키라에게!');
     }, 60000);
     if (cur.id !== 'room' || game.roomOwner) game.goRoom();
   },

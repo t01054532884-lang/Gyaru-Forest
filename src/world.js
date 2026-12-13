@@ -237,14 +237,14 @@ const front = (p, dx = 0) => [p[0] + dx, 0, p[2] + 1.9];
 const CITY_NPC = {
   lulu: front(CITY.fancy), mina: front(CITY.wear), sera: front(CITY.makeup), rena: front(CITY.hair), haru: front(CITY.tan),
   yuri: front(CITY.clinic), riko: front(CITY.nail), koko_guide: [-8.6, 0, 10.4],
-  kira: [11.6, 0, 25.4], // 갸루 부동산 문 왼쪽
+  kira: [11.6, 0, 25.4], // 하우스 메이커 샵 문 왼쪽
 };
 // 미니맵·큰 지도 아이콘 [x, z, 아이콘, 라벨]
 const CITY_PLACES = [
   [...xz(CITY.fountain), '⛲', '분수 광장'], [CITY.house[0], CITY.house[2] + 1.5, '🏠', '내 방 (집)'], [CITY.fancy[0], CITY.fancy[2] + 1.5, '🎀', '팬시숍'],
   [CITY.wear[0], CITY.wear[2] + 1.5, '👗', '꾸미기샵'], [CITY.makeup[0], CITY.makeup[2] + 1.5, '💄', '메이크업샵'], [CITY.hair[0], CITY.hair[2] + 1.5, '💇', '헤어살롱'],
   [CITY.tan[0], CITY.tan[2] + 1.5, '☀️', '태닝샵'], [CITY.clinic[0], CITY.clinic[2] + 1.5, '💉', '뷰티클리닉'], [CITY.nail[0], CITY.nail[2] + 1.5, '💅', '네일숍'],
-  [11.5, -19.5, '☕', '레트로 카페'], [13, 24, '🔑', '갸루 부동산'], [-4.6, 7.4, '🐶', '모모 동상 (만남의 장소)'],
+  [11.5, -19.5, '☕', '레트로 카페'], [13, 24, '🔑', '하우스 메이커 샵'], [-4.6, 7.4, '🐶', '모모 동상 (만남의 장소)'],
 ];
 
 export function buildWorld(scene) {

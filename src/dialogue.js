@@ -287,7 +287,7 @@ function riko(npc, game) {
   ]);
 }
 
-// ── 키라: 🏠 갸루 부동산 실장 (기획 25 5-3 대사) — 테마 상점(themeShop.js) 재사용 · 방 넓히기는 방 틀 그림(26번)·서버 오면 ──
+// ── 키라: 🏠 하우스 메이커 샵 실장 (기획 25 5-3 대사) — 테마 상점(themeShop.js) 재사용 · 방 넓히기는 방 틀 그림(26번)·서버 오면 ──
 const KIRA_CHAT = [
   '이 방은 테마만 바꾸면 완전 다른 집이야! 진짜로 🏠✨',
   '손님들 방 사진 보는 게 내 낙이야~ 네 방도 이달의 룸 나가 봐!',
@@ -301,7 +301,7 @@ function kira(npc, game, msg) {
     first = !localStorage.getItem('garu-kira-hi');
     localStorage.setItem('garu-kira-hi', '1');
   } catch {}
-  const hi = msg || (first ? '어서 와~ 갸루 부동산 실장 키라야 🏠 방 테마도, 방 넓히기도 여기서 다 돼!' : pick(['어서 와~ 방 보러 왔구나? 🏠✨', '오늘은 어떤 집으로 바꿔 볼까~?', '먼저 네 방에 살짝 대 볼래? 보는 건 공짜야~']));
+  const hi = msg || (first ? '어서 와~ 하우스 메이커 샵 실장 키라야 🏠 방 테마도, 방 넓히기도 여기서 다 돼!' : pick(['어서 와~ 방 보러 왔구나? 🏠✨', '오늘은 어떤 집으로 바꿔 볼까~?', '먼저 네 방에 살짝 대 볼래? 보는 건 공짜야~']));
   game.ui.dialog(npc.def.name, hi, [
     { label: '🎨 방 테마 보기', fn: () => { game.endTalk(); import('./themeShop.js').then((x) => x.openThemeShop(game)); } },
     { label: '🏠 방 넓히기', fn: () => kiraExpand(npc, game) },

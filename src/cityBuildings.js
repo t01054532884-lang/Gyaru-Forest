@@ -1,5 +1,5 @@
 // 🏙️ 도시 건물 (기획 25 3단계 일부, GPT 23번 ③ — public/city/bld-*.webp, 겨울엔 -snow 판)
-//  - 순자 카페 · 갸루 부동산: 실제 건물 (부동산 = 방 테마 상점, 카페 = 순자 할머니). 문 앞 자리를 돌려줘서 maps.js 가 누르기 대상을 붙임
+//  - 순자 카페 · 하우스 메이커 샵: 실제 건물 (부동산 = 방 테마 상점, 카페 = 순자 할머니). 문 앞 자리를 돌려줘서 maps.js 가 누르기 대상을 붙임
 //  - filler 4종: 배경 상가 (북쪽 끝 줄)
 //  간판판은 비어 있어서 글자는 게임이 씀 (bldArt 와 같은 글씨). 그림 아래 투명 여백(18~26px)만큼 판을 내려 땅에 붙임
 import * as THREE from 'three';
@@ -103,8 +103,8 @@ export function cityBuildings(root, colliders) {
   });
   // 동쪽 북 블록 맨 위: 레트로 카페 (순자)
   building(g, colliders, 'cafe-sunja', 11.5, -21, 6, ['레트로 카페 순자']);
-  // 동쪽 남 블록: 갸루 부동산 (방 테마 · 방 넓히기, 홈피에서 텔레포트하면 오는 곳)
-  building(g, colliders, 'realty', 13, 22.5, 6, ['갸루 부동산']);
+  // 동쪽 남 블록: 하우스 메이커 샵 (제작자 12/14, 옛 갸루 부동산) (방 테마 · 방 넓히기, 홈피에서 텔레포트하면 오는 곳)
+  building(g, colliders, 'realty', 13, 22.5, 6, ['하우스 메이커 샵']);
   return {
     cafeDoor: new THREE.Vector3(12.3, 0, -19.8), // 카페 문 (그림 오른쪽 문 앞)
     sunjaHome: [9.6, 0, -19.4],

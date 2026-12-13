@@ -237,7 +237,7 @@ export function plazaMap(root, world, npcs) {
   //  NPC 는 각자 가게 문 앞으로 (기획 25 'NPC 자리'), 순자 할머니 = 레트로 카페 앞
   if (CITY) {
     const C = world.city;
-    addTarget(m, { type: 'realty', pos: C.realtyDoor, r: 1.6, label: () => '🏠 갸루 부동산 (방 테마)', act: (g) => import('./themeShop.js').then((x) => x.openThemeShop(g)) });
+    addTarget(m, { type: 'realty', pos: C.realtyDoor, r: 1.6, label: () => '🏠 하우스 메이커 샵 (방 테마·넓히기)', act: (g) => import('./themeShop.js').then((x) => x.openThemeShop(g)) });
     const H = { ...world.cityNpcHomes, sunja: C.sunjaHome };
     for (const n of npcs) {
       const h = H[n.def.id];
