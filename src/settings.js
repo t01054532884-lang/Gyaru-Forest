@@ -282,7 +282,7 @@ export class SettingsUI {
       p('🎵 배경음: 맵마다 바뀌는 음악 · 홈피 음악 (0이면 꺼짐) · 🔔 효과음: 모닥불 타닥·온천 물소리 등. 맵별 새 곡은 곧 추가돼요.');
     } else if (id === 'graphics') {
       row('🖥️ 그래픽', choice('graphics', [['auto', `자동 (${{ low: '가볍게', mid: '보통' }[autoGraphics()]})`], ['low', '가볍게'], ['mid', '보통'], ['high', '예쁘게']], () => this.applyGraphics(graphicsLevel())));
-      p('가볍게: 그림자 끄고 해상도 낮춤 (폰·배터리 절약) · 예쁘게: 그림자·해상도 최고');
+      p('가볍게: 그림자 끄고 큰 화면은 해상도 낮춤 (폰은 그대로 또렷하게) · 예쁘게: 그림자·해상도 최고');
       row('❄️ 눈 내림', choice('snow', [[true, '켜기'], [false, '끄기']]), '겨울 시즌(12/15~1/6)에 하늘에서 눈이 내려요. 폰이 느리면 꺼 주세요');
     } else if (id === 'account') {
       const s = this.game.state;

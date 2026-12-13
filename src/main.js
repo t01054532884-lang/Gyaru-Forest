@@ -63,8 +63,15 @@ const TP_SEC = 5; // 텔레포트 카운트다운
 
 // ── 렌더러 / 씬 ────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-const MOBILE_GPU = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); // 휴대폰은 메모리 아끼게 화질 조금 낮춤
-renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE_GPU ? 1.5 : 2));
+const MOBILE_GPU = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent); // 휴대폰은 그림자 지도 작게
+// 🖼️ 3D 해상도 = 화면 픽셀 수 예산 안에서 기기 DPR 까지 (최대 2, 최소 1) — 폰은 화면이 작아서 '가볍게'도 2배로 또렷하게
+//  (예전: 폰 자동 = 가볍게 = 해상도 1 → 아이폰 DPR 3 화면을 1/3 로 그려 손그림·간판·캐릭터가 뭉개짐, 제작자 12/14)
+const PX_BUDGET = { low: 1.6e6, mid: 3.2e6, high: 6.5e6 };
+function pixelRatioFor(level) {
+  const fit = Math.sqrt((PX_BUDGET[level] || PX_BUDGET.mid) / Math.max(1, innerWidth * innerHeight));
+  return Math.max(1, Math.min(devicePixelRatio || 1, 2, fit));
+}
+renderer.setPixelRatio(pixelRatioFor('mid'));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1119,8 +1126,7 @@ const game = {
 game.ui = new UI(game);
 // 🖥️ 그래픽: 가볍게(그림자 끔·해상도 1) / 보통 / 예쁘게
 function applyGraphics(level) {
-  const pr = { low: 1, mid: Math.min(devicePixelRatio, 1.5), high: Math.min(devicePixelRatio, 2) }[level];
-  renderer.setPixelRatio(pr);
+  renderer.setPixelRatio(pixelRatioFor(level));
   renderer.setSize(innerWidth, innerHeight);
   sun.castShadow = level !== 'low';
   const size = level === 'high' ? 2048 : 1024;

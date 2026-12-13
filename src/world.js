@@ -28,7 +28,7 @@ function bldArt(id, w, sign) {
   cv.height = ph;
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   const im = new Image();
   im.onload = () => {
     const c = cv.getContext('2d');
@@ -93,7 +93,7 @@ function natureArt(kind, w) {
     natGeo.set(name, g);
     const t = new THREE.TextureLoader().load(`/nature/${name}.webp`);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 8; // 비스듬한 카메라에서도 또렷하게 (지원 최대치로 잘림)
     natMat.set(name, new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35 }));
   }
   const m = new THREE.Mesh(natGeo.get(name), natMat.get(name));

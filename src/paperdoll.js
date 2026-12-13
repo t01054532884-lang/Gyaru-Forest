@@ -714,12 +714,14 @@ function nailTips(ctx, nail, s, ox, oy, big) {
 
 // 작은 걷는 캐릭터 6장 (앞·뒤 × 서기·왼발·오른발) — 좌우는 앞 그림 뒤집기
 export const SMALL_FRAMES = ['stand', 'walkL', 'walkR'];
+// 🖼️ 레티나(DPR 2 이상) 화면은 1.5배(384px)로 그려 맵 위 캐릭터가 뭉개지지 않게 (그리는 비율은 캔버스 폭을 따라감, 12/14)
+const SMALL_K = typeof devicePixelRatio !== 'undefined' && devicePixelRatio >= 2 ? 1.5 : 1;
 export async function renderSmallSet(outfit) {
   const out = {};
   for (const dir of ['front', 'back']) {
     for (const frame of SMALL_FRAMES) {
       const c = document.createElement('canvas');
-      c.width = c.height = SMALL.w;
+      c.width = c.height = Math.round(SMALL.w * SMALL_K);
       await renderDoll(c, outfit, { size: 'small', dir, frame });
       out[`${dir}:${frame}`] = c;
     }
