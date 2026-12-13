@@ -421,7 +421,7 @@ export function faceArtReady(makeup) {
   return Promise.all(want.map(loadArt));
 }
 export function nailArtReady() {
-  return Promise.all(['nail/hand', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').flatMap((k) => Object.keys(NAIL_LEN).map((l) => nailMaskKey(l, k))), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map(nailArtKey)].map(loadArt));
+  return Promise.all(['nail/hand-bare', ...Object.keys(CAT.nail.shape).filter((k) => k !== 'none').flatMap((k) => Object.keys(NAIL_LEN).map((l) => nailMaskKey(l, k))), ...Object.keys(NAIL_ART).filter((k) => k !== 'noart').map(nailArtKey)].map(loadArt));
 }
 // 얼굴 피어싱 자리 [x, y, 너비, 기울기] (얼굴 512×448 좌표)
 export const PIERCE_AT = { nose_stud: [270, 283, 13, 0], nose_ring: [266, 291, 17, 0], lip_stud: [280, 350, 9, 0], lip_ring: [272, 337, 18, 0], brow_bar: [EYE_R + 46, BROW_Y - 8, 36, -0.7], brow_ring: [EYE_R + 52, BROW_Y + 4, 24, 0.2] };
@@ -917,10 +917,11 @@ export function makeupSchema() {
 }
 
 // 💅 네일 손 미리보기 (그림 hand.png 281×512 좌표) — 손톱 자리에 모양(색 입힘) + 아트를 얹음. 먼저 await nailArtReady()
-// [가운데 x, y, 기울기, 길이, 폭] 새끼·약지·중지·검지·엄지 — hand.png 에 원래 그려진 손톱을 픽셀로 잰 값 (12/14)
+// [가운데 x, y, 기울기, 길이, 폭, 손끝] 새끼·약지·중지·검지·엄지 — hand.png 에 원래 그려진 (긴) 손톱을 픽셀로 잰 값 (12/14)
+//  손끝 = 손톱 뿌리에서 손가락 방향으로 손가락 끝까지 거리 — 맨손 그림 hand-bare.png (GPT 22번, 손 윤곽·손톱 뿌리는 hand.png 와 같고 손톱만 짧음)
 //  (손톱 색 g-b<16 덩어리의 무게중심·주축 방향·주축 길이·폭. 예전 값은 각도 부호가 틀리고 폭이 커서 손톱이 손가락 밖으로 나갔음)
 const NAIL_TIPS = [
-  [20.2, 129.6, -0.12, 45.3, 18.9], [82.6, 67.5, 0.06, 52.4, 21.7], [138.7, 40.8, 0.09, 55.5, 23.5], [202.8, 68.3, 0.24, 53.6, 22.8], [252.3, 206.3, 0.5, 61.3, 23.4],
+  [20.2, 129.6, -0.12, 45.3, 18.9, 35], [82.6, 67.5, 0.06, 52.4, 21.7, 40], [138.7, 40.8, 0.09, 55.5, 23.5, 33], [202.8, 68.3, 0.24, 53.6, 22.8, 37], [252.3, 206.3, 0.5, 61.3, 23.4, 53],
 ];
 // 아트 텍스처 → 손톱 크기 W×H 무늬 한 장 (색 바꾸는 무늬는 고른 색으로 칠함)
 function artLayer(art, id, W, H, tint) {
@@ -952,8 +953,9 @@ function artLayer(art, id, W, H, tint) {
   }
   return c;
 }
-// 손 그림에 원래 그려진 손톱이 길어서(길이/폭 ≈ 2.4) 짧게도 원래 손톱을 다 덮는 길이로 — 보통·길게는 그보다 길게
-const LEN_K = { short: 1, mid: 1.16, long: 1.42 };
+// 길이 (뿌리부터): 짧게 = 손끝을 살짝 넘는 정도 (맨손 위라 진짜 짧은 손톱), 길게 = 예전 긴 손 그림 손톱의 1.42배, 보통 = 그 사이
+//  (12/14 전엔 손 그림 자체에 긴 손톱이 있어서 '짧게'도 그걸 덮느라 길었음)
+const nailLen = (len, tip, k) => { const s = tip + 4, l = (len + 6) * 1.42; return k === 'short' ? s : k === 'long' ? l : (s + l) / 2; };
 // 마스크(128×128 안의 흰 실루엣)에서 손톱이 있는 칸만 [x, y, w, h]
 const MASK_BOX = new Map();
 function maskBox(m) {
@@ -976,7 +978,7 @@ export function drawHand(canvas, nail, box = null) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const hand = artImg('nail/hand');
+  const hand = artImg('nail/hand-bare'); // 맨손(짧은 손톱) — 네일 없음도 이 그림 그대로
   if (!hand) return;
   const TOP = 44; // 긴 손톱 끝이 캔버스 위로 잘리지 않게 손 위 여백 (손 그림 좌표)
   const [x0, y0, x1, y1] = box || [0, -TOP, hand.naturalWidth, hand.naturalHeight];
@@ -986,10 +988,10 @@ export function drawHand(canvas, nail, box = null) {
   const pc = nailPiece(nail);
   if (!pc) return ctx.setTransform(1, 0, 0, 1, 0, 0);
   const { one, W, H, o } = pc, n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
-  for (const [x, y, r, len, w] of NAIL_TIPS) {
+  for (const [x, y, r, len, w, tip] of NAIL_TIPS) {
     // 손톱 뿌리(큐티클) = 원래 손톱 아래 끝 (가운데에서 손가락 방향 반대로 길이/2), 거기서 손가락 방향으로 위로
-    //  폭 = 원래 손톱 + 테두리 덮을 만큼, 길이 = 원래 손톱을 다 덮는 길이 × 길이 단계
-    const fx = (w + 4) / W, fy = ((len + 6) * (LEN_K[n.len] || 1)) / H; // +6: 둥근·네모 끝에서도 원래 뾰족한 끝 테두리가 안 삐져나오게
+    //  폭 = 원래 손톱 + 테두리 덮을 만큼, 길이 = nailLen (짧게 = 손끝 살짝 넘게)
+    const fx = (w + 4) / W, fy = nailLen(len, tip, n.len) / H;
     ctx.save();
     ctx.translate(x - Math.sin(r) * (len / 2 + 1.5), y + Math.cos(r) * (len / 2 + 1.5));
     ctx.rotate(r);
