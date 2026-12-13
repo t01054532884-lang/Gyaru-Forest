@@ -4,6 +4,22 @@
 // 열기: view.open({ map, me:{x,z,rot}, people:()=>[{x,z,name,sub,kind:'npc'|'peer'}], onGuide(x,z,label), onWorld(), onClose() })
 
 const SIZE = 520;
+// 🏪 가게 아이콘 그림 (24번 M-4): 지도 아이콘(이모지) → public/map/map-shop-<id>.webp. 그림이 안 뜨면 이모지 그대로
+//  (map-shop-photo 는 포토 가게가 생기면 '📸' 로 씀)
+const SHOP_ICON = { '💄': 'makeup', '👗': 'wear', '🎀': 'fancy', '💉': 'clinic', '💅': 'nail', '💇': 'hair', '☀️': 'tanning', '🔑': 'realty', '☕': 'cafe', '📸': 'photo' };
+const shopImg = {};
+function shopIcon(e, redraw) {
+  const id = SHOP_ICON[e];
+  if (!id) return null;
+  if (!shopImg[id]) {
+    const im = new Image();
+    im.onload = redraw;
+    im.src = `/map/map-shop-${id}.webp`;
+    shopImg[id] = im;
+  }
+  const im = shopImg[id];
+  return im.complete && im.naturalWidth ? im : null;
+}
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const CSS = `
@@ -151,10 +167,14 @@ export class MapView {
         ctx.lineWidth = 3;
         ctx.stroke();
       }
-      ctx.font = '24px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(e, px, py + 1);
+      const im = shopIcon(e, () => this.draw());
+      if (im) ctx.drawImage(im, px - 19, py - 19, 38, 38);
+      else {
+        ctx.font = '24px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e, px, py + 1);
+      }
       if (name) label(name, px, py + 22);
     }
     // 나
