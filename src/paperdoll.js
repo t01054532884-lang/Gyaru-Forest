@@ -374,8 +374,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     if (real) {
       // 6 얼굴: 눈 아래 화장(볼·눈썹·섀도) → 7 눈 표정 그림(홍채 = 렌즈 색) → 화장 위(립·포인트)
       L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'aegyo'] });
-      // 눈 모양: 기본 표정일 때만 (웃음·윙크 그림은 아직 한 가지) — 홍채 = 기본 홍채 마스크를 모양 자리로
-      const eyeId = facePart(o, 'eyes'), eyeShape = expr === 'basic' && eyeId !== FACE_PARTS.eyes.def;
+      // 눈 모양: 기본 표정일 때만 (웃음·윙크 그림은 아직 한 가지 = 몸 eyes_smile/wink) — 홍채 = 기본 홍채 마스크를 모양 자리로
+      const eyeId = facePart(o, 'eyes'), eyeShape = expr === 'basic' && !!FACE_PARTS.eyes.list[eyeId]?.white; // 12/13: 보통 눈(기본)도 새 그림
       const iris = eyeShape ? FACE_PARTS.eyes.list[eyeId].iris : null;
       if (eyeShape) {
         if (FACE_PARTS.eyes.list[eyeId].white) L.push({ n: 6, name: 'eyeWhite', part: { fixed: `/doll/face-eyes-${eyeId}_white.png` } }); // 칠한 흰자 (홍채 밑)

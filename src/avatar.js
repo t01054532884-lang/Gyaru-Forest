@@ -49,7 +49,8 @@ export const FACE_PARTS = {
   eyes: {
     title: '눈', icon: '👁️', def: 'normal',
     list: {
-      normal: { name: '보통 눈', ready: true, iris: { dx: 0, dy: 0, k: 1 } },
+      // normal: 12/13 제작자 결정으로 기본 눈도 새 그림(아몬드형). 예전 몸 기본 눈(eyes_basic)은 웃음·윙크 화면용 마스크로만 씀
+      normal: { name: '보통 눈', ready: true, white: true, iris: { dx: 2.5, mx: 9.0, dy: -11.3, k: 0.96, clean: true } },
       // 12/13 새 그림(15번 눈 6종, 아몬드형·흰자 칠함): server/tools/face-part.mjs --dy -39 (01 몸 틀 → 게임 몸 틀), 흰자 = _white 레이어(홍채 밑)
       // iris = 흰자 자리(public/doll/face-parts.json)에 맞춤 — 지름 ≈ 흰자 높이 ×1.7, 가운데는 지름의 18% 위 (기본 홍채 윗부분의 눈꺼풀 선·진한 그늘이 새 윗눈꺼풀 밖으로 가려지게). mx = 좌우 대칭 이동(왼눈 +, 오른눈 −)
       // clear(새, 12/13): 서버 docs/supabase-schema-32-face-parts.sql 눈 목록에도 넣음 (schema-32 적용 전엔 다른 파츠처럼 서버가 무시)
