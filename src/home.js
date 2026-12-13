@@ -10,6 +10,7 @@ import { SONGS, FREE_SONG, songOf, ownsSong, loadOwnedSongs, openSongShop } from
 import { uploadPhotoFlow, signedUrls, markReported } from './photoUpload.js';
 import { room2d } from './room2d.js';
 import { on } from './features.js';
+import { gi } from './icons.js';
 import { themeButtonsHtml, openThemeShop } from './themeShop.js'; // 🎨 테마 상점 (2팀, 기획 21)
 import { pauseForHome, bgmPaused, setRoomSong } from './bgm.js'; // 🎵 방 곡 = 이 홈피 곡 (bgm.js 가 틀고, 여기선 곡 고르기·잠깐 끄기)
 
@@ -67,7 +68,6 @@ export class HomeUI {
     this.stopBgm();
     setRoomSong(null);
     document.body.removeAttribute('data-home-theme');
-    this.stories.hide();
   }
   get mine() {
     return !this.owner;
@@ -262,6 +262,10 @@ export class HomeUI {
 }
 
 // ── 📝 스토리 ──
+// 📸 스토리 줄 (인스타처럼 화면 위 가로 동그라미, 제작자 12/14): 마을·내 방(남의 방 포함)에서 늘 보임
+//  맨 앞 '내 스토리'(+ 로 올리기) → 친구·모임 사람마다 동그라미. 안 본 스토리 = 핑크·골드 테두리, 다 봤으면 회색. 24시간 (서버 story_feed)
+//  올리기 버튼은 오른쪽 위 기둥(👥·💗 줄)에 '스토리' — 방 테마 그림에 가리지 않게 (예전 방 위 ➕ 대신)
+const STORY_MAPS = new Set(['room', 'plaza']);
 class StoryUI {
   constructor(game, home) {
     this.game = game;
@@ -271,41 +275,79 @@ class StoryUI {
     this.strip.className = 'hidden';
     document.body.appendChild(this.strip);
     this.strip.onclick = (e) => {
-      if (e.target.closest('[data-new]')) return this.compose('mood');
+      if (e.target.closest('[data-new]')) return this.game.openStory?.('mood');
       const i = e.target.closest('[data-i]')?.dataset.i;
       if (i != null) this.view(+i);
     };
+    // 올리기 버튼: 오른쪽 위 기둥, 미니맵 바로 위 (👥·💗 와 같은 줄)
+    const b = document.createElement('button');
+    b.id = 'btn-story';
+    b.className = 'pill hidden';
+    b.title = '스토리 올리기';
+    b.innerHTML = `${gi('ui-story', '📷')}<span>스토리 올리기</span>`;
+    b.onclick = () => this.game.openStory?.('mood');
+    document.querySelector('.top-right')?.insertBefore(b, document.getElementById('minimap-btn'));
+    this.btn = b;
     this.feed = [];
-    setInterval(() => !this.strip.classList.contains('hidden') && this.placeStrip(), 1000);
+    this.people = [];
+    this.shown = false;
+    this.lastFetch = 0;
+    setInterval(() => this.tick(), 1000);
+  }
+  // 1초마다: 마을·방 + 서버 연결이면 보이기 (처음 보일 때·1분마다 새로 받기), 아니면 숨김
+  tick() {
+    const want = !!this.game.net?.ws && STORY_MAPS.has(this.game.mapId);
+    this.btn.classList.toggle('hidden', !want);
+    if (!want) return this.hide();
+    if (!this.shown || Date.now() - this.lastFetch > 60000) this.refresh();
+    else this.placeStrip();
   }
   hide() {
+    this.shown = false;
     this.strip.classList.add('hidden');
   }
-  // 좁은 화면: 위쪽 기둥(상태 카드·튜토리얼 할 일·미니맵) 아래로 — 할 일 글자를 덮지 않게 (375px 겹침 12/6)
+  // 좁은 화면(폰 세로): 왼쪽 위 상태 카드(·할 일) 아래, 오른쪽 기둥(?·👥·💗·스토리·미니맵) 왼쪽까지 — HUD 와 안 겹치게
   placeStrip() {
-    if (innerWidth > 760) return void (this.strip.style.top = '');
-    let y = 100;
-    for (const sel of ['#hud .card', '#quest', '#minimap']) {
+    const st = this.strip.style;
+    if (innerWidth > 760) return void (st.top = st.left = st.right = '');
+    let y = 8;
+    for (const sel of ['#hud .card', '#quest']) {
       const el = document.querySelector(sel);
       if (!el?.getClientRects().length || getComputedStyle(el).display === 'none') continue;
-      y = Math.max(y, el.getBoundingClientRect().bottom);
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight * 0.35) y = Math.max(y, r.bottom);
     }
-    const top = `${Math.round(y + 6)}px`;
-    if (this.strip.style.top !== top) this.strip.style.top = top;
+    const col = document.querySelector('.top-right')?.getBoundingClientRect();
+    const top = `${Math.round(y + 6)}px`, right = `${Math.round(col ? innerWidth - col.left + 6 : 8)}px`;
+    if (st.top !== top) st.top = top;
+    if (st.right !== right) st.right = right;
+    if (st.left !== '8px') st.left = '8px';
   }
-  // 24시간 스토리 줄 (사람마다 동그라미 하나, 안 본 게 있으면 핑크 테두리)
+  // 24시간 스토리 받기 → 줄 그리기
   async refresh() {
     if (!this.game.net?.ws) return this.hide();
-    this.feed = await net.storyFeed();
+    this.shown = true;
+    this.lastFetch = Date.now();
+    const feed = await net.storyFeed();
+    if (Array.isArray(feed)) this.render(feed);
+  }
+  render(feed) {
+    this.feed = feed;
     const by = new Map();
-    for (const s of this.feed) {
+    for (const s of feed) {
       const k = s.owner;
       if (!by.has(k)) by.set(k, { nick: s.nick, mine: s.mine, list: [] });
       by.get(k).list.push(s);
     }
-    this.people = [...by.values()].sort((a, b) => b.mine - a.mine);
-    this.strip.innerHTML = `<button data-new class="st-new" title="스토리 올리기">➕<small>올리기</small></button>` +
-      this.people.map((p, i) => `<button data-i="${i}" class="st-p${p.list.some((s) => !s.seen && !s.mine) ? ' unseen' : ''}"><span>${esc(p.list[0].emoji || (p.list[0].kind === 'text' ? '✍️' : '📸'))}</span><small>${esc(p.mine ? '나' : p.nick)}</small></button>`).join('');
+    // 내 스토리 맨 앞 → 안 본 게 있는 사람 → 다 본 사람
+    const unseen = (p) => p.list.some((s) => !s.seen);
+    this.people = [...by.values()].sort((a, b) => !!b.mine - !!a.mine || unseen(b) - unseen(a));
+    const face = (p) => esc(p.list[0].emoji || (p.list[0].kind === 'text' ? '✍️' : '📸'));
+    const me = this.people[0]?.mine ? this.people[0] : null;
+    const meBtn = me
+      ? `<button data-i="0" class="st-p st-me has"><span class="ring"><i>${face(me)}</i></span><b class="st-plus" data-new title="스토리 올리기">+</b><small>내 스토리</small></button>`
+      : `<button data-new class="st-p st-me"><span class="ring"><i>${esc(this.game.state?.home?.mood?.emoji || '🎀')}</i></span><b class="st-plus">+</b><small>내 스토리</small></button>`;
+    this.strip.innerHTML = meBtn + this.people.map((p, i) => (p.mine ? '' : `<button data-i="${i}" class="st-p${unseen(p) ? ' unseen' : ''}"><span class="ring"><i>${face(p)}</i></span><small>${esc(p.nick)}</small></button>`)).join('');
     this.strip.classList.remove('hidden');
     this.placeStrip();
   }
@@ -322,7 +364,7 @@ class StoryUI {
       <div class="sv-body">${s.path ? '<img alt="스토리 사진">' : `<div class="sv-big">${esc(s.emoji || '✍️')}</div>`}
         ${s.pose ? `<div class="sv-pose">${esc(poseName(s.pose))}</div>` : ''}${s.text ? `<div class="sv-text">${esc(s.text)}</div>` : ''}</div>
       <div class="sv-act">${si > 0 ? '<button data-a="prev">◀</button>' : ''}${si < p.list.length - 1 ? '<button data-a="next">▶</button>' : ''}
-        ${s.mine ? '<button data-a="del">🗑️ 지우기</button>' : s.path ? '<button data-a="report">🚨 신고</button>' : ''}</div></div>`;
+        ${s.mine ? '<button data-a="del">🗑️ 지우기</button><button data-a="more">➕ 더 올리기</button>' : s.path ? '<button data-a="report">🚨 신고</button>' : ''}</div></div>`;
     document.body.appendChild(el);
     if (s.path) {
       const urls = await signedUrls('stories', [s.path]);
@@ -338,6 +380,7 @@ class StoryUI {
       if (e.target === el || a === 'close') return el.remove(), this.refresh();
       if (a === 'prev') return this.view(pi, si - 1);
       if (a === 'next') return this.view(pi, si + 1);
+      if (a === 'more') return el.remove(), this.game.openStory?.('mood');
       if (a === 'del') {
         if (!confirm('이 스토리를 지울까요? (서버에서도 바로 지워져요)')) return;
         const r = await net.storyDelete(s.id);
