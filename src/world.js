@@ -4,6 +4,7 @@ import { isWinter } from './winter.js';
 import { cityGround } from './cityGround.js';
 import { cityProps } from './cityProps.js';
 import { cityBuildings, buildingBox } from './cityBuildings.js';
+import { foldGeometry, footShadow, footOf } from './groundArt.js';
 
 // 🏘️ 마을 건물 그림 (14번 bld-*, 12/13): 상자·원기둥 건물을 그림 판으로 바꿈
 //  public/bld/<id>(-snow).webp — 원본(1254px 안팎)을 투명 여백 잘라 640px 로. 그림 아래 가운데 = 땅에 닿는 자리
@@ -24,8 +25,7 @@ const BLD = {
 function bldArt(id, w, sign) {
   const [pw, ph, sp] = BLD[id];
   const h = (w * ph) / pw;
-  const geo = new THREE.PlaneGeometry(w, h);
-  geo.translate(0, h / 2, 0);
+  const geo = foldGeometry(w, h, ...footOf(id)); // 🧷 그림 속 땅은 바닥에 눕힘 (groundArt.js)
   const cv = document.createElement('canvas');
   cv.width = pw;
   cv.height = ph;
@@ -59,8 +59,6 @@ function bldArt(id, w, sign) {
   m.receiveShadow = false;
   return m;
 }
-const SHADOW_GEO = new THREE.CircleGeometry(1, 28);
-const SHADOW_MAT = new THREE.MeshBasicMaterial({ color: '#3a5a2a', transparent: true, opacity: 0.18, depthWrite: false });
 // 도형 건물 그룹을 비우고 그 자리에 그림 판 (그룹 회전은 풀어서 판이 늘 카메라 쪽을 보게)
 function toArt(g, id, w, sign, dz = 0) {
   g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose?.(); } });
@@ -69,12 +67,8 @@ function toArt(g, id, w, sign, dz = 0) {
   const a = bldArt(id, w, sign);
   a.position.z = dz;
   g.add(a);
-  // 바닥 그림자 (그림 판은 그림자를 안 드리워서 떠 보임 → 아래에 옅은 타원)
-  const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
-  sh.rotation.x = -Math.PI / 2;
-  sh.scale.set(w * 0.5, w * 0.22, 1);
-  sh.position.set(0, 0.03, dz - w * 0.12);
-  g.add(sh);
+  // 바닥 그림자: 발 자리(접는 선) 바로 앞 — 판 뒤에 있으면 안 보여서 떠 보였음
+  g.add(footShadow(w * 0.5, w * 0.16, dz + a.geometry.userData.foot, { color: '#3a5a2a', opacity: 0.22 }));
   return a;
 }
 
@@ -87,31 +81,27 @@ const NATURE = {
   'cloud-1': [462, 345], 'cloud-2': [463, 183], butterfly: [460, 307],
 };
 const natMat = new Map(), natGeo = new Map();
-function natureArt(kind, w) {
+function natureArt(kind, w, fold = false) {
   const name = isWinter() && NATURE[kind + '-snow'] ? kind + '-snow' : kind;
   const [pw, ph] = NATURE[name];
-  if (!natGeo.has(name)) {
-    const g = new THREE.PlaneGeometry(1, ph / pw);
-    g.translate(0, ph / pw / 2, 0);
-    natGeo.set(name, g);
+  const gk = fold ? name + ':fold' : name;
+  if (!natGeo.has(gk)) natGeo.set(gk, fold ? foldGeometry(1, ph / pw, ...footOf(kind)) : foldGeometry(1, ph / pw)); // 땅 위 자연물만 접음 (구름·나비는 그대로)
+  if (!natMat.has(name)) {
     const t = new THREE.TextureLoader().load(`/nature/${name}.webp`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8; // 비스듬한 카메라에서도 또렷하게 (지원 최대치로 잘림)
     natMat.set(name, new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35 }));
   }
-  const m = new THREE.Mesh(natGeo.get(name), natMat.get(name));
-  m.scale.set(w, w, 1);
+  const m = new THREE.Mesh(natGeo.get(gk), natMat.get(name));
+  m.scale.set(w, w, w); // z 도 같이 (눕힌 땅 깊이)
   return m;
 }
 // 그림 + 바닥 옅은 그림자 (그룹 원점 = 땅)
 export function natureProp(kind, w, shadowK = 0.42) {
   const g = new THREE.Group();
-  g.add(natureArt(kind, w));
-  const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
-  sh.rotation.x = -Math.PI / 2;
-  sh.scale.set(w * shadowK, w * shadowK * 0.42, 1);
-  sh.position.y = 0.025;
-  g.add(sh);
+  const art = natureArt(kind, w, true);
+  g.add(art);
+  g.add(footShadow(w * shadowK, w * shadowK * 0.42, art.geometry.userData.foot * w, { color: '#3a5a2a', opacity: 0.2 }));
   return g;
 }
 

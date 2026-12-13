@@ -4,6 +4,7 @@
 //  - 차는 안 다님(12/14): 스포츠카 2대는 길가에 세워 둔 그림
 import * as THREE from 'three';
 import { isWinter } from './winter.js';
+import { foldGeometry, footOf } from './groundArt.js';
 
 const SNOW = new Set(['lamp-heart', 'vending', 'tree-pot', 'bus-stop', 'bench', 'planter', 'bike-rack', 'subway-entrance', 'car-sports-pink', 'car-sports-whitegold']);
 // 그림 크기(px) — 판 높이 = 폭 × ph / pw
@@ -30,7 +31,7 @@ function shadow(w) {
   if (!shadowMat) {
     const t = loader.load('/city/st-shadow.webp');
     t.colorSpace = THREE.SRGBColorSpace;
-    shadowMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.85 });
+    shadowMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1 });
   }
   const s = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.95, w * 0.95 * (96 / 256)), shadowMat);
   s.rotation.x = -Math.PI / 2;
@@ -45,11 +46,13 @@ function prop(root, colliders, id, x, z, w0, r0 = 0, { flip = false } = {}) {
   const [pw, ph] = PX[id], h = (w * ph) / pw;
   const g = new THREE.Group();
   g.position.set(x, 0, z);
-  const geo = new THREE.PlaneGeometry(w, h);
-  geo.translate(0, h / 2, 0);
+  const geo = foldGeometry(w, h, ...footOf(id)); // 🧷 발판은 바닥에 눕힘 (groundArt.js)
   const m = new THREE.Mesh(geo, mat(id));
   if (flip) m.scale.x = -1;
-  g.add(shadow(w), m);
+  const sh = shadow(w);
+  sh.position.z = geo.userData.foot + w * 0.06; // 그림자 = 발 바로 앞
+  sh.renderOrder = -1;
+  g.add(sh, m);
   root.add(g);
   if (r > 0) colliders.push({ x, z, r });
   return m;
@@ -63,6 +66,7 @@ export function cityProps(root, colliders) {
   // 하트 가로등 + 화분 가로수: 대로 양쪽 인도 (연석에서 0.9칸 안쪽), 번갈아
   for (const sx of [-1, 1]) for (let z = -28; z <= 28; z += 7) {
     if (Math.abs(z) < 8) continue; // 교차로 바로 옆(±7)은 비움 — 서남 모서리 = 모모 동상 자리
+    if (sx < 0 && z === 21) continue; // 가든 밭(-7, 26) 뒤쪽과 겹침 — 밭을 바닥에 눕힌 뒤 허수아비에 화분이 가려졌음 (12/14)
     if (((z + 28) / 7) % 2 === 0) P('lamp-heart', sx * 3.9, z, 0.8, 0.2);
     else P('tree-pot', sx * 4.1, z, 1.3, 0.45);
   }

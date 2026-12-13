@@ -3,6 +3,7 @@
 // 빈 판(전광판 화면·네온 간판·이정표 팻말)에는 게임이 글자·그림을 씀. 판 자리 비율은 public/shibuya/panels.json 과 같음
 // 글자는 가상 이름만 (그림 속 GAL TOWER · GAL PARADISE 도 허용된 가상 글자)
 import * as THREE from 'three';
+import { foldGeometry, footShadow, footOf } from './groundArt.js';
 
 const ART = {
   'gal-tower': [556, 900],
@@ -38,8 +39,7 @@ function loadImg(src) {
 function artPlane(id, w, { draw, glow = 0.35 } = {}) {
   const [pw, ph] = ART[id];
   const h = (w * ph) / pw;
-  const geo = new THREE.PlaneGeometry(w, h);
-  geo.translate(0, h / 2, 0);
+  const geo = foldGeometry(w, h, ...footOf(id)); // 🧷 발판은 바닥에 눕힘 (네온·전광판은 표에 없어서 그대로 세움)
   const cv = document.createElement('canvas');
   cv.width = pw;
   cv.height = ph;
@@ -88,19 +88,11 @@ function fitText(c, text, [x0, y0, x1, y1], W, H, { color = '#fff', glow = null,
   c.restore();
 }
 
-const SHADOW_GEO = new THREE.CircleGeometry(1, 24);
-const SHADOW_MAT = new THREE.MeshBasicMaterial({ color: '#3a5a2a', transparent: true, opacity: 0.18, depthWrite: false });
 function place(root, obj, x, z, w, shadow = true) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.add(obj);
-  if (shadow) {
-    const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
-    sh.rotation.x = -Math.PI / 2;
-    sh.scale.set(w * 0.5, w * 0.22, 1);
-    sh.position.set(0, 0.03, -w * 0.1);
-    g.add(sh);
-  }
+  if (shadow) g.add(footShadow(w * 0.42, w * 0.15, obj.geometry?.userData.foot || 0, { color: '#3a3a4a', opacity: 0.2 })); // 발 바로 앞
   root.add(g);
   return g;
 }
@@ -189,9 +181,17 @@ export function addShibuya(m, root, { addTarget, colliders, city = false }) {
     const sign = artPlane(id, 1.9, { glow: 0.7, draw: (c, W, H) => fitText(c, text, NEON_IN, W, H, { color: '#fff', glow, k: 0.78 }) });
     sign.position.set(0, 2.25, 0.06);
     const g = place(root, sign, x, z, 1.2, false);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.25, 8), new THREE.MeshLambertMaterial({ color: '#d8c3d2' }));
-    pole.position.set(0, 1.62, -0.04);
-    g.add(pole);
+    // 기둥 + 받침 (관리자팀 12/14 "간판이 받침 없이 떠 있어요": 옛 기둥은 가늘고 바닥색과 같아 안 보였음)
+    const poleMat = new THREE.MeshLambertMaterial({ color: '#7d5f78' });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.75, 10), poleMat);
+    pole.position.set(0, 1.38, -0.05);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshLambertMaterial({ color: '#e8c36a', emissive: '#6a4a10' }));
+    cap.position.set(0, 2.8, -0.05);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.12, 14), poleMat);
+    foot.position.set(0, 0.06, -0.05);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.06), poleMat); // 간판을 거는 팔
+    arm.position.set(0, 2.72, -0.02);
+    g.add(pole, cap, foot, arm, footShadow(0.34, 0.16, -0.05, { color: '#3a3a4a', opacity: 0.22 }));
     col(x, z, 0.25);
     return g;
   });

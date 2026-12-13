@@ -4,6 +4,7 @@
 //                spawn, spawnRot, clamp(pos), sky, update(t,dt), newDay(state), mini }
 // targets: 다가가면 행동 버튼이 뜨는 것들 {type, pos, r, obj, label(), active?(), act(game)}
 import * as THREE from 'three';
+import { foldGeometry, footOf } from './groundArt.js';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { createNPC, SORA } from './npcs.js';
 import { STAR, FISHING } from './items.js';
@@ -301,8 +302,7 @@ function campTexture(id) {
 function campArt(id, w, { face = false, color = '#e6e0f0', y = 0 } = {}) {
   const [pw, ph] = CAMP_ART[id];
   const h = (w * ph) / pw;
-  const geo = new THREE.PlaneGeometry(w, h);
-  geo.translate(0, h / 2 + y, 0);
+  const geo = y ? new THREE.PlaneGeometry(w, h).translate(0, h / 2 + y, 0) : foldGeometry(w, h, ...footOf(id)); // 🧷 발판은 바닥에 눕힘 (찌는 물에 잠겨서 그대로)
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: campTexture(id), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, color }));
   if (face) {
     const wp = new THREE.Vector3();

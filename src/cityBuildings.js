@@ -4,6 +4,7 @@
 //  간판판은 비어 있어서 글자는 게임이 씀 (bldArt 와 같은 글씨). 그림 아래 투명 여백(18~26px)만큼 판을 내려 땅에 붙임
 import * as THREE from 'three';
 import { isWinter } from './winter.js';
+import { foldGeometry, footShadow, footOf } from './groundArt.js';
 
 // [폭, 높이, 아래 여백(px), 간판들: [가운데 x, y 비율, 간판 폭 비율, 글씨 높이 비율]]
 const ART = {
@@ -29,8 +30,9 @@ function plainMat(id) {
 function art(id, w, signs) {
   const [pw, ph, pad, sp] = ART[id];
   const h = (w * ph) / pw;
-  const geo = new THREE.PlaneGeometry(w, h);
-  geo.translate(0, h / 2 - (w * pad) / pw, 0);
+  // 🧷 아래 투명 여백 + 발판은 바닥에 눕힘: 접는 선 = 여백 + 발판, 원점 = 보이는 그림 아래(앞면 발밑) — 문 앞 자리 그대로
+  const [f] = footOf(id);
+  const geo = foldGeometry(w, h, Math.max(f, pad / ph + 0.01), pad / ph);
   if (!signs.length) return new THREE.Mesh(geo, plainMat(id));
   const cv = document.createElement('canvas');
   cv.width = pw;
@@ -65,19 +67,13 @@ function art(id, w, signs) {
   return m;
 }
 
-const SHADOW_GEO = new THREE.CircleGeometry(1, 28);
-const SHADOW_MAT = new THREE.MeshBasicMaterial({ color: '#5a3a4a', transparent: true, opacity: 0.16, depthWrite: false });
 
 // 건물 하나: (x, z) = 그림 아래 가운데(앞면 땅). 몸통은 뒤(-z)로 깊이 d 만큼 → 충돌 원 3개
 function building(root, colliders, id, x, z, w, signs = []) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.add(art(id, w, signs));
-  const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
-  sh.rotation.x = -Math.PI / 2;
-  sh.scale.set(w * 0.52, w * 0.2, 1);
-  sh.position.set(0, 0.02, -w * 0.1);
-  g.add(sh);
+  g.add(footShadow(w * 0.5, w * 0.14, g.children[0].geometry.userData.foot, { color: '#5a3a4a', opacity: 0.18 }));
   root.add(g);
   const r = w * 0.2;
   for (const k of [-0.28, 0, 0.28]) colliders.push({ x: x + k * w, z: z - w * 0.2, r });
