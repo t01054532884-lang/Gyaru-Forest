@@ -75,6 +75,135 @@ function toArt(g, id, w, sign, dz = 0) {
   return a;
 }
 
+// 🌳 14번 ⑥ 자연물 그림 (GPT 12/14, server/tools/nature-art.mjs → public/nature/) — 겨울(12/15~1/6)엔 -snow 판
+//  나무·꽃밭·바위 도형을 그림 판으로 (건물 그림과 같은 방식: 아래 가운데 = 땅, +z 카메라 쪽을 봄)
+const NATURE = { 'tree-round': [484, 505], 'tree-round-snow': [493, 512], 'tree-pine': [398, 512], 'tree-pine-snow': [398, 512], flowers: [512, 301], 'flowers-snow': [512, 304], rock: [512, 358], 'rock-snow': [512, 370] };
+const natMat = new Map(), natGeo = new Map();
+function natureArt(kind, w) {
+  const name = isWinter() && NATURE[kind + '-snow'] ? kind + '-snow' : kind;
+  const [pw, ph] = NATURE[name];
+  if (!natGeo.has(name)) {
+    const g = new THREE.PlaneGeometry(1, ph / pw);
+    g.translate(0, ph / pw / 2, 0);
+    natGeo.set(name, g);
+    const t = new THREE.TextureLoader().load(`/nature/${name}.webp`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    natMat.set(name, new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35 }));
+  }
+  const m = new THREE.Mesh(natGeo.get(name), natMat.get(name));
+  m.scale.set(w, w, 1);
+  return m;
+}
+// 그림 + 바닥 옅은 그림자 (그룹 원점 = 땅)
+export function natureProp(kind, w, shadowK = 0.42) {
+  const g = new THREE.Group();
+  g.add(natureArt(kind, w));
+  const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
+  sh.rotation.x = -Math.PI / 2;
+  sh.scale.set(w * shadowK, w * shadowK * 0.42, 1);
+  sh.position.y = 0.025;
+  g.add(sh);
+  return g;
+}
+
+// 🌱 손그림 땅 (그림 타일이 오기 전 임시: 캔버스에 붓 자국 잔디 + 가장자리 부드러운 길) — 섬 위를 한 장으로 덮음
+//  캔버스 좌표: x,z (-R..R) → (0..S). 길·광장은 buildWorld 가 모은 paths 로 그림
+function paintGround(paths, R) {
+  const S = 2048, k = S / (R * 2), P = (v) => (v + R) * k;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const c = cv.getContext('2d');
+  const r = rng(1214);
+  const winter = isWinter();
+  c.fillStyle = winter ? '#a9dc98' : '#9be08a';
+  c.fillRect(0, 0, S, S);
+  // 붓 자국 얼룩 (밝은·진한 초록)
+  const blots = winter ? ['#b8e6a6', '#93cf83', '#c4ecb4', '#f4fbff'] : ['#a8e895', '#8fd47d', '#b4ee9f', '#86cc76'];
+  for (let i = 0; i < 1400; i++) {
+    const x = r() * S, y = r() * S, rad = 18 + r() * 70;
+    const gr = c.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, blots[(r() * blots.length) | 0] + '55');
+    gr.addColorStop(1, blots[0] + '00');
+    c.fillStyle = gr;
+    c.beginPath();
+    c.ellipse(x, y, rad, rad * (0.6 + r() * 0.4), r() * 3, 0, Math.PI * 2);
+    c.fill();
+  }
+  // 잔디 획 (짧은 곡선)
+  c.lineCap = 'round';
+  for (let i = 0; i < 9000; i++) {
+    const x = r() * S, y = r() * S, h = 5 + r() * 9, lean = (r() - 0.5) * 5;
+    c.strokeStyle = r() < 0.7 ? 'rgba(98,170,92,0.45)' : 'rgba(214,250,190,0.55)';
+    c.lineWidth = 1.6 + r() * 1.4;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(x + lean * 0.3, y - h * 0.6, x + lean, y - h);
+    c.stroke();
+  }
+  // 겨울: 눈 쌓인 얼룩
+  if (winter) {
+    for (let i = 0; i < 260; i++) {
+      const x = r() * S, y = r() * S, rad = 20 + r() * 60;
+      const gr = c.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, 'rgba(255,255,255,0.75)');
+      gr.addColorStop(0.7, 'rgba(250,252,255,0.45)');
+      gr.addColorStop(1, 'rgba(250,252,255,0)');
+      c.fillStyle = gr;
+      c.beginPath();
+      c.ellipse(x, y, rad, rad * 0.7, r() * 3, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  // 길: 부드러운 가장자리(넓고 옅은 테) → 속 → 모래 점·잔돌
+  const road = (fn, wPx) => {
+    for (const [ww, col] of [[wPx * 1.32, 'rgba(226,206,160,0.35)'], [wPx * 1.14, 'rgba(240,220,182,0.75)'], [wPx, '#f6e2c0']]) {
+      c.strokeStyle = col;
+      c.fillStyle = col;
+      c.lineWidth = ww;
+      fn(ww);
+    }
+  };
+  c.lineCap = c.lineJoin = 'round';
+  for (const p of paths) {
+    road(() => { c.beginPath(); c.moveTo(P(p.x1), P(p.z1)); c.lineTo(P(p.x2), P(p.z2)); c.stroke(); }, p.w * k);
+  }
+  road((ww) => { c.beginPath(); c.arc(P(0), P(0), ww / 2, 0, Math.PI * 2); c.fill(); }, 8.4 * k);
+  // 모래 점
+  const onRoad = (x, z) => Math.hypot(x, z) < 4.2 || paths.some((p) => {
+    const vx = p.x2 - p.x1, vz = p.z2 - p.z1, t = Math.max(0, Math.min(1, ((x - p.x1) * vx + (z - p.z1) * vz) / (vx * vx + vz * vz)));
+    return Math.hypot(x - (p.x1 + vx * t), z - (p.z1 + vz * t)) < p.w / 2 - 0.1;
+  });
+  for (let i = 0; i < 7000; i++) {
+    const x = (r() * 2 - 1) * R, z = (r() * 2 - 1) * R;
+    if (!onRoad(x, z)) continue;
+    c.fillStyle = r() < 0.5 ? 'rgba(205,175,130,0.45)' : 'rgba(255,248,230,0.7)';
+    c.beginPath();
+    c.ellipse(P(x), P(z), 1.5 + r() * 2.5, 1 + r() * 1.8, r() * 3, 0, Math.PI * 2);
+    c.fill();
+  }
+  if (winter) {
+    // 길 가장자리 눈
+    c.globalAlpha = 0.5;
+    for (const p of paths) {
+      c.strokeStyle = 'rgba(255,255,255,0.6)';
+      c.setLineDash([6, 22]);
+      c.lineWidth = 7;
+      c.beginPath(); c.moveTo(P(p.x1), P(p.z1)); c.lineTo(P(p.x2), P(p.z2)); c.stroke();
+    }
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(R, 96), new THREE.MeshToonMaterial({ map: tex }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.012;
+  m.receiveShadow = true;
+  return m;
+}
+
 export const ISLAND_R = 30;
 
 export function buildWorld(scene) {
@@ -109,14 +238,7 @@ export function buildWorld(scene) {
   // ── 길 ─────────────────────────────────────
   const paths = [];
   function path(x1, z1, x2, z2, w = 1.6) {
-    const dx = x2 - x1, dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const p = mesh(new THREE.BoxGeometry(w, 0.02, len), '#f6e2c0', (x1 + x2) / 2, 0.011, (z1 + z2) / 2, { cast: false, receive: true });
-    p.rotation.y = Math.atan2(dx, dz);
-    scene.add(p);
-    for (const [x, z] of [[x1, z1], [x2, z2]]) {
-      scene.add(mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.02, 20), '#f6e2c0', x, 0.011, z, { cast: false, receive: true }));
-    }
+    // 🌱 길은 땅 그림(paintGround)에 그림 — 여기선 자리만 모음
     paths.push({ x1, z1, x2, z2, w });
   }
   path(0, 0, -9, -6.2);
@@ -126,7 +248,7 @@ export function buildWorld(scene) {
   path(0, 0, 0, 14);
 
   // ── 광장 + 하트 분수 ────────────────────────
-  scene.add(mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.025, 40), '#f7e3c4', 0, 0.013, 0, { cast: false, receive: true }));
+  // 광장 바닥은 땅 그림(paintGround)에 둥글게 그림
   // 하트 분수 = 그림 bld-fountain-heart (겨울판은 물가에 눈). fountainHeart = 이 판 (겨울 트리가 덮을 때 숨김)
   const fountain = new THREE.Group();
   scene.add(fountain);
@@ -385,35 +507,26 @@ export function buildWorld(scene) {
     if (!spot) continue;
     const [x, z] = spot;
     const s = 0.8 + rand() * 0.5;
-    const tree = new THREE.Group();
+    // 🌳 그림 나무 (14번 ⑥): 소나무 25% · 둥근 나무 — 벚꽃나무 그림이 오면 분홍 잎 자리에 섞음
+    const pine = rand() < 0.25;
+    void leafColors[Math.floor(rand() * leafColors.length)]; // (예전 잎 색 뽑기 — 난수 순서 유지해서 자리 그대로)
+    const tree = natureProp(pine ? 'tree-pine' : 'tree-round', (pine ? 2.0 : 2.7) * s, pine ? 0.4 : 0.36);
     tree.position.set(x, 0, z);
-    tree.scale.setScalar(s);
-    if (rand() < 0.25) {
-      tree.add(mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 8), '#b98a63', 0, 0.3, 0));
-      for (let k = 0; k < 3; k++) tree.add(mesh(new THREE.ConeGeometry(0.95 - k * 0.22, 1.0, 8), '#5fbf7f', 0, 0.85 + k * 0.6, 0));
-    } else {
-      const c = leafColors[Math.floor(rand() * leafColors.length)];
-      tree.add(mesh(new THREE.CylinderGeometry(0.13, 0.18, 1.3, 8), '#b98a63', 0, 0.65, 0));
-      tree.add(mesh(new THREE.SphereGeometry(0.9, 14, 12), c, 0, 1.75, 0));
-      tree.add(mesh(new THREE.SphereGeometry(0.6, 12, 10), c, 0.45, 2.2, 0.2));
-      tree.add(mesh(new THREE.SphereGeometry(0.55, 12, 10), c, -0.45, 2.1, -0.2));
-    }
-    tree.rotation.y = rand() * Math.PI;
+    void rand(); // (예전 회전)
     scene.add(tree);
     colliders.push({ x, z, r: 0.45 * s });
     const phase = rand() * 10;
-    updaters.push((t) => (tree.rotation.z = Math.sin(t * 1.2 + phase) * 0.015));
+    const art = tree.children[0];
+    updaters.push((t) => (art.rotation.z = Math.sin(t * 1.2 + phase) * 0.015));
   }
 
   for (let i = 0; i < 22; i++) {
     const spot = randomSpot(5, ISLAND_R - 1.5, 0.2);
     if (!spot) continue;
     const [x, z] = spot;
-    const b = new THREE.Group();
+    // 🌸 덤불 자리 = 꽃밭 그림 (덤불 그림이 오면 반씩 나눔)
+    const b = natureProp('flowers', 1.3 + rand() * 0.4, 0.45);
     b.position.set(x, 0, z);
-    b.add(mesh(new THREE.SphereGeometry(0.45, 12, 10), '#7ccf7c', 0, 0.3, 0));
-    b.add(mesh(new THREE.SphereGeometry(0.35, 12, 10), '#8fd694', 0.35, 0.25, 0.1));
-    if (rand() < 0.5) for (let k = 0; k < 4; k++) b.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), '#ff8fc7', (rand() - 0.5) * 0.7, 0.55 + rand() * 0.1, (rand() - 0.5) * 0.6));
     scene.add(b);
     colliders.push({ x, z, r: 0.5 });
   }
@@ -421,36 +534,21 @@ export function buildWorld(scene) {
   for (let i = 0; i < 10; i++) {
     const spot = randomSpot(6, ISLAND_R - 1, 0);
     if (!spot) continue;
-    const r = mesh(new THREE.DodecahedronGeometry(0.35 + rand() * 0.3), '#ddd6ee', spot[0], 0.15, spot[1]);
-    r.rotation.set(rand(), rand(), rand());
+    const r = natureProp('rock', 0.8 + rand() * 0.6, 0.45); // 🪨 그림 바위
+    r.position.set(spot[0], 0, spot[1]);
+    void rand(), rand(), rand(); // (예전 회전 — 난수 순서 유지)
     scene.add(r);
     colliders.push({ x: spot[0], z: spot[1], r: 0.45 });
   }
 
-  // 꽃밭 (인스턴싱으로 가볍게)
-  const flowerColors = ['#ff8fc7', '#ffffff', '#ffe38a', '#c9a0ff', '#ff5a8a', '#9ad8ff'].map((c) => new THREE.Color(c));
-  const FL = 260;
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshToonMaterial({ color: '#ffffff' }), FL);
-  const stems = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.16, 5), new THREE.MeshToonMaterial({ color: '#5fbf6a' }), FL);
-  const m4 = new THREE.Matrix4();
-  let n = 0;
-  while (n < FL) {
+  // 꽃밭: 작은 공 꽃 260개 → 그림 꽃밭 18곳 (작게, 땅에 붙여)
+  for (let i = 0; i < 18; i++) {
     const spot = randomSpot(4.5, ISLAND_R - 1, -0.4);
     if (!spot) break;
-    const col = flowerColors[Math.floor(rand() * flowerColors.length)];
-    const cluster = 3 + Math.floor(rand() * 4);
-    for (let k = 0; k < cluster && n < FL; k++) {
-      const x = spot[0] + (rand() - 0.5) * 0.9, z = spot[1] + (rand() - 0.5) * 0.9;
-      m4.makeTranslation(x, 0.17, z);
-      heads.setMatrixAt(n, m4);
-      heads.setColorAt(n, col);
-      m4.makeTranslation(x, 0.08, z);
-      stems.setMatrixAt(n, m4);
-      n++;
-    }
+    const f = natureProp('flowers', 0.8 + rand() * 0.35, 0.4);
+    f.position.set(spot[0], 0, spot[1]);
+    scene.add(f);
   }
-  heads.count = stems.count = n;
-  scene.add(heads, stems);
 
   // ── 구름 ───────────────────────────────────
   const clouds = [];
@@ -486,6 +584,9 @@ export function buildWorld(scene) {
     scene.add(b);
     butterflies.push(b);
   }
+
+  // 🌱 손그림 땅 (길·광장까지 다 모은 뒤 한 장으로)
+  scene.add(paintGround(paths, ISLAND_R));
 
   return {
     paths,

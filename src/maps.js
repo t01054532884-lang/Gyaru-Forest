@@ -9,7 +9,8 @@ import { createNPC, SORA } from './npcs.js';
 import { STAR } from './items.js';
 import { isWinter, winterArt, lightStringArt } from './winter.js';
 import { addShibuya, signpostArt } from './shibuya.js';
-import { gi } from './icons.js'; // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
+import { gi } from './icons.js';
+import { natureProp } from './world.js'; // 🌲 14번 ⑥ 소나무 그림 // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
 
 export const MAP_INFO = {
   // art = 그림 C-6 맵 카드 (12/13)
@@ -129,8 +130,8 @@ function tree(color, s = 1, pine = false) {
   const t = new THREE.Group();
   t.scale.setScalar(s);
   if (pine) {
-    t.add(mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 8), '#7a5a43', 0, 0.3, 0));
-    for (let k = 0; k < 3; k++) t.add(mesh(new THREE.ConeGeometry(0.95 - k * 0.22, 1.0, 8), color, 0, 0.85 + k * 0.6, 0));
+    // 🌲 그림 소나무 (14번 ⑥, 겨울엔 눈 쌓인 판) — 원뿔 3단 도형 대신
+    t.add(natureProp('tree-pine', 2.0, 0.4));
   } else {
     t.add(mesh(new THREE.CylinderGeometry(0.13, 0.18, 1.3, 8), '#b98a63', 0, 0.65, 0));
     t.add(mesh(new THREE.SphereGeometry(0.9, 14, 12), color, 0, 1.75, 0));
@@ -618,7 +619,7 @@ export function campMap(state) {
     if (r < 17.5) m.colliders.push({ x: t.position.x, z: t.position.z, r: 0.5 });
     // 🌲 카메라와 캐릭터 사이에 오면 반투명 (세로 폰에서 앞쪽 소나무가 캐릭터를 가리던 것, 12/13) — main.js 가 m.fadeTrees 를 처리
     if (Math.sin(a) > 0) { // 카메라 쪽(남쪽, +z) 나무만
-      t.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
+      t.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); if (o.material.alphaTest) o.material.alphaTest = 0.08; } }); // 반투명일 때 그림이 통째로 안 잘리게
       (m.fadeTrees ||= []).push({ obj: t, h: 1.6 * t.scale.x, r: 1.0 * t.scale.x, op: 1 });
     }
   }
