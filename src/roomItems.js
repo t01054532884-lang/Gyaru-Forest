@@ -185,6 +185,11 @@ const R2D = [
   ['xmas_stocking', 'WALL_Xmas_Stocking_A', 'wall', [1, 1], '크리스마스 양말', 90, 0, { newLine: 4, winter: true, shear: false, scale: 1.3 }],
   ['wall_neon_merry', 'WALL_Neon_Merry_A', 'wall', [2, 1], 'Merry Xmas 네온', 250, 0, { newLine: 4, winter: true, shear: false, scale: 1.7, light: true }],
   ['wall_winter_frame', 'WALL_Frame_Winter_A', 'wall', [1, 1], '겨울 풍경 액자', 150, 0, { newLine: 4, winter: true, shear: false, scale: 1.4 }],
+  // ❄️ 13번 W 수정 4장 (12/13 'Merry Xmas' 글자 뺀 판)
+  ['curtain_snow', 'WALL_Curtain_Snow_A', 'wall', [2, 2], '눈꽃 레이스 커튼', 220, 0, { newLine: 4, winter: true, shear: false, scale: 1.3, overDecor: true }],
+  ['wall_garland_lights', 'WALL_Garland_Lights_A', 'wall', [2, 1], '전구 가랜드', 180, 0, { newLine: 4, winter: true, shear: false, scale: 1.7, light: true }],
+  ['wall_snow_window', 'WALL_Snow_Window_A', 'wall', [2, 2], '눈 스프레이 창문', 250, 0, { newLine: 4, winter: true, shear: false, scale: 1.3, overDecor: true }],
+  ['wall_wreath', 'WALL_Wreath_Ribbon_A', 'wall', [1, 1], '리본 리스', 120, 0, { newLine: 4, winter: true, shear: false, scale: 1.3 }],
 ];
 // 신상 공개일이 지났는지 (openAt 없으면 늘 공개) — 상점·꾸미기 '살 수 있는 것' 목록에서 씀. 이미 가진 건 언제든 놓을 수 있음
 // ❄️ 겨울 시즌 (winter.js WINTER 와 같은 날짜 — three 를 안 부르려고 여기 따로): 12/15 ~ 1/6, 테스트 주소 ?winter=1 / ?winter=0

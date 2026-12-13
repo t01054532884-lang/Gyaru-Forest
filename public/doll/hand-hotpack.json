@@ -1,0 +1,17 @@
+{
+ "name": "hand-hotpack",
+ "kind": "hand",
+ "tool": "server/tools/winter-wear.mjs",
+ "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-hand-hotpack.png",
+ "donor": null,
+ "score": null,
+ "px": {
+  "mask": 542,
+  "fixed": 12692
+ },
+ "handSkin": {
+  "skin": 2044,
+  "erase": 15248,
+  "note": "server/tools/hand-skin.mjs"
+ }
+}

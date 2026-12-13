@@ -208,6 +208,8 @@ export const CLOTHES = {
   check_scarf: { kind: 'neck', name: '체크 목도리', price: 110, icon: '🧣', winter: true, fixedColor: true },
   gift_box_bag: { kind: 'hand', name: '선물 상자 백', price: 150, icon: '🎁', winter: true, fixedColor: true, season: 'xmas' },
   mittens: { kind: 'hand', name: '벙어리장갑', price: 90, icon: '🧤', winter: true },
+  hotpack: { kind: 'hand', name: '하트 핫팩', price: 50, icon: '🔥', winter: true, fixedColor: true }, // 12/13 수정판: 손가락 = 피부색 (hand-skin.mjs)
+  fur_ugg: { kind: 'shoes', name: '퍼 어그 부츠', price: 160, icon: '🥾', winter: true }, // 12/13 수정판 (두 발 맞춤)
   skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },
   pleats: { kind: 'bottom', name: '플리츠 미니', price: 80, icon: '👗' },
   tutu: { kind: 'bottom', name: '프릴 튜튜', price: 120, icon: '🩰' },

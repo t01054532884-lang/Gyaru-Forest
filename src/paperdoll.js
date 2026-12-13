@@ -84,13 +84,14 @@ const WEAR = {
   top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon', 'cable_knit', 'fur_coat', 'rudolph_knit', 'santa_cape', 'short_padding', 'ski_jacket'],
   bottom: ['cargo_mini', 'leather_pleats', 'denim_mini', 'frill_tiered', 'checker_mini', 'low_jeans', 'fur_mini', 'tennis_skirt', 'check_mini_winter'],
   dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll', 'knit_onepiece', 'velvet_party'],
-  shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels', 'buckle_boots'],
+  shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels', 'buckle_boots', 'fur_ugg'],
   legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights'],
-  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens'],
+  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack'],
   acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin'],
   neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf'],
 };
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
+const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
 const BACKVIEW = ['long', 'twin', 'bob', 'bun', 'updo'];
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
@@ -102,7 +103,7 @@ const REAL = {
   backview: Object.fromEntries(BACKVIEW.map((h) => [h, { mask: `/doll/hair_${h}_backview_mask.png`, fixed: `/doll/hair_${h}_backview_fixed.png`, skin: null, line: null }])),
   items: {
     crop: R3('top-nana-crop'), tee: R3('top-basic-tee'), heart_tee: R3('top-heart-tee'),
-    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), erase: WEAR_ERASE.has(k) ? `/doll/${k}-${id}_erase.png` : null }]))),
+    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), erase: WEAR_ERASE.has(k) || HAND_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
     shorts: R3('bottom-nana-shorts'), skirt: R3('bottom-basic-skirt'), pleats: R3('bottom-heart-pleats'),
     // 레그워머: mask = 털(옷 색, 크림) · mask2 = 통굽 부츠(color2, 기본 갈색) — split-mask.mjs 로 나눔
     legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533' }, boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
@@ -350,7 +351,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 2 몸 (실제 그림: 앞 = B1 얼굴 비운 몸, 뒤 = B2)
   // 원피스(기획 23 W 새 칸)를 입으면 상의·하의는 안 그림
   const dress = real && o.dress?.id && REAL.items[o.dress.id] ? o.dress : null;
-  const erase = front && real ? (dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]).filter(Boolean) : [];
+  const erase = front && real ? [...(dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]), HAND_ERASE.has(o.hand?.id) && REAL.items[o.hand.id]?.erase].filter(Boolean) : [];
   L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8', erase });
   // 양말·레그: 몸 바로 위, 하의·신발 아래 (니삭스·루즈삭스 위로 치마가 덮음)
   if (real && o.legs?.id && REAL.items[o.legs.id]) item(2, 'legs', o.legs);

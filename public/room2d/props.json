@@ -1633,6 +1633,74 @@
     292
    ],
    "src": "garu-app/docs/art-ref/w-winter/props/wall_winter_frame.png"
+  },
+  {
+   "id": "curtain_snow",
+   "name": "눈꽃 레이스 커튼",
+   "kind": "wall",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/curtain_snow.png",
+   "w": 400,
+   "h": 400,
+   "anchor": [
+    200,
+    396
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/curtain_snow.png"
+  },
+  {
+   "id": "wall_garland_lights",
+   "name": "전구 가랜드",
+   "kind": "wall",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/wall_garland_lights.png",
+   "w": 400,
+   "h": 117,
+   "anchor": [
+    200,
+    113
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/wall_garland_lights.png"
+  },
+  {
+   "id": "wall_snow_window",
+   "name": "눈 스프레이 창문",
+   "kind": "wall",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/wall_snow_window.png",
+   "w": 295,
+   "h": 380,
+   "anchor": [
+    148,
+    376
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/wall_snow_window.png"
+  },
+  {
+   "id": "wall_wreath",
+   "name": "리본 리스",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/wall_wreath.png",
+   "w": 279,
+   "h": 280,
+   "anchor": [
+    140,
+    276
+   ],
+   "src": "garu-app/docs/art-ref/w-winter/props/wall_wreath.png"
   }
  ]
 }
