@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mat, mesh, rng, signTexture } from './util.js';
 import { createNPC, SORA } from './npcs.js';
-import { STAR } from './items.js';
+import { STAR, FISHING } from './items.js';
 import { isWinter, winterArt, lightStringArt } from './winter.js';
 import { addShibuya, signpostArt } from './shibuya.js';
 import { gi } from './icons.js';
@@ -450,7 +450,7 @@ export function campMap(state) {
       ripples.material.opacity = 0;
     }
   });
-  addTarget(m, { type: 'fish', pos: m.fishSpot, r: 1.3, label: () => `${gi('map-icon-camp-fishing', '🎣')} 낚시하기 (💗1)`, act: (g) => g.startFishing() });
+  addTarget(m, { type: 'fish', pos: m.fishSpot, r: 1.3, label: () => `${gi('map-icon-camp-fishing', '🎣')} 낚시하기 (💗${FISHING.energy})`, act: (g) => g.startFishing() });
 
   // 🏪 소라 매점 (남서쪽)
   const stall = new THREE.Group();

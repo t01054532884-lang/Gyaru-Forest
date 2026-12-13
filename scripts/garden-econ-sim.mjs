@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
-import { FISH, FISHING, FISH_RODS } from '../src/items.js';
+import { FISH, FISHING, FISH_RODS, FISH_SELL_TIERS, tierPay, tierRate } from '../src/items.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DAY = 1440;
@@ -46,7 +46,23 @@ export const PATTERNS = {
   always: { name: '계속 켜 둠 (8~24시, 15분마다)', visits: Array.from({ length: 64 }, (_, i) => H(8) + i * 15) },
 };
 
+// 하루 노는 시간별 유저 (26번 10장): 가든 접속 패턴 + 낚시 분
+export const PLAYERS = [
+  { key: 'm10', name: '하루 10분', pattern: 'light', fishMin: 4 },
+  { key: 'm30', name: '하루 30분', pattern: 'normal', fishMin: 15 },
+  { key: 'm60', name: '하루 1시간', pattern: 'busy', fishMin: 40 },
+  { key: 'm120', name: '하루 2시간', pattern: 'always', fishMin: 90 },
+];
+// 27번 '오늘 할 일' 3개 다 보상 B안 (초반 크게): 1주차 200 · 2주차 120 · 3주차부터 60
+export const TODO_B = (d) => (d < 7 ? 200 : d < 14 ? 120 : 60);
+export const TIERED = { gardenTiers: GARDEN_RULES.sellTiers, fishTiers: FISH_SELL_TIERS, buyRods: true, todo: TODO_B, fresh: true };
+
 const cropList = Object.entries(GARDEN_CROPS).map(([id, c]) => ({ id, ...c, profit: c.sell - c.seed }));
+
+// ── 체감 구간 (schema-39): tiers = [[까지, 비율], …] — 까지는 '판매 기준값'(작물 판매가·물고기 값 그대로 더한 것) 누적
+//   가든은 '까지'가 칸 단계 기준값 C 의 배수, 낚시는 코인 그대로. 마지막 '까지'를 넘으면 더 못 팖(하드 상한)
+export { tierPay, tierRate };
+export const tierEnd = (tiers, unit = 1) => tiers.at(-1)[0] * unit;
 
 /**
  * 한 명을 days 일 동안 돌림.
@@ -70,6 +86,7 @@ export function simulate(pattern, opt = {}) {
   const all = [];
   for (let d = 0; d < days + 1; d++) for (const v of pattern.visits) all.push(d * DAY + v);
   let firstClaimsPaid = false;
+  let rodLv = 0;
   let day = -1, rec = null, soldToday = 0, boostUsedToday = 0, weekDays = 0, fresh = false;
 
   const nextVisitAt = (t) => all.find((v) => v >= t) ?? Infinity;
@@ -92,7 +109,19 @@ export function simulate(pattern, opt = {}) {
       s.coins += amt; s.boosts += b; rec.daily += amt;
       fresh = !!opt.fresh;
       if (opt.fresh) { s.coins += 30; rec.sleep += 30; }
-      if (opt.fish) { s.coins += FISH_CAP; rec.fish += FISH_CAP; }
+      if (opt.fishMin != null) {
+        // 낚싯대: opt.buyRods 면 (다음 낚싯대값 + 500)이 모이면 삼
+        if (opt.buyRods) {
+          const nx = FISH_RODS[rodLv + 1];
+          if (nx && s.coins >= nx.price + 500) { s.coins -= nx.price; rec.expand += nx.price; rodLv++; }
+        }
+        // 낚시 분 → 판매 기준값 → 구간 비율로 코인 (구간 없으면 옛 상한 300)
+        const fsx = fishingStats(opt.rod || FISH_RODS[rodLv]);
+        const base = (fsx.ev * 0.9 * 60 / fsx.sec) * opt.fishMin;
+        const got = opt.fishTiers ? Math.round(tierPay(0, base, opt.fishTiers).pay) : Math.min(FISH_CAP, Math.round(base));
+        s.coins += got; rec.fish += got;
+      } else if (opt.fish) { s.coins += FISH_CAP; rec.fish += FISH_CAP; }
+      if (opt.todo) { const t = opt.todo(d); s.coins += t; rec.daily += t; }
       if (!firstClaimsPaid && opt.firstClaims !== false) { s.coins += 730; rec.first += 730; firstClaimsPaid = true; }
     }
     // 1) 수확
@@ -105,7 +134,18 @@ export function simulate(pattern, opt = {}) {
     });
     // 2) 납품: 비싼 것부터, 하루 판매 금액 상한까지
     const mult = fresh ? 1.1 : 1;
-    for (const id of Object.keys(s.bag).sort((a, b) => sellValue(b) - sellValue(a))) {
+    const GT = opt.gardenTiers;
+    if (GT) {
+      // 체감 구간: 판매 기준값 누적(baseToday)으로 비율을 정하고, 마지막 구간 끝까지 팖
+      for (const id of Object.keys(s.bag).sort((a, b) => sellValue(b) - sellValue(a))) {
+        let n = s.bag[id];
+        let can = Math.min(n, Math.floor((tierEnd(GT, cap) - soldToday) / sellValue(id)));
+        if (can <= 0) continue;
+        const { pay } = tierPay(soldToday, sellValue(id) * can, GT, cap);
+        const gain = Math.ceil(pay * mult);
+        s.bag[id] -= can; soldToday += sellValue(id) * can; s.coins += gain; rec.gross += gain;
+      }
+    } else for (const id of Object.keys(s.bag).sort((a, b) => sellValue(b) - sellValue(a))) {
       let n = s.bag[id];
       while (n > 0) {
         const gain = Math.ceil(sellValue(id) * n * mult);
@@ -125,11 +165,20 @@ export function simulate(pattern, opt = {}) {
     // 4) 심기: 빈 칸마다 '다음에 들러서 딸 수 있는 시각까지 분당 이익'이 가장 큰 작물 (물은 항상 줌, 영양제는 앞당겨질 때만)
     const unlocked = cropList.filter((c) => c.unlock <= s.hv);
     const capLeftToday = cap - soldToday;
+    const bagValue = () => Object.entries(s.bag).reduce((a, [id, n]) => a + sellValue(id) * n, 0);
+    // 체감 구간일 때: 그 작물이 다 자라는 날에 팔 때의 '판매 기준값 위치' (오늘이면 오늘 판 것 + 가방 + 오늘 자랄 것)
+    const posAt = (t) => {
+      const dd = Math.floor(t / DAY);
+      const grow = s.plots.filter((p) => Math.floor(p.ready / DAY) === dd).reduce((a, p) => a + sellValue(p.id), 0);
+      return dd === day ? soldToday + bagValue() + grow : grow;
+    };
     for (let plot = 0; plot < slots; plot++) {
       if (s.plots.some((p) => p.plot === plot)) continue;
       // 상한에 막힐 만큼 쌓였으면 안 심음 (씨앗값 낭비 방지: 가방 + 자라는 것 ≥ 오늘 남은 상한 + 내일 상한)
-      const pending = Object.entries(s.bag).reduce((a, [id, n]) => a + sellValue(id) * n, 0) + s.plots.reduce((a, p) => a + sellValue(p.id), 0);
-      if (pending >= capLeftToday + cap) break;
+      if (!GT) {
+        const pending = bagValue() + s.plots.reduce((a, p) => a + sellValue(p.id), 0);
+        if (pending >= capLeftToday + cap) break;
+      }
       let best = null;
       for (const c of unlocked) {
         if (s.coins < c.seed) continue;
@@ -137,7 +186,9 @@ export function simulate(pattern, opt = {}) {
         for (let k = 0; k <= kMax; k++) {
           const grow = Math.max(0, c.min * R.water - R.boostMin * k);
           const pick = nextVisitAt(now + grow);
-          const val = c.profit / Math.max(1, pick - now) - k * 1e-4;
+          const profit = GT ? tierRate(posAt(pick), GT, cap) * c.sell * mult - c.seed : c.profit;
+          if (profit <= 0) continue;
+          const val = profit / Math.max(1, pick - now) - k * 1e-4;
           if (!best || val > best.val) best = { c, k, ready: now + grow, val };
         }
       }
@@ -146,7 +197,7 @@ export function simulate(pattern, opt = {}) {
       s.boosts -= best.k; boostUsedToday += best.k;
       s.plots.push({ plot, id: best.c.id, ready: best.ready });
     }
-    rec.slots = slots; rec.coins = s.coins;
+    rec.slots = slots; rec.coins = s.coins; rec.rod = rodLv;
   }
   if (rec) log.push(rec);
   for (const r of log) {
@@ -270,6 +321,39 @@ function main() {
   P('|---|---|---|---|---|---|');
   for (const [name, amount] of targets) {
     P(`| ${name} | ${amount.toLocaleString()} | ${daysTo(before.light, amount)} → **${daysTo(curves.light, amount)}일** | ${daysTo(curves.normal, amount)}일 | ${daysTo(curves.busy, amount)}일 | ${daysTo(before.busyFishOld, amount)} → **${daysTo(curves['busy+fish'], amount)}일** |`);
+  }
+  P();
+
+  // H. 체감 구간안 (schema-39)
+  P('## H. [체감 구간안] 하루 노는 시간별 (가든 구간 ' + GARDEN_RULES.sellTiers.map(([u, r]) => `C×${u}까지 ${r * 100}%`).join(' · ') + ' / 생선 ' + FISH_SELL_TIERS.map(([u, r]) => `${u}까지 ${Math.round(r * 100)}%`).join(' · ') + ' / 오늘 할 일 B안 / 낚싯대는 모이면 삼)');
+  P('| 유저 | 가든 접속 | 낚시 | 가든 순수입 | 낚시 | 하루 합계 (8~30일) | 30일 누적 |');
+  P('|---|---|---|---|---|---|---|');
+  const tl = {};
+  for (const pl of PLAYERS) {
+    const log = simulate(PATTERNS[pl.pattern], { ...TIERED, fishMin: pl.fishMin });
+    tl[pl.key] = log; curves['tier-' + pl.key] = log;
+    const xs = log.slice(7); const k = (fn) => Math.round(xs.reduce((a, r) => a + fn(r), 0) / xs.length);
+    P(`| ${pl.name} | ${short(PATTERNS[pl.pattern])} | ${pl.fishMin}분 | ${k((r) => r.gardenNet)} | ${k((r) => r.fish)} | **${k((r) => r.total - r.first)}** | ${log.reduce((a, r) => a + r.total - r.expand, 0)} |`);
+  }
+  P('- 30일 누적 = 넓히기·낚싯대에 쓴 돈을 뺀 값');
+  P();
+  P('## I. [체감 구간안] 며칠이면 사나 (넓히기·낚싯대 산 돈 뺀 뒤)');
+  P('| 상품 | 코인 | ' + PLAYERS.map((p) => p.name).join(' | ') + ' |');
+  P('|---|---|' + '---|'.repeat(PLAYERS.length));
+  for (const [name, amount] of [['일반 테마', 2000], ['고급 테마 (💎20)', 20000], ['방 넓히기 1단계 (💎49)', 49000], ['방 넓히기 2단계 (💎99)', 99000], ['방 넓히기 1+2단계', 148000]]) {
+    P(`| ${name} | ${amount.toLocaleString()} | ` + PLAYERS.map((p) => daysTo(tl[p.key], amount) + '일').join(' | ') + ' |');
+  }
+  P('- 낚싯대 3개(14,500💰)를 먼저 사는 사람 기준이라, 고급 테마 이상은 낚싯대값만큼 늦게 나와요');
+  P();
+  P('## J. 🎣 낚시 시간별 코인 (체감 구간)');
+  P('| 낚싯대 | 분당(제값) | 10분 | 20분 | 40분 | 60분 | 90분 | 최대 (닿는 시간) |');
+  P('|---|---|---|---|---|---|---|---|');
+  const endB = FISH_SELL_TIERS.at(-1)[0];
+  const maxPay = Math.round(tierPay(0, endB, FISH_SELL_TIERS).pay);
+  for (const rod of FISH_RODS) {
+    const f = fishingStats(rod);
+    const at = (mm) => Math.round(tierPay(0, f.perMin * mm, FISH_SELL_TIERS).pay);
+    P(`| ${rod.name} | ${f.perMin.toFixed(1)} | ${at(10)} | ${at(20)} | ${at(40)} | ${at(60)} | ${at(90)} | ${maxPay} (${Math.round(endB / f.perMin)}분) |`);
   }
   P();
 

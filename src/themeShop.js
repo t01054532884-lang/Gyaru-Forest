@@ -132,7 +132,6 @@ export async function openThemeShop(game, focusId) {
     box.innerHTML = `<div class="ts-head"><b>🎨 테마</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}</span><button class="ts-x" data-a="close" aria-label="닫기">✕</button></div>
       <div class="ts-tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       ${st.tab === 'premium' ? '<p class="ts-note">💎 고급 테마는 움직이는 효과·대표 가구까지 있는 세트예요. 루비가 나오면 살 수 있어요 — 지금은 [사용해 보기]로 1분 동안 써 봐요!</p>' : ''}
-      ${st.tab === 'coin' ? `<p class="ts-note">💰 ${THEME_PRICE.toLocaleString()} 코인 · 🌷 가든과 출석으로 모을 수 있어요 (하루 열심히 약 340💰)</p>` : ''}
       <div class="ts-grid">${list.map((t) => card(t)).join('')}</div>
       ${st.msg ? `<div class="ts-msg">${st.msg}</div>` : ''}
       <p class="ts-foot">테마 = 홈피 색 + 방 벽지·바닥 · ⚠️ 새 테마 그림은 준비 중이라 지금은 색으로 미리 보여 줘요</p>`;
@@ -258,7 +257,7 @@ async function buyTheme(game, id) {
   if (r.error === 'not_for_sale') return { error: r.error, msg: '코인으로 살 수 없는 테마예요' };
   return { error: r.error, msg: esc(r.msg || ecoErrText(r.error)) };
 }
-const noMoneyMsg = (coins) => `💸 코인이 모자라요 (지금 ${(coins || 0).toLocaleString()}💰 / ${THEME_PRICE.toLocaleString()}💰) — 🌷 가든에서 키워 팔고, 출석으로 모아요!`;
+const noMoneyMsg = (coins) => `💸 코인이 모자라요 (지금 ${(coins || 0).toLocaleString()}💰 / ${THEME_PRICE.toLocaleString()}💰)`;
 
 async function toggleWish(game, id) {
   if (useMock(game)) {

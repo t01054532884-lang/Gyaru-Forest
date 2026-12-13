@@ -1,6 +1,6 @@
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
 import { isWinter } from './winter.js';
-import { FISH, CAMP_SHOP, FISH_RODS, FISHING } from './items.js';
+import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS, tierPay, tierRate } from './items.js';
 import { itemIcon } from './icons.js'; // 🖼️ 매점 재료·생선 그림
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -328,32 +328,54 @@ function soraShop(npc, game, msg) {
   opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
   game.ui.dialog(npc.def.name, msg || `바베큐 재료 골라~ (지금 ${s.coins}💰)`, opts, { grid: true });
 }
+// 🐟 오늘 판 생선 기준값(물고기 값 합) — 체감 구간 위치 (schema-39). 온라인은 서버 claims, 혼자 하기는 브라우저 저장
+const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+function fishBase(game) {
+  const src = isOnline(game) ? game.claims || {} : game.state;
+  return src.fish_day === kstDay() ? Number(src.fish_base) || 0 : 0;
+}
+const FISH_END = FISH_SELL_TIERS.at(-1)[0];
 function soraSell(npc, game, msg) {
   const s = game.state;
   const opts = [];
   let total = 0;
+  let pos = fishBase(game);
+  const rate = tierRate(pos, FISH_SELL_TIERS);
   for (const [id, f] of Object.entries(FISH)) {
     const n = s.inv[id] || 0;
     if (!n) continue;
-    total += n * f.sell;
+    const qty = Math.min(n, Math.floor((FISH_END - pos) / f.sell)); // 오늘 끝까지 팔 수 있는 만큼
+    const est = Math.ceil(tierPay(pos, qty * f.sell, FISH_SELL_TIERS).pay);
+    total += qty * f.sell; // 기준값 합 → 아래에서 한 번에 구간 계산
     opts.push({
       icon: itemIcon(id),
-      label: `${itemIcon(id) ? '' : f.emoji + ' '}${f.name} ${n}개 팔기 · ${n * f.sell}💰`,
+      label: qty > 0 ? `${itemIcon(id) ? '' : f.emoji + ' '}${f.name} ${qty}개 팔기 · 약 ${est}💰` : `${itemIcon(id) ? '' : f.emoji + ' '}${f.name} ${n}개 · 오늘은 더 못 사`,
+      disabled: qty <= 0,
       fn: async () => {
         const before = s.coins;
-        const r = await pay(game, 'eco_sell', { sku: `fish:${id}`, qty: n }, () => void (s.coins += n * f.sell));
+        const r = await pay(game, 'eco_sell', { sku: `fish:${id}`, qty }, () => {
+          const p0 = fishBase(game);
+          s.coins += Math.ceil(tierPay(p0, qty * f.sell, FISH_SELL_TIERS).pay);
+          s.fish_day = kstDay(); s.fish_base = p0 + qty * f.sell;
+        });
         if (r.error) return soraSell(npc, game, r.msg);
-        s.inv[id] = 0;
+        // 서버(schema-39)가 오늘 판 기준값을 돌려주면 그걸로 맞춤
+        if (isOnline(game) && r.fish_base != null) game.claims = { ...(game.claims || {}), fish_day: r.fish_day || kstDay(), fish_base: Number(r.fish_base) };
+        s.inv[id] = n - qty;
         game.fx('coin', game.player.position);
         game.changed();
         const gain = s.coins - before; // 서버가 준 만큼 (가격표가 서버에 먼저·나중에 들어가도 맞게)
-        soraSell(npc, game, `${f.name} ${n}개, ${gain}💰! 오늘 매운탕 각이다 ㅋㅋ`);
+        soraSell(npc, game, `${f.name} ${qty}개, ${gain}💰! 오늘 매운탕 각이다 ㅋㅋ`);
       },
     });
   }
   if (!opts.length) return game.ui.dialog(npc.def.name, msg || '팔 생선이 없네~ 호숫가에서 낚아 와! 🎣', [{ label: '↩ 돌아가기', fn: () => sora(npc, game) }]);
   opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
-  game.ui.dialog(npc.def.name, msg || `오 다 합치면 ${total}💰야! (생선 구이 재료로 남겨도 돼~)`, opts);
+  total = Math.ceil(tierPay(pos, Math.min(total, FISH_END - pos), FISH_SELL_TIERS).pay);
+  const step = FISH_SELL_TIERS.map(([, r]) => `${Math.round(r * 100)}%`).join(' → ');
+  game.ui.dialog(npc.def.name, msg || (rate > 0
+    ? `다 합치면 약 ${total}💰! 오늘 많이 팔수록 값이 조금씩 내려가 (${step}). 지금은 ${Math.round(rate * 100)}%야 · 생선 구이 재료로 남겨도 돼~`
+    : '오늘은 생선 그만 살래~ 내일 또 와! 🐟 (구워 먹으면 기력 +30)'), opts);
 }
 
 // 🎣 낚싯대 가게 (제작자 12/14, 기획 26번 9장): 정해진 성능 숫자 그대로, 뽑기 없음. 더 높은 단계만 살 수 있음
@@ -394,7 +416,7 @@ function soraRods(npc, game, msg) {
   }
   opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
   const mine = FISH_RODS[cur];
-  game.ui.dialog(npc.def.name, msg || `지금 ${mine.name} (${rodLine(mine)}) 쓰고 있네~ 좋은 낚싯대는 더 빨리 낚여! 생선 판매 한도는 하루 ${FISHING.dayCap}💰로 똑같아 (지금 ${s.coins}💰)`, opts);
+  game.ui.dialog(npc.def.name, msg || `지금 ${mine.name} (${rodLine(mine)}) 쓰고 있네~ 좋은 낚싯대는 더 빨리 낚여서 같은 시간에 더 벌어! (지금 ${s.coins}💰)`, opts);
 }
 
 // ── 코코 (마을): 방 구경 입구 안내원 — "오늘의 방" 추천은 방 구경(list_rooms) 붙이면 열림

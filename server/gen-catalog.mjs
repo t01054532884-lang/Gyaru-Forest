@@ -4,7 +4,7 @@ import { CLOTHES, HAIR_STYLES, BODY_PRICES } from '../src/avatar.js';
 import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, UNLOCK_KEYS, UNLOCK_PRICE, UNLOCK_PRICES, makeupSchema } from '../src/face.js';
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
-import { FISH, CAMP_SHOP, FISH_RODS } from '../src/items.js';
+import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS } from '../src/items.js';
 import { THEME_LIST } from '../src/themes.js';
 import { SONGS } from '../src/songs.js';
 
@@ -60,6 +60,9 @@ console.log('on conflict (key) do update set value = excluded.value;');
 // 🌷 리본 가든: 작물(시간·씨앗·납품가·열림)과 규칙. 서버 garden_* 함수가 이 값만 믿음 (13 문서 5장)
 const gcrops = Object.fromEntries(Object.entries(GARDEN_CROPS).map(([k, c]) => [k, { min: c.min, seed: c.seed, sell: c.sell, unlock: c.unlock }]));
 console.log(`insert into public.catalog_meta (key, value) values ('garden', '${esc(JSON.stringify({ crops: gcrops, ...GARDEN_RULES }))}'::jsonb)`);
+console.log('on conflict (key) do update set value = excluded.value;');
+// 🐟 생선 판매 체감 구간 (schema-39 eco_sell 이 이 값만 믿음)
+console.log(`insert into public.catalog_meta (key, value) values ('fish_sell', '${esc(JSON.stringify({ tiers: FISH_SELL_TIERS }))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 console.log(`insert into public.catalog_meta (key, value) values ('fish_rods', '${esc(JSON.stringify(Object.fromEntries(FISH_RODS.map((r) => [r.id, r.lv]))))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');

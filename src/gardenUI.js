@@ -6,6 +6,7 @@
 import { getSession, rpc } from './auth.js';
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { gi, itemIcon } from './icons.js';
+import { tierPay, tierRate } from './items.js';
 // 🖼️ 그림 아이콘이 있는 작물(딸기·복숭아, 14번 아이콘)은 그림, 나머지는 이모지 — 반짝이는 -shiny 그림
 const cIc = (id, shiny = false) => { const c = GARDEN_CROPS[id]; if (!c) return ''; const n = id === 'strawberry' || id === 'peach' ? itemIcon(id, shiny) : null; return n ? gi(n, c.icon) : c.icon; };
 
@@ -158,7 +159,11 @@ export class GardenUI {
     const st = this.st;
     if (!st) return;
     const bagN = Object.values(st.bag || {}).reduce((a, n) => a + n, 0);
-    this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · 💐 오늘 ${st.sell_left ?? R.sellCapPerDay}${st.sell_cap ? '/' + st.sell_cap : ''}💰 남음`;
+    const t = this.tiers();
+    const sellInfo = t
+      ? (t.rate > 0 ? `💐 지금 ${Math.round(t.rate * 100)}% · 오늘 ${t.base}/${t.end}` : '💐 오늘 납품 끝')
+      : `💐 오늘 ${st.sell_left ?? R.sellCapPerDay}${st.sell_cap ? '/' + st.sell_cap : ''}💰 남음`;
+    this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · ${sellInfo}`;
     const pots = [];
     for (let i = 0; i < st.slots; i++) {
       const p = this.plot(i);
@@ -177,6 +182,13 @@ export class GardenUI {
   }
 
   // 💐 칸 단계별 납품 상한 (schema-38, 기획 26번 9장): 서버가 sell_cap 을 줄 때만(= 적용된 뒤) 늘어나는 양을 보여 줌
+  // 💐 체감 구간 (schema-39): 서버가 sell_tiers 를 줄 때만. base = 오늘 판 기준값, unit = 제값 기준 C, end = 오늘 끝
+  tiers() {
+    const st = this.st;
+    if (!st || !Array.isArray(st.sell_tiers) || !st.sell_tiers.length || !st.sell_cap) return null;
+    const unit = st.sell_cap, base = st.sell_base || 0, tiers = st.sell_tiers;
+    return { tiers, unit, base, end: Math.round(tiers.at(-1)[0] * unit), rate: tierRate(base, tiers, unit) };
+  }
   capOf(lv) {
     const c = this.st?.sell_caps || R.sellCaps;
     return c?.[Math.min(lv, c.length - 1)];
@@ -254,7 +266,7 @@ export class GardenUI {
       if (r.error === 'already') msg = fn === 'garden_water' ? '이번엔 물 줬어! 다음 심을 때 또 💧' : '이미 받았어요';
       if (r.error === 'day_max') msg = fn === 'garden_buy_boost' ? '오늘은 더 못 사. 수확 10번마다 1개 생겨 ✨' : '오늘 영양제 끝! 내일 또 쓰자 🌙';
       if (r.error === 'coins' && r.cost) msg = `💸 ${r.cost}💰가 필요해요`;
-      if (r.error === 'garden_cap') msg = ERR.garden_cap + (r.left ? ` (오늘 ${r.left}💰 남음)` : '');
+      if (r.error === 'garden_cap') msg = ERR.garden_cap + (r.left ? ` (오늘 ${r.left}어치 더 팔 수 있어)` : '');
       this.game.toast('🌷 ' + msg);
       return r;
     }
@@ -325,14 +337,20 @@ export class GardenUI {
       sh.innerHTML = '<p class="gd-hint">가방이 비었어. 다 핀 꽃을 ✂️ 수확해 와! 🧺</p>';
       return;
     }
-    const left = st.sell_left ?? R.sellCapPerDay;
-    sh.innerHTML = `<div class="gd-title">💐 코스메 공방에 납품 · 오늘 ${left}💰 남음</div><div class="gd-crops">` + bag.map(([k, n]) => {
+    const left = st.sell_left ?? R.sellCapPerDay; // 체감 구간이면 '오늘 더 팔 수 있는 기준값', 아니면 남은 코인
+    const t = this.tiers();
+    const fresh = this.game.buff?.() === 'fresh' ? 1.1 : 1; // ☀️ 상쾌한 아침 +10%
+    const title = t
+      ? `💐 코스메 공방에 납품 · 지금 ${Math.round(t.rate * 100)}% (제값 ${t.unit}어치까지, 그다음 ${t.tiers.slice(1).map(([, r]) => Math.round(r * 100) + '%').join(' → ')})`
+      : `💐 코스메 공방에 납품 · 오늘 ${left}💰 남음`;
+    sh.innerHTML = `<div class="gd-title">${title}</div><div class="gd-crops">` + bag.map(([k, n]) => {
       const shiny = k.endsWith('*');
       const id = shiny ? k.slice(0, -1) : k;
       const c = GARDEN_CROPS[id];
       if (!c) return '';
       const qty = Math.max(0, Math.min(n, Math.floor(left / c.sell)));
-      return `<button class="gd-crop${this.tut === 'sell' ? ' tut-glow' : ''}" data-do="sell" data-crop="${id}" data-qty="${qty}" data-shiny="${shiny ? 1 : 0}" ${qty ? '' : 'disabled'}><span class="ic">${cIc(id, shiny)}${shiny ? '✨' : ''}</span>${c.name} ×${n}<small>${qty ? `${qty}개 → +${qty * c.sell}💰` : '오늘 납품 끝 💐'}</small></button>`;
+      const gain = t ? Math.ceil(tierPay(t.base, qty * c.sell, t.tiers, t.unit).pay * fresh) : qty * c.sell;
+      return `<button class="gd-crop${this.tut === 'sell' ? ' tut-glow' : ''}" data-do="sell" data-crop="${id}" data-qty="${qty}" data-shiny="${shiny ? 1 : 0}" ${qty ? '' : 'disabled'}><span class="ic">${cIc(id, shiny)}${shiny ? '✨' : ''}</span>${c.name} ×${n}<small>${qty ? `${qty}개 → ${t ? '약 ' : ''}+${gain}💰` : '오늘 납품 끝 💐'}</small></button>`;
     }).join('') + '</div>';
   }
 
@@ -348,14 +366,16 @@ export class GardenUI {
   help() {
     this.game.toast('❔ 정원 사용법은 위 말풍선을 봐 주세요');
     const cap = this.st?.sell_cap || R.sellCapPerDay;
-    const capTip = this.st?.sell_cap ? ` · 칸을 넓히면 하루 납품도 늘어나 (${(this.st.sell_caps || R.sellCaps).join(' → ')}💰)` : '';
+    const t = this.tiers();
+    const capTip = (t ? ` · 그다음 ${t.end - t.unit}어치는 ${t.tiers.slice(1).map(([, r]) => Math.round(r * 100) + '%').join('→')}로 더 팔 수 있어` : '')
+      + (this.st?.sell_cap ? ` · 칸을 넓히면 하루 납품도 늘어나 (${(this.st.sell_caps || R.sellCaps).join(' → ')}💰)` : '');
     this.showTip(`🌷 정원 사용법
 🌱 보통 2~3시간이면 다 자라. 나갔다 와도 알아서 큼! (30분짜리, 자기 전에 심는 8시간짜리도 있어)
 💧 물은 심을 때마다 1번 공짜 → 남은 시간 30% ↓
 🧪 영양제는 1개에 1시간 ↓ · 한 칸에 2개, 하루 10개까지
 🛒 영양제는 게임 돈(💰)으로만 살 수 있어 (하루 5개)
 🌼 다 핀 꽃은 안 시들어. 편할 때 와서 따면 됨
-💐 코스메 공방에 납품하면 💰 · 하루 ${cap}💰까지 (남은 건 가방에 쏙)${capTip}
+💐 코스메 공방에 납품하면 💰 · 하루 ${cap}💰${t ? "어치까지 제값" : "까지"} (남은 건 가방에 쏙)${capTip}
 ✨ 가끔 반짝 꽃이 피는데 도감에 모아 봐!`, true);
   }
 

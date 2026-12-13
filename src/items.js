@@ -71,8 +71,23 @@ export const FISH = {
   fish_gold: { name: '황금 금붕어', emoji: '🐡', sell: 25, w: 3, color: '#ffd54a', rare: true },
   can: { name: '빈 깡통', emoji: '🥫', sell: 1, w: 7, color: '#b0b0c0' },
 };
+// energy = 한 번 던질 때 기력 (12/14: 1 → 0.5, 1시간 낚시가 되게 — 생선 구이 +30 으로도 채움)
 // waitMin·waitMax = 기본 낚싯대의 찌 기다리는 시간(초). 낚싯대마다 FISH_RODS 값으로 바뀜
-export const FISHING = { energy: 1, waitMin: 8, waitMax: 16, window: 1.3, dayCap: 300 }; // 초
+export const FISHING = { energy: 0.5, waitMin: 8, waitMax: 16, window: 1.3, dayCap: 300 }; // 초 (dayCap = 옛 서버 하루 상한, schema-39 전)
+// 🐟 생선 판매 체감 구간 (제작자 12/14 "10분 하고 안 함" → 오래 낚을수록 계속 벌되 조금씩 덜, 26번 10장, 서버 schema-39)
+// [오늘 판 물고기 값 합(기준값)이 여기까지, 받는 비율] — 150까지 100% · 600까지 45% · 1,500까지 20% · 3,000까지 10% · 그 뒤로는 오늘 끝 (최대 약 682💰)
+export const FISH_SELL_TIERS = [[150, 1], [600, 0.45], [1500, 0.2], [3000, 0.1]];
+// 구간 계산: pos = 오늘 이미 판 기준값, base = 이번에 팔 기준값, unit = 구간 단위(가든은 칸 단계 C, 낚시는 1) → { pay, sold }
+export function tierPay(pos, base, tiers, unit = 1) {
+  let pay = 0, p = pos, left = base, from = 0;
+  for (const [upTo, rate] of tiers) {
+    const end = upTo * unit;
+    if (p < end && left > 0) { const take = Math.min(left, end - Math.max(p, from)); pay += take * rate; left -= take; p += take; }
+    from = end;
+  }
+  return { pay, sold: base - left };
+}
+export const tierRate = (pos, tiers, unit = 1) => { for (const [upTo, rate] of tiers) if (pos < upTo * unit) return rate; return 0; };
 // 🎣 낚싯대 (소라 매점, 제작자 12/14): 확률형 뽑기 없음 — 산 단계의 정해진 숫자대로. 더 좋은 걸 사면 그걸 씀(단계만 기록)
 // wait = 찌 기다리는 시간(초) [최소, 최대] · rare = 희귀 물고기(송어·금붕어) 확률 배수 · price = 💰 (현금 판매 없음)
 // 서버: eco_buy_rod (docs/supabase-schema-38-garden-cap-fishing.sql) 가 claims.rod 에 단계 기록 · 가격표 sku rod:<id> kind 'rod'
