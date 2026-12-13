@@ -78,17 +78,17 @@ const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 
 
 // 🖼️ 실제 그림 부품 — server/tools/extract-layer.mjs 로 뽑은 PNG (mask = 머리색 곱하기, fixed = 선·리본)
 // 실제 그림 부품 한 장 = mask(곱하기 색칠: 머리색·옷 색·렌즈 색) · skin(맨살 → 피부색) · fixed(선·무늬·고정 색)
-// 👗 기획 23 W 옷·잡화 54종 (server/tools/wear-layer.mjs → public/doll/<칸>-<id>_{mask,skin,fixed,erase}.png)
+// 👗 기획 23 W 옷·잡화 54종 (server/tools/wear-layer.mjs → public/doll/<칸>-<id>_{mask,skin,fixed,erase}.png) + ❄️ 13번 W 겨울 19종 (server/tools/winter-wear.mjs, 같은 파일 규칙)
 // erase = 기본 몸의 티·쇼츠가 이 옷 밖으로 삐져나오는 곳 (몸 그릴 때 지움 — 옷 칸만. 잡화는 지우개 안 씀)
 const WEAR = {
-  top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon'],
-  bottom: ['cargo_mini', 'leather_pleats', 'denim_mini', 'frill_tiered', 'checker_mini', 'low_jeans', 'fur_mini', 'tennis_skirt'],
-  dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll'],
-  shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels'],
-  legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit'],
-  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco'],
-  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana'],
-  neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf'],
+  top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon', 'cable_knit', 'fur_coat', 'rudolph_knit', 'santa_cape', 'short_padding', 'ski_jacket'],
+  bottom: ['cargo_mini', 'leather_pleats', 'denim_mini', 'frill_tiered', 'checker_mini', 'low_jeans', 'fur_mini', 'tennis_skirt', 'check_mini_winter'],
+  dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll', 'knit_onepiece', 'velvet_party'],
+  shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels', 'buckle_boots'],
+  legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights'],
+  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens'],
+  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin'],
+  neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf'],
 };
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });

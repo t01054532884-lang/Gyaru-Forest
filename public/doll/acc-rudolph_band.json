@@ -1,0 +1,12 @@
+{
+  "name": "acc-rudolph_band",
+  "kind": "acc",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-acc-rudolph_band.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 13995,
+    "fixed": 71907
+  }
+}

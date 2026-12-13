@@ -1,0 +1,12 @@
+{
+  "name": "neck-fur_muffler",
+  "kind": "neck",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-neck-fur_muffler.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 54823,
+    "fixed": 12614
+  }
+}

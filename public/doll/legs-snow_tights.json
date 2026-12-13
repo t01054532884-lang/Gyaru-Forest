@@ -1,0 +1,12 @@
+{
+  "name": "legs-snow_tights",
+  "kind": "legs",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-socks-snow_tights.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 146742,
+    "fixed": 20126
+  }
+}

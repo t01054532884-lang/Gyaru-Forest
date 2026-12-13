@@ -1,0 +1,18 @@
+{
+  "name": "dress-velvet_party",
+  "kind": "dress",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-dress-velvet_party.png",
+  "donor": "dress-lace_babydoll",
+  "score": {
+    "s": 40506,
+    "show": 35636,
+    "hole": 2435,
+    "c": "dress-lace_babydoll",
+    "fill": 36712
+  },
+  "px": {
+    "mask": 103013,
+    "fixed": 14557
+  }
+}

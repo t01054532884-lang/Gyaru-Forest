@@ -1,0 +1,18 @@
+{
+  "name": "top-fur_coat",
+  "kind": "top",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-top-fur_coat.png",
+  "donor": "top-cardigan_ribbon",
+  "score": {
+    "s": 6130,
+    "show": 3434,
+    "hole": 1348,
+    "c": "top-cardigan_ribbon",
+    "fill": 3470
+  },
+  "px": {
+    "mask": 108943,
+    "fixed": 21995
+  }
+}

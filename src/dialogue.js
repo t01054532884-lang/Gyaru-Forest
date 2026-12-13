@@ -1,4 +1,5 @@
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
+import { isWinter } from './winter.js';
 import { FISH, CAMP_SHOP } from './items.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -129,7 +130,7 @@ function kindMenu(npc, game, kind) {
   const s = game.state;
   const opts = [];
   for (const [id, c] of Object.entries(CLOTHES)) {
-    if (c.kind !== kind || !c.price) continue;
+    if (c.kind !== kind || !c.price || (c.winter && !isWinter())) continue; // ❄️ 겨울 옷은 시즌에만
     const ownedAcc = !!c.color && s.items.some((i) => i.id === id);
     opts.push({
       label: ownedAcc ? `✔ ${c.icon} ${c.name} (가방에 있음)` : `${c.icon} ${c.name} · ${c.price}💰`,

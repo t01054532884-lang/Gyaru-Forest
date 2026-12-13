@@ -1,0 +1,12 @@
+{
+  "name": "shoes-buckle_boots",
+  "kind": "shoes",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-shoes-long_boots.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 62534,
+    "fixed": 14929
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "top-cable_knit",
+  "kind": "top",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-top-cable_knit.png",
+  "donor": "top-knit_crop",
+  "score": {
+    "s": 23490,
+    "show": 15174,
+    "hole": 4158,
+    "c": "top-knit_crop",
+    "fill": 17500
+  },
+  "px": {
+    "mask": 92073,
+    "fixed": 13343
+  }
+}

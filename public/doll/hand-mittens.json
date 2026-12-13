@@ -1,0 +1,12 @@
+{
+  "name": "hand-mittens",
+  "kind": "hand",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-hand-mittens.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 59944,
+    "fixed": 18360
+  }
+}

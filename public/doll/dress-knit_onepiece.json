@@ -1,0 +1,18 @@
+{
+  "name": "dress-knit_onepiece",
+  "kind": "dress",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-dress-knit_onepiece.png",
+  "donor": "dress-lace_babydoll",
+  "score": {
+    "s": 32847,
+    "show": 31977,
+    "hole": 435,
+    "c": "dress-lace_babydoll",
+    "fill": 31992
+  },
+  "px": {
+    "mask": 145654,
+    "fixed": 15573
+  }
+}

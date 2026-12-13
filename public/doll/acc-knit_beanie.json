@@ -1,0 +1,12 @@
+{
+  "name": "acc-knit_beanie",
+  "kind": "acc",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-acc-knit_beanie.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 77736,
+    "fixed": 12481
+  }
+}

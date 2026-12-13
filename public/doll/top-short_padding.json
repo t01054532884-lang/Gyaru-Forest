@@ -1,0 +1,18 @@
+{
+  "name": "top-short_padding",
+  "kind": "top",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-top-short_padding.png",
+  "donor": "top-knit_crop",
+  "score": {
+    "s": 16264,
+    "show": 8442,
+    "hole": 3911,
+    "c": "top-knit_crop",
+    "fill": 10768
+  },
+  "px": {
+    "mask": 130536,
+    "fixed": 17482
+  }
+}

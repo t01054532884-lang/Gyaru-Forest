@@ -1,0 +1,12 @@
+{
+  "name": "acc-snow_pin",
+  "kind": "acc",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-acc-snow_pin.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 6809,
+    "fixed": 4869
+  }
+}

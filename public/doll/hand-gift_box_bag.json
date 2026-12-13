@@ -1,0 +1,12 @@
+{
+  "name": "hand-gift_box_bag",
+  "kind": "hand",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-bag-gift_box.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 16898,
+    "fixed": 22815
+  }
+}

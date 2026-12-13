@@ -3,6 +3,7 @@
 // 결제는 부르는 쪽 onBuy(id, color) → 서버 eco_buy (돈은 브라우저에서 안 바꿈)
 // 열기: shop.open({ outfit:()=>지금 겉모습, coins:()=>n, owned:(id)=>bool(액세서리 이미 있음), onBuy(id,color)→{ok}|{error,msg}, onClose() })
 import { CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
+import { isWinter } from './winter.js';
 import { renderDoll } from './paperdoll.js';
 import { thumbUrl } from './clothThumb.js';
 
@@ -46,7 +47,7 @@ const CSS = `
 `;
 
 // 가게에서 파는 것 (가격 있고 숨김 아닌 것) — 종류별
-export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => c.kind === kind && c.price && !c.hidden);
+export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => c.kind === kind && c.price && !c.hidden && (!c.winter || isWinter())); // ❄️ 겨울 옷은 시즌에만
 
 export class ClothShop {
   constructor() {

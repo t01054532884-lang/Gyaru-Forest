@@ -1,0 +1,12 @@
+{
+  "name": "top-santa_cape",
+  "kind": "top",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/w-winter/wear/edit-wear-top-santa_cape.png",
+  "donor": null,
+  "score": null,
+  "px": {
+    "mask": 70045,
+    "fixed": 20717
+  }
+}
