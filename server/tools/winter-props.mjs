@@ -67,6 +67,6 @@ for (const id of ['wall-xmas', 'wall-snowflake', 'floor-snow', 'floor-check_rug_
   console.log(id, 512);
 }
 if (ONLY) process.exit(0);
-const shell = await sharp('public/room2d/room-shell.png').metadata();
+const shell = await sharp('public/room2d/room-shell-ribbon-pink.webp').metadata();
 await sharp(path.join(SRC, 'tex', 'room-shell-white-xmas.png')).resize(shell.width, shell.height, { fit: 'fill', kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toFile('public/room2d/room-shell-white-xmas.png');
 console.log('room-shell-white-xmas', shell.width, shell.height);
