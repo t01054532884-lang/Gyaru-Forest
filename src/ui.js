@@ -385,6 +385,19 @@ export class UI {
       }
     } else rp?.remove();
     $('bag-coins').textContent = `💰 ${s.coins.toLocaleString()}`;
+    // 😊 평소 표정 (제작자 12/13: 마을·프로필에서 보이는 내 표정을 직접 고르기, 무료)
+    let ex = document.getElementById('bag-expr');
+    if (!ex) {
+      ex = document.createElement('div');
+      ex.id = 'bag-expr';
+      ex.onclick = (e) => {
+        const b = e.target.closest('[data-e]');
+        if (b) { g.setExpr(b.dataset.e); this.renderBag(); }
+      };
+      $('bag-tabs').before(ex);
+    }
+    const cur = s.expr || 'basic';
+    ex.innerHTML = '<span>평소 표정</span>' + [['basic', '🙂 기본'], ['smile', '😊 웃음'], ['wink', '😉 윙크']].map(([v, n]) => `<button data-e="${v}" class="${cur === v ? 'on' : ''}">${n}</button>`).join('');
     const tabs = $('bag-tabs');
     tabs.innerHTML = '';
     for (const [id, label] of [['clothes', '👗 옷·소품'], ['crops', '🧺 재료']]) {

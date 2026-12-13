@@ -227,9 +227,16 @@ const game = {
       return it ? { id: it.id, color: it.color || CLOTHES[it.id]?.defColor } : null; // 색 없이 받은 나나 세트는 원래 색
     };
     const makeup = game.makeupDraft || state.makeup;
+    const expr = state.expr && state.expr !== 'basic' ? state.expr : undefined; // 😊 평소 표정 (가방에서 고름, 남에게도 이 얼굴로)
     // 🧖 온천에 들어가 있으면 수건 머리 (그림 C-3, paperdoll outfit.towel) — 머리 장식은 수건 아래라 뺌
-    if (game.towelOn) return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: null, neck: worn('neck'), hand: worn('hand'), towel: true };
-    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: worn('acc'), neck: worn('neck'), hand: worn('hand') };
+    if (game.towelOn) return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: null, neck: worn('neck'), hand: worn('hand'), towel: true, expr };
+    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: worn('acc'), neck: worn('neck'), hand: worn('hand'), expr };
+  },
+  // 😊 평소 표정 고르기 (무료) — 마을·방·프로필 카드에서 보이는 내 얼굴
+  setExpr(e) {
+    state.expr = e === 'basic' ? undefined : e;
+    game.refreshAvatar();
+    game.changed();
   },
   // ── 메이크업 (세라 샵) ──
   makeupDraft: null,

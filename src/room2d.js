@@ -854,7 +854,7 @@ function viewPeople() {
     if (!d) {
       d = { img: null };
       S.dolls.set(key, d);
-      makeDoll(p.outfit || {}, p.expr || 'basic').then((r) => Object.assign(d, r));
+      makeDoll(p.outfit || {}, p.expr).then((r) => Object.assign(d, r));
     }
     d.used = now;
     if (!d.img) continue;
@@ -1467,7 +1467,7 @@ async function loadAssets() {
   } catch {}
 }
 // 큰 그림 1장 그려서 방에서 쓸 크기(화면 배율 2배까지)로 줄여 둠
-async function makeDoll(outfit, expr = 'basic', kScale = 1) {
+async function makeDoll(outfit, expr, kScale = 1) {
   const c = document.createElement('canvas');
   c.width = BIG.w;
   c.height = BIG.h;
@@ -1698,7 +1698,7 @@ export async function roomSnapshot(people = []) {
   await loaded;
   for (const p of people) {
     const key = JSON.stringify(p.outfit || {}) + (p.expr || '');
-    if (!S.dolls.get(key)?.img) S.dolls.set(key, await makeDoll(p.outfit || {}, p.expr || 'basic', 2));
+    if (!S.dolls.get(key)?.img) S.dolls.set(key, await makeDoll(p.outfit || {}, p.expr, 2));
   }
   const keep = { cv, ctx, mode: S.mode, opts: S.opts, sel: S.sel, placing: S.placing, hover: S.hover, drag: S.drag, hits: S.hits };
   const c = document.createElement('canvas');

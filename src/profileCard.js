@@ -23,8 +23,6 @@ const CSS = `
 #profile-card .pc-doll{position:relative;background:linear-gradient(var(--c),var(--b));border-radius:18px;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;height:min(46vh,360px);cursor:zoom-in}
 #profile-card .pc-doll.full{cursor:zoom-out}
 #profile-card .pc-doll canvas{height:100%;width:auto}
-#profile-card .pc-doll.eyes{align-items:center}
-#profile-card .pc-doll.eyes canvas{width:100%;height:auto}
 #profile-card .pc-doll .pc-tip{position:absolute;left:8px;bottom:6px;font-size:11px;opacity:.7}
 #profile-card .pc-doll .pc-wait,#profile-card .pc-doll .pc-none{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;text-align:center;padding:16px}
 #profile-card .pc-views{display:flex;gap:6px;margin-top:6px}
@@ -87,7 +85,6 @@ export class ProfileCard {
       if (a === 'home') return this.close(), mine ? g.home?.openPanel?.() : g.visitRoom?.(uid, who.nick);
       if (a === 'zoom') return this.setView(this.view === 'upper' ? 'full' : 'upper');
       if (a?.startsWith('view:')) return this.setView(a.slice(5));
-      if (a === 'expr') return this.setExpr(this.expr === 'basic' ? 'smile' : 'basic');
     };
     // 홈피 글 (소개·기분·태그·테마)
     const infoP = uid || mine ? homeGet(uid).catch(() => null) : Promise.resolve(null);
@@ -96,9 +93,8 @@ export class ProfileCard {
     if (!outfit && uid) outfit = await fetchLook(uid);
     if (seq !== this.seq) return;
     this.outfit = outfit;
-    // 제작자 12/13: 웃는 얼굴은 눈이 감겨 눈 모양·렌즈가 안 보임 → 기본은 눈 뜬 얼굴(basic), 버튼으로 웃음
+    // 제작자 12/13: 그 사람이 꾸미기(가방)에서 고른 평소 표정 그대로 (없으면 눈 뜬 기본). 눈·렌즈 확대는 메이크업 화면에만
     this.view = 'upper';
-    this.expr = 'basic';
     this.drawDoll();
     this.drawHandSlot(outfit?.makeup);
     const d0 = await infoP;
@@ -133,17 +129,11 @@ export class ProfileCard {
       this.big = document.createElement('canvas');
       this.big.width = BIG.w;
       this.big.height = BIG.h;
-      await renderDoll(this.big, this.outfit, { size: 'big', expr: this.expr });
+      await renderDoll(this.big, this.outfit, { size: 'big' });
       if (!this.el) return;
     }
     const v = document.createElement('canvas');
-    if (this.view === 'eyes') {
-      // 👀 눈·렌즈 확대: 두 눈(412·612, 510) 둘레
-      const sx = 312, sy = 420, sw = 400, sh = 230;
-      v.width = sw * 1.5;
-      v.height = sh * 1.5;
-      v.getContext('2d').drawImage(this.big, sx, sy, sw, sh, 0, 0, v.width, v.height);
-    } else if (this.view === 'full') {
+    if (this.view === 'full') {
       v.width = BIG.w / 2;
       v.height = BIG.h / 2;
       v.getContext('2d').drawImage(this.big, 0, 0, v.width, v.height);
@@ -155,24 +145,16 @@ export class ProfileCard {
       v.getContext('2d').drawImage(this.big, sx, sy, sw, sh, 0, 0, v.width, v.height);
     }
     wrap.classList.toggle('full', this.view === 'full');
-    wrap.classList.toggle('eyes', this.view === 'eyes');
     wrap.dataset.a = 'zoom';
     wrap.innerHTML = '';
     wrap.append(v, Object.assign(document.createElement('div'), { className: 'pc-tip', textContent: this.view === 'upper' ? '눌러서 전신 보기' : '눌러서 상반신' }));
     const views = this.el.querySelector('.pc-views');
     const b = (a, label, on) => `<button data-a="${a}" class="${on ? 'on' : ''}">${label}</button>`;
-    views.innerHTML = b('view:upper', '💁 상반신', this.view === 'upper') + b('view:full', '🧍 전신', this.view === 'full') + b('view:eyes', '👀 눈·렌즈', this.view === 'eyes')
-      + b('expr', this.expr === 'basic' ? '😊 웃음' : '🙂 기본', false);
+    views.innerHTML = b('view:upper', '💁 상반신', this.view === 'upper') + b('view:full', '🧍 전신', this.view === 'full');
   }
 
   setView(v) {
     this.view = v;
-    this.drawDoll();
-  }
-
-  setExpr(e) {
-    this.expr = e;
-    this.big = null; // 표정이 바뀌면 다시 그림
     this.drawDoll();
   }
 

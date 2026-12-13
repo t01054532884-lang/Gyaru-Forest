@@ -189,6 +189,10 @@ body.dialog-open #guide-btn, body.closet-open #guide-btn { display: none; }
 #bag-coins { font-size: 15px; color: var(--ink); }
 #bag-close { margin-left: auto; border: none; background: #ffe6f2; border-radius: 50%; width: 34px; height: 34px; font-size: 16px; }
 #bag-tabs { display: flex; gap: 6px; margin: 10px 0; }
+#bag-expr { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 12px; font-weight: 700; }
+#bag-expr span { opacity: .75; margin-right: 2px; white-space: nowrap; }
+#bag-expr button { border: 1.5px solid #ffc2dc; background: #fff; border-radius: 999px; padding: 4px 9px; font: inherit; color: #b3306e; cursor: pointer; white-space: nowrap; }
+#bag-expr button.on { background: #ff7fbf; border-color: #ff7fbf; color: #fff; }
 .tab { flex: 1; border: 2px solid #f3c2da; background: #fff; border-radius: 12px; padding: 7px; font-size: 14px; }
 .tab.on { background: var(--pink); color: #fff; border-color: var(--pink); }
 #bag-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }

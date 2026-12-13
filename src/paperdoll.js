@@ -330,7 +330,10 @@ function tint(mask, color, W, H) {
 }
 
 // 겉모습 → 레이어 목록 (아래 → 위). dir 'back' 이면 얼굴 없음, 뒷머리가 맨 위 쪽
-export function layersOf(outfit, { dir = 'front', frame = 'stand', expr = 'basic' } = {}) {
+export const EXPRS = ['basic', 'smile', 'wink']; // 평소 표정 (꾸미기 가방 '평소 표정', 제작자 12/13)
+const exprOf = (outfit, expr) => expr || (EXPRS.includes(outfit?.expr) ? outfit.expr : 'basic');
+export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) {
+  expr = exprOf(outfit, expr);
   const o = outfit || {};
   const hs = o.hairStyle || 'long';
   const opt = { dir, frame, hairStyle: hs };
@@ -520,7 +523,8 @@ function starEyes(ctx, s, ox, oy, wink, iris) {
 }
 
 // canvas 에 그리기. size 'big'(1024×1536) | 'small'(256×256). 레이어 이미지는 처음 한 번 불러옴(비동기)
-export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr = 'basic', only = null } = {}) {
+export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr, only = null } = {}) {
+  expr = exprOf(outfit, expr);
   const big = size === 'big';
   const W = canvas.width, H = canvas.height;
   // 큰 그림 좌표 → 이 캔버스 (작은 그림 = 1/6, 기준점 (512,1480) → (128,240))

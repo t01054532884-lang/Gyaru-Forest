@@ -2,7 +2,7 @@
 // 패널(메이크업·옷장)은 그대로 쓰고, 3D 확대 대신 이 그림이 미리보기가 됨. 표정 버튼(기본·웃음·윙크)
 import { renderDoll, BIG, CHAR2D } from './paperdoll.js';
 
-let el = null, canvas = null, last = null, expr = 'basic', dir = 'front', seq = 0, curMode = '', faceZoom = true;
+let el = null, canvas = null, last = null, expr = null, dir = 'front', seq = 0, curMode = '', curModeShown = '', faceZoom = true;
 // 💄 메이크업은 얼굴만 크게 (제작자 12/11 "화장할 때 얼굴만 확대해서 변화가 보이게") — 큰 그림 좌표의 머리 부분
 const FACE_CROP = [272, 250, 480, 470];
 // 🔍 꾸미는 곳에 맞춰 더 가까이 (제작자 12/13 "네일은 손가락만 크게처럼 꾸미는 대상에 맞게") — 화장 탭마다 [x, y, w, h], 얼굴 확대와 같은 비율(≈1.02)
@@ -52,7 +52,7 @@ async function draw() {
   const off = document.createElement('canvas');
   off.width = BIG.w;
   off.height = BIG.h;
-  await renderDoll(off, last, { size: 'big', expr, dir });
+  await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir });
   if (my !== seq) return; // 더 새 요청이 있음
   const zoom = curMode === 'makeup' && faceZoom && dir === 'front';
   el.querySelector('.ds-zoom').classList.toggle('on', zoom);
@@ -76,5 +76,12 @@ export function updateDollStage(mode, outfit) {
   curMode = mode;
   if (!show) return;
   last = outfit;
+  // 처음엔 평소 표정 (가방은 늘 평소 표정 = 고른 걸 바로 보여 줌). 메이크업은 눈·렌즈가 보이게 눈 뜬 얼굴부터
+  if (mode !== curModeShown || mode === 'bag') {
+    expr = mode === 'makeup' ? 'basic' : null;
+    const on = expr || outfit?.expr || 'basic';
+    el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('on', x.dataset.e === on));
+  }
+  curModeShown = mode;
   draw();
 }
