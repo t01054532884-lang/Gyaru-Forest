@@ -81,9 +81,14 @@ function building(root, colliders, id, x, z, w, signs = []) {
   root.add(g);
   const r = w * 0.2;
   for (const k of [-0.28, 0, 0.28]) colliders.push({ x: x + k * w, z: z - w * 0.2, r });
+  colliders.push(buildingBox(x, z, w));
+  g.userData.bld = { x, z, w }; // 탭으로 건물 그림을 누르면 건물 앞으로 (main.js)
   return g;
 }
 
+// 🧱 건물 바닥 네모 충돌 (제작자 12/14 "건물을 뚫고 지나감"): 그림 판(앞면 = z) 뒤로 건물 몸통 깊이만큼 막음
+//  원 3개만 있을 땐 앞면 사이 틈·뒤쪽으로 걸어 들어가 그림 뒤에 숨었음. 문 앞(앞면 +z 쪽)은 그대로 열려 있음
+export const buildingBox = (x, z, w) => ({ x, z, r: 0, box: [x - w * 0.46, x + w * 0.46, z - w * 0.75, z - 0.05] });
 export function cityBuildings(root, colliders) {
   const g = new THREE.Group();
   g.name = 'city-buildings';

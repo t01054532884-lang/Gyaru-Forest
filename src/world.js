@@ -3,7 +3,7 @@ import { mat, mesh, rng, heartGeometry, signTexture } from './util.js';
 import { isWinter } from './winter.js';
 import { cityGround } from './cityGround.js';
 import { cityProps } from './cityProps.js';
-import { cityBuildings } from './cityBuildings.js';
+import { cityBuildings, buildingBox } from './cityBuildings.js';
 
 // 🏘️ 마을 건물 그림 (14번 bld-*, 12/13): 상자·원기둥 건물을 그림 판으로 바꿈
 //  public/bld/<id>(-snow).webp — 원본(1254px 안팎)을 투명 여백 잘라 640px 로. 그림 아래 가운데 = 땅에 닿는 자리
@@ -520,6 +520,8 @@ export function buildWorld(scene) {
       g.scale.setScalar(S);
       const W = w * S, r = W * 0.2;
       for (const k of [-0.28, 0, 0.28]) colliders.push({ x: x + k * W, z: z - W * 0.2, r });
+      colliders.push(buildingBox(x, z, W)); // 🧱 건물 몸통 네모 (그림 뒤로 숨어 들어가지 않게)
+      g.userData.bld = { x, z, w: W };
     };
     for (const [g, x, z, w] of CITY_SPOTS(house, stall, shop, beauty, hair, tan, clinic, nail)) put(g, x, z, w);
     fountain.position.set(...CITY.fountain);

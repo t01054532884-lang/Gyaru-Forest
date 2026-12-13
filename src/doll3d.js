@@ -67,10 +67,14 @@ export function animateDoll(g, t, moving, dt) {
     g.getWorldPosition(wp);
     const cx = cam.position.x - wp.x, cz = cam.position.z - wp.z;
     const fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y);
-    dir = fx * cx + fz * cz >= 0 ? 'front' : 'back';
+    // 옆으로 볼 때(앞·뒤 경계) 그림이 앞뒤로 깜빡이지 않게 조금 여유 — 지난 방향 유지 (머리·몸·옷이 한 장이라 같이 돎)
+    const dot = (fx * cx + fz * cz) / (Math.hypot(cx, cz) || 1);
+    dir = Math.abs(dot) < 0.12 && d.dir ? d.dir : dot >= 0 ? 'front' : 'back';
+    d.dir = dir;
     // 화면에서 오른쪽을 보고 있으면 뒤집기 (앞 그림 기준 왼쪽을 보는 그림이라고 가정)
     const cross = fx * cz - fz * cx;
-    flip = dir === 'front' ? cross < 0 : cross > 0;
+    flip = Math.abs(cross) < 0.05 && d.flip != null ? d.flip : dir === 'front' ? cross < 0 : cross > 0;
+    d.flip = flip;
   }
   let frame = 'stand';
   if (moving) {

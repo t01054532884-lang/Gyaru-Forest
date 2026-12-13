@@ -134,6 +134,7 @@ export function addShibuya(m, root, { addTarget, colliders, city = false }) {
   // S-1 GAL TOWER: 마을 뒤쪽 가운데 큰 원통 빌딩
   out.tower = place(root, artPlane('gal-tower', city ? 6.6 : 5.4), ...L.tower, city ? 6.6 : 5.4);
   col(...L.tower, city ? 2.6 : 2.1);
+  if (city) colliders.push({ x: L.tower[0], z: L.tower[1], r: 0, box: [L.tower[0] - 3.1, L.tower[0] + 3.1, L.tower[1] - 4, L.tower[1] - 0.05] }); // 🧱 GAL TOWER 몸통
   // S-2 전광판: 타워 오른쪽 벽에 걸린 것처럼 (높이 2.9)
   let slide = 0;
   const board = artPlane('billboard-frame', 4.2, {

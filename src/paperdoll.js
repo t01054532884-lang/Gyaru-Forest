@@ -591,6 +591,60 @@ function starEyes(ctx, s, ox, oy, wink, iris) {
   }
 }
 
+// 👕 뒷모습 옷: 앞 무늬를 지운 판 — 같은 모양(알파) 안을 흐린 칠로 채움 (색·큰 명암은 남고 작은 무늬·글자는 사라짐)
+const BACK_CLOTH = new Set(['top', 'bottom', 'dress', 'shoes', 'legs']);
+function scratch(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c.getContext('2d');
+}
+// 옷 판 안쪽에 갇힌 투명 구멍(앞 무늬 자리)을 옷 평균색으로 채움 — 바깥과 이어진 빈 곳(팔·다리 사이)은 그대로
+function fillHoles(x) {
+  const { width: w, height: h } = x.canvas;
+  const img = x.getImageData(0, 0, w, h), d = img.data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+  if (!n) return;
+  r /= n; g /= n; b /= n;
+  const out = new Uint8Array(w * h); // 1 = 바깥에서 닿는 빈 곳
+  const q = new Int32Array(w * h);
+  let qh = 0, qt = 0;
+  const push = (p) => { if (!out[p] && d[p * 4 + 3] < 40) { out[p] = 1; q[qt++] = p; } };
+  for (let X = 0; X < w; X++) { push(X); push((h - 1) * w + X); }
+  for (let Y = 0; Y < h; Y++) { push(Y * w); push(Y * w + w - 1); }
+  while (qh < qt) {
+    const p = q[qh++], X = p % w;
+    if (X > 0) push(p - 1);
+    if (X < w - 1) push(p + 1);
+    if (p >= w) push(p - w);
+    if (p < w * (h - 1)) push(p + w);
+  }
+  let any = false;
+  for (let p = 0; p < w * h; p++) {
+    const a = d[p * 4 + 3];
+    if (out[p] || a >= 250) continue;
+    const k = a / 255; // 반투명 가장자리는 섞기
+    d[p * 4] = d[p * 4] * k + r * (1 - k);
+    d[p * 4 + 1] = d[p * 4 + 1] * k + g * (1 - k);
+    d[p * 4 + 2] = d[p * 4 + 2] * k + b * (1 - k);
+    d[p * 4 + 3] = 255;
+    any = true;
+  }
+  if (any) x.putImageData(img, 0, 0);
+}
+// 모양을 r 만큼 안쪽으로 깎은 판 (8방향으로 옮긴 모양끼리 겹치는 곳만 남김)
+function erode(src, r) {
+  const x = scratch(src.width, src.height);
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'destination-in';
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    x.drawImage(src, Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return x.canvas;
+}
+
 // canvas 에 그리기. size 'big'(1024×1536) | 'small'(256×256). 레이어 이미지는 처음 한 번 불러옴(비동기)
 export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr, only = null } = {}) {
   expr = exprOf(outfit, expr);
@@ -650,7 +704,11 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       ctx.drawImage(tmp, 0, 0);
       return;
     }
-    if (im.skin) ctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
+    // 👕 뒷모습 옷 (제작자 12/14 "NPC 가 뒤돌면 머리만 돌고 몸은 앞면"): 옷 뒤 그림이 아직 없어 앞 그림을 쓰는데,
+    //  앞 무늬(하트·글자·단추·리본)가 그대로 보이면 앞을 보는 것 같음 → 뒤에선 무늬 칠·무늬 선을 빼고 옷 바탕색 + 바깥 테두리만 (머리·몸·옷이 같이 뒤로 돈 모습)
+    const backCloth = dir === 'back' && BACK_CLOTH.has(l.name);
+    const dctx = backCloth ? scratch(canvas.width, canvas.height) : ctx;
+    if (im.skin) dctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
     if (im.mask && l.iris) {
       // 눈 모양 홍채: 기본 홍채를 눈마다 모양 자리로 옮김 (얼굴 좌표 dx·dy → 그림 좌표 FACE_S, 크기 k)
       // 눈 그림 안쪽(clip)으로만 보이게 따로 그린 뒤 잘라서 얹음
@@ -692,12 +750,24 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       }
       if (im.clip) { ix.globalCompositeOperation = 'destination-in'; ix.drawImage(im.clip, ox, oy, TW, TH); }
       ctx.drawImage(ic, 0, 0);
-    } else if (im.mask) ctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
-    if (im.mask2) ctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
-    if (im.fixed && !(l.iris && im.irisFixed)) ctx.drawImage(im.fixed, ox, oy, TW, TH);
+    } else if (im.mask) dctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
+    if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
+    if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(im.fixed, ox, oy, TW, TH);
+    if (backCloth) {
+      // 무늬 칠(fixed)은 빼고 바탕색만, 무늬 자리 구멍(하트 모양으로 비운 곳)은 옷 평균색으로 메움, 선은 바깥 테두리 띠만
+      fillHoles(dctx);
+      ctx.drawImage(dctx.canvas, 0, 0);
+      if (im.line) {
+        const lx = scratch(canvas.width, canvas.height);
+        lx.drawImage(im.line, ox, oy, TW, TH);
+        lx.globalCompositeOperation = 'destination-out';
+        lx.drawImage(erode(dctx.canvas, Math.max(2, TW * 0.016)), 0, 0);
+        ctx.drawImage(lx.canvas, 0, 0);
+      }
+    }
     // 👁️ 기본 눈(기본·윙크 표정): 눈 그림 위 홍채 타원에 렌즈 디자인 (윙크는 감은 오른눈 빼고)
     if (l.name === 'eyes' && !l.iris && lensImg?.design) ctx.drawImage(lensLayer(TW, TH, lensImg.design, lensImg.hl, l.color || '#3a2a33', expr === 'wink'), ox, oy);
-    if (im.line) ctx.drawImage(im.line, ox, oy, TW, TH);
+    if (im.line && !backCloth) ctx.drawImage(im.line, ox, oy, TW, TH);
     // 렌즈 '별 반짝': 실제 눈 그림 위 하이라이트에 별 (웃는 눈은 감은 눈이라 없음, 윙크는 뜬 눈만)
     // (예전 '별 반짝' 렌즈는 렌즈 디자인 '스타'로 합침 — starEyes 는 코드 얼굴용으로만 남김)
   });

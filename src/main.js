@@ -52,7 +52,8 @@ import { bbqIcon, gi } from './icons.js'; // 🖼️ 바베큐 메뉴 그림 · 
 const SHOP_MODES = new Set(['clothshop', 'fancyshop', 'nailshop', 'makeup']); // 🎵 가게 안 곡 (c7)
 import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, FISH_RODS, STAR, CAMP_SHOP } from './items.js';
-import { initCurrencyIcons } from './currency.js'; // 💰💎 재화 그림 (public/ui/ui-coin.png · ui-ruby.png 넣으면 자동으로 바뀜)
+import { initCurrencyIcons } from './currency.js';
+import { findWalkPath, pushOutBox } from './walkGrid.js'; // 🚶 마을 8방향 A* · 건물 네모 충돌 // 💰💎 재화 그림 (public/ui/ui-coin.png · ui-ruby.png 넣으면 자동으로 바뀜)
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -652,8 +653,7 @@ const game = {
     mapGuide = { map: cur.id, pos: new THREE.Vector3(x, 0, z), place: label, arriveDist: 2.6, where: 'map' };
     guideT = 0;
     if (game.mode === 'play') {
-      waypoints = [];
-      moveTarget = new THREE.Vector3(x, 0, z);
+      walkTo(new THREE.Vector3(x, 0, z));
       pendingAct = null;
     }
     game.toast(`🧭 ${label}(으)로 길 안내 시작! 바닥 화살표를 따라가요`);
@@ -723,8 +723,7 @@ const game = {
     const obj = game.objective();
     if (!obj?.pos) return;
     const dest = new THREE.Vector3(obj.pos.x, 0, obj.pos.z);
-    waypoints = [];
-    moveTarget = dest;
+    walkTo(dest, !!obj.npc);
     pendingAct = obj.npc ? { npc: obj.npc } : null;
   },
   startTalk(npc) {
@@ -1699,9 +1698,22 @@ function goAct(act, pos, reach) {
     if (act.npc) return game.startTalk(act.npc);
     return game.interact({ type: act.t.type, t: act.t });
   }
-  moveTarget = new THREE.Vector3(pos.x, 0, pos.z);
-  waypoints = [];
+  walkTo(pos, true);
   pendingAct = act;
+}
+// 🚶 누른 곳까지 걷기: 직선이 막히면 8방향 A* 로 건물을 돌아감, 건물 안을 누르면 가장 가까운 걸을 수 있는 자리로
+//  toExact = 대상(NPC·문)이면 마지막 점은 대상 자리 그대로 (멈춤 거리로 앞에서 멈춤)
+function walkTo(pos, toExact = false) {
+  const path = cur.id === 'room' ? null : findWalkPath(cur, player.position, pos, PLAYER_R);
+  if (!path || !path.length) {
+    moveTarget = new THREE.Vector3(pos.x, 0, pos.z);
+    waypoints = [];
+    return;
+  }
+  const pts = path.map(([x, z]) => new THREE.Vector3(x, 0, z));
+  if (toExact) pts.push(new THREE.Vector3(pos.x, 0, pos.z));
+  moveTarget = pts.shift();
+  waypoints = pts;
 }
 // 📱 폰 조작: 화면 아무 데나 손가락을 대고 끌면 그 방향으로 걷기(떠다니는 조이스틱).
 // 살짝 톡 치면 예전처럼 그곳으로 이동·대화·밭일. 마우스는 누르는 즉시 예전 방식.
@@ -1785,13 +1797,22 @@ function tapAt(e) {
   }
   const hit = raycaster.intersectObjects(cur.groundMeshes, false)[0];
   if (!hit) return;
-  const p = hit.point;
+  let p = hit.point;
+  // 🧱 건물 그림을 눌렀으면 (그림 뒤 땅 말고) 그 건물 앞 걸을 수 있는 자리로 (제작자 12/14)
+  const blds = cur.bldCache ||= (() => { const a = []; cur.root.traverse((o) => o.userData.bld && a.push(o)); return a; })();
+  const hb = blds.length ? raycaster.intersectObjects(blds, true).find((h) => h.distance < hit.distance) : null;
+  if (hb) {
+    let o = hb.object;
+    while (o && !o.userData.bld) o = o.parent;
+    const b = o?.userData.bld;
+    if (b) p = new THREE.Vector3(THREE.MathUtils.clamp(hb.point.x, b.x - b.w * 0.4, b.x + b.w * 0.4), 0, b.z + 0.7);
+  }
   // 작은 캐릭터도 누르기 쉽게: 땅을 눌러도 NPC 근처면 대화
   const near = ns.find((n) => n.group.position.distanceTo(p) < 1.1);
   if (near) return goAct({ npc: near }, near.group.position, 3.3);
   const t = cur.targets.find((t) => (!t.active || t.active()) && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) < 1.2);
   if (t) return goAct({ t }, t.pos, t.r + 0.4);
-  moveTarget = new THREE.Vector3(p.x, 0, p.z);
+  walkTo(p);
   pendingAct = null;
 }
 let pendingAct = null; // 도착하면 할 일 {npc} | {t}
@@ -1849,7 +1870,7 @@ function updatePlayer(dt) {
     waypoints = [];
   } else if (moveTarget) {
     dir.subVectors(moveTarget, player.position).setY(0);
-    const stopDist = pendingAct ? (pendingAct.npc ? 1.9 : Math.max(0.5, pendingAct.t.r - 0.35)) : 0.12;
+    const stopDist = pendingAct && !waypoints.length ? (pendingAct.npc ? 1.9 : Math.max(0.5, pendingAct.t.r - 0.35)) : waypoints.length ? 0.3 : 0.12; // 경유지는 가까이 오면 다음으로
     if (dir.length() < stopDist) {
       moveTarget = waypoints.shift() || null;
       if (moveTarget) return;
@@ -1879,7 +1900,8 @@ function updatePlayer(dt) {
     pos.addScaledVector(dir, SPEED * (game.buff() === 'master' ? 1.15 : 1) * dt); // 👑 캠프 마스터: 걷기 +15%
     const cols = cur.colliders;
     for (let pass = 0; pass < 2; pass++) {
-      for (const c of cols) if (c.r > 0) pushOut(pos, c.x, c.z, c.r);
+      for (const c of cols) if (c.box) pushOutBox(pos, c.box, PLAYER_R);
+      else if (c.r > 0) pushOut(pos, c.x, c.z, c.r);
       for (const n of curNpcs()) pushOut(pos, n.group.position.x, n.group.position.z, 0.45);
     }
     cur.clamp(pos);
