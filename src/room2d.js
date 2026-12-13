@@ -1495,7 +1495,7 @@ async function loadAssets() {
         const img = await loadImg(p.img || '/room2d/' + p.file);
         if (!img) return;
         D.img = img;
-        if (p.back) D.backImg = await loadImg(p.back); // ↻ 뒷모습 그림 (없으면 2방향)
+        if (p.back) D.backImg = await loadImg(p.back.startsWith('/') ? p.back : '/room2d/' + p.back); // ↻ 뒷모습 그림 (props.json "back": "props/<id>_back.png", 없으면 2방향)
         // 아래 가운데 anchor 는 위·바닥 소품에만 (바닥 가구·러그는 자리 마름모 앞 꼭짓점 공식)
         if (D.kind === 'top' || D.kind === 'small') D.anchor = p.anchor;
       }));
