@@ -778,7 +778,7 @@ const game = {
     if (game.roomOwner) return; // 남의 방 구경 중엔 안 함
     game.mode = 'dialog';
     game.ui.dialog('🏠 하우스 메이커 샵', '하우스 메이커 샵으로 이동할까요? 방 테마·방 넓히기는 하우스 메이커 샵에서 구경하고 살 수 있어요.', [
-      { label: '하우스 메이커 샵으로 이동하기', fn: () => { game.endTalk(); game.goRealty(); } },
+      { label: '샵으로 이동하기', fn: () => { game.endTalk(); game.goRealty(); } },
       { label: '그대로 두기', fn: () => game.endTalk() },
     ]);
   },
