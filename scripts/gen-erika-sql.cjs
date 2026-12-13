@@ -12,6 +12,8 @@ const sql=`-- 🎀 에리카 차림 한 번 저장 (개발 2팀 12/14 — 관리
 -- ⚠️ 적용은 관리자팀. admin_set_official_look 함수가 생기기 전 '한 번만 돌리는' SQL이에요.
 -- 값은 src/erikaCoord.js 의 ERIKA_V1 에서 그대로 뽑았어요 (node 로 생성 — 손으로 고치면 카드와 어긋나요)
 --
+-- ⚠️ 먼저: 가격표에 hairstyle:${body.hairStyle} 가 있어야 해요 (없으면 이 SQL이 멈춤 — side_wave 등 기획 31 머리는 schema-47 을 먼저 적용)
+--
 -- 하는 일 (공식 계정 profiles.is_official 딱 한 명 — 0명이거나 2명 이상이면 멈춤)
 --   1) player_economy.body ← skin·hair·hairStyle·faceShape (다른 body 키는 그대로 둠)
 --   2) player_economy.makeup ← erika_v1 화장 전부 (클라이언트 normalizeMakeup 모양 = catalog_meta default_makeup 과 같은 모양)
