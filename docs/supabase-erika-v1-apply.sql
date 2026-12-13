@@ -2,6 +2,8 @@
 -- ⚠️ 적용은 관리자팀. admin_set_official_look 함수가 생기기 전 '한 번만 돌리는' SQL이에요.
 -- 값은 src/erikaCoord.js 의 ERIKA_V1 에서 그대로 뽑았어요 (node 로 생성 — 손으로 고치면 카드와 어긋나요)
 --
+-- ⚠️ 먼저: 가격표에 hairstyle:side_wave 가 있어야 해요 (없으면 이 SQL이 멈춤 — side_wave 등 기획 31 머리는 schema-47 을 먼저 적용)
+--
 -- 하는 일 (공식 계정 profiles.is_official 딱 한 명 — 0명이거나 2명 이상이면 멈춤)
 --   1) player_economy.body ← skin·hair·hairStyle·faceShape (다른 body 키는 그대로 둠)
 --   2) player_economy.makeup ← erika_v1 화장 전부 (클라이언트 normalizeMakeup 모양 = catalog_meta default_makeup 과 같은 모양)
@@ -30,7 +32,7 @@ do $$
 declare
   off uuid; n integer; e player_economy; d jsonb;
   want jsonb := '{"dress":"velvet_party","legs":"fishnet","shoes":"buckle_boots","hand":"chain_bag","acc":"tiara_heart","neck":"pearl_necklace"}'::jsonb;
-  body_v jsonb := '{"skin":"#e0a47a","hair":"#fff3c4","hairStyle":"long","faceShape":"vline"}'::jsonb;
+  body_v jsonb := '{"skin":"#e0a47a","hair":"#fff3c4","hairStyle":"side_wave","faceShape":"vline"}'::jsonb;
   makeup_v jsonb := '{"lens":{"shape":"big_glow","color":"#a8742a","big":"xl","ring":"dark"},"shadow":{"shape":"grad3","color":"#ff9ec4","amount":80,"dir":"tail","pearl":"sparkle"},"liner":{"shape":"gyaru","color":"#1f1a1d","weight":"bold"},"lashes":{"shape":"gyarufull","lower":"dolllow"},"brow":{"shape":"gyaru","color":"#b0703f","amount":100,"size":1,"pos":1,"texture":"powder","fade":false},"blush":{"shape":"yopparai","color":"#ff9ec4","amount":100,"area":"m"},"lip":{"shape":"glossy","color":"#ff6fb5","amount":100,"over":"o1","inner":"deep","gloss":"gglitter"},"aegyo":{"shape":"line","amount":100},"highlight":{"shape":"all","amount":100},"nose":{"shape":"gyarunose","amount":100},"contour":{"shape":"both","amount":100},"foundation":{"shape":"dewy"},"mole":{"shape":"under"},"glitter":{"shape":"on","color":"#ffe58a","where":"undereye"},"jewel":{"shape":"rhinestone_line"},"nail":{"shape":"stiletto","color":"#ff3d7f","art":"rhinestone","len":"long","artc":"gold"},"piercing":{"shape":"ear_triple","face":"noface"}}'::jsonb;
   k text; cid text; u integer; acc text; wear jsonb := '{"top": null, "bottom": null}'::jsonb;
 begin
@@ -79,7 +81,7 @@ commit;
 -- ✅ 확인 (SQL 편집기는 auth.uid() 가 없어서 profile_look 이 null 을 줘요 → 아래 첫 줄은 운영자로 로그인한 화면/세션에서,
 --    또는 set local role authenticated + request.jwt.claims 로 운영자 uid 를 넣고 돌려요)
 -- select public.profile_look((select id from profiles where is_official));
---   기대: hairStyle 'long' · faceShape 'vline' · dress velvet_party · legs fishnet · shoes buckle_boots · hand chain_bag · acc tiara_heart · neck pearl_necklace · top/bottom null
+--   기대: hairStyle 'side_wave' · faceShape 'vline' · dress velvet_party · legs fishnet · shoes buckle_boots · hand chain_bag · acc tiara_heart · neck pearl_necklace · top/bottom null
 -- 로그인 없이 볼 때 (같은 내용을 표로):
 select p.nickname, e.body, e.makeup->'lens' as lens,
        (select jsonb_object_agg(w.key, (select i->>'id' from jsonb_array_elements(e.items) i where (i->>'uid') = w.value::text))

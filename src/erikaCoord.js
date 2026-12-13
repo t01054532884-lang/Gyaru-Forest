@@ -96,7 +96,8 @@ function rowsOf(game, look) {
   for (const [k, ic, name, price, shop] of body) {
     if (!look[k]) continue;
     const [emo, lab] = ic.split(' ');
-    rows.push({ group: 'body', key: k, icon: emo, name: name === lab || name.endsWith('색') ? lab : `${lab} · ${name}`, price, shop, have: L[k] === look[k], swatch: k === 'hair' || k === 'skin' ? look[k] : null, apply: (o) => ({ ...o, [k]: look[k] }) });
+    const soon = k === 'hairStyle' && HAIR_STYLES[look[k]]?.ready === false; // 그림 오기 전 머리 = 헤어살롱에서 '🔒 준비 중' (안 팔아요)
+    rows.push({ group: 'body', key: k, icon: emo, name: name === lab || name.endsWith('색') ? lab : `${lab} · ${name}`, sub: soon ? '🔒 그림 준비 중 — 헤어살롱에 나오면 살 수 있어요' : '', soon, price, shop, have: L[k] === look[k], swatch: k === 'hair' || k === 'skin' ? look[k] : null, apply: (o) => ({ ...o, [k]: look[k] }) });
   }
   // 옷 (판매 중인 것만 사기 · 시즌 밖이면 표시만)
   for (const k of SLOTS) {
@@ -177,7 +178,7 @@ export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
     const rows = rowsOf(game, look);
     const missCloth = rows.filter((r) => r.group === 'cloth' && !r.have);
     const buyable = missCloth.filter((r) => r.sale);
-    const missOther = rows.filter((r) => r.group !== 'cloth' && (!r.have || r.locks?.length));
+    const missOther = rows.filter((r) => r.group !== 'cloth' && !r.soon && (!r.have || r.locks?.length)); // 준비 중 머리는 길 안내 안 함
     const lockCost = rows.reduce((a, r) => a + (r.lockCost || 0), 0);
     const all = rows.every((r) => r.have && !r.locks?.length);
     const sum = `<div class="ec-sum">${source === 'server' ? '지금 에리카가 입은 그대로예요' : '에리카 기본 코디예요'}<br/>옷 <b>💰${rows.filter((r) => r.group === 'cloth').reduce((a, r) => a + r.price, 0).toLocaleString()}</b> · 화장 해금 <b>💰${lockCost.toLocaleString()}</b><br/>안 가진 옷 ${missCloth.length}개 · 해금 ${rows.reduce((a, r) => a + (r.locks?.length || 0), 0)}개</div>`;
