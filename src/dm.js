@@ -4,6 +4,7 @@
 //         읽음(1:1 '읽음 ✓' / 단체 '읽음 n명', 끄기) · 입력 중 · 꾹 → 반응 6개·보내기 취소·신고·차단
 // 서버 모양: docs/dev2-api-request.md (dmApi.js)
 import { on } from './features.js';
+import { openOfficialInbox } from './officialInbox.js';
 import { REACTIONS, STICKERS, MAX_TEXT, stickerEmoji, errText, checkText, previewText } from './dmApi.js';
 import { prepPhoto, PREP_ERR } from './photoPrep.js';
 import { photoNoticeCard, photoPreviewCard } from './photoUpload.js'; // 📷 사진 공통 길 (1팀 스토리도 같은 카드)
@@ -77,6 +78,7 @@ export class DmApp {
     if (this.officialUid !== undefined) return this.officialUid;
     const off = this.api.officialAccount ? await this.api.officialAccount() : null;
     this.officialNick = off?.nick || '갸루';
+    this.meOfficial = !!off?.uid && off.uid === this.api.me && this.api.kind === 'server'; // 🎀 운영자(공식 계정)로 들어옴 → 💌 문의함
     return (this.officialUid = off?.uid && off.uid !== this.api.me ? off.uid : null);
   }
   isOfficial(uid) {
@@ -85,12 +87,15 @@ export class DmApp {
 
   // ───────── 대화 목록 ─────────
   async renderList(arg = {}) {
+    await this.loadOfficial(); // 운영자면 💌 문의함 버튼 (한 번 받으면 기억)
     const pick = arg.pickFor; // 사진첩에서 '💬 DM으로 보내기'
     const s = this.screen;
-    s.innerHTML = `${head(pick ? '📸 누구에게 보낼까요?' : '💬 DM', { right: pick ? '' : '<button class="gp-ib" data-a="settings" title="DM 설정">⚙️</button><button class="gp-ib" data-a="new" title="새 대화">✏️</button>' })}
+    s.innerHTML = `${head(pick ? '📸 누구에게 보낼까요?' : '💬 DM', { right: pick ? '' : `${this.meOfficial ? '<button class="gp-ib" data-a="inbox" title="💌 문의함 (운영자)">💌<i class="dm-inbox-dot hidden"></i></button>' : ''}<button class="gp-ib" data-a="settings" title="DM 설정">⚙️</button><button class="gp-ib" data-a="new" title="새 대화">✏️</button>` })}
       <div class="gp-search"><input type="search" placeholder="🔍 검색" value="${esc(this.query)}" maxlength="12" /></div>
       <div class="dm-list"><div class="gp-empty">불러오는 중…</div></div>`;
     s.querySelector('[data-a=settings]')?.addEventListener('click', () => this.phone.push('dm', { settings: true }));
+    s.querySelector('[data-a=inbox]')?.addEventListener('click', () => openOfficialInbox(this));
+    if (this.meOfficial) this.api.officialCounts?.().then((c) => s.querySelector('.dm-inbox-dot')?.classList.toggle('hidden', !(c?.urgent > 0)));
     s.querySelector('[data-a=new]')?.addEventListener('click', () => this.phone.push('dm', { new: true }));
     const input = s.querySelector('input');
     input.oninput = () => {
@@ -337,6 +342,7 @@ export class DmApp {
       this.paint();
     } else if (m.type === 'typing') {
       if (!this.settingsCache?.typing) return;
+      if (m.official) this.erikaTyping = !!m.on; // 🎀 '에리카가 입력 중…'
       if (m.on) this.typers.set(m.nick, Date.now());
       else this.typers.delete(m.nick);
       this.paintTyping();
@@ -370,7 +376,7 @@ export class DmApp {
   }
   paintTyping() {
     const names = [...this.typers.entries()].filter(([, at]) => Date.now() - at < 6000).map(([n]) => n);
-    this.typingEl.textContent = names.length ? `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` 외 ${names.length - 2}명` : ''}이(가) 입력 중…` : '';
+    this.typingEl.textContent = names.length === 1 && this.erikaTyping ? `${names[0]}가 입력 중…` : names.length ? `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` 외 ${names.length - 2}명` : ''}이(가) 입력 중…` : '';
     clearTimeout(this.typingClear);
     if (names.length) this.typingClear = setTimeout(() => this.paintTyping(), 6000);
   }
@@ -384,7 +390,7 @@ export class DmApp {
     if (this.more) html += '<div class="dm-more">위로 올리면 지난 대화</div>';
     // 🎀 공식 갸루 방: 맨 위 고정 안내 (화면 카드 — 서버 메시지 아님)
     if (this.t.official && !this.more)
-      html += `<div class="dm-official-intro"><span class="dm-av sm">🎀</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식 ✔</i></div><div class="dm-bub">안녕! 갸루 빌리지 운영자 ${esc(this.t.title)}야 💗 개선사항 또는 문의사항을 알려주세요!</div></div></div>`;
+      html += `<div class="dm-official-intro"><span class="dm-av sm">🎀</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식 ✔</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야 💗 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 ⚡ 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div></div></div>`;
     let lastDay = '', prevFrom = null;
     // 읽음: 내 마지막 메시지 아래 한 번만
     const myLast = [...this.msgs].reverse().find((x) => x.from === me && x.kind !== 'system');
@@ -418,7 +424,8 @@ export class DmApp {
       const reacts = Object.entries(x.reactions || {}).filter(([, n]) => n > 0);
       const rx = reacts.length ? `<div class="dm-rx">${reacts.map(([e, n]) => `<span class="${x.mine_reaction === e ? 'mine' : ''}">${e}${n > 1 ? n : ''}</span>`).join('')}</div>` : '';
       let foot = '';
-      if (x.failed) foot = `<div class="dm-foot fail" data-cid="${esc(x.cid)}">⚠️ ${esc(errText(x.failed))} · 눌러서 지우기</div>`;
+      if (x.auto && !mine) foot = '<div class="dm-foot auto">⚡ 자동 안내</div>';
+      else if (x.failed) foot = `<div class="dm-foot fail" data-cid="${esc(x.cid)}">⚠️ ${esc(errText(x.failed))} · 눌러서 지우기</div>`;
       else if (x.cid && !x.seq) foot = '<div class="dm-foot">보내는 중…</div>';
       else if (mine && x === myLast && Array.isArray(this.reads)) {
         const n = this.reads.filter((r) => r >= x.seq).length;
@@ -604,7 +611,8 @@ export class DmApp {
       const text = ta.value.trim();
       if (!text) return;
       const bad = checkText(text);
-      if (bad) return this.toast(errText(bad));
+      // 🎀 공식 갸루 방은 개인정보·나쁜 말도 서버가 가려서 받고 에리카가 안내해요 (28번 4-6)
+      if (bad && !(this.t.official && bad !== 'too_long' && bad !== 'empty')) return this.toast(errText(bad));
       if (!this.sendNow({ kind: 'text', text })) return;
       ta.value = '';
       grow();

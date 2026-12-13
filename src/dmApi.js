@@ -6,6 +6,7 @@
 import { getSession, rpc, blockUser, myBlocks } from './auth.js';
 import { PLAZA_SERVER } from './config.js';
 import { storageUpload, signedUrls, cachedSignedUrl } from './photoUpload.js';
+import { classify, decide, ERIKA } from '../server/src/official.js'; // 🎀 서버 에리카 자동 답장과 같은 규칙 (가짜 대화에서도)
 
 export const REACTIONS = ['💗', '😂', '😮', '😢', '👏', '🔥'];
 export const MAX_TEXT = 300;
@@ -445,7 +446,12 @@ export class MockDmApi extends Emitter {
       const v = this.threadView(t);
       if (!v.can_send) return ev({ type: 'send-fail', cid: o.cid, reason: 'readonly' });
       const now = Date.now();
-      if (o.kind === 'text') {
+      let erikaText = null; // 🎀 공식 방: 서버처럼 가려서 받음
+      if (o.kind === 'text' && t.kind === 'pair' && t.other === OFFICIAL && checkText(o.text) && !['too_long', 'empty'].includes(checkText(o.text))) {
+        const c = classify(o.text);
+        erikaText = c.type === 'bad' ? '🙊 (나쁜 말이 있어서 가렸어요)' : c.text;
+      }
+      if (o.kind === 'text' && !erikaText) {
         const bad = checkText(o.text);
         if (bad) return ev({ type: 'send-fail', cid: o.cid, reason: bad });
         const prev = [...t.msgs].reverse().find((m) => m.from === ME);
@@ -454,7 +460,8 @@ export class MockDmApi extends Emitter {
       }
       const seq = (t.msgs.at(-1)?.seq || 0) + 1;
       const m = { seq, from: ME, at: now, kind: o.kind, reactions: {} };
-      if (o.kind === 'text') m.text = o.text.trim();
+      if (o.kind === 'text') m.text = erikaText || o.text.trim();
+      if (erikaText) m.raw = o.text.trim(); // 가짜 대화에서 에리카가 원문으로 판단 (서버도 원문으로 판단 후 가린 글만 저장)
       if (o.kind === 'sticker') m.sticker = o.sticker;
       if (o.photo) m.photo = { key: o.photo.key, w: o.photo.w, h: o.photo.h };
       if (o.kind === 'roomshot') m.room = { owner: o.room?.owner || ME, nick: this.myNick, can_visit: true };
@@ -506,15 +513,31 @@ export class MockDmApi extends Emitter {
       this.conns.get(tid)?.({ type: 'reads', reads: this.readsOf(t) });
     }, 900);
     if (t.kind === 'group' && Math.random() < 0.4) return;
+    if (who === OFFICIAL) return this.erikaMock(tid);
     setTimeout(() => this.db.settings.typing && this.conns.get(tid)?.({ type: 'typing', nick: BOTS[who].nick, on: true }), 1400);
     setTimeout(() => this.botSay(tid, who), 3200);
   }
-  botSay(tid, who, text) {
+  // 🎀 가짜 공식 계정: 서버와 같은 분류(server/src/official.js)로 ⚡ 자동 안내. 서버는 1~3분, 여기는 5초 (개발용)
+  erikaMock(tid) {
+    const t = this.db.threads[tid];
+    const last = t.msgs.at(-1);
+    if (last?.kind !== 'text') return;
+    const d = decide(classify(last.raw || last.text), (this.db.erikaSt ||= {}), Date.now());
+    delete last.raw;
+    this.save();
+    if (!d.reply) return this.save();
+    setTimeout(() => this.db.settings.typing && this.conns.get(tid)?.({ type: 'typing', nick: ERIKA, on: true, official: true }), 1500);
+    setTimeout(() => {
+      this.conns.get(tid)?.({ type: 'typing', nick: ERIKA, on: false, official: true });
+      this.botSay(tid, OFFICIAL, d.reply, true);
+    }, 5000);
+  }
+  botSay(tid, who, text, auto = false) {
     const t = this.db.threads[tid];
     if (!t || this.blocked(who) || !t.members.includes(who)) return;
     const lines = BOTS[who].lines;
     const seq = (t.msgs.at(-1)?.seq || 0) + 1;
-    const m = { seq, from: who, at: Date.now(), kind: 'text', text: text || lines[Math.floor(Math.random() * lines.length)], reactions: {} };
+    const m = { seq, from: who, at: Date.now(), kind: 'text', text: text || lines[Math.floor(Math.random() * lines.length)], reactions: {}, ...(auto ? { auto: true } : {}) };
     t.msgs.push(m);
     t.reads[who] = seq;
     t.hidden = false;
@@ -875,6 +898,28 @@ export class ServerDmApi extends Emitter {
   groupRequests(gid) { return this.call('group_requests', { group_id: gid }); }
   groupRequestRespond(gid, uid, accept) { return this.call('group_request_respond', { group_id: gid, uid, accept }); }
   groupDelete(gid) { return this.call('group_delete', { group_id: gid }); }
+  // 🎀 운영자(공식 계정) 💌 문의함·FAQ (schema-40) — 서버에 없으면 not_ready
+  officialInbox(status = 'open') { return this.call('admin_official_inbox', { status_filter: status, lim: 100 }); }
+  officialCounts() { return this.call('admin_official_counts'); }
+  officialClose(id, st = 'closed') { return this.call('admin_official_close', { inbox_id: id, st }); }
+  faqList() { return this.call('admin_faq_list'); }
+  faqSave(p) { return this.call('admin_faq_save', { p }); }
+  // 답장은 Worker 가 공식 계정 이름으로 대화방에 넣음 (/admin/official-reply)
+  async officialReply(threadId, text, inboxId = null) {
+    const s = await getSession();
+    if (!s) return { error: 'offline' };
+    try {
+      const r = await fetch(`${PLAZA_SERVER}/admin/official-reply`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ thread_id: threadId, text, inbox_id: inboxId }),
+      });
+      if (r.status === 404) return { error: 'not_ready' };
+      return await r.json().catch(() => ({ error: 'server' }));
+    } catch {
+      return { error: 'server' };
+    }
+  }
   // 💌 친구 초대 링크 (schema-20)
   friendInviteCode(renew = false) { return this.call('friend_invite_code', { renew }); }
   friendInvitePreview(code) { return this.call('friend_invite_preview', { code }); }

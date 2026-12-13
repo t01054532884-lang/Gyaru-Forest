@@ -292,3 +292,24 @@ body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
 
 /* 🖼️ 앱 아이콘 그림 (14번 ui-*) — 하얀 칸 안에 꽉 차게 */
 .gp-app .gp-ic img.gi { width: 46px; height: 46px; vertical-align: 0; }
+
+/* 🎀 에리카 자동 안내 · 공식 방 안내 · 운영자 💌 문의함 (기획 28번) */
+.dm-foot.auto { opacity: 0.6; font-size: 10px; }
+.dm-official-note { font-size: 11px; opacity: 0.65; margin: -6px 0 10px 52px; }
+.dm-inbox-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0245e; margin-left: 2px; vertical-align: top; }
+.dm-inbox-dot.hidden { display: none; }
+.gp-sheet-bg.oi-bg { align-items: stretch; }
+.oi { background: #fff; border-radius: 22px; width: 100%; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; animation: gp-up 0.16s ease-out; }
+.oi-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0; }
+.oi-body { flex: 1; overflow: auto; padding: 4px 10px 12px; }
+.oi-item { border: 2px solid #ffe0ef; border-radius: 14px; padding: 10px; margin: 8px 0; font-size: 13px; }
+.oi-item.urgent { border-color: #e0245e; background: #fff4f7; }
+.oi-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.oi-top small { opacity: 0.65; margin-left: auto; }
+.oi-cat { font-size: 11px; background: #fff0f7; border-radius: 999px; padding: 2px 8px; }
+.oi-text { margin: 6px 0; white-space: pre-wrap; word-break: break-all; }
+.oi-auto { font-size: 12px; opacity: 0.75; margin: 4px 0; }
+.oi-safe { font-size: 11px; color: #b0306a; background: #fff0f7; border-radius: 10px; padding: 6px 8px; margin: 6px 0; }
+.oi-item textarea, .oi-kw { width: 100%; box-sizing: border-box; border: 2px solid #ffd1e6; border-radius: 10px; padding: 8px; font: inherit; margin: 4px 0; }
+.oi-item .gp-row-btns { padding: 6px 0 0; }
+.oi-on { margin-left: auto; font-size: 12px; }

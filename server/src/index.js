@@ -104,6 +104,25 @@ export default {
       return env.DMS.get(env.DMS.idFromName('dm:' + dmm[1])).fetch(new Request(req.url, { headers }));
     }
 
+    // 🎀 운영자 답장: admin 💌 문의함에서 쓴 답을 공식 계정 이름으로 그 대화방에 (기획 28번 4-7 ⑥)
+    // POST { thread_id, text, inbox_id? } · Authorization: Bearer <공식 계정 토큰> — 공식 계정·멤버 확인은 Supabase official_reply_check
+    if (url.pathname === '/admin/official-reply' && req.method === 'POST') {
+      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      const me = await whoIs(env, token);
+      if (!me) return json({ error: 'login' }, 401);
+      let body;
+      try { body = await req.json(); } catch { return json({ error: 'bad' }, 400); }
+      const thread = String(body?.thread_id || '');
+      if (!/^[0-9a-f-]{36}$/.test(thread)) return json({ error: 'bad' }, 400);
+      const chk = await rpc(env, token, 'official_reply_check', { thread_id: thread });
+      if (!chk?.ok) return json({ error: chk?.error || 'not_official' }, 403);
+      const stub = env.DMS.get(env.DMS.idFromName('dm:' + thread));
+      const r = await stub.officialReply({ thread, uid: me.uid, nick: me.nick || '갸루', token, text: String(body.text || '') });
+      if (r?.error) return json(r, 400);
+      if (body.inbox_id) await rpc(env, token, 'admin_official_replied', { inbox_id: Number(body.inbox_id), reply: String(body.text || '').slice(0, 600) });
+      return json(r);
+    }
+
     if (url.pathname === '/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket only' }, 426);
       if (env.INVITE_CODE && url.searchParams.get('invite') !== env.INVITE_CODE) return json({ error: '초대 코드가 달라요' }, 403);

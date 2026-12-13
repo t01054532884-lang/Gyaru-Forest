@@ -3,6 +3,7 @@
 // 권한은 Supabase가 판단: 접속 때 dm_member_check, 보낼 때마다 dm_after_send (차단·단짝 끊김·나감 → unavailable)
 import { DurableObject } from 'cloudflare:workers';
 import { checkChat } from './filter.js';
+import { classify, merge, decide, delayFor, DEFAULT_FAQ, ERIKA, LIMIT, DELAY } from './official.js';
 
 const TEXT_MAX = 300;
 const GAP_MS = 1000; // 1초에 1개
@@ -12,6 +13,8 @@ const UNSENT_KEEP_MS = 7 * 24 * 3600 * 1000; // 보내기 취소한 것은 7일 
 const PHOTO_DAYS = 90;
 const PROTECT_MS = 3600 * 1000; // 임시 보호 1시간 (18번 ①)
 const pad = (n) => String(n).padStart(9, '0');
+const FAQ_CACHE_MS = 5 * 60_000; // 🎀 에리카 FAQ 표 5분 캐시 (28번 4-7)
+const BAD_SHOWN = '🙊 (나쁜 말이 있어서 가렸어요)';
 
 async function rpc(env, token, fn, body = {}) {
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -48,7 +51,7 @@ export class DmRoom extends DurableObject {
     return {
       seq: m.seq, cid: m.cid, from: m.from, nick: m.nick, at: m.at, kind: m.kind, text: m.text, sticker: m.sticker,
       photo: m.photo ? (old || m.removed ? { path: null, url: null, w: m.photo.w, h: m.photo.h, expired: true } : { ...m.photo, url: null, expired: false }) : undefined,
-      room: m.room, reactions: counts, mine_reaction: (m.rx || {})[uid] || null,
+      room: m.room, auto: m.auto || undefined, reactions: counts, mine_reaction: (m.rx || {})[uid] || null,
     };
   }
 
@@ -97,7 +100,7 @@ export class DmRoom extends DurableObject {
       if (!a.can) return fail('unavailable');
       if (now - a.last < GAP_MS) return fail('fast');
       const msg = { cid, from: a.uid, nick: a.nick, at: now, kind: m.kind };
-      let preview = null;
+      let preview = null, erika = null;
       if (m.kind === 'text') {
         const text = String(m.text || '').replace(/\s+/g, ' ').trim();
         if (!text) return;
@@ -106,9 +109,17 @@ export class DmRoom extends DurableObject {
         if (a.recent.some((r) => r.s === text)) return fail('repeat');
         let bad = checkChat(text);
         if (!bad && a.recent.length && checkChat(a.recent.map((r) => r.s).join(' ') + ' ' + text) === 'private') bad = 'private';
-        if (bad) return fail(bad);
+        // 🎀 공식 계정과의 1:1 방: 막지 않고 가려서 저장 → 에리카가 안내 (28번 4-6). 다른 방은 지금처럼 막음
+        const off = await this.officialPair(a);
+        if (off && a.uid !== off.uid) {
+          erika = classify(text, await this.faqs(a.token));
+          msg.text = erika.type === 'bad' ? BAD_SHOWN : bad === 'link' ? erika.text.replace(/(https?:\/\/\S+|www\.\S+)/gi, '****') : erika.text;
+        } else {
+          if (bad) return fail(bad);
+          msg.text = text;
+        }
         a.recent.push({ t: now, s: text });
-        msg.text = text; preview = text.slice(0, 30);
+        preview = msg.text.slice(0, 30);
       } else if (m.kind === 'sticker') {
         const st = String(m.sticker || '');
         if (!/^[a-z0-9_]{1,40}$/.test(st)) return fail('bad');
@@ -141,6 +152,8 @@ export class DmRoom extends DurableObject {
       }
       // 보낸 사람은 자기 메시지까지 읽음
       await this.markRead(a.uid, seq, false);
+      if (erika) await this.erikaQueue(a, msg, erika);
+      else if (m.kind === 'text') { const off = await this.officialPair(a); if (off && a.uid === off.uid) await this.erikaCancel(); } // 운영자가 직접 답하면 자동 답장 취소
       return;
     }
 
@@ -164,7 +177,7 @@ export class DmRoom extends DurableObject {
       msg.unsent = now;
       await this.ctx.storage.put(key, msg);
       this.each((w) => this.send(w, { type: 'unsent', seq: msg.seq }));
-      await this.ctx.storage.setAlarm(now + UNSENT_KEEP_MS);
+      await this.arm({ unsentAt: now + UNSENT_KEEP_MS });
       return;
     }
 
@@ -215,20 +228,134 @@ export class DmRoom extends DurableObject {
     }
   }
 
-  // 보내기 취소한 메시지 7일 뒤 지우기
+  // ⏰ 알람 하나로 두 가지: 🎀 에리카 자동 답장(입력 중 → 보내기) · 보내기 취소한 메시지 7일 뒤 지우기
+  async arm({ unsentAt } = {}) {
+    let un = (await this.ctx.storage.get('unsentNext')) || 0;
+    if (unsentAt) { un = un ? Math.min(un, unsentAt) : unsentAt; await this.ctx.storage.put('unsentNext', un); }
+    const p = (await this.ctx.storage.get('erika'))?.pending;
+    const er = p ? (p.typed ? p.due : Math.max(Date.now(), p.due - DELAY.typing)) : 0;
+    const next = [un, er].filter(Boolean).sort((x, y) => x - y)[0];
+    if (next) await this.ctx.storage.setAlarm(next);
+  }
+
   async alarm() {
-    const top = (await this.ctx.storage.get('seq')) || 0;
     const now = Date.now();
-    let next = 0;
-    for (let s = Math.max(1, top - 2000); s <= top; s++) {
-      const k = `m:${pad(s)}`;
-      const m = await this.ctx.storage.get(k);
-      if (m?.unsent) {
-        if (now - m.unsent >= UNSENT_KEEP_MS) await this.ctx.storage.put(k, { seq: m.seq, unsent: m.unsent, gone: true });
-        else next = next ? Math.min(next, m.unsent + UNSENT_KEEP_MS) : m.unsent + UNSENT_KEEP_MS;
+    // 🎀 에리카
+    const e = await this.ctx.storage.get('erika');
+    if (e?.pending) {
+      if (now >= e.pending.due) await this.erikaFire(e);
+      else if (!e.pending.typed && now >= e.pending.due - DELAY.typing) {
+        e.pending.typed = true;
+        await this.ctx.storage.put('erika', e);
+        this.erikaTyping(true);
       }
     }
-    if (next) await this.ctx.storage.setAlarm(next);
+    // 보내기 취소 정리
+    const un = (await this.ctx.storage.get('unsentNext')) || 0;
+    if (un && now >= un) {
+      const top = (await this.ctx.storage.get('seq')) || 0;
+      let next = 0;
+      for (let s = Math.max(1, top - 2000); s <= top; s++) {
+        const k = `m:${pad(s)}`;
+        const m = await this.ctx.storage.get(k);
+        if (m?.unsent && !m.gone) {
+          if (now - m.unsent >= UNSENT_KEEP_MS) await this.ctx.storage.put(k, { seq: m.seq, unsent: m.unsent, gone: true });
+          else next = next ? Math.min(next, m.unsent + UNSENT_KEEP_MS) : m.unsent + UNSENT_KEEP_MS;
+        }
+      }
+      if (next) await this.ctx.storage.put('unsentNext', next); else await this.ctx.storage.delete('unsentNext');
+    }
+    await this.arm();
+  }
+
+  // ── 🎀 공식 계정 '에리카' 자동 답장 (기획 28번 4-3) ──
+  // 이 방이 공식 계정과의 1:1 방이면 { uid, nick } (official_account 는 schema-21, 한 번 받으면 저장)
+  async officialPair(a) {
+    let off = await this.ctx.storage.get('off');
+    if (off === undefined || (off && off.at && Date.now() - off.at > 86400000)) {
+      const r = await rpc(this.env, a.token, 'official_account');
+      off = r?.uid ? { uid: r.uid, nick: r.nick || '갸루', at: Date.now() } : null;
+      if (r?.uid || !r?.error) await this.ctx.storage.put('off', off);
+    }
+    if (!off) return null;
+    const members = (await this.ctx.storage.get('members')) || [];
+    return members.length === 2 && members.some((x) => x.uid === off.uid) ? off : null;
+  }
+  async faqs(token) {
+    if (this.faqCache && Date.now() - this.faqCache.at < FAQ_CACHE_MS) return this.faqCache.list;
+    const r = await rpc(this.env, token, 'official_faq_list');
+    const list = Array.isArray(r) && r.length ? r : DEFAULT_FAQ; // 표가 아직 없으면 코드에 둔 기본 답
+    this.faqCache = { at: Date.now(), list };
+    return list;
+  }
+  erikaTyping(on) {
+    this.each((w, b) => { if (b.ty) this.send(w, { type: 'typing', nick: ERIKA, on, official: true }); });
+  }
+  async erikaQueue(a, msg, c) {
+    const now = Date.now();
+    const e = (await this.ctx.storage.get('erika')) || { st: {} };
+    const p = e.pending;
+    if (p) { // 아직 안 보낸 답이 있으면 묶어서 한 번만 (보통 1분 안)
+      p.texts.push(msg.text);
+      p.c = merge(p.c, c, p.raw.concat(c.text).join(' '), await this.faqs(a.token));
+      p.raw.push(c.text);
+      p.token = a.token;
+      if (c.type === 'danger') p.due = Math.min(p.due, now + delayFor(c));
+    } else {
+      e.pending = { c, texts: [msg.text], raw: [c.text], seq: msg.seq, uid: a.uid, nick: a.nick, token: a.token, at: now, due: now + delayFor(c), typed: false };
+    }
+    await this.ctx.storage.put('erika', e);
+    await this.arm();
+  }
+  async erikaCancel() {
+    const e = await this.ctx.storage.get('erika');
+    if (!e?.pending) return;
+    delete e.pending;
+    await this.ctx.storage.put('erika', e);
+    this.erikaTyping(false);
+  }
+  async erikaFire(e) {
+    const p = e.pending;
+    delete e.pending;
+    const now = Date.now();
+    const d = decide(p.c, e.st, now);
+    await this.ctx.storage.put('erika', e);
+    const thread = await this.ctx.storage.get('thread');
+    if (d.inbox) { // 문의함: 가린 글만 (28번 4-6)
+      rpc(this.env, p.token, 'official_inbox_add', {
+        thread_id: thread, seq: p.seq, body: p.texts.join(' / ').slice(0, 600), category: d.inbox.category,
+        faq_id: p.c.faq || null, auto_reply: d.reply, status: d.inbox.status,
+      }).catch(() => {});
+    }
+    this.erikaTyping(false);
+    if (d.reply) await this.postAs(await this.ctx.storage.get('off'), d.reply, { auto: true, token: p.token, toUid: p.uid });
+  }
+  // 공식 계정 이름으로 글 넣기 — auto: 자동 안내(⚡) / 아니면 운영자가 admin에서 쓴 답
+  async postAs(off, text, { auto = false, token, toUid } = {}) {
+    if (!off?.uid) return { error: 'not_official' };
+    const thread = await this.ctx.storage.get('thread');
+    const seq = ((await this.ctx.storage.get('seq')) || 0) + 1;
+    const now = Date.now();
+    const msg = { seq, cid: `${auto ? 'auto' : 'op'}-${seq}`, from: off.uid, nick: off.nick, at: now, kind: 'text', text, ...(auto ? { auto: true } : {}) };
+    // 미리보기 먼저: 자동 = 이용자 토큰으로 dm_after_auto, 사람 = 운영자 토큰으로 dm_after_send
+    const ok = await rpc(this.env, token, auto ? 'dm_after_auto' : 'dm_after_send', auto ? { thread_id: thread, seq, preview: text.slice(0, 30) } : { thread_id: thread, seq, kind: 'text', preview: text.slice(0, 30) });
+    if (!auto && (!ok || ok.error)) return { error: ok?.error || 'server' };
+    await this.ctx.storage.put({ seq, [`m:${pad(seq)}`]: msg });
+    const online = new Set();
+    this.each((w, b) => { online.add(b.uid); this.send(w, { type: 'msg', msg: this.view(msg, b.uid) }); });
+    const hub = this.env.ROOMS.get(this.env.ROOMS.idFromName('hub'));
+    const to = auto ? [toUid] : ok?.notify || [];
+    for (const u of to) if (u && !online.has(u)) hub.hubWhisper(u, { type: 'dm-notify', thread_id: thread, seq, from_nick: off.nick, kind: 'text', preview: text.slice(0, 30) }).catch(() => {});
+    return { ok: true, seq };
+  }
+  // /admin/official-reply 가 부름 (index.js 가 운영자 토큰·공식 계정 확인 뒤)
+  async officialReply({ thread, uid, nick, token, text }) {
+    const t = String(text || '').trim();
+    if (!t || t.length > TEXT_MAX * 2) return { error: 'too_long' };
+    if (checkChat(t) === 'private') return { error: 'private' };
+    if (!(await this.ctx.storage.get('thread'))) await this.ctx.storage.put('thread', thread);
+    await this.erikaCancel();
+    return this.postAs({ uid, nick }, t, { token });
   }
 
   async webSocketClose(ws) { try { ws.close(); } catch {} }
