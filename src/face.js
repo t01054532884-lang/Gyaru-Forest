@@ -917,8 +917,10 @@ export function makeupSchema() {
 }
 
 // 💅 네일 손 미리보기 (그림 hand.png 281×512 좌표) — 손톱 자리에 모양(색 입힘) + 아트를 얹음. 먼저 await nailArtReady()
-const NAIL_TIPS = [ // [x, y, 폭, 기울기] 새끼·약지·중지·검지·엄지 — 손 그림에 원래 그려진 손톱 가운데
-  [20, 126, 24, -0.2], [80, 68, 27, -0.12], [141, 42, 28, -0.02], [205, 64, 27, 0.16], [255, 204, 28, 0.72],
+// [가운데 x, y, 기울기, 길이, 폭] 새끼·약지·중지·검지·엄지 — hand.png 에 원래 그려진 손톱을 픽셀로 잰 값 (12/14)
+//  (손톱 색 g-b<16 덩어리의 무게중심·주축 방향·주축 길이·폭. 예전 값은 각도 부호가 틀리고 폭이 커서 손톱이 손가락 밖으로 나갔음)
+const NAIL_TIPS = [
+  [20.2, 129.6, -0.12, 45.3, 18.9], [82.6, 67.5, 0.06, 52.4, 21.7], [138.7, 40.8, 0.09, 55.5, 23.5], [202.8, 68.3, 0.24, 53.6, 22.8], [252.3, 206.3, 0.5, 61.3, 23.4],
 ];
 // 아트 텍스처 → 손톱 크기 W×H 무늬 한 장 (색 바꾸는 무늬는 고른 색으로 칠함)
 function artLayer(art, id, W, H, tint) {
@@ -950,8 +952,8 @@ function artLayer(art, id, W, H, tint) {
   }
   return c;
 }
-// 손 그림에 원래 그려진 손톱이 길어서, 짧은 마스크는 세로로 조금 늘려야 다 덮임
-const LEN_Y = { short: 1.3, mid: 1.12, long: 1 };
+// 손 그림에 원래 그려진 손톱이 길어서(길이/폭 ≈ 2.4) 짧게도 원래 손톱을 다 덮는 길이로 — 보통·길게는 그보다 길게
+const LEN_K = { short: 1, mid: 1.16, long: 1.42 };
 // 마스크(128×128 안의 흰 실루엣)에서 손톱이 있는 칸만 [x, y, w, h]
 const MASK_BOX = new Map();
 function maskBox(m) {
@@ -984,13 +986,14 @@ export function drawHand(canvas, nail, box = null) {
   const pc = nailPiece(nail);
   if (!pc) return ctx.setTransform(1, 0, 0, 1, 0, 0);
   const { one, W, H, o } = pc, n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
-  for (const [x, y, w, r] of NAIL_TIPS) {
-    // 손톱 뿌리(큐티클)를 원래 손톱 아래쪽에 고정하고 마스크 길이만큼 위로 — '짧게'도 원래 손톱을 다 덮음
-    const h0 = w * 1.5, f = (w * 1.25) / W, fy = f * (LEN_Y[n.len] || 1);
+  for (const [x, y, r, len, w] of NAIL_TIPS) {
+    // 손톱 뿌리(큐티클) = 원래 손톱 아래 끝 (가운데에서 손가락 방향 반대로 길이/2), 거기서 손가락 방향으로 위로
+    //  폭 = 원래 손톱 + 테두리 덮을 만큼, 길이 = 원래 손톱을 다 덮는 길이 × 길이 단계
+    const fx = (w + 4) / W, fy = ((len + 6) * (LEN_K[n.len] || 1)) / H; // +6: 둥근·네모 끝에서도 원래 뾰족한 끝 테두리가 안 삐져나오게
     ctx.save();
-    ctx.translate(x - Math.sin(r) * h0 * 0.5, y + Math.cos(r) * h0 * 0.5);
+    ctx.translate(x - Math.sin(r) * (len / 2 + 1.5), y + Math.cos(r) * (len / 2 + 1.5));
     ctx.rotate(r);
-    ctx.drawImage(one, (-W / 2 - o) * f, (-H - o) * fy, one.width * f, one.height * fy);
+    ctx.drawImage(one, (-W / 2 - o) * fx, (-H - o) * fy, one.width * fx, one.height * fy);
     ctx.restore();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
