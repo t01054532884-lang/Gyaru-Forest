@@ -27,8 +27,8 @@ export const THEME_LIST = [
     bonus: ['FUR_Neon_Bed_Leopard_A', 'FUR_Neon_Vanity_A', 'FUR_Neon_Rack_A', 'FUR_Neon_Stool_Fur_A', 'FUR_Neon_Table_Acrylic_A'], demo: demo('neon_gyaru') },
   // 🪩 그림이 없어 숨김 (hidden — 상점·홈피 줄에 안 나옴, 지우지 않음). DJ 부스 그림이 생기면 다시 열어요
   { id: 'neon_club', hidden: true, name: '네온 클럽', emoji: '🪩', tier: 'premium', colors: ['#39ffe0', '#120c1f', '#3a1f5c', '#f4eaff'], filter: 'brightness(0.55) saturate(1.8) hue-rotate(250deg) contrast(1.2)', desc: '반짝이는 네온 · DJ 부스' },
-  // 🌸 고급 → 코인 2,000 (기획 30번). 그림(관리자 28번)이 오기 전엔 soon: '곧 나와요' 카드만 (필터 방은 안 팔아요)
-  { id: 'cherry_blossom', soon: true, price: THEME_PRICE, name: '벚꽃 갸루', emoji: '🌸', tier: 'coin', colors: ['#ff7fae', '#fff5f8', '#ffd6e5', '#4a2433'], filter: 'saturate(0.85) brightness(1.06) hue-rotate(-8deg)', desc: '꽃잎 날림 · 벚꽃 침대' },
+  // 🌸 코인 2,000 (기획 30번) — 12/14 방 그림(8·10·12칸) 와서 판매 시작. 보너스 소품 없음 (제작자 12/14: 코인 테마는 기본 0개)
+  { id: 'cherry_blossom', art: true, price: THEME_PRICE, name: '벚꽃 갸루', emoji: '🌸', tier: 'coin', colors: ['#ff6fae', '#1f1a22', '#3a2a33', '#ffe6f2'], filter: 'saturate(0.85) brightness(1.06) hue-rotate(-8deg)', desc: '블랙 벽 · 네온 벚꽃' },
   { id: 'gold_ribbon', name: '골드 리본', emoji: '🏆', tier: 'season', colors: ['#d4a017', '#fffaf0', '#f3e2a8', '#4a3a10'], filter: 'sepia(0.55) saturate(1.5) brightness(1.04)', desc: '시즌 주제상 한정' },
 ];
 export const themeOf = (id) => THEME_LIST.find((t) => t.id === id) || THEME_LIST[0];

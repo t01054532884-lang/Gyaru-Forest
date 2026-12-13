@@ -180,11 +180,11 @@ export async function openThemeShop(game, focusId) {
       btns = ready
         ? `<button class="main" data-a="buy" data-v="${t.id}">💰 ${priceOf(t).toLocaleString()} 구매하기</button><button disabled title="루비 준비 중">💎 ${t.ruby || 20} (준비 중)</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`
         : `<button class="main" disabled title="보너스 소품·사진 준비 중">🎁 준비 중</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`;
-    }
-    if (t.tier === 'premium' && t.demo) return premiumCard(t, has, on, status, btns); else {
+    } else {
       status = '🏆 시즌 주제상 보상';
       btns = `<button data-a="try" data-v="${t.id}">사용해 보기</button>`;
     }
+    if (t.tier === 'premium' && t.demo) return premiumCard(t, has, on, status, btns);
     return `<div class="ts-card${on ? ' on' : ''}${has ? '' : ' locked'}" data-card="${t.id}">
       <div class="ts-sw" style="--a:${a};--b:${b};--c:${c}"><span class="ts-em">${t.emoji}</span><i>${t.emoji}</i><i>${t.emoji}</i><i>${t.emoji}</i>${has || t.tier === 'free' ? '' : '<span class="ts-lock">🔒</span>'}</div>
       <b>${esc(t.name)}</b><small>${esc(t.desc || status)}</small>${t.desc ? `<small>${esc(status)}</small>` : ''}

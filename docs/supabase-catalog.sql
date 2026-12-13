@@ -97,7 +97,7 @@ insert into public.catalog (sku, kind, price) values
   ('theme:white_xmas', 'premium', 20000),
   ('theme:neon_gyaru', 'premium', 20000),
   ('theme:neon_club', 'premium', 0),
-  ('theme:cherry_blossom', 'premium', 0),
+  ('theme:cherry_blossom', 'theme', 2000),
   ('theme:gold_ribbon', 'season', 0),
   ('room:FUR_Neon_Bed_Leopard_A', 'bonus', 0),
   ('room:FUR_Neon_Vanity_A', 'bonus', 0),
