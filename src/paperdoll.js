@@ -470,7 +470,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (neck && CLOTHES_FLAGS[neck.id]?.ear) item(9, 'neck', neck);
   if (o.acc?.id) {
     const p = real && (REAL.acc[o.acc.id] || REAL.items[o.acc.id]);
-    if (p) { if (front) L.push({ n: 9, name: 'acc', part: p, color: REAL.acc[o.acc.id] ? '#ffffff' : o.acc.color || '#ffffff' }); }
+    if (p) { if (front || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: p, color: REAL.acc[o.acc.id] ? '#ffffff' : o.acc.color || '#ffffff' }); }
     else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   }
   if (o.hand?.id) {
@@ -593,6 +593,9 @@ function starEyes(ctx, s, ox, oy, wink, iris) {
 
 // 👕 뒷모습 옷: 앞 무늬를 지운 판 — 같은 모양(알파) 안을 흐린 칠로 채움 (색·큰 명암은 남고 작은 무늬·글자는 사라짐)
 const BACK_CLOTH = new Set(['top', 'bottom', 'dress', 'shoes', 'legs']);
+// 🎩 뒤에서도 보이는 머리 장식 (제작자 12/14 뒷모습): 모자·귀마개·머리띠는 뒤로 돌아도 있어야 함 → 앞 그림 그대로 (모자 빨간 몸통·사슴뿔이 칠 판에 있어서 무늬 빼기 하면 사라짐)
+//  핀·클립·리본처럼 앞머리 쪽에만 붙는 건 뒤에선 안 보임
+const BACK_ACC = new Set(['santa_hat', 'knit_beanie', 'cat_ears', 'fur_earmuff', 'rudolph_band', 'headband_pearl', 'tiara_heart', 'bandana']);
 function scratch(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -632,6 +635,40 @@ function fillHoles(x) {
     any = true;
   }
   if (any) x.putImageData(img, 0, 0);
+}
+// 👟 뒷모습 신발 (제작자 12/14 "뒤로 걸을 때 신발이 앞을 봄"): 앞 그림의 리본·끈·앞코 선(마스크 명암)이 남아 앞을 보는 것 같음
+//  → 신발 모양 안을 신발 평균색 한 가지로 칠하고 아래쪽(뒤꿈치·밑창)만 조금 어둡게. 뒤 그림이 오면 그걸로 바꿈
+function flatShoe(x) {
+  const { width: w, height: h } = x.canvas;
+  const img = x.getImageData(0, 0, w, h), d = img.data;
+  let r = 0, g = 0, b = 0, n = 0, y0 = h, y1 = 0;
+  for (let p = 0; p < w * h; p++) if (d[p * 4 + 3] > 200) { r += d[p * 4]; g += d[p * 4 + 1]; b += d[p * 4 + 2]; n++; const y = (p / w) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (!n) return;
+  // 앞 그림 선 자리(바깥과 이어진 가는 틈)도 메움: 줄마다 짧은 빈칸(폭의 2.5% 이하)을 채움 — 두 발 사이처럼 넓은 틈은 그대로
+  const gap = Math.max(3, Math.round(w * 0.025));
+  for (let y = y0; y <= y1; y++) {
+    let last = -1;
+    for (let X = 0; X < w; X++) {
+      const p = (y * w + X) * 4;
+      if (d[p + 3] > 160) {
+        if (last >= 0 && X - last > 1 && X - last <= gap) for (let k = last + 1; k < X; k++) d[(y * w + k) * 4 + 3] = 255;
+        last = X;
+      }
+    }
+  }
+  x.putImageData(img, 0, 0);
+  x.save();
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+  x.fillRect(0, 0, w, h);
+  x.globalCompositeOperation = 'source-atop';
+  const gr = x.createLinearGradient(0, y0 + (y1 - y0) * 0.55, 0, y1);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(0.8, 'rgba(0,0,0,0.18)');
+  gr.addColorStop(1, 'rgba(0,0,0,0.38)');
+  x.fillStyle = gr;
+  x.fillRect(0, y0, w, y1 - y0 + 1);
+  x.restore();
 }
 // 모양을 r 만큼 안쪽으로 깎은 판 (8방향으로 옮긴 모양끼리 겹치는 곳만 남김)
 function erode(src, r) {
@@ -756,6 +793,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (backCloth) {
       // 무늬 칠(fixed)은 빼고 바탕색만, 무늬 자리 구멍(하트 모양으로 비운 곳)은 옷 평균색으로 메움, 선은 바깥 테두리 띠만
       fillHoles(dctx);
+      if (l.name === 'shoes') flatShoe(dctx);
       ctx.drawImage(dctx.canvas, 0, 0);
       if (im.line) {
         const lx = scratch(canvas.width, canvas.height);
