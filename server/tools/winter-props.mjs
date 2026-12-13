@@ -53,8 +53,8 @@ for (const [id, name, kind, cells, long] of PROPS) {
   const t = ONLY ? await trimArt(path.join(SRC, 'props', `${id}.png`)) : await sharp(path.join(SRC, 'props', `${id}.png`)).ensureAlpha().trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
   const k = Math.min(1, long / Math.max(t.info.width, t.info.height));
   const w = Math.round(t.info.width * k), h = Math.round(t.info.height * k);
-  await sharp(t.data).resize(w, h, { kernel: 'lanczos3' }).png({ compressionLevel: 9, palette: false }).toFile(`public/room2d/props/${id}.png`);
-  const row = { id, name, kind, cells, file: `props/${id}.png`, w, h, anchor: [Math.round(w / 2), h - 4], src: `garu-app/docs/art-ref/w-winter/props/${id}.png` };
+  await sharp(t.data).resize(w, h, { kernel: 'lanczos3' }).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(`public/room2d/props/${id}.webp`); // 12/14 앱 용량: 소품은 webp
+  const row = { id, name, kind, cells, file: `props/${id}.webp`, w, h, anchor: [Math.round(w / 2), h - 4], src: `garu-app/docs/art-ref/w-winter/props/${id}.png` };
   const i = list.findIndex((p) => p.id === id);
   if (i >= 0) list[i] = row; else list.push(row);
   console.log(id, w, h);
@@ -67,6 +67,6 @@ for (const id of ['wall-xmas', 'wall-snowflake', 'floor-snow', 'floor-check_rug_
   console.log(id, 512);
 }
 if (ONLY) process.exit(0);
-const shell = await sharp('public/room2d/room-shell.png').metadata();
+const shell = await sharp('public/room2d/room-shell-ribbon-pink.webp').metadata();
 await sharp(path.join(SRC, 'tex', 'room-shell-white-xmas.png')).resize(shell.width, shell.height, { fit: 'fill', kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toFile('public/room2d/room-shell-white-xmas.png');
 console.log('room-shell-white-xmas', shell.width, shell.height);
