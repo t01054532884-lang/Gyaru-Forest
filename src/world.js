@@ -214,13 +214,48 @@ function paintGround(paths, R) {
 
 export const ISLAND_R = 30;
 
+// 🏙️ 마을 = 도시 (기획 25, 1단계 끝나고 기본). 주소에 ?island=1 을 붙이면 예전 섬 (비교·되돌리기용)
+export function isCityVillage() {
+  return !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('island'));
+}
+// 도시 자리 (x, 0, z) = 그림 아래 가운데(가게 앞면 땅). 36×64, 갸루 대로 |x|<3 · 리본 거리 |z|<3, 카메라 = 남쪽(+z)
+//  서북: 쇼핑 거리(미나·루루) · 동북: 뷰티 거리 1(레트로 카페·헤어·태닝) · 서남: 만남의 장소·세라·분수 광장·내 집·가든 · 동남: 클리닉·네일·부동산
+export const CITY = {
+  house: [-14.5, 0, 23], wear: [-13.5, 0, -19.5], fancy: [-7.5, 0, -19.5], makeup: [-14, 0, 13.5],
+  hair: [8, 0, -10.5], tan: [14.5, 0, -10.5], clinic: [8, 0, 11], nail: [14.5, 0, 11],
+  fountain: [-7, 0, 15], garden: [-7, 0, 26],
+};
+function CITY_SPOTS(house, stall, shop, beauty, hair, tan, clinic, nail) {
+  return [
+    [house, ...xz(CITY.house), 4.6], [shop, ...xz(CITY.wear), 3.8], [stall, ...xz(CITY.fancy), 4.0], [beauty, ...xz(CITY.makeup), 4.4],
+    [hair, ...xz(CITY.hair), 4.6], [tan, ...xz(CITY.tan), 4.6], [clinic, ...xz(CITY.clinic), 4.4], [nail, ...xz(CITY.nail), 4.6],
+  ];
+}
+const xz = (p) => [p[0], p[2]];
+// NPC 자리: 각자 가게 문 앞 (가게 앞면 + 1.9칸)
+const front = (p, dx = 0) => [p[0] + dx, 0, p[2] + 1.9];
+const CITY_NPC = {
+  lulu: front(CITY.fancy), mina: front(CITY.wear), sera: front(CITY.makeup), rena: front(CITY.hair), haru: front(CITY.tan),
+  yuri: front(CITY.clinic), riko: front(CITY.nail), koko_guide: [-8.6, 0, 10.4],
+};
+// 미니맵·큰 지도 아이콘 [x, z, 아이콘, 라벨]
+const CITY_PLACES = [
+  [...xz(CITY.fountain), '⛲', '분수 광장'], [CITY.house[0], CITY.house[2] + 1.5, '🏠', '내 방 (집)'], [CITY.fancy[0], CITY.fancy[2] + 1.5, '🎀', '팬시숍'],
+  [CITY.wear[0], CITY.wear[2] + 1.5, '👗', '꾸미기샵'], [CITY.makeup[0], CITY.makeup[2] + 1.5, '💄', '메이크업샵'], [CITY.hair[0], CITY.hair[2] + 1.5, '💇', '헤어살롱'],
+  [CITY.tan[0], CITY.tan[2] + 1.5, '☀️', '태닝샵'], [CITY.clinic[0], CITY.clinic[2] + 1.5, '💉', '뷰티클리닉'], [CITY.nail[0], CITY.nail[2] + 1.5, '💅', '네일숍'],
+  [11.5, -19.5, '☕', '레트로 카페'], [13, 24, '🔑', '갸루 부동산'], [-4.6, 7.4, '🐶', '모모 동상 (만남의 장소)'],
+];
+
 export function buildWorld(scene) {
   const colliders = [];
   const groundMeshes = [];
   const updaters = [];
   const rand = rng(20261130);
+  // 🏙️ 도시 마을 (기획 25 1단계): 섬·바다·잔디·자연물 없이 도시 바닥 + 건물을 도시 자리로. ?island=1 이면 예전 섬
+  const city = isCityVillage();
 
   // ── 섬 / 모래 / 바다 ─────────────────────────
+  if (!city) {
   const island = new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R, ISLAND_R + 0.5, 2, 72), mat('#9be08a'));
   island.position.y = -1;
   island.receiveShadow = true;
@@ -242,6 +277,7 @@ export function buildWorld(scene) {
   water.receiveShadow = true;
   scene.add(water);
   updaters.push((t) => (water.position.y = -0.35 + Math.sin(t * 0.8) * 0.05));
+  }
 
   // ── 길 ─────────────────────────────────────
   const paths = [];
@@ -473,6 +509,26 @@ export function buildWorld(scene) {
   toArt(clinic, 'clinic', 4.4, '뷰티클리닉');
   toArt(nail, 'nail', 4.6, '네일숍 리코');
 
+  // 🏙️ 도시: 건물을 기획 25 1번 자리로 옮기고 충돌을 새로 (섬 자리 충돌은 버림). 도시 건물(6칸)에 맞춰 1.25배
+  let houseDoor = new THREE.Vector3(-9, 0, -6.3);
+  if (city) {
+    colliders.length = 0;
+    const S = 1.25;
+    const put = (g, x, z, w) => {
+      g.position.set(x, 0, z);
+      g.scale.setScalar(S);
+      const W = w * S, r = W * 0.2;
+      for (const k of [-0.28, 0, 0.28]) colliders.push({ x: x + k * W, z: z - W * 0.2, r });
+    };
+    for (const [g, x, z, w] of CITY_SPOTS(house, stall, shop, beauty, hair, tan, clinic, nail)) put(g, x, z, w);
+    fountain.position.set(...CITY.fountain);
+    fountain.scale.setScalar(S);
+    colliders.push({ x: CITY.fountain[0], z: CITY.fountain[2], r: 1.55 * S });
+    fenceG.position.set(...CITY.garden);
+    for (const k of [-0.3, 0, 0.3]) colliders.push({ x: CITY.garden[0] + k * 7.6, z: CITY.garden[2] - 1.6, r: 1.5 });
+    houseDoor = new THREE.Vector3(CITY.house[0], 0, CITY.house[2] + 2.6);
+  }
+
   // ── 자연물 배치 ─────────────────────────────
   const zones = [
     { x: 0, z: 0, r: 6 },
@@ -510,7 +566,7 @@ export function buildWorld(scene) {
   }
 
   const leafColors = ['#ffb7d5', '#ffc9e0', '#8fd694', '#7ccf8a', '#b6f0c2', '#ffd6a5'];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < (city ? 0 : 60); i++) {
     const spot = randomSpot(7, ISLAND_R - 1.5, 0.6);
     if (!spot) continue;
     const [x, z] = spot;
@@ -530,7 +586,7 @@ export function buildWorld(scene) {
     updaters.push((t) => (art.rotation.z = Math.sin(t * 1.2 + phase) * 0.015));
   }
 
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < (city ? 0 : 22); i++) {
     const spot = randomSpot(5, ISLAND_R - 1.5, 0.2);
     if (!spot) continue;
     const [x, z] = spot;
@@ -541,7 +597,7 @@ export function buildWorld(scene) {
     colliders.push({ x, z, r: 0.5 });
   }
 
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < (city ? 0 : 10); i++) {
     const spot = randomSpot(6, ISLAND_R - 1, 0);
     if (!spot) continue;
     const r = natureProp('rock', 0.8 + rand() * 0.6, 0.45); // 🪨 그림 바위
@@ -552,7 +608,7 @@ export function buildWorld(scene) {
   }
 
   // 꽃밭: 작은 공 꽃 260개 → 그림 꽃밭 18곳 (작게, 땅에 붙여)
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < (city ? 0 : 18); i++) {
     const spot = randomSpot(4.5, ISLAND_R - 1, -0.4);
     if (!spot) break;
     const f = natureProp('flowerbed', 0.8 + rand() * 0.35, 0.4);
@@ -588,9 +644,12 @@ export function buildWorld(scene) {
   }
 
   // 🌱 손그림 땅 (길·광장까지 다 모은 뒤 한 장으로)
-  // 🏙️ ?city=1: 도시 바닥 미리보기 (기획 25 1단계 — 건물·NPC 자리 옮기기 전이라 기본은 아직 잔디 섬)
-  const city = typeof location !== 'undefined' && new URLSearchParams(location.search).has('city');
-  scene.add(city ? cityGround() : paintGround(paths, ISLAND_R));
+  // 🏙️ 도시 바닥 (GPT 23번 ①) — 바닥 판이 누르기(길 찾기) 땅
+  if (city) {
+    const cg = cityGround();
+    scene.add(cg);
+    groundMeshes.push(cg.userData.floor);
+  } else scene.add(paintGround(paths, ISLAND_R));
   if (city) { const cp = cityProps(scene, colliders); updaters.push((t) => cp.update(t)); } // 거리 소품 (GPT 23번 ②)
   const cityB = city ? cityBuildings(scene, colliders) : null; // 카페·부동산·배경 상가 (GPT 23번 ③)
 
@@ -599,8 +658,11 @@ export function buildWorld(scene) {
     groundMeshes,
     colliders,
     farmOrigin,
-    houseDoor: new THREE.Vector3(-9, 0, -6.3),
-    city: cityB, // 🏙️ ?city=1 일 때만: { cafeDoor, sunjaHome, realtyDoor }
+    houseDoor,
+    city: cityB, // 🏙️ 도시일 때만: { cafeDoor, sunjaHome, realtyDoor } (섬이면 null)
+    fountain: fountain.position,
+    cityNpcHomes: city ? CITY_NPC : null,
+    cityPlaces: city ? CITY_PLACES : null,
     fountainHeart, // ❄️ 겨울엔 트리로 바꿔 숨김 (winter.js)
     spawn: new THREE.Vector3(0, 0, 4.5),
     update(t, dt) {

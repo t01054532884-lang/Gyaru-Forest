@@ -10,13 +10,13 @@ import { STAR, FISHING } from './items.js';
 import { isWinter, winterArt, lightStringArt } from './winter.js';
 import { addShibuya, signpostArt } from './shibuya.js';
 import { gi } from './icons.js';
-import { natureProp } from './world.js'; // 🌲 14번 ⑥ 소나무 그림 // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
+import { natureProp, isCityVillage } from './world.js'; // 🌲 14번 ⑥ 소나무 그림 // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
 
 export const MAP_INFO = {
   // art = 그림 C-6 맵 카드 (12/13)
   room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸', art: '/camp/map-card-room.webp' },
   // 🏙️ ?city=1 미리보기에선 도시 맵 카드 (GPT 23번 ②)
-  plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을', art: typeof location !== 'undefined' && new URLSearchParams(location.search).has('city') ? '/city/map-card-city.webp' : '/camp/map-card-plaza.webp' },
+  plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을', art: isCityVillage() ? '/city/map-card-city.webp' : '/camp/map-card-plaza.webp' },
   camp: { name: '힐링캠프', emoji: '🔥', desc: '불멍 · 온천 · 해먹 · 바베큐', art: '/camp/map-card-camp.webp' },
 };
 // 맵 카드 '지금 있는 사람 수': 서버 /channels?map= 의 채널 인원 합 (내 방은 없음). 그림 C-6 오면 MAP_INFO[id].art = '/ui/map-<id>.png'
@@ -151,6 +151,29 @@ function addTarget(m, t) {
   return t;
 }
 
+// 🏙️ 도시 마을 미니맵: 인도(연핑크) + 갸루 대로·리본 거리(회색) + 가게 아이콘
+function cityMini(world) {
+  const C = world.cityPlaces;
+  return {
+    x0: -19, x1: 19, z0: -33, z1: 33,
+    draw(ctx, P, sc) {
+      ctx.fillStyle = '#e9d6e0';
+      ctx.fillRect(0, 0, 999, 999);
+      const rect = (x0, z0, x1, z1, col) => {
+        const [a, b] = P(x0, z0), [c, d] = P(x1, z1);
+        ctx.fillStyle = col;
+        ctx.fillRect(a, b, c - a, d - b);
+      };
+      rect(-18, -32, 18, 32, '#ffe1ee');
+      rect(-3, -32, 3, 32, '#8d8496');
+      rect(-18, -3, 18, 3, '#8d8496');
+      rect(-3, -3, 3, 3, '#ff9ec4');
+      circle(ctx, P(world.fountain.x, world.fountain.z), 2.6 * sc, '#bfeaff');
+    },
+    icons: C,
+  };
+}
+
 // ── 광장 섬 (기존 world.js 씬을 감싼다) ─────────────────
 export function plazaMap(root, world, npcs) {
   const m = baseMap('plaza');
@@ -158,11 +181,14 @@ export function plazaMap(root, world, npcs) {
   m.colliders = world.colliders;
   m.groundMeshes = world.groundMeshes;
   m.npcs = npcs;
-  m.spawn = new THREE.Vector3(0, 0, 4.5);
+  // 🏙️ 도시 마을 (기획 25 1단계): 스폰 = 강아지 동상 모모 앞(만남의 장소) · 걷는 곳 = 도시 36×64 네모
+  const CITY = !!world.city;
+  m.spawn = CITY ? new THREE.Vector3(-4.9, 0, 9.6) : new THREE.Vector3(0, 0, 4.5);
   m.spawnRot = 0;
-  m.clamp = circleClamp(32);
+  m.clamp = CITY ? rectClamp(-17.4, 17.4, -31.4, 31.4) : circleClamp(32);
+  const F = CITY ? [world.fountain.x, world.fountain.z] : [0, 0]; // 분수 광장 가운데
   // 🏙️ 시부야 마을 (그림 13번 S-1~6): GAL TOWER · 전광판 · 모모 동상 · 스티커 사진 부스 · 잡지 가판대 · 네온 간판
-  const shibuya = addShibuya(m, root, { addTarget, colliders: m.colliders });
+  const shibuya = addShibuya(m, root, { addTarget, colliders: m.colliders, city: CITY });
   m.update = (t, dt) => {
     world.update(t, dt);
     shibuya.update(t, dt);
@@ -173,20 +199,22 @@ export function plazaMap(root, world, npcs) {
     // 그림 W-1 village-xmas-tree-big (오너먼트·전구·별 + 아래 선물 상자)
     const tr = { group: new THREE.Group(), update() {} };
     tr.group.add(winterArt('xmas-tree-big', 2.6, 720 / 457));
-    tr.group.position.set(-3.1, 0, -2.4);
-    m.colliders.push({ x: -3.1, z: -2.4, r: 0.8 });
+    const TR = CITY ? [F[0] - 3.4, F[1] - 1.2] : [-3.1, -2.4];
+    tr.group.position.set(TR[0], 0, TR[1]);
+    m.colliders.push({ x: TR[0], z: TR[1], r: 0.8 });
     root.add(tr.group);
     // 그림 W-2 리스: 내 방(집) 문 위
     // 집 그림 판(z -8.6)이 카메라 쪽으로 기울어 보여서 1m 앞에 띄움 — 화면에선 문 위에 걸린 자리
     const wreath = winterArt('wreath', 0.8, 256 / 242);
-    wreath.position.set(-9.3, 1.45, -7.6);
+    wreath.position.set(world.houseDoor.x - 0.3, 1.45 * (CITY ? 1.25 : 1), world.houseDoor.z - 1.3 * (CITY ? 1.25 : 1) + (CITY ? 0.3 : 0));
     root.add(wreath);
     const strs = [];
     // 광장 둘레 전구 줄: 분수 둘레 8개 기둥 사이
     const poles = [];
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2 + 0.2;
-      const p = new THREE.Vector3(Math.cos(a) * 4.4, 2.1, Math.sin(a) * 4.4);
+      const PR = CITY ? 3.4 : 4.4; // 도시: 분수 광장이 작아서 기둥 둘레도 작게
+      const p = new THREE.Vector3(F[0] + Math.cos(a) * PR, 2.1, F[1] + Math.sin(a) * PR);
       poles.push(p);
       root.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.1, 6), '#f8f4ff', p.x, 1.05, p.z));
     }
@@ -201,31 +229,35 @@ export function plazaMap(root, world, npcs) {
       tr.update(t);
       for (const s of strs) s.update(t);
     };
-    addTarget(m, { type: 'wish', pos: new THREE.Vector3(-3.1, 0, -1.2), r: 1.4, obj: tr.group, label: () => '🎄 소원 빌기', act: (g) => g.xmasWish() });
+    addTarget(m, { type: 'wish', pos: new THREE.Vector3(TR[0], 0, TR[1] + 1.2), r: 1.4, obj: tr.group, label: () => '🎄 소원 빌기', act: (g) => g.xmasWish() });
   }
   // 🏠 마을 집 = 내 방(홈피) 들어가는 문 (제작자 12/13: '내 방'은 홈피만. 자는 건 내 방 침대에서)
   addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '🏠 내 방 들어가기', act: (g) => g.goRoom() });
-  // 🏙️ ?city=1: 실제 건물 (GPT 23번 ③) — 부동산 = 방 테마 상점(기획 25 5-1, 키라 NPC 전엔 건물을 눌러 엶) · 카페 = 순자 할머니가 문 앞에
-  if (world.city) {
+  // 🏙️ 도시: 실제 건물 (GPT 23번 ③) — 부동산 = 방 테마 상점(기획 25 5-1, 키라 NPC 전엔 건물을 눌러 엶)
+  //  NPC 는 각자 가게 문 앞으로 (기획 25 'NPC 자리'), 순자 할머니 = 레트로 카페 앞
+  if (CITY) {
     const C = world.city;
     addTarget(m, { type: 'realty', pos: C.realtyDoor, r: 1.6, label: () => '🏠 갸루 부동산 (방 테마)', act: (g) => import('./themeShop.js').then((x) => x.openThemeShop(g)) });
-    const sunja = npcs.find((n) => n.def.id === 'sunja');
-    if (sunja) {
-      sunja.def.home = C.sunjaHome;
-      sunja.group.position.set(...C.sunjaHome);
-      sunja.target = null;
+    const H = { ...world.cityNpcHomes, sunja: C.sunjaHome };
+    for (const n of npcs) {
+      const h = H[n.def.id];
+      if (!h) continue;
+      n.def.home = h;
+      n.group.position.set(...h);
+      n.target = null;
     }
   }
   // 🧭 순자 할머니 바로 옆 이정표 — 다가가면 [🧭 맵 이동] → 맵 카드
   // 그림 S-7 이정표: 팻말 [분홍 ←, 민트 →, 크림 ←]
   const post = new THREE.Group();
   post.add(signpostArt(['🏠 내 방', '♨️ 힐링캠프', '🧭 맵 이동']));
-  post.position.set(3.5, 0, -4.9);
+  if (CITY) post.position.set(-7.4, 0, 8.4); // 모모 동상 옆 (만남의 장소)
+  else post.position.set(3.5, 0, -4.9);
   root.add(post);
-  m.colliders.push({ x: 3.5, z: -4.9, r: 0.3 });
+  m.colliders.push({ x: post.position.x, z: post.position.z, r: 0.3 });
   m.travelPost = post.position;
   travelTarget(m, post.position, post);
-  m.mini = {
+  m.mini = CITY ? cityMini(world) : {
     x0: -34, x1: 34, z0: -34, z1: 34,
     draw(ctx, P, sc) {
       ctx.fillStyle = '#8fdcff';

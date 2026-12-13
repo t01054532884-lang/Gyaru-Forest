@@ -62,7 +62,7 @@ export function cityProps(root, colliders) {
   const P = (id, x, z, w, r, o) => prop(g, colliders, id, x, z, w, r, o);
   // 하트 가로등 + 화분 가로수: 대로 양쪽 인도 (연석에서 0.9칸 안쪽), 번갈아
   for (const sx of [-1, 1]) for (let z = -28; z <= 28; z += 7) {
-    if (Math.abs(z) < 6) continue;
+    if (Math.abs(z) < 8) continue; // 교차로 바로 옆(±7)은 비움 — 서남 모서리 = 모모 동상 자리
     if (((z + 28) / 7) % 2 === 0) P('lamp-heart', sx * 3.9, z, 0.8, 0.2);
     else P('tree-pot', sx * 4.1, z, 1.3, 0.45);
   }
@@ -87,10 +87,10 @@ export function cityProps(root, colliders) {
   P('planter', 9.5, 5.1, 1.8, 0.7);
   // 남쪽 끝: 버스정류장(→ 캠프 자리) · 리본역 입구
   P('bus-stop', 6.5, 28.5, 3.2, 0);
-  P('subway-entrance', -6.8, 28.2, 2.6, 1.0);
+  P('subway-entrance', -14.5, 30.4, 2.6, 1.0); // 내 집 앞 (가든이 대로 쪽)
   // 주차된 스포츠카 2대 (리본 거리 가장자리, 옆모습)
-  P('car-sports-pink', -11.5, 2.1, 3.4, 0);
-  P('car-sports-whitegold', 12.5, -2.0, 3.4, 0, { flip: true });
+  P('car-sports-pink', -14.6, 2.1, 3.4, 0); // 횡단보도(x ±11) 비켜서
+  P('car-sports-whitegold', 14.6, -2.0, 3.4, 0, { flip: true });
   // 신호: 30초마다 빨강 ↔ 초록
   const red = mat('ped-light-red'), green = mat('ped-light-green');
   let state = null;

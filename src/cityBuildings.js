@@ -15,11 +15,23 @@ const ART = {
   'filler-neon': [640, 900, 25, [[0.453, 0.347, 0.36, 0.034], [0.453, 0.487, 0.36, 0.034], [0.453, 0.642, 0.36, 0.034]]],
 };
 
+// 간판 없는 판은 그림(텍스처·재질)을 같이 씀 — 가장자리 배경 줄이 많아도 메모리 그대로
+const PLAIN = new Map();
+function plainMat(id) {
+  if (!PLAIN.has(id)) {
+    const t = new THREE.TextureLoader().load(`/city/bld-${id}${isWinter() ? '-snow' : ''}.webp`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    PLAIN.set(id, new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35 }));
+  }
+  return PLAIN.get(id);
+}
 function art(id, w, signs) {
   const [pw, ph, pad, sp] = ART[id];
   const h = (w * ph) / pw;
   const geo = new THREE.PlaneGeometry(w, h);
   geo.translate(0, h / 2 - (w * pad) / pw, 0);
+  if (!signs.length) return new THREE.Mesh(geo, plainMat(id));
   const cv = document.createElement('canvas');
   cv.width = pw;
   cv.height = ph;
@@ -81,6 +93,14 @@ export function cityBuildings(root, colliders) {
   building(g, colliders, 'filler-cafe', -7.5, -28.6, 6.5, ['카페 슈가']);
   building(g, colliders, 'filler-neon', 7.6, -29, 7, ['하트 플라자', '노래방', '게임 센터']);
   building(g, colliders, 'filler-shop', 14, -28.6, 6.5, ['리본 부티크']);
+  // 동·서 가장자리 밖 배경 줄 (걷는 곳 |x| ≤ 17.4 바깥, 리본 거리 |z| < 3 는 비워서 길이 이어져 보이게) — 간판 없음
+  const KINDS = ['filler-shop', 'filler-cafe', 'filler-office', 'filler-neon'];
+  [-24, -16.5, -9, 7, 14.5, 22, 29.5].forEach((z, i) => {
+    for (const sx of [-1, 1]) {
+      const id = KINDS[(i + (sx > 0 ? 2 : 0)) % 4];
+      building(g, colliders, id, sx * 21.6, z, id.endsWith('office') || id.endsWith('neon') ? 7 : 6.5);
+    }
+  });
   // 동쪽 북 블록 맨 위: 레트로 카페 (순자)
   building(g, colliders, 'cafe-sunja', 11.5, -21, 6, ['레트로 카페 순자']);
   // 동쪽 남 블록: 갸루 부동산 (방 테마 · 방 넓히기, 홈피에서 텔레포트하면 오는 곳)

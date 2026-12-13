@@ -120,12 +120,20 @@ const SLIDES = [
   { img: '/camp/map-card-camp.webp', text: '♨️ 힐링캠프에서 쉬어 가요' },
 ];
 
-export function addShibuya(m, root, { addTarget, colliders }) {
+// 자리표: 섬(예전) / 도시(기획 25 1번 자리 — GAL TOWER = 갸루 대로 북쪽 끝, 모모 = 서남 모퉁이 만남의 장소)
+const SPOTS = {
+  island: { tower: [-2.0, -16.6], board: [3.9, -15.8], dog: [4.4, 5.8], puri: [16.6, 7.6], mag: [-6.2, -1.6],
+    neons: [[-3.4, 13.4], [3.4, 13.4], [14.2, 10.6]] },
+  city: { tower: [0, -30.2], board: [5.8, -25], dog: [-4.6, 7.4], puri: [-15, -10.5], mag: [-9.5, -10.5],
+    neons: [[-3.7, 10.5], [3.7, 10.5], [3.7, -17.5]] },
+};
+export function addShibuya(m, root, { addTarget, colliders, city = false }) {
   const col = (x, z, r) => colliders.push({ x, z, r });
   const out = {};
+  const L = city ? SPOTS.city : SPOTS.island;
   // S-1 GAL TOWER: 마을 뒤쪽 가운데 큰 원통 빌딩
-  out.tower = place(root, artPlane('gal-tower', 5.4), -2.0, -16.6, 5.4);
-  col(-2.0, -16.6, 2.1);
+  out.tower = place(root, artPlane('gal-tower', city ? 6.6 : 5.4), ...L.tower, city ? 6.6 : 5.4);
+  col(...L.tower, city ? 2.6 : 2.1);
   // S-2 전광판: 타워 오른쪽 벽에 걸린 것처럼 (높이 2.9)
   let slide = 0;
   const board = artPlane('billboard-frame', 4.2, {
@@ -153,29 +161,29 @@ export function addShibuya(m, root, { addTarget, colliders }) {
     },
   });
   board.position.set(0, 2.9, 0);
-  out.billboard = place(root, board, 3.9, -15.8, 4.2, false);
+  out.billboard = place(root, board, ...L.board, 4.2, false);
   // 받침 기둥 2개 (벽에 붙은 철골 느낌)
   for (const dx of [-1.35, 1.35]) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.1, 8), new THREE.MeshLambertMaterial({ color: '#c9b4c4' }));
     p.position.set(dx, 1.55, -0.15);
     out.billboard.add(p);
   }
-  col(3.9, -15.8, 0.4);
+  col(...L.board, 0.4);
   let tAcc = 0;
   // S-3 강아지 동상 '모모' — 분수 오른쪽 앞 (코코 자리 피해서) (만남의 장소)
-  out.dog = place(root, artPlane('dog-statue', 1.3), 4.4, 5.8, 1.3);
-  col(4.4, 5.8, 0.55);
-  addTarget(m, { type: 'statue', pos: new THREE.Vector3(4.4, 0, 5.8), r: 1.6, obj: out.dog, label: () => '🐶 충견 모모', act: (g) => g.toast('🐶 충견 모모: 친구랑 만날 땐 여기서! "모모 앞에서 봐~" 💕') });
+  out.dog = place(root, artPlane('dog-statue', 1.3), ...L.dog, 1.3);
+  col(...L.dog, 0.55);
+  addTarget(m, { type: 'statue', pos: new THREE.Vector3(L.dog[0], 0, L.dog[1]), r: 1.6, obj: out.dog, label: () => '🐶 충견 모모', act: (g) => g.toast('🐶 충견 모모: 친구랑 만날 땐 여기서! "모모 앞에서 봐~" 💕') });
   // S-4 스티커 사진 부스 — 팬시숍 오른쪽
-  out.purikura = place(root, artPlane('purikura-booth', 2.5), 16.6, 7.6, 2.5);
-  col(16.6, 7.6, 1.1);
-  addTarget(m, { type: 'purikura', pos: new THREE.Vector3(16.6, 0, 8.4), r: 1.6, obj: out.purikura, label: () => '📸 스티커 사진 찍기', act: (g) => g.openPhoto() });
+  out.purikura = place(root, artPlane('purikura-booth', 2.5), ...L.puri, 2.5);
+  col(...L.puri, 1.1);
+  addTarget(m, { type: 'purikura', pos: new THREE.Vector3(L.puri[0], 0, L.puri[1] + 0.8), r: 1.6, obj: out.purikura, label: () => '📸 스티커 사진 찍기', act: (g) => g.openPhoto() });
   // S-6 잡지 가판대 'GAL PARADISE' — 분수 왼쪽 뒤 (내 방 가는 길)
-  out.magazine = place(root, artPlane('magazine-stand', 1.9), -6.2, -1.6, 1.9);
-  col(-6.2, -1.6, 0.8);
-  addTarget(m, { type: 'magazine', pos: new THREE.Vector3(-6.2, 0, -1.6), r: 1.5, obj: out.magazine, label: () => '📖 GAL PARADISE', act: (g) => g.toast('📖 이번 주 GAL PARADISE: 퍼 어그부츠 + 미니스커트가 대세! 미나 꾸미기에서 만나요 👢') });
+  out.magazine = place(root, artPlane('magazine-stand', 1.9), ...L.mag, 1.9);
+  col(...L.mag, 0.8);
+  addTarget(m, { type: 'magazine', pos: new THREE.Vector3(L.mag[0], 0, L.mag[1]), r: 1.5, obj: out.magazine, label: () => '📖 GAL PARADISE', act: (g) => g.toast('📖 이번 주 GAL PARADISE: 퍼 어그부츠 + 미니스커트가 대세! 미나 꾸미기에서 만나요 👢') });
   // S-5 골목 네온 간판 3색 — 남쪽 가게 거리 기둥에
-  const NEONS = [['neon-sign-pink', '카와이 ♥', '#ff7fbf', -3.4, 13.4], ['neon-sign-mint', '갸루 거리', '#5fffd2', 3.4, 13.4], ['neon-sign-purple', '사진 찍자 📸', '#c49bff', 14.2, 10.6]];
+  const NEONS = [['neon-sign-pink', '카와이 ♥', '#ff7fbf', ...L.neons[0]], ['neon-sign-mint', '갸루 거리', '#5fffd2', ...L.neons[1]], ['neon-sign-purple', '사진 찍자 📸', '#c49bff', ...L.neons[2]]];
   out.neons = NEONS.map(([id, text, glow, x, z]) => {
     const sign = artPlane(id, 1.9, { glow: 0.7, draw: (c, W, H) => fitText(c, text, NEON_IN, W, H, { color: '#fff', glow, k: 0.78 }) });
     sign.position.set(0, 2.25, 0.06);

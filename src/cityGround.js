@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { isWinter } from './winter.js';
 
-const W = 18, D = 32, ROAD = 3, U = 3; // 반 너비 · 반 길이 · 차도 반 폭 · 타일 512px = 3칸
+// W·D = 바닥을 까는 반 너비·반 길이: 걸을 수 있는 도시(18×32)보다 넓게 깔아서 가장자리 밖도 길·인도가 이어져 보임 (1단계: 섬·바다 없음)
+const W = 60, D = 80, ROAD = 3, U = 3; // 반 너비 · 반 길이 · 차도 반 폭 · 타일 512px = 3칸
 const SNOW = new Set(['asphalt', 'sidewalk', 'crosswalk', 'curb-edge', 'curb-corner', 'scramble-center']);
 const loader = new THREE.TextureLoader();
 const TEX = new Map();
@@ -49,7 +50,7 @@ export function cityGround() {
   g.name = 'city-ground';
   layer = 0;
   // ① 인도 (전체)
-  tile(g, 'sidewalk', 0, 0, W * 2, D * 2, { rx: (W * 2) / U, ry: (D * 2) / U });
+  g.userData.floor = tile(g, 'sidewalk', 0, 0, W * 2, D * 2, { rx: (W * 2) / U, ry: (D * 2) / U }); // 누르기(길 찾기)용 땅
   // ② 아스팔트: 갸루 대로 · 리본 거리
   layer = 1;
   tile(g, 'asphalt', 0, 0, ROAD * 2, D * 2, { rx: (ROAD * 2) / U, ry: (D * 2) / U });
