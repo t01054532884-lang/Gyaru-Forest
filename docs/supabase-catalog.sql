@@ -93,10 +93,27 @@ insert into public.catalog (sku, kind, price) values
   ('theme:cherry_retro', 'theme', 2000),
   ('theme:pastel_dream', 'theme', 2000),
   ('theme:starry_night', 'theme', 2000),
+  ('theme:black_gyaru', 'premium', 20000),
+  ('theme:white_xmas', 'premium', 20000),
+  ('theme:neon_gyaru', 'premium', 20000),
   ('theme:neon_club', 'premium', 0),
   ('theme:cherry_blossom', 'premium', 0),
-  ('theme:xmas_gyaru', 'premium', 0),
   ('theme:gold_ribbon', 'season', 0),
+  ('room:FUR_Neon_Bed_Leopard_A', 'bonus', 0),
+  ('room:FUR_Neon_Vanity_A', 'bonus', 0),
+  ('room:FUR_Neon_Rack_A', 'bonus', 0),
+  ('room:FUR_Neon_Stool_Fur_A', 'bonus', 0),
+  ('room:FUR_Neon_Table_Acrylic_A', 'bonus', 0),
+  ('room:FUR_BG_Bed_Leopard_A', 'bonus', 0),
+  ('room:FUR_BG_Vanity_Black_A', 'bonus', 0),
+  ('room:FUR_BG_Rack_Black_A', 'bonus', 0),
+  ('room:FUR_BG_Stool_Velvet_A', 'bonus', 0),
+  ('room:FUR_BG_Table_Lacquer_A', 'bonus', 0),
+  ('room:FUR_WX_Bed_Ivory_A', 'bonus', 0),
+  ('room:FUR_WX_Tree_White_A', 'bonus', 0),
+  ('room:FUR_WX_Vanity_Gold_A', 'bonus', 0),
+  ('room:FUR_WX_Ottoman_Fur_A', 'bonus', 0),
+  ('room:FUR_WX_Fireplace_A', 'bonus', 0),
   ('bgm:bgm_04', 'bgm', 2000),
   ('bgm:bgm_05', 'bgm', 2000),
   ('bgm:bgm_06', 'bgm', 2000),
@@ -419,4 +436,6 @@ on conflict (key) do update set value = excluded.value;
 insert into public.catalog_meta (key, value) values ('fish_sell', '{"tiers":[[150,1],[600,0.45],[1500,0.2],[3000,0.1]]}'::jsonb)
 on conflict (key) do update set value = excluded.value;
 insert into public.catalog_meta (key, value) values ('fish_rods', '{"basic":0,"pink":1,"ribbon":2,"gold":3}'::jsonb)
+on conflict (key) do update set value = excluded.value;
+insert into public.catalog_meta (key, value) values ('theme_bonus', '{"black_gyaru":["FUR_BG_Bed_Leopard_A","FUR_BG_Vanity_Black_A","FUR_BG_Rack_Black_A","FUR_BG_Stool_Velvet_A","FUR_BG_Table_Lacquer_A"],"white_xmas":["FUR_WX_Bed_Ivory_A","FUR_WX_Tree_White_A","FUR_WX_Vanity_Gold_A","FUR_WX_Ottoman_Fur_A","FUR_WX_Fireplace_A"],"neon_gyaru":["FUR_Neon_Bed_Leopard_A","FUR_Neon_Vanity_A","FUR_Neon_Rack_A","FUR_Neon_Stool_Fur_A","FUR_Neon_Table_Acrylic_A"]}'::jsonb)
 on conflict (key) do update set value = excluded.value;

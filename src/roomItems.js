@@ -191,12 +191,23 @@ const R2D = [
   ['wall_snow_window', 'WALL_Snow_Window_A', 'wall', [2, 2], '눈 스프레이 창문', 250, 0, { newLine: 4, winter: true, shear: false, scale: 1.3, overDecor: true }],
   ['wall_wreath', 'WALL_Wreath_Ribbon_A', 'wall', [1, 1], '리본 리스', 120, 0, { newLine: 4, winter: true, shear: false, scale: 1.3 }],
   // 🎁 고급 테마 보너스 소품 (기획 30번 2·5번 표) — theme: 테마 id. 상점에선 안 팔고(isOpen false · 가격 0) 테마를 산 사람 소품함에만 (서버가 같은 거래 안에 지급)
-  //   블랙 갸루 · 화이트 크리스마스 5개씩은 관리자팀 그림이 오면 같은 방식으로 추가
   ['neon_bed_leopard', 'FUR_Neon_Bed_Leopard_A', 'floor', [3, 2], '네온 호피 침대', 0, 0, { theme: 'neon_gyaru', sit: true }],
   ['neon_vanity', 'FUR_Neon_Vanity_A', 'floor', [2, 1], '네온 조명 화장대', 0, 0, { theme: 'neon_gyaru', surfaceK: 0.42, light: true }],
   ['neon_rack', 'FUR_Neon_Rack_A', 'floor', [2, 1], '네온 옷걸이 행거', 0, 0, { theme: 'neon_gyaru' }],
   ['neon_stool_fur', 'FUR_Neon_Stool_Fur_A', 'floor', [1, 1], '네온 퍼 스툴', 0, 0, { theme: 'neon_gyaru', sit: true }],
   ['neon_table_acrylic', 'FUR_Neon_Table_Acrylic_A', 'floor', [2, 1], '네온 아크릴 테이블', 0, 0, { theme: 'neon_gyaru', surfaceK: 0.55 }],
+  // 🖤 블랙 갸루 (관리자팀 Higgsfield, 제작자 확정 12/14)
+  ['bg_bed_leopard', 'FUR_BG_Bed_Leopard_A', 'floor', [3, 2], '블랙 호피 침대', 0, 0, { theme: 'black_gyaru', sit: true }],
+  ['bg_vanity_black', 'FUR_BG_Vanity_Black_A', 'floor', [2, 1], '블랙 조명 화장대', 0, 0, { theme: 'black_gyaru', surfaceK: 0.42, light: true }],
+  ['bg_rack_black', 'FUR_BG_Rack_Black_A', 'floor', [2, 1], '블랙 옷걸이 행거', 0, 0, { theme: 'black_gyaru' }],
+  ['bg_stool_velvet', 'FUR_BG_Stool_Velvet_A', 'floor', [1, 1], '블랙 벨벳 스툴', 0, 0, { theme: 'black_gyaru', sit: true }],
+  ['bg_table_lacquer', 'FUR_BG_Table_Lacquer_A', 'floor', [2, 1], '블랙 유광 테이블', 0, 0, { theme: 'black_gyaru', surfaceK: 0.55 }],
+  // 🤍 화이트 크리스마스 (관리자팀 Higgsfield, 제작자 확정 12/14)
+  ['wx_bed_ivory', 'FUR_WX_Bed_Ivory_A', 'floor', [3, 2], '아이보리 골드 침대', 0, 0, { theme: 'white_xmas', sit: true }],
+  ['wx_tree_white', 'FUR_WX_Tree_White_A', 'floor', [2, 2], '화이트 트리와 선물', 0, 0, { theme: 'white_xmas', scale: 0.9, light: true }],
+  ['wx_vanity_gold', 'FUR_WX_Vanity_Gold_A', 'floor', [2, 1], '골드 화장대', 0, 0, { theme: 'white_xmas', surfaceK: 0.45 }],
+  ['wx_ottoman_fur', 'FUR_WX_Ottoman_Fur_A', 'floor', [1, 1], '화이트 퍼 스툴', 0, 0, { theme: 'white_xmas', sit: true }],
+  ['wx_fireplace', 'FUR_WX_Fireplace_A', 'floor', [2, 1], '화이트 벽난로', 0, 0, { theme: 'white_xmas', light: true }],
 ];
 // 신상 공개일이 지났는지 (openAt 없으면 늘 공개) — 상점·꾸미기 '살 수 있는 것' 목록에서 씀. 이미 가진 건 언제든 놓을 수 있음
 // ❄️ 겨울 시즌 (winter.js WINTER 와 같은 날짜 — three 를 안 부르려고 여기 따로): 12/15 ~ 1/6, 테스트 주소 ?winter=1 / ?winter=0

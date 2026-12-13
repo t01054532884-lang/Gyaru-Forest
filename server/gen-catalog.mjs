@@ -19,7 +19,17 @@ for (const [id, c] of Object.entries(CAMP_SHOP)) add(`camp:${id}`, 'buy', c.pric
 // 🎣 낚싯대 (schema-38): kind 'rod' = eco_buy_rod 만 삼 (eco_buy 로는 못 삼). 단계는 catalog_meta 'fish_rods'
 for (const r of FISH_RODS) if (r.price > 0) add(`rod:${r.id}`, 'rod', r.price);
 // 🎨 방 테마 (기획 21, schema-23·23b): 코인 테마 = kind 'theme' (eco_buy_theme 만 삼) · 고급 = 'premium' · 시즌 한정 = 'season' (가격 0, 코인으로 못 삼)
-for (const t of THEME_LIST) if (t.tier === 'coin') add(`theme:${t.id}`, 'theme', t.price); else if (t.tier === 'premium' || t.tier === 'season') add(`theme:${t.id}`, t.tier, 0); // season = 시즌 한정(보상으로만, schema-23b)
+// 기획 30번 (schema-42): 고급 = 'premium' 20,000 + 보너스 소품 (catalog_meta 'theme_bonus') · 무료(크리스마스 갸루 등)는 줄 없음
+//   숨김(hidden)·곧 나와요(soon) 테마는 'premium' 0 = 못 삼 (벚꽃은 그림이 오면 soon 을 지우면 'theme' 2,000 줄이 생김)
+for (const t of THEME_LIST) {
+  if (t.hidden || t.soon) add(`theme:${t.id}`, 'premium', 0);
+  else if (t.tier === 'coin') add(`theme:${t.id}`, 'theme', t.price);
+  else if (t.tier === 'premium') add(`theme:${t.id}`, 'premium', t.price || 0);
+  else if (t.tier === 'season') add(`theme:${t.id}`, 'season', 0); // season = 시즌 한정(보상으로만, schema-23b)
+}
+// 🎁 고급 테마 보너스 소품 (roomItems theme 칸): 'bonus' 0 = 상점에선 못 사고(eco_buy 는 'buy' 만), save_room 이 가진 수를 검사하게 room: 줄만 둠
+for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.theme) add(`room:${id}`, 'bonus', 0);
+const themeBonus = Object.fromEntries(THEME_LIST.filter((t) => t.tier === 'premium' && t.bonus?.length).map((t) => [t.id, t.bonus]));
 // 🎵 홈피 곡 (schema-37): 코인 곡 = kind 'bgm' (eco_buy_bgm 만 삼) · 루비 곡 = 'bgm_ruby' (가격 0, 코인으로 못 삼)
 for (const s of SONGS) if (s.tier === 'coin') add(`bgm:${s.id}`, 'bgm', s.price); else if (s.tier === 'ruby') add(`bgm:${s.id}`, 'bgm_ruby', 0);
 // 예전 섬 버전 씨앗·묘목·밭·닭·곡괭이·공방 사기는 기획 13번대로 지움 (게임 코드도 지움). 정원 씨앗은 catalog_meta 'garden'
@@ -65,5 +75,7 @@ console.log('on conflict (key) do update set value = excluded.value;');
 console.log(`insert into public.catalog_meta (key, value) values ('fish_sell', '${esc(JSON.stringify({ tiers: FISH_SELL_TIERS }))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 console.log(`insert into public.catalog_meta (key, value) values ('fish_rods', '${esc(JSON.stringify(Object.fromEntries(FISH_RODS.map((r) => [r.id, r.lv]))))}'::jsonb)`);
+console.log('on conflict (key) do update set value = excluded.value;');
+console.log(`insert into public.catalog_meta (key, value) values ('theme_bonus', '${esc(JSON.stringify(themeBonus))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 console.error(`가격 ${rows.length}개`);

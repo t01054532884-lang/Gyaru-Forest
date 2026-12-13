@@ -41,7 +41,7 @@ export const callList = list;
 
 // 화면 문구
 // 🎨 홈피 테마: 기본 3종 무료 + 코인 4종(2,000, 잠금) — 목록·가격·잠금은 themes.js (기획 21, 2팀 테마 상점 themeShop.js)
-export const THEMES = THEME_LIST.filter((t) => t.tier === 'free' || t.tier === 'coin').map((t) => [t.id, `${t.emoji} ${t.name}`, t.tier === 'coin' ? t.price : 0]);
+export const THEMES = THEME_LIST.filter((t) => !t.hidden && !t.soon && (t.tier === 'free' || t.tier === 'coin')).map((t) => [t.id, `${t.emoji} ${t.name}`, t.tier === 'coin' ? t.price : 0]);
 export const POSES = [
   ['study', '📚 공부'], ['cafe', '☕ 카페'], ['lying', '🛌 누움'], ['meal', '🍚 밥'], ['workout', '🏃 운동'], ['outing', '🚶 외출'],
   ['makeup', '💄 화장 중'], ['sleeping', '😴 자는 중'], ['party', '🎉 파티'], ['shopping', '🛍️ 쇼핑'], ['music', '🎧 음악'], ['gaming', '🎮 게임'],

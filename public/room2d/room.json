@@ -160,7 +160,8 @@
     "cherry_retro": "/room2d/room-shell-cherry-retro.png",
     "pastel_dream": "/room2d/room-shell-pastel-dream.png",
     "starry_night": "/room2d/room-shell-starry-night.png",
-    "white_xmas": "/room2d/room-shell-white-xmas.webp"
+    "white_xmas": "/room2d/room-shell-white-xmas.webp",
+    "neon_gyaru": "/room2d/room-shell-neon-gyaru.webp"
   },
   "geoNote": "geo = 테마별 좌표 (26번 방 틀은 테마마다 바닥 자리가 달라서). 없으면 위 기본 좌표",
   "geo": {
@@ -351,6 +352,167 @@
         60.4
       ],
       "rowH": 98
+    },
+    "neon_gyaru": {
+      "origin": [
+        508.5,
+        537.5
+      ],
+      "tile": [
+        104.1,
+        52.25
+      ],
+      "rowH": 110,
+      "block": {
+        "back": [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ]
+        ],
+        "left": [
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ]
+      }
     }
   }
 }

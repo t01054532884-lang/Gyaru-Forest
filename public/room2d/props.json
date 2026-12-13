@@ -1791,6 +1791,186 @@
    ],
    "src": "docs/art-ref/neon-gyaru-hf/neon_table_acrylic.png",
    "theme": "neon_gyaru"
+  },
+  {
+   "id": "bg_bed_leopard",
+   "name": "블랙 호피 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/bg_bed_leopard.png",
+   "w": 481,
+   "h": 432,
+   "anchor": [
+    241,
+    428
+   ],
+   "src": "garu-app/docs/art-ref/black-gyaru-hf/props/bg_bed_leopard.png",
+   "theme": "black_gyaru"
+  },
+  {
+   "id": "bg_vanity_black",
+   "name": "블랙 조명 화장대",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/bg_vanity_black.png",
+   "w": 353,
+   "h": 446,
+   "anchor": [
+    177,
+    442
+   ],
+   "src": "garu-app/docs/art-ref/black-gyaru-hf/props/bg_vanity_black.png",
+   "theme": "black_gyaru"
+  },
+  {
+   "id": "bg_rack_black",
+   "name": "블랙 옷걸이 행거",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/bg_rack_black.png",
+   "w": 288,
+   "h": 485,
+   "anchor": [
+    144,
+    481
+   ],
+   "src": "garu-app/docs/art-ref/black-gyaru-hf/props/bg_rack_black.png",
+   "theme": "black_gyaru"
+  },
+  {
+   "id": "bg_stool_velvet",
+   "name": "블랙 벨벳 스툴",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/bg_stool_velvet.png",
+   "w": 179,
+   "h": 192,
+   "anchor": [
+    90,
+    188
+   ],
+   "src": "garu-app/docs/art-ref/black-gyaru-hf/props/bg_stool_velvet.png",
+   "theme": "black_gyaru"
+  },
+  {
+   "id": "bg_table_lacquer",
+   "name": "블랙 유광 테이블",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/bg_table_lacquer.png",
+   "w": 393,
+   "h": 266,
+   "anchor": [
+    197,
+    262
+   ],
+   "src": "garu-app/docs/art-ref/black-gyaru-hf/props/bg_table_lacquer.png",
+   "theme": "black_gyaru"
+  },
+  {
+   "id": "wx_bed_ivory",
+   "name": "아이보리 골드 침대",
+   "kind": "floor",
+   "cells": [
+    2,
+    3
+   ],
+   "file": "props/wx_bed_ivory.png",
+   "w": 513,
+   "h": 467,
+   "anchor": [
+    257,
+    463
+   ],
+   "src": "garu-app/docs/art-ref/white-xmas-props/wx_bed_ivory.png",
+   "theme": "white_xmas"
+  },
+  {
+   "id": "wx_tree_white",
+   "name": "화이트 트리와 선물",
+   "kind": "floor",
+   "cells": [
+    2,
+    2
+   ],
+   "file": "props/wx_tree_white.png",
+   "w": 312,
+   "h": 491,
+   "anchor": [
+    156,
+    487
+   ],
+   "src": "garu-app/docs/art-ref/white-xmas-props/wx_tree_white.png",
+   "theme": "white_xmas"
+  },
+  {
+   "id": "wx_vanity_gold",
+   "name": "골드 화장대",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/wx_vanity_gold.png",
+   "w": 313,
+   "h": 444,
+   "anchor": [
+    157,
+    440
+   ],
+   "src": "garu-app/docs/art-ref/white-xmas-props/wx_vanity_gold.png",
+   "theme": "white_xmas"
+  },
+  {
+   "id": "wx_ottoman_fur",
+   "name": "화이트 퍼 스툴",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/wx_ottoman_fur.png",
+   "w": 205,
+   "h": 198,
+   "anchor": [
+    103,
+    194
+   ],
+   "src": "garu-app/docs/art-ref/white-xmas-props/wx_ottoman_fur.png",
+   "theme": "white_xmas"
+  },
+  {
+   "id": "wx_fireplace",
+   "name": "화이트 벽난로",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/wx_fireplace.png",
+   "w": 374,
+   "h": 424,
+   "anchor": [
+    187,
+    420
+   ],
+   "src": "garu-app/docs/art-ref/white-xmas-props/wx_fireplace.png",
+   "theme": "white_xmas"
   }
  ]
 }
