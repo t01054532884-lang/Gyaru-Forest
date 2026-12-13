@@ -8,6 +8,8 @@ import { getSession, rpc } from './auth.js';
 import { pay, isOnline, wishToggle, myWishes, ecoErrText } from './eco.js';
 import { room2d } from './room2d.js';
 import { esc } from './phoneKit.js';
+import { startTrial } from './trial.js';
+const TRY_MS = 60000; // ✨ 테마 [사용해 보기] 60초 (12/13 승인 기획)
 
 const MOCK = import.meta.env.DEV; // 개발 서버 + 닉네임 전: 이 기기에서만 사고 찜 (서버 값 아님)
 const MOCK_KEY = 'garu-themes-mock-v1';
@@ -107,7 +109,6 @@ export function themeButtonsHtml(current, game) {
 
 // ── 상점 화면 ──
 let shopEl = null;
-let tryBar = null;
 const TABS = [
   ['free', '무료'],
   ['coin', '💰 코인 테마'],
@@ -130,7 +131,7 @@ export async function openThemeShop(game, focusId) {
     const list = THEME_LIST.filter((t) => (st.tab === 'free' ? t.tier === 'free' || t.tier === 'season' : t.tier === st.tab)); // 시즌 한정은 '무료' 탭 (받으면 🎁 받은 테마)
     box.innerHTML = `<div class="ts-head"><b>🎨 테마</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}</span><button class="ts-x" data-a="close" aria-label="닫기">✕</button></div>
       <div class="ts-tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      ${st.tab === 'premium' ? '<p class="ts-note">💎 고급 테마는 움직이는 효과·대표 가구까지 있는 세트예요. 앱이 나오면 살 수 있어요 — 지금은 입어 보고 💗 찜해 두세요!</p>' : ''}
+      ${st.tab === 'premium' ? '<p class="ts-note">💎 고급 테마는 움직이는 효과·대표 가구까지 있는 세트예요. 루비가 나오면 살 수 있어요 — 지금은 [사용해 보기]로 1분 동안 써 봐요!</p>' : ''}
       ${st.tab === 'coin' ? `<p class="ts-note">💰 ${THEME_PRICE.toLocaleString()} 코인 · 🌷 가든과 출석으로 모을 수 있어요 (하루 열심히 약 340💰)</p>` : ''}
       <div class="ts-grid">${list.map((t) => card(t)).join('')}</div>
       ${st.msg ? `<div class="ts-msg">${st.msg}</div>` : ''}
@@ -148,13 +149,13 @@ export async function openThemeShop(game, focusId) {
       btns = on ? '<button class="ts-on" disabled>✅ 쓰는 중</button>' : `<button class="main" data-a="apply" data-v="${t.id}">적용하기</button>`;
     } else if (t.tier === 'coin') {
       status = `${THEME_PRICE.toLocaleString()}💰`;
-      btns = `<button data-a="try" data-v="${t.id}">👀 입어 보기</button><button class="main" data-a="buy" data-v="${t.id}">구매</button><button class="ts-wish${wished ? ' on' : ''}" data-a="wish" data-v="${t.id}" title="찜">${wished ? '💗' : '🤍'}</button>`;
+      btns = `<button class="main" data-a="buy" data-v="${t.id}">구매하기</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`; // 12/13: 두 버튼만
     } else if (t.tier === 'premium') {
-      status = '💎 앱에서 만나요';
-      btns = `<button data-a="try" data-v="${t.id}">👀 입어 보기</button><button class="ts-wish${wished ? ' on' : ''}" data-a="wish" data-v="${t.id}" title="찜">${wished ? '💗 찜함' : '🤍 찜'}</button>`;
+      status = '💎 루비 테마 · 곧 만나요';
+      btns = `<button class="main" disabled title="루비 준비 중">💎 구매하기</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`;
     } else {
       status = '🏆 시즌 주제상 보상';
-      btns = `<button data-a="try" data-v="${t.id}">👀 입어 보기</button>`;
+      btns = `<button data-a="try" data-v="${t.id}">사용해 보기</button>`;
     }
     return `<div class="ts-card${on ? ' on' : ''}${has ? '' : ' locked'}" data-card="${t.id}">
       <div class="ts-sw" style="--a:${a};--b:${b};--c:${c}"><span class="ts-em">${t.emoji}</span><i>${t.emoji}</i><i>${t.emoji}</i><i>${t.emoji}</i>${has || t.tier === 'free' ? '' : '<span class="ts-lock">🔒</span>'}</div>
@@ -274,7 +275,8 @@ async function toggleWish(game, id) {
   game.toast(r.on ? '💗 찜했어요' : '찜을 풀었어요');
 }
 
-// 👀 입어 보기: 홈피 색·방에 잠깐 → 아래 막대 [구매]/[찜] [그만 보기] → 원래 테마로
+// ✨ 사용해 보기 (체험 모드 trial.js): 내 방·홈피 색에 60초 → 위 띠·아래 막대 [구매하기] [그만하기] → 원래 테마로
+// 체험 중 저장·사진·스토리·투표는 trial.js trialBlocked 로 막힘 (home.save · openPhoto · openStory · feed.vote)
 async function tryOn(game, id) {
   const t = themeOf(id);
   if (game.mapId !== 'room' || game.roomOwner) {
@@ -284,38 +286,19 @@ async function tryOn(game, id) {
   }
   document.body.dataset.homeTheme = id; // 색 + (그림 없는 테마면) 배경 임시 색은 위 MutationObserver
   if (t.art) room2d.setTheme(id);
-  tryBar?.remove();
-  const bar = document.createElement('div');
-  bar.id = 'theme-try';
-  const has = owned.has(id);
-  bar.innerHTML = `<span>👀 <b>${t.emoji} ${esc(t.name)}</b> 입어 보는 중${t.art ? '' : ' <small>(그림 준비 중 — 색으로 미리 보기)</small>'}</span>
-    ${!has && t.tier === 'coin' ? `<button class="main" data-a="buy">💰 ${THEME_PRICE.toLocaleString()} 구매</button>` : ''}
-    ${!has && t.tier === 'premium' ? `<button data-a="wish">${wishes.has(id) ? '💗 찜함' : '🤍 찜'}</button>` : ''}
-    <button data-a="end">그만 보기</button>`;
-  document.body.appendChild(bar);
-  tryBar = bar;
-  const end = (reopen = true) => {
-    bar.remove();
-    tryBar = null;
-    game.home?.applyTheme(); // 내 원래 테마로
-    if (reopen) openThemeShop(game, id);
-  };
-  bar.onclick = async (e) => {
-    const a = e.target.closest('[data-a]')?.dataset.a;
-    if (a === 'end') return end();
-    if (a === 'wish') {
-      await toggleWish(game, id);
-      e.target.textContent = wishes.has(id) ? '💗 찜함' : '🤍 찜';
-      return;
-    }
-    if (a === 'buy') {
-      const r = await buyTheme(game, id);
-      game.toast(r.msg.replace(/<[^>]+>/g, ''));
-      if (r.ok) {
-        bar.remove();
-        tryBar = null;
-        await applyTheme(game, id);
-      }
-    }
-  };
+  const canBuy = !owned.has(id) && t.tier === 'coin';
+  startTrial({
+    kind: 'theme',
+    id,
+    name: `${t.emoji} ${t.name}`,
+    ms: TRY_MS,
+    toast: (m) => game.toast(m),
+    buyLabel: `💰 ${THEME_PRICE.toLocaleString()} 구매하기`,
+    onBuy: canBuy ? () => buyTheme(game, id) : null,
+    onBought: () => applyTheme(game, id),
+    onEnd: (why) => {
+      game.home?.applyTheme(); // 내 원래 테마로
+      if (why === 'stop' || why === 'time') openThemeShop(game, id);
+    },
+  });
 }

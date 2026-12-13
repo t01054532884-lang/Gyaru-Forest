@@ -31,6 +31,7 @@ const CSS = `
 #fancy-shop .fs-act{display:flex;gap:8px;margin-top:10px;width:100%}
 #fancy-shop .fs-act button,#fancy-shop .soft{border:none;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;background:#ffe3ef;color:#c0306e}
 #fancy-shop .fs-act .main{flex:1;background:#ff4fa0;color:#fff}
+#fancy-shop .fs-act .fs-heart{padding:9px 11px;background:#fff;border:1.5px solid #ffc2dc}
 #fancy-shop .fs-act .main:disabled{background:#f3b6cf}
 #fancy-shop .fs-msg{min-height:18px;color:#7a3a5a;font-size:13px}
 #fancy-shop .fs-msg:not(:empty){background:#fff;border:2px solid #ffc4dd;border-radius:14px;padding:7px 10px}
@@ -54,10 +55,10 @@ export class FancyShop {
     return all.filter(([, d]) => (this.kind === 'new' ? d.newLine : d.kind2d === this.kind));
   }
 
-  open({ coins, owned, wished, onWish, onBuy, onClose, kind } = {}) {
+  open({ coins, owned, wished, onWish, onBuy, onTry, onClose, kind, code } = {}) {
     if (this.el) return;
     if (!document.getElementById('fancy-shop-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'fancy-shop-css', textContent: CSS }));
-    this.cb = { coins, owned, wished, onWish, onBuy, onClose };
+    this.cb = { coins, owned, wished, onWish, onBuy, onTry, onClose };
     this.busy = false;
     this.confirm = false;
     const el = document.createElement('div');
@@ -70,6 +71,7 @@ export class FancyShop {
     this.kind = kind || 'new';
     if (!this.list().length) this.kind = 'floor';
     this.code = this.list()[0]?.[0] || null;
+    if (code && ROOM_ITEMS[code]) this.code = code; // 체험 끝나고 돌아오면 그 물건
     this.render();
   }
 
@@ -112,7 +114,7 @@ export class FancyShop {
     box.innerHTML = `<span data-big></span><b>${esc(d.name)}</b><div style="font-size:13px">${esc(KIND_NAME[d.kind2d] || '')}${n ? ` · 지금 ${n}개 있음` : ''}</div><div style="font-size:18px;font-weight:800;color:#e0307e">${d.price}💰</div>
       <div class="fs-act">${this.confirm
         ? `<button data-a="back">더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요!</button>`
-        : `<button data-a="wish">${wish ? '💔 찜 빼기' : '💗 찜'}</button><button class="main" data-a="buy" ${this.busy || coins < d.price ? 'disabled' : ''}>${coins < d.price ? '돈이 모자라요' : `💳 ${d.price}💰 사기`}</button>`}</div>
+        : `<button class="main" data-a="buy" ${this.busy || coins < d.price ? 'disabled' : ''}>${coins < d.price ? '돈이 모자라요' : `💳 ${d.price}💰 구매하기`}</button>${this.cb.onTry ? '<button data-a="try">✨ 놓아 보기</button>' : ''}<button class="fs-heart" data-a="wish" title="${wish ? '찜 빼기' : '찜'}">${wish ? '💗' : '🤍'}</button>`}</div>
       <div class="fs-msg"></div>`;
     const big = itemThumb(this.code, 200);
     const slot = box.querySelector('[data-big]');
@@ -142,6 +144,7 @@ export class FancyShop {
     }
     const d = this.code && ROOM_ITEMS[this.code];
     if (!d) return;
+    if (b.dataset.a === 'try') return this.cb.onTry?.(this.code); // ✨ 내 방에 3분 놓아 보기 (main.tryRoomItem)
     if (b.dataset.a === 'wish') {
       await this.cb.onWish?.(this.code);
       return this.render();

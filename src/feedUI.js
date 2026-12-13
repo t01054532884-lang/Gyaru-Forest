@@ -2,6 +2,7 @@
 // 적용 전·서버 없음: '서버 준비 중' 안내만 (가짜 목록은 안 보여 줌)
 // 서버 함수: feed_list · feed_like · feed_post · room_vote · month_rooms
 import { getSession, rpc } from './auth.js';
+import { trialBlocked } from './trial.js';
 import { esc } from './phoneKit.js';
 
 async function call(fn, body) {
@@ -132,7 +133,7 @@ export class FeedUI {
 
   // 놀러 간 방에서 [🏆 투표]
   async vote(owner) {
-    if (!owner) return;
+    if (!owner || trialBlocked((t) => this.game.toast(t), '투표할')) return;
     const r = await call('room_vote', { owner });
     const msg = {
       not_ready: '🛠️ 이달의 룸 투표는 서버 준비 중이에요',

@@ -18,6 +18,7 @@ import { buildGarden } from './gardenScene.js';
 import { setFaceScale } from './avatar.js';
 import { setDollCamera } from './doll3d.js';
 import { updateDollStage } from './dollStage.js';
+import { startTrial, endTrial, trialActive, trialBlocked } from './trial.js';
 import { loadGame, saveGame, newGame, resetGame } from './save.js';
 import { OfflineNet } from './net.js';
 import { startOnline, ENABLED as SERVER_ON } from './multiplayer.js';
@@ -350,7 +351,50 @@ const game = {
     });
   },
   // 🎀 루루 팬시숍 (제작자 12/11): 방 소품 그림 카드 → 고르고 [사기] = 서버 eco_buy room:<code>
-  openFancyShop(kind) {
+  async buyRoomItem(code) {
+    const d = ROOM_ITEMS[code];
+    if (!d?.price) return { error: 'bad', msg: '파는 물건이 아니에요' };
+    if (state.coins < d.price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
+    const r = await ecoPay(game, 'eco_buy', { sku: `room:${code}`, qty: 1 }, () => void (state.coins -= d.price));
+    if (r.error) return r;
+    game.onRoomBought(code, r);
+    fx('harvest', player.position.clone().setY(1.2));
+    game.changed();
+    game.claimFirst('first_buy');
+    return { ok: true, msg: `🎉 ${d.name} 득템! 그 자리 그대로 내 방에 저장해요` };
+  },
+  // ✨ 놓아 보기 (체험 모드, 12/13 승인): 팬시숍 → 내 방 꾸미기에 반투명 '체험 중'으로 3분 → [구매하기]면 그 자리 그대로 저장
+  async tryRoomItem(code) {
+    const d = ROOM_ITEMS[code];
+    if (!d || !CHAR2D) return;
+    game.fancyShop.close();
+    if (cur.id !== 'room' || game.roomOwner) {
+      game.goRoom?.();
+      const until = Date.now() + 8000;
+      while (Date.now() < until && !(cur.id === 'room' && !game.roomOwner && game.mode === 'play' && room2d.visible)) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!(cur.id === 'room' && !game.roomOwner && game.mode === 'play')) return game.toast('🏠 내 방에서 놓아 볼 수 있어요');
+    const ok = await openDecor2D({ trial: code });
+    if (!ok) return;
+    startTrial({
+      kind: 'furniture',
+      id: code,
+      name: d.name,
+      ms: 3 * 60 * 1000,
+      toast: game.toast,
+      buyLabel: `💳 ${d.price}💰 구매하기`,
+      onBuy: () => game.buyRoomItem(code),
+      onBought: () => room2d.trialKeep(),
+      onEnd: (why) => {
+        if (!room2d.editing) return;
+        const other = room2d.trialRemove();
+        if (why === 'leave') return;
+        if (!other) room2d.close(); // 체험만 했으면 꾸미기도 닫고
+        if (why === 'stop' || why === 'time') setTimeout(() => game.mode === 'play' && game.openFancyShop(null, code), 300);
+      },
+    });
+  },
+  openFancyShop(kind, focus) {
     if (game.fancyShop.isOpen) return;
     game.ui.closeDialog();
     game.mode = 'fancyshop';
@@ -361,18 +405,9 @@ const game = {
       owned: (code) => game.roomOwned(code),
       wished: (code) => game.isWished(`room:${code}`),
       onWish: (code) => game.toggleWish(`room:${code}`, ROOM_ITEMS[code]?.name || '소품'),
-      onBuy: async (code) => {
-        const d = ROOM_ITEMS[code];
-        if (!d?.price) return { error: 'bad', msg: '파는 물건이 아니에요' };
-        if (state.coins < d.price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
-        const r = await ecoPay(game, 'eco_buy', { sku: `room:${code}`, qty: 1 }, () => void (state.coins -= d.price));
-        if (r.error) return r;
-        game.onRoomBought(code, r);
-        fx('harvest', player.position.clone().setY(1.2));
-        game.changed();
-        game.claimFirst('first_buy');
-        return { ok: true };
-      },
+      onBuy: (code) => game.buyRoomItem(code),
+      onTry: (code) => game.tryRoomItem(code),
+      code: focus,
       onClose: () => {
         game.talkingTo = null;
         game.mode = 'play';
@@ -2089,7 +2124,10 @@ function update2DRoom() {
     r2Layout = room.room;
     window.__splashStep?.(70);
     room2d.view(view2DOpts()).finally(() => (r2Pending = false));
-  } else if (!want && room2d.visible) room2d.hide();
+  } else if (!want && room2d.visible) {
+    room2d.hide();
+    endTrial('leave'); // ✨ 체험은 내 방을 나가면 끝
+  }
   else if (want && r2Layout !== room.room) {
     r2Layout = room.room;
     room2d.setLayout(room.room);
@@ -2207,11 +2245,12 @@ game.onRoomBought = (code, r) => {
 game.photo = new PhotoMode(game);
 // 🏠 내 홈피 + 📝 스토리 (home.js) — 2D 방에 들어오면 그 방 주인 홈피 카드·스토리 줄
 game.home = new HomeUI(game);
-game.openStory = (kind = 'mood') => game.home.stories.compose(kind); // ➕ 스토리 시트(2팀)에서 부르기용
+game.openStory = (kind = 'mood') => !trialBlocked(game.toast, '스토리를 올릴') && game.home.stories.compose(kind); // ➕ 스토리 시트(2팀)에서 부르기용
 let homeFor = undefined;
 loadServerFeatures(SUPABASE_URL, SUPABASE_ANON_KEY).then(() => game.chat?.updateAccess?.());
 game.openPhoto = () => {
   if (!CHAR2D || cur.id !== 'room' || game.mode !== 'play') return;
+  if (trialBlocked(game.toast, '사진을 찍을')) return;
   moveTarget = null;
   waypoints = [];
   game.photo.open({
@@ -2223,17 +2262,19 @@ game.openPhoto = () => {
   });
 };
 // 🎨 2D 꾸미기 (방 주인만). 손님은 저장된 모습 + 내 머리 위 "꾸미는 중 ✨"
-function openDecor2D() {
+function openDecor2D(opts = {}) {
   if (game.mode !== 'play') return;
   const room = getMap('room');
   game.mode = 'decor';
   moveTarget = null;
   waypoints = [];
-  room2d.edit({
+  return room2d.edit({
+    trial: opts.trial,
     layout: room.room,
     owned: room.owned,
     onPlace: (it, d) => d?.kind === 'top' && game.tutEvent('prop'),
     onSave: async (layout) => {
+      if (trialActive()) return { ok: false, message: '✨ 체험 중에는 저장할 수 없어요 — [구매하기]하거나 체험을 끝내 주세요' };
       const res = await saveMyRoom(layout);
       if (res.ok) {
         game.tutEvent('save');
@@ -2246,6 +2287,7 @@ function openDecor2D() {
       return res;
     },
     onClose: () => {
+      endTrial('leave'); // ✨ 꾸미기를 나가면 체험도 끝 (체험 물건은 저장 안 됨)
       game.mode = 'play';
       r2Layout = null;
       room2d.view(view2DOpts());

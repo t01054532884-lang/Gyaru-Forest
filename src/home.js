@@ -4,6 +4,7 @@
 // 스토리: 방 위 동그라미 줄(24시간) + 올리기 창(😊 기분 · ✍️ 글 · 📷 사진 · 📸 방 사진은 사진 모드에서)
 // 서버: homeNet.js (schema-18·19). 서버가 없으면 내 홈피만 이 기기 값(state.home)으로
 import * as net from './homeNet.js';
+import { trialBlocked } from './trial.js';
 import { POSES, MOODS, BGMS, DEFAULT_BGM, VIS, homeErrText } from './homeNet.js';
 import { uploadPhotoFlow, signedUrls, markReported } from './photoUpload.js';
 import { room2d } from './room2d.js';
@@ -234,6 +235,7 @@ export class HomeUI {
       ${d.local ? '' : '<div class="hp-sec">⏳ 승인 대기 친구평</div><ul class="hp-pending"><li class="empty">불러오는 중…</li></ul>'}`;
   }
   async save(info) {
+    if (trialBlocked((t) => this.game.toast(t))) return false; // ✨ 체험 중 저장 막기
     const d = this.data;
     if (d.local) {
       // 서버 없음: 이 기기 값
