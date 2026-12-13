@@ -64,6 +64,7 @@ export async function loadErikaLook(game, api) {
       look = { ...ERIKA_V1 };
       for (const [k, v] of Object.entries(r)) if (k in look || SLOTS.includes(k)) look[k] = v;
       if (r.makeup) look.makeup = r.makeup;
+      if (!('dress' in r) && (r.top || r.bottom)) look.dress = null; // schema-45 전: 상의·하의를 입었으면 프리셋 원피스는 겹치지 않게
       source = 'server';
     }
   } catch {}
