@@ -1603,13 +1603,43 @@ async function applySize(n) {
     cv.height = VH * Math.min(2, devicePixelRatio || 1);
     cv.style.aspectRatio = `${VW}/${VH}`;
   }
-  const src = theme && S.bg?.themes?.[theme];
-  if (src && S.bg.theme !== theme) {
-    const img = await loadImg(src);
-    if (img) Object.assign(S.bg, { img, theme, geoTheme: theme });
+  if (S.want) await applyWant(); // 🎨 고른 테마(그림·색 필터)를 새 크기 그림으로 다시
+  else {
+    const src = theme && S.bg?.themes?.[theme];
+    if (src && S.bg.theme !== theme) {
+      const img = await loadImg(src);
+      if (img) Object.assign(S.bg, { img, theme, geoTheme: theme });
+    }
+    applyGeo(S.bg?.theme === theme ? geoTheme : S.bg?.theme);
   }
-  applyGeo(S.bg?.theme === theme ? geoTheme : S.bg?.theme);
   return true;
+}
+// 🐛 제작자 12/14 '벚꽃 방에서 침대가 벽에 떠 있음': home.js 가 setTheme 을 기다리지 않고 부르는 사이 view()/edit() 의 applySize 가
+//  S.bg 를 넓힌 방(10·12칸) 것으로 바꾸면, 8칸 그림이 10칸 방에 붙어 VW 로 늘려 그려짐 → 바닥이 1.25배 아래로, 가구는 그대로라 떠 보임
+//  → 고른 테마는 S.want 에 적어 두고, 그림을 다 불러온 뒤 S.bg 가 그새 바뀌었으면 지금 크기 그림으로 다시 (색 필터 테마도 크기 바꿀 때 유지)
+async function applyWant() {
+  for (let i = 0; i < 4; i++) {
+    const want = S.want, bg = S.bg;
+    if (!want || !bg) return;
+    if (bg.theme === want.id) return applyGeo(bg.geoTheme);
+    const src = bg.themes?.[want.tint ? want.baseId : want.id];
+    if (!src) return;
+    const base = await loadImg(src);
+    if (S.want !== want) return; // 그새 다른 테마를 고름 — 그쪽이 처리
+    if (S.bg !== bg) continue; // 그새 방 크기가 바뀜 — 새 크기 그림으로 다시
+    if (!base) return;
+    let img = base;
+    if (want.tint) {
+      img = document.createElement('canvas');
+      img.width = base.naturalWidth || base.width;
+      img.height = base.naturalHeight || base.height;
+      const x = img.getContext('2d');
+      x.filter = want.filter || 'none';
+      x.drawImage(base, 0, 0);
+    }
+    Object.assign(bg, { img, theme: want.id, geoTheme: want.tint ? want.baseId : want.id });
+    return applyGeo(bg.geoTheme);
+  }
 }
 // 큰 그림 1장 그려서 방에서 쓸 크기(화면 배율 2배까지)로 줄여 둠
 async function makeDoll(outfit, expr, kScale = 1) {
@@ -1852,27 +1882,16 @@ export const room2d = {
   // 🎨 홈피 테마 = 방 빈 그림 (같은 구도·크기라 좌표 그대로) — ribbon_pink · black_gyaru · y2k_glitter
   async setTheme(id) {
     await build(false);
-    const src = S.bg?.themes?.[id];
-    if (!src || S.bg.theme === id) return;
-    const img = await loadImg(src);
-    if (img) Object.assign(S.bg, { img, theme: id, geoTheme: id });
-    applyGeo(S.bg.geoTheme);
+    if (!S.bg?.themes?.[id]) return;
+    S.want = { id };
+    await applyWant();
   },
   // 🎨 그림이 아직 없는 테마(코인·고급 테마) 임시: 다른 테마 빈 방 그림에 색 필터를 입혀 배경만 바꿈 — 캐릭터·가구는 그대로 (2팀 themeShop.js)
   async setThemeTint(id, baseId, filter) {
     await build(false);
-    const src = S.bg?.themes?.[baseId];
-    if (!src || S.bg.theme === id) return;
-    const base = await loadImg(src);
-    if (!base) return;
-    const c = document.createElement('canvas');
-    c.width = base.naturalWidth || base.width;
-    c.height = base.naturalHeight || base.height;
-    const x = c.getContext('2d');
-    x.filter = filter || 'none';
-    x.drawImage(base, 0, 0);
-    Object.assign(S.bg, { img: c, theme: id, geoTheme: baseId });
-    applyGeo(baseId);
+    if (!S.bg?.themes?.[baseId]) return;
+    S.want = { id, tint: true, baseId, filter };
+    await applyWant();
   },
   hide() {
     S.mode = 'off';
