@@ -1,43 +1,18 @@
 {
   "name": "bottom-nana-shorts",
-  "kind": "item",
-  "base": "docs/art-ref/nana-base-blank-v1.png",
-  "edit": "docs/art-ref/edits-v1/bottom-nana-shorts.png",
-  "template": {
-    "scale": 0.542,
-    "headTop": 196,
-    "foot": [
-      512,
-      1480
-    ]
+  "kind": "bottom",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/basic-wear-20/raw/bottom/edit-wear-bottom-nana_shorts.png",
+  "donor": "bottom-frill_tiered",
+  "score": {
+    "s": 24728,
+    "show": 24434,
+    "hole": 147,
+    "c": "bottom-frill_tiered",
+    "fill": 24434
   },
-  "align": {
-    "scale": 1,
-    "tx": 0,
-    "ty": 0,
-    "overlap": 98.29
-  },
-  "hairRef": {
-    "v10": 0.737,
-    "v90": 0.969
-  },
-  "face": {
-    "headTop": 196,
-    "chin": 668,
-    "eyes": [
-      [
-        52,
-        152
-      ],
-      [
-        52,
-        152
-      ]
-    ]
-  },
-  "files": [
-    "public/doll/bottom-nana-shorts_mask.png",
-    "public/doll/bottom-nana-shorts_skin.png",
-    "public/doll/bottom-nana-shorts_fixed.png"
-  ]
+  "px": {
+    "mask": 51225,
+    "fixed": 5635
+  }
 }

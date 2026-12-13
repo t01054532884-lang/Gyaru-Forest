@@ -93,6 +93,7 @@ const WEAR = {
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
+const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
 const BACKVIEW = ['long', 'twin', 'bob', 'bun', 'updo'];
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
 // 편집본 v1 (관리자팀 7e03d39, 얼굴 비운 기본 몸 B1 위에서 하나씩) — server/tools/extract-all-v1.sh 로 뽑음
@@ -102,9 +103,10 @@ const REAL = {
   // 💇 뒷모습 머리 실제 그림 (기획 23번 H-B, server/tools/back-hair.mjs) — 없는 스타일은 앞 그림 뒷머리 + 코드 뒤통수
   backview: Object.fromEntries(BACKVIEW.map((h) => [h, { mask: `/doll/hair_${h}_backview_mask.png`, fixed: `/doll/hair_${h}_backview_fixed.png`, skin: null, line: null }])),
   items: {
-    crop: R3('top-nana-crop'), tee: R3('top-basic-tee'), heart_tee: R3('top-heart-tee'),
+    // 기본 옷 9종: GPT 20번 다시 그림(12/14, server/tools/basic-wear-20.sh) — 상의·하의는 지우개(erase)로 몸의 티·쇼츠를 지움
+    crop: R3E('top-nana-crop'), tee: R3E('top-basic-tee'), heart_tee: R3E('top-heart-tee'),
     ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), erase: WEAR_ERASE.has(k) || HAND_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
-    shorts: R3('bottom-nana-shorts'), skirt: R3('bottom-basic-skirt'), pleats: R3('bottom-heart-pleats'),
+    shorts: R3E('bottom-nana-shorts'), skirt: R3E('bottom-basic-skirt'), pleats: R3E('bottom-heart-pleats'),
     // 레그워머: mask = 털(옷 색, 크림) · mask2 = 통굽 부츠(color2, 기본 갈색) — split-mask.mjs 로 나눔
     legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533' }, boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
   },

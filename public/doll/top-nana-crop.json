@@ -1,43 +1,18 @@
 {
   "name": "top-nana-crop",
-  "kind": "item",
-  "base": "docs/art-ref/nana-base-blank-v1.png",
-  "edit": "docs/art-ref/edits-v1/top-nana-crop.png",
-  "template": {
-    "scale": 0.542,
-    "headTop": 196,
-    "foot": [
-      512,
-      1480
-    ]
+  "kind": "top",
+  "tool": "server/tools/winter-wear.mjs",
+  "src": "C:/Users/t0105/garu-app/docs/art-ref/basic-wear-20/raw/top/edit-wear-top-nana_crop.png",
+  "donor": "top-cardigan_ribbon",
+  "score": {
+    "s": 18522,
+    "show": 14808,
+    "hole": 1857,
+    "c": "top-cardigan_ribbon",
+    "fill": 14877
   },
-  "align": {
-    "scale": 1,
-    "tx": 0,
-    "ty": 0,
-    "overlap": 99.52
-  },
-  "hairRef": {
-    "v10": 0.729,
-    "v90": 0.969
-  },
-  "face": {
-    "headTop": 196,
-    "chin": 668,
-    "eyes": [
-      [
-        52,
-        152
-      ],
-      [
-        52,
-        152
-      ]
-    ]
-  },
-  "files": [
-    "public/doll/top-nana-crop_mask.png",
-    "public/doll/top-nana-crop_skin.png",
-    "public/doll/top-nana-crop_fixed.png"
-  ]
+  "px": {
+    "mask": 41455,
+    "fixed": 5861
+  }
 }

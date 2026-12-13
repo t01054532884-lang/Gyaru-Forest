@@ -1,5 +1,6 @@
 // ❄️ 13번 W 겨울 옷·소품 (12/13 GPT) → 2D 종이인형 레이어 (저장소 맨 위에서)
 //   NODE_PATH=server/node_modules node server/tools/winter-wear.mjs --kind <top|bottom|dress|shoes|legs|acc|neck|hand> --src <edit-wear-*.png> --name <칸-id> [--donor <칸-id>|auto|none] [--dy N] [--out public/doll]
+//   기본 옷 9종(12/14): --frame base (1696×2528 기본 몸 틀 좌표) — server/tools/basic-wear-20.sh
 //   쓴 값: neck-fur_muffler·neck-check_scarf --dy 42 (나머지 0)
 // 54종과 다른 점: 그림에 몸이 없고 옷만 있음(투명 바탕, 1027×1531) — 게임 몸 틀(1024×1536)에 그냥 늘리면 머리·몸 자리가 맞음 (관리자팀 확인 + 개발 1팀 겹쳐 봄)
 // 나누기: 아주 어두운 선 → fixed · 무채색(흰~회색) 천 → mask(밝기, 옷 색 곱하기) · 그 밖의 색 → fixed
@@ -16,7 +17,24 @@ const W = 1024, H = 1536, N = W * H;
 const GARMENT = new Set(['top', 'bottom', 'dress']);
 if (!KIND || !SRC || !NAME) { console.error('사용법: --kind 칸 --src 그림 --name 칸-id [--donor auto|none|칸-id]'); process.exit(1); }
 
-const rgba = async (f) => (await sharp(f).toColourspace('srgb').ensureAlpha().resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).raw().toBuffer());
+// --frame base: 그림이 기본 몸 틀(nana-base-blank-v1, 1696×2528) 좌표일 때 — wear-layer 와 같은 배율·자리로 템플릿에 놓음
+//   (기본 옷 9종 GPT 20번, 12/14: 1696×2528 투명 그림. 그냥 늘리면 0.607 배라 0.542 배인 몸과 어긋남)
+async function rgbaBaseFrame(f) {
+  const bi = await sharp(args.base || 'docs/art-ref/nana-base-blank-v1.png').removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const BW = bi.info.width, BH = bi.info.height, b = bi.data;
+  let by0 = BH, by1 = -1, bx0 = BW, bx1 = -1;
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { const i = (y * BW + x) * 3; if (!(b[i] > 232 && b[i + 1] > 232 && b[i + 2] > 232)) { if (y < by0) by0 = y; if (y > by1) by1 = y; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; } }
+  const st = (1480 - 196) / (by1 - by0), bcx = (bx0 + bx1) / 2;
+  const m = await sharp(f).metadata();
+  const sw = Math.round(m.width * (BW / m.width) * st), sh = Math.round(m.height * (BH / m.height) * st);
+  const r = await sharp(f).toColourspace('srgb').ensureAlpha().resize(sw, sh, { fit: 'fill', kernel: 'lanczos3' }).raw().toBuffer();
+  const ox = Math.round(512 - bcx * st), oy = Math.round(1480 - by1 * st);
+  const out = Buffer.alloc(W * H * 4);
+  for (let y = 0; y < sh; y++) { const ty = y + oy; if (ty < 0 || ty >= H) continue; for (let x = 0; x < sw; x++) { const tx = x + ox; if (tx < 0 || tx >= W) continue; r.copy(out, (ty * W + tx) * 4, (y * sw + x) * 4, (y * sw + x) * 4 + 4); } }
+  console.log('frame base: st', st.toFixed(4), 'off', ox, oy);
+  return out;
+}
+const rgba = async (f) => (args.frame === 'base' ? rgbaBaseFrame(f) : await sharp(f).toColourspace('srgb').ensureAlpha().resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).raw().toBuffer());
 const e = await rgba(SRC);
 // --dy N: 그림을 아래로 N px (목도리처럼 GPT 그림이 얼굴 쪽으로 올라간 것 — 기존 퍼 머플러 높이에 맞춤)
 const DY = +(args.dy || 0);
