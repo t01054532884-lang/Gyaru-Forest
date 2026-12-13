@@ -10,7 +10,7 @@ for (let p = 0; p < W * H; p++) {
   const j = p * 4;
   if (d[j + 3] < 8) continue;
   const r = d[j], g = d[j + 1], b = d[j + 2];
-  if (Math.max(r, g, b) >= 95 && r > g && g >= b - 4 && r - b > 25 && (p / W) | 0 > 1250) { pick.push(p); vs.push(Math.max(r, g, b)); }
+  if (Math.max(r, g, b) >= 95 && r > g && g >= b - 4 && r - b > 25 && ((p / W) | 0) > 1250) { pick.push(p); vs.push(Math.max(r, g, b)); }
 }
 vs.sort((a, b) => a - b);
 const ref = vs[Math.floor(vs.length * 0.92)] || 255;

@@ -332,6 +332,69 @@ function tint(mask, color, W, H) {
   return work;
 }
 
+// 💇 머리색 음영 (테스터 12/14 "음영 컬러 동일"): 회색 mask 에 곱하기만 하면 검정은 그늘이 안 보이고 금발 그늘은 회색·올리브로 뜸
+//  → mask 밝기를 '그늘색 → 고른 색' 사이 비율로 써서 칠함. 그늘색 = 고른 색을 HSL 로 어둡게 + 채도 살짝↑ + 색상 조금 따뜻하게
+//    흰·회색 머리 = 연보라 회색 그늘, 아주 어두운 머리 = 고른 색을 조금 밝혀서 그늘과 구분되게
+function hexHsl(hex) {
+  const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? [...h].map((c) => c + c).join('') : h, 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const sat = d / (1 - Math.abs(2 * l - 1));
+  const hue = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [hue * 60, sat, l];
+}
+const hsl = (h, s, l) => `hsl(${((h % 360) + 360) % 360} ${Math.round(Math.min(1, Math.max(0, s)) * 100)}% ${Math.round(Math.min(1, Math.max(0, l)) * 100)}%)`;
+export function hairTones(color) {
+  const [h, s, l] = hexHsl(color || '#ffe38a');
+  if (s < 0.08) return { base: hsl(h, s, l < 0.25 ? l + 0.08 : l), shade: l > 0.5 ? hsl(255, 0.22, l * 0.7) : hsl(255, 0.12, Math.max(0.03, l - 0.12)) };
+  const base = l < 0.25 ? hsl(h, s, l + 0.07) : color;
+  const sl = l > 0.7 ? l * 0.66 : l > 0.25 ? l * 0.6 : Math.max(0.03, l * 0.5);
+  return { base, shade: hsl(h - 8, Math.min(0.85, s * 1.1 + 0.08), sl) };
+}
+const HAIR_T = new WeakMap(); // mask 그림 → { 'W×H': 그늘→색 비율 판 (흰색, 알파 = 비율) }
+function hairT(mask, W, H) {
+  let m = HAIR_T.get(mask);
+  if (!m) HAIR_T.set(mask, (m = {}));
+  const k = W + 'x' + H;
+  if (m[k]) return m[k];
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(mask, 0, 0, W, H);
+  const im = g.getImageData(0, 0, W, H), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const t = Math.min(1, Math.max(0, (d[i] / 255 - 0.5) / 0.42)); // mask 밝기 150 ≈ 그늘, 240↑ ≈ 고른 색
+    d[i] = d[i + 1] = d[i + 2] = 255;
+    d[i + 3] = d[i + 3] ? Math.round(255 * t) : 0;
+  }
+  g.putImageData(im, 0, 0);
+  return (m[k] = c);
+}
+let work2 = null;
+function tintHair(mask, color, W, H) {
+  const { base, shade } = hairTones(color);
+  const out = tint(mask, '#ffffff', W, H); // 작업 캔버스에 mask 모양
+  const c = out.getContext('2d');
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = shade;
+  c.fillRect(0, 0, W, H);
+  work2 ||= document.createElement('canvas');
+  if (work2.width !== W || work2.height !== H) { work2.width = W; work2.height = H; }
+  const g = work2.getContext('2d');
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, W, H);
+  g.drawImage(hairT(mask, W, H), 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = base;
+  g.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-atop';
+  c.drawImage(work2, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  return out;
+}
+
 // 겉모습 → 레이어 목록 (아래 → 위). dir 'back' 이면 얼굴 없음, 뒷머리가 맨 위 쪽
 export const EXPRS = ['basic', 'smile', 'wink']; // 평소 표정 (꾸미기 가방 '평소 표정', 제작자 12/13)
 const exprOf = (outfit, expr) => expr || (EXPRS.includes(outfit?.expr) ? outfit.expr : 'basic');
@@ -446,10 +509,12 @@ function faceCanvas(makeup, big, expr, stages, iris) {
 // 얼굴 캔버스(512×448 좌표) → 템플릿: 눈 (142,220)·(370,220) → (412,560)·(612,560)
 const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 // 기본 눈(eyes_basic_mask) 홍채 원 — 눈 모양 파츠로 옮길 때 이 원만 잘라 씀 (윗눈꺼풀 선이 안 딸려 오게 반지름 조금 작게)
-const IRIS_AT = [[406, 506], [612, 508]], IRIS_R = 44, CLEAN_R = 0.84;
+//   홍채 가운데 왼 422·오른 602 (512 기준 대칭, 12/14) → 자르는 원은 둘 다 홍채보다 13px 바깥쪽 = 옮기면 눈동자가 같은 만큼 안쪽을 봄
+//   (전엔 406·612 라 왼눈 +16, 오른눈 −10 으로 어긋났음. 그림도 왼눈을 뒤집어 오른눈에 덮어 반짝임까지 대칭 — server/tools/eye-hl-sym.mjs)
+const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
 // 👁️ 렌즈 디자인 (기획 24 5-3): 기본 눈 그림의 실제 홍채 타원 (eyes_basic_fixed 에서 잰 값, 템플릿 좌표 [cx, cy, rx, ry])
 //   눈동자가 안쪽을 보고 있어서 IRIS_AT(잘라 옮길 때 쓰는 원)과 가운데가 조금 다름
-const LENS_AT = [[424, 514, 31, 38], [594, 516, 32, 38]];
+const LENS_AT = [[422, 515, 32, 38], [602, 515, 32, 38]]; // 12/14: 오른눈이 594 로 8px 안쪽에 그려지던 것 → 대칭
 // 템플릿 크기 캔버스에 두 눈 렌즈를 그림: 바탕(렌즈 색 진하게) → 동공 → 흑백 디자인 × 렌즈 색 → 원래 반짝임(eyes_basic_hl)
 //   동공을 직접 그려서, 디자인 그림마다 동공 구멍 크기가 달라도 원래 홍채가 틈으로 안 보임
 function lensLayer(TW, TH, design, hl, color, wink) {
@@ -544,6 +609,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const lensMk = withDefault(outfit?.makeup).lens;
   const lensImg = layers.some((l) => l.name === 'eyes') && (expr === 'basic' || expr === 'wink') && lensDesignUrl(lensMk.shape)
     ? { design: await loadSvg(lensDesignUrl(lensMk.shape)), hl: await loadSvg('/doll/eyes_basic_hl.png') } : null;
+  const irisHl = layers.some((l) => l.iris?.clean) ? await loadSvg('/doll/eyes_basic_hl.png') : null; // 새 눈: 윗부분 그늘 위에 반짝임 다시 (12/14)
   const skin = outfit?.skin || '#f6c7a8';
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -607,6 +673,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
         tx.fillRect(0, gy(440), TW, gy(466) - gy(440));
         tx.fillStyle = gr;
         tx.fillRect(0, gy(466), TW, gy(486) - gy(466));
+        if (irisHl && !lensImg?.design) tx.drawImage(irisHl, 0, 0, TW, TH); // 그늘에 반쯤 덮이던 반짝임을 위로 (렌즈 디자인은 lensLayer 가 이미 얹음)
       }
       tx.globalCompositeOperation = 'destination-in';
       tx.fillStyle = '#000'; // 잘라내기는 불투명으로 (위 그라데이션 채우기가 남아 있으면 아래쪽이 지워짐)
@@ -625,7 +692,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       }
       if (im.clip) { ix.globalCompositeOperation = 'destination-in'; ix.drawImage(im.clip, ox, oy, TW, TH); }
       ctx.drawImage(ic, 0, 0);
-    } else if (im.mask) ctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
+    } else if (im.mask) ctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) ctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (im.fixed && !(l.iris && im.irisFixed)) ctx.drawImage(im.fixed, ox, oy, TW, TH);
     // 👁️ 기본 눈(기본·윙크 표정): 눈 그림 위 홍채 타원에 렌즈 디자인 (윙크는 감은 오른눈 빼고)

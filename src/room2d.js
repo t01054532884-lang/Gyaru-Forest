@@ -1019,46 +1019,74 @@ function placeAt(base, px, py, grab = [0, 0]) {
   return { ...tmp, x: Math.round(cx - w / 2 - grab[0]), z: Math.round(cz - d / 2 - grab[1]), rot: tmp.flip ? 1 : 0 };
 }
 
-// ── 걷기 (칸 BFS, 가구 돌아감) ──
-// 칸 길 찾기: 시작 칸 → 목표 칸, 칸 가운데 점 목록 (시작 칸 빼고). 못 가면 null
-function findPath(sx, sz, tx, tz) {
+// ── 걷기 (칸 A*, 8방향 + 길 다듬기, 가구 돌아감) ──
+// 12/14 테스터 "대각선이 ㄱ자로 꺾여 감": 4방향 BFS → 8방향 A*(대각선은 양옆 두 칸이 다 비었을 때만 = 가구·벽 모서리를 안 자름)
+// 그다음 줄 당기기: 앞 점에서 보이는(가는 길에 가구 충돌에 안 걸리는) 가장 먼 점으로 바로 감 → 비스듬히 곧게 걷기
+// 3D 방 충돌과 같은 기준: 막힌 칸 = 가운데 반지름 0.5 원, 사람 반지름 0.4 (main.js PLAYER_R) → 칸 가운데에서 0.9 안으로 안 들어가는 선만 '보임'
+const CLEAR = 0.9;
+function clearLine(b, [ax, az], [bx, bz]) {
+  const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 0.1));
+  for (let i = 0; i <= n; i++) {
+    const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+    if (x < 0 || z < 0 || x > N || z > N) return false;
+    const fx = Math.floor(x), fz = Math.floor(z);
+    for (let cz = fz - 1; cz <= fz + 1; cz++) for (let cx = fx - 1; cx <= fx + 1; cx++) {
+      if (!b.has(`${cx},${cz}`)) continue;
+      if (Math.hypot(x - cx - 0.5, z - cz - 0.5) < CLEAR) return false;
+    }
+  }
+  return true;
+}
+// 칸 길 찾기: 시작 칸 → 목표 칸, 지나갈 점 목록 (시작 칸 빼고, 다듬어서 꺾이는 곳만). 못 가면 null
+//   from: 지금 실제 위치 [x, z] (주면 거기서부터 보이는지로 첫 점을 고름)
+function findPath(sx, sz, tx, tz, from = null) {
   const b = blocked();
   if (b.has(`${tx},${tz}`)) return null;
-  const prev = new Map([[`${sx},${sz}`, null]]), q = [[sx, sz]];
-  while (q.length) {
-    const [x, z] = q.shift();
-    if (x === tx && z === tz) break;
-    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + ax, nz = z + az, key = `${nx},${nz}`;
-      if (nx < 0 || nz < 0 || nx >= N || nz >= N || prev.has(key) || (b.has(key) && !(nx === sx && nz === sz))) continue;
-      prev.set(key, [x, z]);
-      q.push([nx, nz]);
+  const key = (x, z) => z * N + x, free = (x, z) => x >= 0 && z >= 0 && x < N && z < N && !b.has(`${x},${z}`);
+  const h = (x, z) => { const dx = Math.abs(x - tx), dz = Math.abs(z - tz); return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz); };
+  const g = new Map([[key(sx, sz), 0]]), prev = new Map([[key(sx, sz), -1]]), done = new Set();
+  const open = [[h(sx, sz), sx, sz]];
+  let found = sx === tx && sz === tz;
+  while (open.length && !found) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+    const [, x, z] = open[bi];
+    open[bi] = open[open.length - 1];
+    open.pop();
+    const k = key(x, z);
+    if (done.has(k)) continue;
+    done.add(k);
+    if (x === tx && z === tz) { found = true; break; }
+    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = x + ax, nz = z + az;
+      if (!free(nx, nz)) continue;
+      if (ax && az && !(free(x + ax, z) && free(x, z + az))) continue; // 모서리 자르기 금지
+      const nk = key(nx, nz), ng = g.get(k) + (ax && az ? Math.SQRT2 : 1);
+      if (done.has(nk) || ng >= (g.get(nk) ?? Infinity)) continue;
+      g.set(nk, ng);
+      prev.set(nk, k);
+      open.push([ng + h(nx, nz), nx, nz]);
     }
   }
-  if (!prev.has(`${tx},${tz}`)) return null;
-  const path = [];
-  for (let c = [tx, tz]; c; c = prev.get(c.join(','))) path.unshift([c[0] + 0.5, c[1] + 0.5]);
-  return path.slice(1);
+  if (!prev.has(key(tx, tz))) return null;
+  const cells = [];
+  for (let c = key(tx, tz); c !== -1; c = prev.get(c)) cells.unshift([(c % N) + 0.5, Math.floor(c / N) + 0.5]);
+  // 줄 당기기
+  const pts = [from && clearLine(b, from, cells[0]) ? from : cells[0], ...cells.slice(1)], out = [];
+  for (let i = 0; i < pts.length - 1; ) {
+    let j = pts.length - 1;
+    while (j > i + 1 && !clearLine(b, pts[i], pts[j])) j--;
+    out.push(pts[j]);
+    i = j;
+  }
+  return out;
 }
 function walkTo(tx, tz, n = S.nana, quiet = false) {
-  const b = blocked();
   const sx = Math.floor(n.x), sz = Math.floor(n.z);
-  if (b.has(`${tx},${tz}`)) return quiet || setMsg('거긴 가구가 있어요');
-  const prev = new Map([[`${sx},${sz}`, null]]), q = [[sx, sz]];
-  while (q.length) {
-    const [x, z] = q.shift();
-    if (x === tx && z === tz) break;
-    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + ax, nz = z + az, key = `${nx},${nz}`;
-      if (nx < 0 || nz < 0 || nx >= N || nz >= N || prev.has(key) || (b.has(key) && !(nx === sx && nz === sz))) continue;
-      prev.set(key, [x, z]);
-      q.push([nx, nz]);
-    }
-  }
-  if (!prev.has(`${tx},${tz}`)) return quiet || setMsg('갈 수 있는 길이 없어요');
-  const path = [];
-  for (let c = [tx, tz]; c; c = prev.get(c.join(','))) path.unshift([c[0] + 0.5, c[1] + 0.5]);
-  n.path = path.slice(1);
+  if (blocked().has(`${tx},${tz}`)) return quiet || setMsg('거긴 가구가 있어요');
+  const path = findPath(sx, sz, tx, tz, [n.x, n.z]);
+  if (!path) return quiet || setMsg('갈 수 있는 길이 없어요');
+  n.path = path;
 }
 function step(dt, n = S.nana) {
   if (!n.path.length) {
@@ -1403,7 +1431,7 @@ function viewTap(px, py) {
   if (!(cx >= 0 && cz >= 0 && cx < N && cz < N)) return;
   const me = S.opts.getMe?.();
   if (!me) return;
-  const path = findPath(Math.max(0, Math.min(N - 1, Math.floor(me.x))), Math.max(0, Math.min(N - 1, Math.floor(me.z))), Math.floor(cx), Math.floor(cz));
+  const path = findPath(Math.max(0, Math.min(N - 1, Math.floor(me.x))), Math.max(0, Math.min(N - 1, Math.floor(me.z))), Math.floor(cx), Math.floor(cz), [me.x, me.z]);
   if (!path) return S.opts.onToast?.(blocked().has(`${Math.floor(cx)},${Math.floor(cz)}`) ? '거긴 가구가 있어요' : '갈 수 있는 길이 없어요');
   S.opts.onWalk?.(path);
 }
