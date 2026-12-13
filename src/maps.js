@@ -205,6 +205,17 @@ export function plazaMap(root, world, npcs) {
   }
   // 🏠 마을 집 = 내 방(홈피) 들어가는 문 (제작자 12/13: '내 방'은 홈피만. 자는 건 내 방 침대에서)
   addTarget(m, { type: 'door', pos: world.houseDoor, r: 1.5, label: () => '🏠 내 방 들어가기', act: (g) => g.goRoom() });
+  // 🏙️ ?city=1: 실제 건물 (GPT 23번 ③) — 부동산 = 방 테마 상점(기획 25 5-1, 키라 NPC 전엔 건물을 눌러 엶) · 카페 = 순자 할머니가 문 앞에
+  if (world.city) {
+    const C = world.city;
+    addTarget(m, { type: 'realty', pos: C.realtyDoor, r: 1.6, label: () => '🏠 갸루 부동산 (방 테마)', act: (g) => import('./themeShop.js').then((x) => x.openThemeShop(g)) });
+    const sunja = npcs.find((n) => n.def.id === 'sunja');
+    if (sunja) {
+      sunja.def.home = C.sunjaHome;
+      sunja.group.position.set(...C.sunjaHome);
+      sunja.target = null;
+    }
+  }
   // 🧭 순자 할머니 바로 옆 이정표 — 다가가면 [🧭 맵 이동] → 맵 카드
   // 그림 S-7 이정표: 팻말 [분홍 ←, 민트 →, 크림 ←]
   const post = new THREE.Group();

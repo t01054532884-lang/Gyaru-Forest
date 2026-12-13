@@ -3,6 +3,7 @@ import { mat, mesh, rng, heartGeometry, signTexture } from './util.js';
 import { isWinter } from './winter.js';
 import { cityGround } from './cityGround.js';
 import { cityProps } from './cityProps.js';
+import { cityBuildings } from './cityBuildings.js';
 
 // 🏘️ 마을 건물 그림 (14번 bld-*, 12/13): 상자·원기둥 건물을 그림 판으로 바꿈
 //  public/bld/<id>(-snow).webp — 원본(1254px 안팎)을 투명 여백 잘라 640px 로. 그림 아래 가운데 = 땅에 닿는 자리
@@ -591,6 +592,7 @@ export function buildWorld(scene) {
   const city = typeof location !== 'undefined' && new URLSearchParams(location.search).has('city');
   scene.add(city ? cityGround() : paintGround(paths, ISLAND_R));
   if (city) { const cp = cityProps(scene, colliders); updaters.push((t) => cp.update(t)); } // 거리 소품 (GPT 23번 ②)
+  const cityB = city ? cityBuildings(scene, colliders) : null; // 카페·부동산·배경 상가 (GPT 23번 ③)
 
   return {
     paths,
@@ -598,6 +600,7 @@ export function buildWorld(scene) {
     colliders,
     farmOrigin,
     houseDoor: new THREE.Vector3(-9, 0, -6.3),
+    city: cityB, // 🏙️ ?city=1 일 때만: { cafeDoor, sunjaHome, realtyDoor }
     fountainHeart, // ❄️ 겨울엔 트리로 바꿔 숨김 (winter.js)
     spawn: new THREE.Vector3(0, 0, 4.5),
     update(t, dt) {
