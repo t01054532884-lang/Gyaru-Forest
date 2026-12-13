@@ -289,3 +289,6 @@ body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
 
 /* 📵 토스 앱 친구 (DM 못 받음) */
 .pp-acts button.no-dm { opacity: 0.35; }
+
+/* 🖼️ 앱 아이콘 그림 (14번 ui-*) — 하얀 칸 안에 꽉 차게 */
+.gp-app .gp-ic img.gi { width: 46px; height: 46px; vertical-align: 0; }

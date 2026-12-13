@@ -22,6 +22,23 @@ export function gi(name, emoji = '', cls = '') {
   return u ? `<img class="gi${cls ? ' ' + cls : ''}" src="${u}" alt="${escA(emoji)}" draggable="false">` : escA(emoji);
 }
 
+// 🕓 그림이 곧 올 아이콘 (GPT 요청서 22번: ui-dm·ui-haru·ui-noti·ui-official) — public/icons/<이름>.webp 만 넣으면 코드 수정 없이 바로 그림
+//  파일이 없으면(404·SPA index.html) 그 자리에서 이모지로 바꾸고, 한 번 실패한 이름은 이번 실행 동안 이모지로만 그림
+const MISSING = new Set();
+export function giSoon(name, emoji = '', cls = '') {
+  if (hasIcon(name)) return gi(name, emoji, cls);
+  if (!name || MISSING.has(name)) return escA(emoji);
+  return `<img class="gi${cls ? ' ' + cls : ''}" src="/icons/${escA(name)}.webp" alt="${escA(emoji)}" data-soon="${escA(name)}" draggable="false">`;
+}
+if (typeof window !== 'undefined') {
+  addEventListener('error', (e) => {
+    const im = e.target;
+    if (!(im instanceof HTMLImageElement) || !im.dataset.soon) return;
+    MISSING.add(im.dataset.soon);
+    im.replaceWith(document.createTextNode(im.alt));
+  }, true);
+}
+
 // 아이템 id → 아이콘 이름 (가방·매점·바베큐)
 const FISHY = new Set(['fish', 'fish_minnow', 'fish_carp', 'fish_trout', 'fish_gold']);
 export function itemIcon(id, shiny = false) {

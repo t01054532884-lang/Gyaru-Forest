@@ -6,18 +6,20 @@ import './phone.css';
 import { on, onFeatures, FLAVOR } from './features.js';
 import { createDmApi, errText } from './dmApi.js';
 import { esc, head, soon, ask, clock } from './phoneKit.js';
+import { giSoon } from './icons.js';
 import { DmApp } from './dm.js';
 import { PeopleApp, NotiApp, takeLinksFromUrl, pendingJoin, pendingFriend, clearPendingFriend, friendAcceptText, notiItems, notiCount } from './groups.js';
 
+// [id, 이모지, 이름, 그림 아이콘] — 그림은 14번 아이콘, ui-dm·ui-haru·ui-noti·ui-official 은 그림이 오면 저절로 (없으면 이모지)
 const APPS = [
-  ['dm', '💬', 'DM'],
-  ['haru', '📔', '하루로그'],
-  ['story', '📷', '스토리'],
-  ['album', '🖼️', '사진첩'],
-  ['people', '👭', '친구·모임'],
-  ['noti', '🔔', '알림'],
-  ['official', '🎀', '공식 갸루'],
-  ['settings', '⚙️', '설정'],
+  ['dm', '💬', 'DM', 'ui-dm'],
+  ['haru', '📔', '하루로그', 'ui-haru'],
+  ['story', '📷', '스토리', 'ui-story'],
+  ['album', '🖼️', '사진첩', 'ui-photo'],
+  ['people', '👭', '친구·모임', 'ui-friends'],
+  ['noti', '🔔', '알림', 'ui-noti'],
+  ['official', '🎀', '공식 갸루', 'ui-official'],
+  ['settings', '⚙️', '설정', 'ui-settings'],
 ];
 const SHOTS_KEY = 'garu-roomshots-v1'; // 📸 사진 모드 보관함 (photoMode.js)
 
@@ -202,9 +204,9 @@ export class Phone {
     const badge = (id) => (this.badges[id] ? `<i class="gp-dot">${this.badges[id] > 99 ? '99+' : this.badges[id]}</i>` : '');
     this.screen.innerHTML = `<div class="gp-home">
       <div class="gp-hello">💗 ${esc(this.game.state?.name || '갸루')}의 폰</div>
-      <div class="gp-grid">${APPS.map(([id, ic, nm]) => {
+      <div class="gp-grid">${APPS.map(([id, ic, nm, img]) => {
         const offApp = id === 'dm' && !on('dm');
-        return `<button class="gp-app${offApp ? ' off' : ''}" data-app="${id}"><span class="gp-ic">${ic}${badge(id)}</span><span>${nm}</span></button>`;
+        return `<button class="gp-app${offApp ? ' off' : ''}" data-app="${id}"><span class="gp-ic">${giSoon(img, ic)}${badge(id)}</span><span>${nm}</span></button>`;
       }).join('')}</div></div>`;
   }
 
