@@ -1,5 +1,5 @@
 {
-  "note": "빈 방 그림 room-shell.png 위 좌표 (개발팀이 그림에서 잼). origin = 바닥 맨 뒤 꼭짓점, tile = 바닥 한 칸 마름모 폭·높이, rowH = 벽 한 줄 높이. block = 문·창문이 있는 벽 칸 [u, v]",
+  "note": "빈 방 그림 위 좌표 (img = 기본 리본 핑크 webp) (개발팀이 그림에서 잼). origin = 바닥 맨 뒤 꼭짓점, tile = 바닥 한 칸 마름모 폭·높이, rowH = 벽 한 줄 높이. block = 문·창문이 있는 벽 칸 [u, v]",
   "img": "/room2d/room-shell-ribbon-pink.webp",
   "size": [
     1024,

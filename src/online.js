@@ -84,6 +84,7 @@ export class OnlineNet {
       opened = true;
       this.retry = 0;
       this.fails = 0;
+      this.blocked = null;
       // 30분마다 새 로그인 토큰을 서버에 알려 줌 (귓속말·친구 확인에 쓰임)
       clearInterval(this.authT);
       this.authT = setInterval(async () => {
@@ -102,6 +103,7 @@ export class OnlineNet {
       // 🚪 관리자팀 12/14: 초대 코드(403)·로그인(401)으로 막히면 15초마다 끝없이 다시 붙지 말고 한 번 안내하고 멈춤
       //  (연결이 한 번도 안 열린 채 계속 끊김 = 들어가는 문에서 막힘. 초대 코드가 없으면 2번, 있으면 4번)
       if (!opened && ++this.fails >= (invite ? 4 : 2)) {
+        this.blocked = { kind: invite ? 'server' : 'invite', at: Date.now() };
         this.emit('status', {
           online: false,
           blocked: invite ? 'server' : 'invite',
@@ -132,8 +134,7 @@ export class OnlineNet {
     this.opts.map = map;
     this.opts.ch = ch;
     this.clearPeers();
-    this.fails = 0;
-    this.open();
+    this.reopen();
   }
 
   // 맵을 옮기면 그 맵 방으로 다시 연결
@@ -141,6 +142,15 @@ export class OnlineNet {
     if (!this.opts || this.opts.map === map) return;
     this.opts.map = map;
     this.clearPeers();
+    this.reopen();
+  }
+
+  // 🚪 관리자팀 12/14 성능 점검: 맵을 옮길 때마다 fails = 0 으로 다시 2번씩 붙어서 콘솔에 실패가 쌓임 (12번 오가면 24번)
+  //  → 초대 코드 없이 막힌 거면 맵을 옮겨도 다시 안 붙음 (초대 링크로 새로 들어오면 페이지가 새로 열려 풀림)
+  //  → 서버가 안 받는 거면 맵 옮길 때 1분에 한 번만 다시 해 봄
+  reopen() {
+    const b = this.blocked;
+    if (b && (b.kind === 'invite' || Date.now() - b.at < 60000)) return;
     this.fails = 0;
     this.open();
   }
