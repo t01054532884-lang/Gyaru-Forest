@@ -66,12 +66,14 @@ export function cityProps(root, colliders) {
   // 하트 가로등 + 화분 가로수: 대로 양쪽 인도 (연석에서 0.9칸 안쪽), 번갈아
   for (const sx of [-1, 1]) for (let z = -28; z <= 28; z += 7) {
     if (Math.abs(z) < 8) continue; // 교차로 바로 옆(±7)은 비움 — 서남 모서리 = 모모 동상 자리
-    if (sx < 0 && z === 21) continue; // 가든 밭(-7, 26) 뒤쪽과 겹침 — 밭을 바닥에 눕힌 뒤 허수아비에 화분이 가려졌음 (12/14)
+    if (sx > 0 && z === 28) continue; // 🧹 12/14 버스정류장(6.5, 28.5) 지붕 앞에 가로등이 꽂혀 보여서 뺌
     if (((z + 28) / 7) % 2 === 0) P('lamp-heart', sx * 3.9, z, 0.8, 0.2);
     else P('tree-pot', sx * 4.1, z, 1.3, 0.45);
   }
   // 리본 거리 양쪽 가로등
-  for (const sz of [-1, 1]) for (const x of [-15, -8, 8, 15]) P('lamp-heart', x, sz * 3.9, 0.8, 0.2);
+  // 🧹 12/14 정리: x ±8 은 자판기·벤치·화단·자전거 거치대를 뚫고 서 있어서, (-15, 남)·(15, 북)은 주차한 스포츠카와 겹쳐서 뺌 → 남은 2개
+  P('lamp-heart', -15, -3.9, 0.8, 0.2);
+  P('lamp-heart', 15, 3.9, 0.8, 0.2);
   // 교차로 네 모서리: 보행 신호등(빨강·초록 바뀜) · 차량 신호등 2 · 볼라드
   const peds = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {

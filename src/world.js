@@ -517,8 +517,9 @@ export function buildWorld(scene) {
     fountain.position.set(...CITY.fountain);
     fountain.scale.setScalar(S);
     colliders.push({ x: CITY.fountain[0], z: CITY.fountain[2], r: 1.55 * S });
-    fenceG.position.set(...CITY.garden);
-    for (const k of [-0.3, 0, 0.3]) colliders.push({ x: CITY.garden[0] + k * 7.6, z: CITY.garden[2] - 1.6, r: 1.5 });
+    // 🌱 텃밭 그림은 도시에선 뺌 (제작자 12/14 "도로·거리에 있을 이유가 없어요") — 진짜 가든은 내 방 베란다 화분(gardenScene.js), 이 밭은 장식이라 기능 없음
+    fenceG.removeFromParent();
+    fenceG.traverse((o) => o.isMesh && o.geometry.dispose());
     houseDoor = new THREE.Vector3(CITY.house[0], 0, CITY.house[2] + 2.6);
   }
 

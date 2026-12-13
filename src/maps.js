@@ -126,7 +126,65 @@ function campSign(m, text, x, z, rotY = 0) {
   return g;
 }
 
-const travelTarget = (m, pos, obj) => addTarget(m, { type: 'travel', pos, r: 1.6, obj, label: () => '🧭 맵 이동', act: (g) => g.openWorldMap() });
+// 🧭 이정표: 팻말에 적힌 곳 = 누르면 뜨는 버튼 (관리자팀 12/14 "팻말엔 내 방이 있는데 맵 이동 하나만 떠서 헷갈려요")
+//  [⛲ 마을]·[🏠 내 방]·[♨️ 힐링캠프] = 맵 카드와 같은 반짝 텔레포트(5초), [🧭 맵 이동] = 맵 카드
+//  튜토리얼 잠금은 openWorldMap 이 그대로 지킴 (잠겨 있으면 안내만 뜨고 mode 가 'worldmap' 이 안 됨)
+const DEST_LABEL = { plaza: '⛲ 마을', room: '🏠 내 방', camp: '♨️ 힐링캠프' };
+function goByPost(g, id) {
+  g.endTalk();
+  g.openWorldMap();
+  if (g.mode === 'worldmap') g.startTeleport(id);
+}
+const travelTarget = (m, pos, obj, dests) => {
+  addPostHint(obj);
+  return addTarget(m, {
+    type: 'travel', pos, r: 1.6, obj, label: () => '🧭 이정표 (눌러서 이동)',
+    act: (g) => {
+      if (g.mode !== 'play') return;
+      g.mode = 'dialog';
+      g.ui.dialog('🧭 이정표', '어디로 갈까요? 고르면 반짝이며 5초 뒤에 도착해요.', [
+        ...dests.map((id) => ({ label: DEST_LABEL[id], fn: () => goByPost(g, id) })),
+        { label: '🧭 맵 이동', fn: () => { g.endTalk(); g.openWorldMap(); } },
+        { label: '닫기', fn: () => g.endTalk() },
+      ]);
+    },
+  });
+};
+// 이정표 위 '눌러서 이동' 말풍선 (살짝 위아래로 움직임) — 누를 수 있는 물건이라는 표시
+let hintTex = null;
+function addPostHint(post) {
+  if (!hintTex) {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 84;
+    const c = cv.getContext('2d');
+    const r = 26;
+    c.beginPath();
+    c.moveTo(r + 4, 4); c.arcTo(252, 4, 252, 64, r); c.arcTo(252, 64, 4, 64, r); c.arcTo(4, 64, 4, 4, r); c.arcTo(4, 4, 252, 4, r);
+    c.closePath();
+    c.fillStyle = '#1e1420';
+    c.fill();
+    c.lineWidth = 5;
+    c.strokeStyle = '#ff4fa3';
+    c.stroke();
+    c.beginPath(); // 아래 꼬리
+    c.moveTo(114, 62); c.lineTo(128, 80); c.lineTo(142, 62);
+    c.fillStyle = '#ff4fa3';
+    c.fill();
+    c.font = '900 30px Pretendard, "Apple SD Gothic Neo", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#ffffff';
+    c.fillText('눌러서 이동', 128, 35);
+    hintTex = new THREE.CanvasTexture(cv);
+    hintTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const hint = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.62), new THREE.MeshBasicMaterial({ map: hintTex, transparent: true, depthWrite: false, fog: false }));
+  hint.renderOrder = 5;
+  hint.onBeforeRender = () => (hint.position.y = 3.5 + Math.sin(performance.now() / 380) * 0.07);
+  hint.position.set(0, 3.5, 0.1);
+  post.add(hint);
+}
 
 function tree(color, s = 1, pine = false) {
   const t = new THREE.Group();
@@ -257,7 +315,7 @@ export function plazaMap(root, world, npcs) {
   root.add(post);
   m.colliders.push({ x: post.position.x, z: post.position.z, r: 0.3 });
   m.travelPost = post.position;
-  travelTarget(m, post.position, post);
+  travelTarget(m, post.position, post, ['room', 'camp']);
   m.mini = CITY ? cityMini(world) : {
     x0: -34, x1: 34, z0: -34, z1: 34,
     draw(ctx, P, sc) {
@@ -336,7 +394,7 @@ export function campMap(state) {
     post.position.set(2.4, 0, 9.6);
     R.add(post);
     m.colliders.push({ x: 2.4, z: 9.6, r: 0.3 });
-    travelTarget(m, post.position, post);
+    travelTarget(m, post.position, post, ['plaza', 'room']);
   }
 
   // 밤하늘: 별 + 달

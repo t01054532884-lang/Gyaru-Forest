@@ -117,7 +117,7 @@ const SPOTS = {
   island: { tower: [-2.0, -16.6], board: [3.9, -15.8], dog: [4.4, 5.8], puri: [16.6, 7.6], mag: [-6.2, -1.6],
     neons: [[-3.4, 13.4], [3.4, 13.4], [14.2, 10.6]] },
   city: { tower: [0, -30.2], board: [5.8, -25], dog: [-4.6, 7.4], puri: [-15, -10.5], mag: [-9.5, -10.5],
-    neons: [[-3.7, 10.5], [3.7, 10.5], [3.7, -17.5]] },
+    neons: [[-3.7, 10.5], [3.7, 10.5], [-12.4, -10.9]] }, // '사진 찍자' = 스티커 사진 부스 옆 (12/14: 대로 가 화분 나무와 겹쳐 서 있던 것을 옮김)
 };
 export function addShibuya(m, root, { addTarget, colliders, city = false }) {
   const col = (x, z, r) => colliders.push({ x, z, r });
