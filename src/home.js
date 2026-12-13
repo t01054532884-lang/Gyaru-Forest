@@ -296,35 +296,18 @@ class StoryUI {
     setInterval(() => this.tick(), 1000);
   }
   // 1초마다: 마을·방 + 서버 연결이면 보이기 (처음 보일 때·1분마다 새로 받기), 아니면 숨김
+  // 🙈 제작자 12/14: 위 가운데 '내 스토리' 줄이 위 메뉴(꾸미기·소품함)를 가림 → 줄은 안 보임. 올리기 = 오른쪽 [📖 스토리 올리기],
+  //  친구·모임 스토리 보기 = 2팀 ➕ 스토리 시트 [👀 스토리 구경하기] (storyBrowse.js 가 people 을 채우고 view() 를 부름 — view·people 모양은 그대로)
   tick() {
     const want = !!this.game.net?.ws && STORY_MAPS.has(this.game.mapId);
     this.btn.classList.toggle('hidden', !want);
-    if (!want) return this.hide();
-    if (!this.shown || Date.now() - this.lastFetch > 60000) this.refresh();
-    else this.placeStrip();
+    if (!want) this.hide();
   }
   hide() {
     this.shown = false;
     this.strip.classList.add('hidden');
   }
-  // 좁은 화면(폰 세로): 왼쪽 위 상태 카드(·할 일) 아래, 오른쪽 기둥(?·👥·💗·스토리·미니맵) 왼쪽까지 — HUD 와 안 겹치게
-  placeStrip() {
-    const st = this.strip.style;
-    if (innerWidth > 760) return void (st.top = st.left = st.right = '');
-    let y = 8;
-    for (const sel of ['#hud .card', '#quest']) {
-      const el = document.querySelector(sel);
-      if (!el?.getClientRects().length || getComputedStyle(el).display === 'none') continue;
-      const r = el.getBoundingClientRect();
-      if (r.top < innerHeight * 0.35) y = Math.max(y, r.bottom);
-    }
-    const col = document.querySelector('.top-right')?.getBoundingClientRect();
-    const top = `${Math.round(y + 6)}px`, right = `${Math.round(col ? innerWidth - col.left + 6 : 8)}px`;
-    if (st.top !== top) st.top = top;
-    if (st.right !== right) st.right = right;
-    if (st.left !== '8px') st.left = '8px';
-  }
-  // 24시간 스토리 받기 → 줄 그리기
+  // 24시간 스토리 받기 → people 채우기 (줄은 숨김 — 보기 창 넘기기용)
   async refresh() {
     if (!this.game.net?.ws) return this.hide();
     this.shown = true;
@@ -349,8 +332,6 @@ class StoryUI {
       ? `<button data-i="0" class="st-p st-me has"><span class="ring"><i>${face(me)}</i></span><b class="st-plus" data-new title="스토리 올리기">+</b><small>내 스토리</small></button>`
       : `<button data-new class="st-p st-me"><span class="ring"><i>${esc(this.game.state?.home?.mood?.emoji || '🎀')}</i></span><b class="st-plus">+</b><small>내 스토리</small></button>`;
     this.strip.innerHTML = meBtn + this.people.map((p, i) => (p.mine ? '' : `<button data-i="${i}" class="st-p${unseen(p) ? ' unseen' : ''}"><span class="ring"><i>${face(p)}</i></span><small>${esc(p.nick)}</small></button>`)).join('');
-    this.strip.classList.remove('hidden');
-    this.placeStrip();
   }
   async view(pi, si = 0) {
     const p = this.people?.[pi];
