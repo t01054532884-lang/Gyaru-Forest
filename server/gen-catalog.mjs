@@ -47,7 +47,7 @@ add('body:hair', 'body', BODY_PRICES.hair);
 add('body:skin', 'body', BODY_PRICES.skin);
 add('body:faceShape', 'body', BODY_PRICES.faceShape);
 for (const k of ['eyes', 'nose', 'lips']) add(`body:${k}`, 'body', BODY_PRICES[k]); // 얼굴 파츠 (기획 23 추가 2) — eco_body 는 schema-32
-for (const [id, h] of Object.entries(HAIR_STYLES)) add(`hairstyle:${id}`, 'body', h.price);
+for (const [id, h] of Object.entries(HAIR_STYLES)) if (!h.retired) add(`hairstyle:${id}`, 'body', h.price); // 🙅 retired = 판매 끝 (12/14 updo)
 for (const c of MAKEUP_CATS) add(`makeup:${c.id}`, 'makeup', c.price);
 // 특별 옵션 추가금: makeup:<카테고리>:<옵션> (v1 은 없음, v2 펄·글리터·붙임 속눈썹부터)
 for (const [cat, o] of Object.entries(MAKEUP_OPTION_PRICES)) for (const [k, p] of Object.entries(o)) add(`makeup:${cat}:${k}`, 'makeup', p);
