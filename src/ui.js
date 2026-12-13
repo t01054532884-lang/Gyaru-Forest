@@ -2,6 +2,7 @@ import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIN
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
+import { gi, iconUrl, itemIcon, bbqIcon, buffIcon } from './icons.js'; // 🖼️ 14번 그림 아이콘
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
 export function nameError(v) {
@@ -67,7 +68,7 @@ export class UI {
     $('hud-coins').textContent = s.coins.toLocaleString();
     this.updateEnergy();
     const b = this.game.buff?.();
-    $('hud-buff').textContent = b ? `${BUFFS[b].icon} ${BUFFS[b].name}` : '';
+    $('hud-buff').innerHTML = b ? `${gi(buffIcon(b), BUFFS[b].icon)} ${BUFFS[b].name}` : '';
     $('hud-buff').title = b ? BUFFS[b].desc : '';
     $('hud-buff').classList.toggle('hidden', !b);
     document.body.classList.toggle('has-buff', !!b); // 퀘스트 카드를 한 줄 아래로
@@ -180,6 +181,11 @@ export class UI {
     for (const o of options) {
       const b = document.createElement('button');
       b.textContent = o.label;
+      if (iconUrl(o.icon)) { // 🖼️ 그림 아이콘 (label 앞)
+        const im = document.createElement('img');
+        Object.assign(im, { className: 'gi', src: iconUrl(o.icon), alt: '', draggable: false });
+        b.prepend(im);
+      }
       b.disabled = !!o.disabled;
       if (o.swatch) {
         b.classList.add('sw-opt');
@@ -433,7 +439,7 @@ export class UI {
         const bbq = GRILL[id] ? ` · 캠프에서 구우면 💗+${GRILL_ENERGY[id]}` : '';
         const eat = FOOD[id] ? { label: `😋 ${c.name} 먹기 💗+${FOOD[id]}`, fn: () => g.eat(id) } : null;
         const where = FISH[id] ? '소라에게' : null; // 예전 작물·과일·달걀은 이제 못 팔아요 (기획 13번)
-        entries.push({ icon: c.emoji, count: n, info: `${c.name} ${n}개${where ? ` · ${where} 개당 ${c.sell}💰` : STARS[id] ? ' · 모으면 특별한 걸로 바꿀 수 있어요 (준비 중)' : ''}${FOOD[id] ? ` · 먹으면 💗+${FOOD[id]}` : ' · 못 먹어요'}${bbq}`, eat });
+        entries.push({ icon: gi(itemIcon(id), c.emoji), count: n, info: `${c.name} ${n}개${where ? ` · ${where} 개당 ${c.sell}💰` : STARS[id] ? ' · 모으면 특별한 걸로 바꿀 수 있어요 (준비 중)' : ''}${FOOD[id] ? ` · 먹으면 💗+${FOOD[id]}` : ' · 못 먹어요'}${bbq}`, eat });
       }
     }
 
@@ -545,8 +551,8 @@ export class UI {
     else if (!g.done) {
       st.textContent = `🍢 ${R.name} 굽는 중…`;
       $('camp-prog').style.width = `${Math.min(100, (g.t / GRILL_SEC) * 100).toFixed(0)}%`;
-    } else if (g.burnt) st.textContent = `😵 앗, 새까맣게 타 버렸어요… (${R.name})`;
-    else st.textContent = `${R.emoji} ${R.name} 완성! 타기 전에 먹어요`;
+    } else if (g.burnt) st.innerHTML = `${gi('item-burnt', '😵')} 앗, 새까맣게 타 버렸어요… (${R.name})`;
+    else st.innerHTML = `${gi(bbqIcon(g.id), R.emoji)} ${R.name} 완성! 타기 전에 먹어요`;
   }
 
   // 🎣 낚시 패널 (bite=true면 [당기기]가 반짝)

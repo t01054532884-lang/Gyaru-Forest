@@ -5,6 +5,7 @@
 //   마을·이웃 둘러보기 → 🏘️ 빌리지 시트 · 옷장·소품함 → 내 방 툴바(visit.js RoomBar) · 다이어리 → 📱 📔 하루로그 · 친구 → 📱 👭 친구·모임
 //   단축키: H 내 홈피 · G 가든 · V 빌리지 · P 폰 · J 하루로그 · C·B 옷장(가방) · F 친구 창 그대로
 import { on } from './features.js';
+import { gi } from './icons.js'; // 🖼️ 14번 화면 아이콘
 import { openVillageSheet, openStorySheet } from './barSheets.js';
 
 export class MenuBar {
@@ -14,20 +15,20 @@ export class MenuBar {
     bar.id = 'menubar';
     this.four = on('phone');
     const items = this.four ? [
-      ['home', '🏠', '내 홈피', 'H'],
-      ['garden', '🌷', '가든', 'G', '내 가든'],
-      ['village', '🏘️', '빌리지', 'V', '빌리지 (이웃 둘러보기)'],
-      ['story', '➕', '스토리', '', '스토리 올리기'],
-      ['phone', '📱', '폰', 'P', '갸루 폰 (DM·하루로그·친구·모임)'],
+      ['home', '🏠', '내 홈피', 'H', '', 'ui-home'],
+      ['garden', '🌷', '가든', 'G', '내 가든', 'ui-garden'],
+      ['village', '🏘️', '빌리지', 'V', '빌리지 (이웃 둘러보기)', 'ui-village'],
+      ['story', '➕', '스토리', '', '스토리 올리기', 'ui-story'],
+      ['phone', '📱', '폰', 'P', '갸루 폰 (DM·하루로그·친구·모임)', 'ui-phone'],
     ] : [
-      ['home', '🏠', '내 방', 'H'],
-      ['visit', '💞', '이웃 구경', 'V', '이웃 둘러보기'], // 바에는 짧게 (낮은 창에서 두 줄로 꺾이지 않게), 풀 이름은 툴팁·창 제목
-      ['closet', '👗', '옷장', 'C'],
-      ['trinkets', '🎁', '소품함', 'I'],
+      ['home', '🏠', '내 방', 'H', '', 'ui-home'],
+      ['visit', '💞', '이웃 구경', 'V', '이웃 둘러보기', 'ui-visit'], // 바에는 짧게 (낮은 창에서 두 줄로 꺾이지 않게), 풀 이름은 툴팁·창 제목
+      ['closet', '👗', '옷장', 'C', '', 'ui-closet'],
+      ['trinkets', '🎁', '소품함', 'I', '', 'ui-bag'],
       ['diary', '📔', '다이어리', 'J'],
-      ['friends', '👭', '친구', 'F'],
+      ['friends', '👭', '친구', 'F', '', 'ui-friends'],
     ];
-    bar.innerHTML = items.map(([id, ic, nm, key, full]) => `<button data-m="${id}" title="${full || nm}${key ? ` (${key})` : ''}"><span class="ic">${ic}</span><span class="nm">${nm}</span></button>`).join('');
+    bar.innerHTML = items.map(([id, ic, nm, key, full, img]) => `<button data-m="${id}" title="${full || nm}${key ? ` (${key})` : ''}"><span class="ic">${gi(img, ic)}</span><span class="nm">${nm}</span></button>`).join('');
     bar.onclick = (e) => {
       const id = e.target.closest('[data-m]')?.dataset.m;
       if (id) this.press(id);
@@ -74,7 +75,7 @@ export class MenuBar {
     document.body.classList.toggle('in-room', inRoom);
     const home = this.bar.querySelector('[data-m=home]');
     if (this.four) return this.decorBtn.classList.add('hidden');
-    home.querySelector('.ic').textContent = inRoom ? '🏘️' : '🏠';
+    home.querySelector('.ic').innerHTML = inRoom ? gi('ui-village', '🏘️') : gi('ui-home', '🏠');
     home.querySelector('.nm').textContent = inRoom ? '마을' : '내 방';
     this.decorBtn.classList.add('hidden'); // 꾸미기는 방 툴바(visit.js RoomBar)로 옮김
   }

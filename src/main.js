@@ -48,6 +48,7 @@ import { ambient } from './sfx.js';
 import { Snow, snowOn } from './winter.js';
 import { FeedUI, feedPost } from './feedUI.js';
 import { updateBgm } from './bgm.js';
+import { bbqIcon, gi } from './icons.js'; // 🖼️ 바베큐 메뉴 그림 · 소라 매점 아이콘
 const SHOP_MODES = new Set(['clothshop', 'fancyshop', 'nailshop', 'makeup']); // 🎵 가게 안 곡 (c7)
 import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
@@ -976,7 +977,7 @@ const game = {
       if (!game.hasNeed(r)) continue;
       const parts = Object.keys(r.need).map(nm).join('+');
       const eff = r.buff ? ` · ${BUFFS[r.buff].icon}${BUFFS[r.buff].name}` : '';
-      opts.push({ label: `${r.emoji} ${r.name} (${parts}) 💗${r.energy === 'full' ? '가득' : '+' + r.energy}${eff}`, fn: () => game.startGrill(id) });
+      opts.push({ icon: bbqIcon(id), label: `${bbqIcon(id) ? '' : r.emoji + ' '}${r.name} (${parts}) 💗${r.energy === 'full' ? '가득' : '+' + r.energy}${eff}`, fn: () => game.startGrill(id) });
     }
     opts.push({ label: '그만둘래', fn: () => game.ui.closeDialog() });
     game.ui.dialog('🔥 바베큐', opts.length > 1
@@ -1828,7 +1829,7 @@ function findTarget() {
     const d = n.group.position.distanceTo(p);
     if (d < bd) { bd = d; best = n; }
   }
-  if (best) return { type: 'npc', npc: best, label: `💬 ${best.def.name}와 대화` };
+  if (best) return { type: 'npc', npc: best, label: `${best.def.id === 'sora' ? gi('map-icon-camp-shop', '💬') : '💬'} ${best.def.name}와 대화` };
   let bt = null, btd = Infinity;
   for (const t of cur.targets) {
     if (t.active && !t.active()) continue;

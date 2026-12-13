@@ -1,5 +1,6 @@
 -- 🎵 홈피 곡 상점 (제작자 확정 12/13) — 개발 1팀 초안, ⚠️ 적용 안 함 (제작자 OK 뒤 관리자팀 적용)
 -- 기본 곡 bgm_03 = 모두 가짐 · 코인 곡 bgm_04~06 = 2,000 (가격 초안, 코인 테마와 같은 선) · 루비 곡 = 'bgm_ruby' (자리만, 곡 오면)
+-- (12/13 제작자 OK · 관리자팀 적용 완료 — 끝에 bgm_has revoke 한 줄 더함)
 -- 홈피 곡 저장(home_set 'bgm')은 '가진 곡만' — home_set 은 그대로 두고 homes 표에 트리거로 막음 (schema-23 home_set 을 다시 안 씀)
 -- 순서: 이 파일 → node server/gen-catalog.mjs > docs/supabase-catalog.sql (bgm:<id> 줄이 들어 있어 가격표를 다시 만들어도 생김)
 --   ⚠️ 이 파일보다 catalog.sql 을 먼저 돌리면 catalog_kind_check 에 'bgm' 이 없어 실패함
@@ -75,6 +76,8 @@ create or replace function public.bgm_grant(u uuid, b text, src text) returns vo
 language sql security definer set search_path = public as $$
   insert into bgm_owned (user_id, bgm, source) values (u, b, src) on conflict (user_id, bgm) do nothing $$;
 revoke execute on function public.bgm_grant(uuid, text, text) from public, anon, authenticated;
+-- 다른 사람이 어떤 곡을 가졌는지 엿보지 못하게 (트리거는 security definer 라 그대로 동작) — 12/13 관리자팀 적용 때 더함
+revoke execute on function public.bgm_has(uuid, text) from public, anon, authenticated;
 
 -- ── 홈피 곡 저장: 가진 곡만 (home_set 이 update 할 때 이 트리거가 막음 → home_set 은 'bad' 대신 오류. 화면은 가진 곡만 보여 줘서 보통 안 생김) ──
 create or replace function public.homes_bgm_check() returns trigger
@@ -87,3 +90,5 @@ begin
 end $$;
 drop trigger if exists homes_bgm_check on public.homes;
 create trigger homes_bgm_check before update of bgm on public.homes for each row execute function public.homes_bgm_check();
+
+-- 처음 insert 는 검사 안 해도 됨: home_set 은 insert into homes (owner) 만 하고(bgm = 기본값 bgm_03, 무료) 곡은 그 뒤 update 로 바꿈 — update 에 이 트리거가 걸림

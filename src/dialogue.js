@@ -1,6 +1,7 @@
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
 import { isWinter } from './winter.js';
 import { FISH, CAMP_SHOP } from './items.js';
+import { itemIcon } from './icons.js'; // 🖼️ 매점 재료·생선 그림
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 import { TUT_DONE } from './tutorial.js';
@@ -309,7 +310,8 @@ function soraShop(npc, game, msg) {
     for (const qty of [1, 5]) {
       const cost = it.price * qty;
       opts.push({
-        label: `${it.emoji} ${it.name} ×${qty} · ${cost}💰`,
+        icon: itemIcon(id),
+        label: `${itemIcon(id) ? '' : it.emoji + ' '}${it.name} ×${qty} · ${cost}💰`,
         disabled: s.coins < cost,
         fn: async () => {
           const r = await pay(game, 'eco_buy', { sku: `camp:${id}`, qty }, () => (s.coins < cost ? { error: 'no_money' } : void (s.coins -= cost)));
@@ -333,7 +335,8 @@ function soraSell(npc, game, msg) {
     if (!n) continue;
     total += n * f.sell;
     opts.push({
-      label: `${f.emoji} ${f.name} ${n}개 팔기 · ${n * f.sell}💰`,
+      icon: itemIcon(id),
+      label: `${itemIcon(id) ? '' : f.emoji + ' '}${f.name} ${n}개 팔기 · ${n * f.sell}💰`,
       fn: async () => {
         const r = await pay(game, 'eco_sell', { sku: `fish:${id}`, qty: n }, () => void (s.coins += n * f.sell));
         if (r.error) return soraSell(npc, game, r.msg);

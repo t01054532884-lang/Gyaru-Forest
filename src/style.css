@@ -1021,3 +1021,14 @@ body:has(.overlay:not(.hidden)) #checklist { display: none; }
   #mk-tabs { display: flex; flex: none; overflow-x: auto; gap: 6px; padding: 6px 2px 4px; scrollbar-width: none; }
   #mk-tabs .mk-tab { flex: none; min-width: 72px; padding: 6px 8px; font-size: 12px; }
 }
+/* 🖼️ 14번 그림 아이콘 (icons.js gi) — 이모지 한 글자 크기에 맞춤 */
+img.gi { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3em; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+#menubar .ic img.gi { width: 1.45em; height: 1.45em; vertical-align: -0.35em; }
+.cell .emo img.gi { width: 100%; height: 100%; vertical-align: 0; }
+#dialog-options button img.gi { width: 1.5em; height: 1.5em; margin-right: 4px; vertical-align: -0.45em; }
+.gd-pot .ic img.gi, .gd-crop .ic img.gi { width: 1.35em; height: 1.35em; }
+#hud-buff img.gi { width: 1.4em; height: 1.4em; vertical-align: -0.4em; }
+#action-btn img.gi { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
+#camp-panel img.gi { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
+#btn-settings img.gi { width: 1.6em; height: 1.6em; vertical-align: -0.45em; }
+.feed-ic img.gi { width: 1.7em; height: 1.7em; }

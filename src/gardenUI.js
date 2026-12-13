@@ -5,6 +5,9 @@
 // - 튜토리얼 5단계(심기→물→영양제)·6단계(수확→납품)는 이 화면 안 말풍선·반짝 버튼으로 안내
 import { getSession, rpc } from './auth.js';
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
+import { gi, itemIcon } from './icons.js';
+// 🖼️ 그림 아이콘이 있는 작물(딸기·복숭아, 14번 아이콘)은 그림, 나머지는 이모지 — 반짝이는 -shiny 그림
+const cIc = (id, shiny = false) => { const c = GARDEN_CROPS[id]; if (!c) return ''; const n = id === 'strawberry' || id === 'peach' ? itemIcon(id, shiny) : null; return n ? gi(n, c.icon) : c.icon; };
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (ms) => {
@@ -162,7 +165,7 @@ export class GardenUI {
       const c = p && GARDEN_CROPS[p.crop];
       const rem = this.remain(i);
       pots.push(`<button class="gd-pot${this.sel === i ? ' on' : ''}${p && rem <= 0 ? ' ready' : ''}${this.glowPot === i ? ' tut-glow' : ''}" data-pot="${i}">
-        <span class="ic">${c ? c.icon : '🪴'}</span><span class="nm">${c ? c.name + (p.shiny ? ' ✨' : '') : '빈 화분'}</span>
+        <span class="ic">${c ? cIc(p.crop, p.shiny) : '🪴'}</span><span class="nm">${c ? c.name + (p.shiny ? ' ✨' : '') : '빈 화분'}</span>
         <small>${c ? `<span data-rem="${i}">${rem > 0 ? fmt(rem) : '다 폈다! 🌼'}</span>${p.watered ? ' 💧' : ''}` : '+ 심기'}</small></button>`);
     }
     const lv = st.level || 0, next = R.slots[lv + 1];
@@ -196,14 +199,14 @@ export class GardenUI {
         (tutSeed ? `<button class="gd-crop tut-glow" data-do="tutseed"><span class="ic">🌼</span>데이지<small>처음이라 1분컷 ✌️ · 0💰</small></button>` : '') +
         Object.entries(GARDEN_CROPS).map(([id, c]) => {
           const ok = open.has(id);
-          return `<button class="gd-crop${ok ? '' : ' lock'}" data-do="plant" data-crop="${id}" ${ok ? '' : 'disabled'}><span class="ic">${ok ? c.icon : '🔒'}</span>${c.name}<small>${ok ? `${c.min >= 60 ? c.min / 60 + '시간' : c.min + '분'} · ${c.seed}💰 → ${c.sell}💰` : `수확 ${c.unlock}번이면 열려`}</small></button>`;
+          return `<button class="gd-crop${ok ? '' : ' lock'}" data-do="plant" data-crop="${id}" ${ok ? '' : 'disabled'}><span class="ic">${ok ? cIc(id) : '🔒'}</span>${c.name}<small>${ok ? `${c.min >= 60 ? c.min / 60 + '시간' : c.min + '분'} · ${c.seed}💰 → ${c.sell}💰` : `수확 ${c.unlock}번이면 열려`}</small></button>`;
         }).join('') + '</div>';
       return;
     }
     const c = GARDEN_CROPS[p.crop];
     const rem = this.remain(i);
     if (rem <= 0) {
-      sh.innerHTML = `<div class="gd-title">${c.icon} ${c.name}${p.shiny ? ' ✨ 반짝!' : ''}</div><button class="big gd-act${this.tut === 'harvest' ? ' tut-glow' : ''}" data-do="harvest">✂️ 수확 · 다 폈다! 🌼</button>`;
+      sh.innerHTML = `<div class="gd-title">${cIc(p.crop, p.shiny)} ${c.name}${p.shiny ? ' ✨ 반짝!' : ''}</div><button class="big gd-act${this.tut === 'harvest' ? ' tut-glow' : ''}" data-do="harvest">✂️ 수확 · 다 폈다! 🌼</button>`;
       return;
     }
     // 💧 물
@@ -224,7 +227,7 @@ export class GardenUI {
         ? `<button class="soft gd-act" data-do="buy">🛒 영양제 40💰에 사기</button><small>오늘 ${buyLeft}개 더 살 수 있어</small>`
         : `<button class="soft gd-act" disabled>🛒 영양제</button><small>오늘은 더 못 사. 수확 10번마다 1개 생겨 ✨</small>`;
     }
-    sh.innerHTML = `<div class="gd-title">${c.icon} ${c.name} · 다 자라기까지 <span data-rem="${i}">${fmt(rem)}</span></div>
+    sh.innerHTML = `<div class="gd-title">${cIc(p.crop)} ${c.name} · 다 자라기까지 <span data-rem="${i}">${fmt(rem)}</span></div>
       <div class="gd-row">${water}</div><div class="gd-row">${boost}</div>`;
   }
 
@@ -318,7 +321,7 @@ export class GardenUI {
       const c = GARDEN_CROPS[id];
       if (!c) return '';
       const qty = Math.max(0, Math.min(n, Math.floor(left / c.sell)));
-      return `<button class="gd-crop${this.tut === 'sell' ? ' tut-glow' : ''}" data-do="sell" data-crop="${id}" data-qty="${qty}" data-shiny="${shiny ? 1 : 0}" ${qty ? '' : 'disabled'}><span class="ic">${c.icon}${shiny ? '✨' : ''}</span>${c.name} ×${n}<small>${qty ? `${qty}개 → +${qty * c.sell}💰` : '오늘 납품 끝 💐'}</small></button>`;
+      return `<button class="gd-crop${this.tut === 'sell' ? ' tut-glow' : ''}" data-do="sell" data-crop="${id}" data-qty="${qty}" data-shiny="${shiny ? 1 : 0}" ${qty ? '' : 'disabled'}><span class="ic">${cIc(id, shiny)}${shiny ? '✨' : ''}</span>${c.name} ×${n}<small>${qty ? `${qty}개 → +${qty * c.sell}💰` : '오늘 납품 끝 💐'}</small></button>`;
     }).join('') + '</div>';
   }
 

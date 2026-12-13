@@ -4,6 +4,7 @@
 import { getSession, rpc } from './auth.js';
 import { trialBlocked } from './trial.js';
 import { esc } from './phoneKit.js';
+import { gi } from './icons.js'; // 🖼️ 소식 종류 그림 (14번 10)
 
 async function call(fn, body) {
   const s = await getSession();
@@ -19,12 +20,12 @@ async function call(fn, body) {
 export const feedPost = (kind, payload = {}) => call('feed_post', { kind, payload }).catch(() => null);
 
 const KIND = {
-  room_save: (p) => ['🎀', `방을 새로 꾸몄어요${p.name ? ` · ${p.name}` : ''}`],
-  new_cloth: (p) => ['👗', `새 옷을 샀어요${p.item ? ` · ${p.item}` : ''}`],
-  attendance: (p) => ['📅', `출석 ${p.days || 1}일째!`],
-  voted: () => ['🏆', '이달의 룸 투표를 받았어요'],
-  photo: () => ['📸', '사진을 올렸어요'],
-  month_room: (p) => ['👑', `${p.ym || '지난달'} 이달의 룸 ${p.rank}위!`],
+  room_save: (p) => [gi('ui-roomsave', '🎀'), `방을 새로 꾸몄어요${p.name ? ` · ${p.name}` : ''}`],
+  new_cloth: (p) => [gi('ui-newcloth', '👗'), `새 옷을 샀어요${p.item ? ` · ${p.item}` : ''}`],
+  attendance: (p) => [gi('ui-attendance', '📅'), `출석 ${p.days || 1}일째!`],
+  voted: () => [gi('ui-vote', '🏆'), '이달의 룸 투표를 받았어요'],
+  photo: () => [gi('ui-photo', '📸'), '사진을 올렸어요'],
+  month_room: (p) => [gi('ui-monthroom', '👑'), `${p.ym || '지난달'} 이달의 룸 ${p.rank}위!`],
 };
 const ago = (at) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
@@ -91,8 +92,8 @@ export class FeedUI {
     list.innerHTML = rows.map((r) => {
       const [ic, text] = (KIND[r.kind] || (() => ['✨', '새 기록']))(r.payload || {});
       return `<div class="feed-row" data-id="${r.id}"><span class="feed-ic">${ic}</span><div class="feed-txt"><b>${esc(r.nick || '이웃')}</b> ${esc(text)}<small>${ago(r.at)}</small></div>
-        <button class="feed-like ${r.liked ? 'on' : ''}" data-like="${r.id}">💗 ${r.likes || 0}</button>
-        ${r.mine ? '' : `<button class="feed-go" data-go="${esc(r.uid)}" data-nick="${esc(r.nick || '')}">🏠</button>`}</div>`;
+        <button class="feed-like ${r.liked ? 'on' : ''}" data-like="${r.id}">${gi('ui-like', '💗')} ${r.likes || 0}</button>
+        ${r.mine ? '' : `<button class="feed-go" data-go="${esc(r.uid)}" data-nick="${esc(r.nick || '')}">${gi('ui-visit', '🏠')}</button>`}</div>`;
     }).join('');
     list.onclick = async (e) => {
       const go = e.target.closest('[data-go]');

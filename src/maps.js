@@ -9,6 +9,7 @@ import { createNPC, SORA } from './npcs.js';
 import { STAR } from './items.js';
 import { isWinter, winterArt, lightStringArt } from './winter.js';
 import { addShibuya, signpostArt } from './shibuya.js';
+import { gi } from './icons.js'; // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
 
 export const MAP_INFO = {
   // art = 그림 C-6 맵 카드 (12/13)
@@ -377,7 +378,7 @@ export function campMap(state) {
     R.add(g);
     m.colliders.push({ x: pos.x, z: pos.z, r: 0.45 });
     const seat = { pos, ang, i };
-    addTarget(m, { type: 'seat', pos, r: 1.45, obj: g, label: () => '🔥 불멍하기', act: (game) => game.sitAt(i) });
+    addTarget(m, { type: 'seat', pos, r: 1.45, obj: g, label: () => `${gi('map-icon-camp-fire', '🔥')} 불멍하기`, act: (game) => game.sitAt(i) });
     return seat;
   });
 
@@ -389,7 +390,7 @@ export function campMap(state) {
   R.add(tent);
   m.colliders.push({ x: -6.5, z: -4.5, r: 1.6 });
   m.tentWake = new THREE.Vector3(-5.2, 0, -2.6);
-  addTarget(m, { type: 'tent', pos: new THREE.Vector3(-5.6, 0, -3.3), r: 1.6, obj: tent, label: () => '🏕️ 베이스캠프에서 취침', act: (g) => g.askSleep('camp') });
+  addTarget(m, { type: 'tent', pos: new THREE.Vector3(-5.6, 0, -3.3), r: 1.6, obj: tent, label: () => `${gi('map-icon-camp-tent', '🏕️')} 베이스캠프에서 취침`, act: (g) => g.askSleep('camp') });
   // 🪵 장소마다 표지판 (기획 24-4-1) — 온천 표지판은 온천 만들 때
   campSign(m, '🔥 불멍하기', -1.9, 4.3);
   campSign(m, '🍖 바베큐', 1.9, 4.3);
@@ -448,7 +449,7 @@ export function campMap(state) {
       ripples.material.opacity = 0;
     }
   });
-  addTarget(m, { type: 'fish', pos: m.fishSpot, r: 1.3, label: () => '🎣 낚시하기 (💗1)', act: (g) => g.startFishing() });
+  addTarget(m, { type: 'fish', pos: m.fishSpot, r: 1.3, label: () => `${gi('map-icon-camp-fishing', '🎣')} 낚시하기 (💗1)`, act: (g) => g.startFishing() });
 
   // 🏪 소라 매점 (남서쪽)
   const stall = new THREE.Group();
@@ -492,7 +493,7 @@ export function campMap(state) {
   m.colliders.push({ x: 6.2, z: -5, r: 0.3 }, { x: 9.8, z: -5, r: 0.3 });
   const hamSeat = { pos: new THREE.Vector3(8, 0, -4.6), ang: Math.atan2(8, -4.6), i: m.seats.length, hammock: true };
   m.seats.push(hamSeat);
-  addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => '🌙 해먹에서 쉬기', act: (game) => game.sitAt(hamSeat.i) });
+  addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => `${gi('map-icon-camp-hammock', '🌙')} 해먹에서 쉬기`, act: (game) => game.sitAt(hamSeat.i) });
   campSign(m, '🌙 해먹', 4.4, -3.6, -0.3); // 해먹 그림 앞을 가리지 않게 왼쪽으로
 
   // ♨️ 노천 온천 (기획 24-4, 그림 오기 전 코드로: 돌 테두리 · 김 모락모락 · 물 반짝). 들어가면 어깨까지 잠김 (main.js soakOnsen)
@@ -545,7 +546,7 @@ export function campMap(state) {
       }
     });
     campSign(m, '♨️ 온천', -7.4, -1.6, 0.9);
-    addTarget(m, { type: 'onsen', pos: O, r: RAD + 1.6, obj: og, label: () => '♨️ 온천 들어가기', act: (g) => g.soakOnsen() });
+    addTarget(m, { type: 'onsen', pos: O, r: RAD + 1.6, obj: og, label: () => `${gi('map-icon-camp-onsen', '♨️')} 온천 들어가기`, act: (g) => g.soakOnsen() });
   }
 
   // ⭐ 별보기 언덕 (북쪽) + 별똥별
