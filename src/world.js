@@ -77,7 +77,12 @@ function toArt(g, id, w, sign, dz = 0) {
 
 // 🌳 14번 ⑥ 자연물 그림 (GPT 12/14, server/tools/nature-art.mjs → public/nature/) — 겨울(12/15~1/6)엔 -snow 판
 //  나무·꽃밭·바위 도형을 그림 판으로 (건물 그림과 같은 방식: 아래 가운데 = 땅, +z 카메라 쪽을 봄)
-const NATURE = { 'tree-round': [484, 505], 'tree-round-snow': [493, 512], 'tree-pine': [398, 512], 'tree-pine-snow': [398, 512], flowers: [512, 301], 'flowers-snow': [512, 304], rock: [512, 358], 'rock-snow': [512, 370] };
+const NATURE = {
+  'tree-round': [435, 455], 'tree-round-snow': [444, 460], 'tree-pine': [357, 461], 'tree-pine-snow': [357, 461],
+  'tree-sakura': [453, 451], 'tree-sakura-snow': [457, 458], bush: [457, 295], 'bush-snow': [460, 295],
+  flowerbed: [462, 271], 'flowerbed-snow': [462, 274], rock: [461, 321], 'rock-snow': [461, 333],
+  'cloud-1': [462, 345], 'cloud-2': [463, 183], butterfly: [460, 307],
+};
 const natMat = new Map(), natGeo = new Map();
 function natureArt(kind, w) {
   const name = isWinter() && NATURE[kind + '-snow'] ? kind + '-snow' : kind;
@@ -509,8 +514,10 @@ export function buildWorld(scene) {
     const s = 0.8 + rand() * 0.5;
     // 🌳 그림 나무 (14번 ⑥): 소나무 25% · 둥근 나무 — 벚꽃나무 그림이 오면 분홍 잎 자리에 섞음
     const pine = rand() < 0.25;
-    void leafColors[Math.floor(rand() * leafColors.length)]; // (예전 잎 색 뽑기 — 난수 순서 유지해서 자리 그대로)
-    const tree = natureProp(pine ? 'tree-pine' : 'tree-round', (pine ? 2.0 : 2.7) * s, pine ? 0.4 : 0.36);
+    // 둥근 나무 중 예전 분홍 잎 자리(2/6)는 벚꽃나무 — 잎 색 뽑기 난수 순서를 지켜서 나무 자리는 예전 그대로
+    const sakura = !pine && leafColors[Math.floor(rand() * leafColors.length)].startsWith('#ff');
+    const kind = pine ? 'tree-pine' : sakura ? 'tree-sakura' : 'tree-round';
+    const tree = natureProp(kind, (pine ? 2.0 : 2.8) * s, pine ? 0.4 : 0.36);
     tree.position.set(x, 0, z);
     void rand(); // (예전 회전)
     scene.add(tree);
@@ -524,8 +531,8 @@ export function buildWorld(scene) {
     const spot = randomSpot(5, ISLAND_R - 1.5, 0.2);
     if (!spot) continue;
     const [x, z] = spot;
-    // 🌸 덤불 자리 = 꽃밭 그림 (덤불 그림이 오면 반씩 나눔)
-    const b = natureProp('flowers', 1.3 + rand() * 0.4, 0.45);
+    // 🌿 덤불 그림 (3곳 중 1곳은 꽃밭)
+    const b = natureProp(i % 3 === 2 ? 'flowerbed' : 'bush', 1.3 + rand() * 0.4, 0.45);
     b.position.set(x, 0, z);
     scene.add(b);
     colliders.push({ x, z, r: 0.5 });
@@ -545,7 +552,7 @@ export function buildWorld(scene) {
   for (let i = 0; i < 18; i++) {
     const spot = randomSpot(4.5, ISLAND_R - 1, -0.4);
     if (!spot) break;
-    const f = natureProp('flowers', 0.8 + rand() * 0.35, 0.4);
+    const f = natureProp('flowerbed', 0.8 + rand() * 0.35, 0.4);
     f.position.set(spot[0], 0, spot[1]);
     scene.add(f);
   }
@@ -553,34 +560,26 @@ export function buildWorld(scene) {
   // ── 구름 ───────────────────────────────────
   const clouds = [];
   for (let i = 0; i < 9; i++) {
-    const c = new THREE.Group();
+    // ☁️ 구름 그림 (공 여러 개 → 판 하나)
     const parts = 3 + Math.floor(rand() * 3);
-    for (let k = 0; k < parts; k++) {
-      const p = mesh(new THREE.SphereGeometry(1 + rand() * 0.8, 12, 10), '#ffffff', k * 1.3 - parts * 0.6, rand() * 0.5, (rand() - 0.5) * 1.2, { cast: false });
-      c.add(p);
-    }
+    const c = natureArt(i % 2 ? 'cloud-2' : 'cloud-1', 4 + parts * 1.3);
+    c.material = c.material.clone();
+    c.material.fog = false;
     c.position.set(-60 + rand() * 120, 17 + rand() * 5, -50 + rand() * 80);
     scene.add(c);
     clouds.push(c);
   }
 
   // ── 나비 ───────────────────────────────────
-  const wingMat = [
-    new THREE.MeshBasicMaterial({ color: '#ff9ec4', side: THREE.DoubleSide }),
-    new THREE.MeshBasicMaterial({ color: '#fff3a8', side: THREE.DoubleSide }),
-    new THREE.MeshBasicMaterial({ color: '#c9b3ff', side: THREE.DoubleSide }),
-  ];
+  // 🦋 나비 그림 (날갯짓 = 판 가로 폭을 접었다 폄)
   const butterflies = [];
   for (let i = 0; i < 8; i++) {
     const b = new THREE.Group();
-    const m = wingMat[i % 3];
-    const wg = new THREE.PlaneGeometry(0.16, 0.13);
-    wg.translate(0.08, 0, 0);
-    const L = new THREE.Mesh(wg, m), R = new THREE.Mesh(wg, m);
-    R.scale.x = -1;
-    b.add(L, R);
+    const art = natureArt('butterfly', 0.34);
+    art.position.y = -0.11;
+    b.add(art);
     const spot = randomSpot(3, 22, -2) || [0, 0];
-    b.userData = { L, R, cx: spot[0], cz: spot[1], ph: rand() * 10, sp: 0.4 + rand() * 0.4 };
+    b.userData = { art, cx: spot[0], cz: spot[1], ph: rand() * 10, sp: 0.4 + rand() * 0.4 };
     scene.add(b);
     butterflies.push(b);
   }
@@ -606,10 +605,7 @@ export function buildWorld(scene) {
         const u = b.userData;
         const a = t * u.sp + u.ph;
         b.position.set(u.cx + Math.cos(a) * 2.2, 0.9 + Math.sin(a * 2.3) * 0.35, u.cz + Math.sin(a * 1.4) * 2.2);
-        b.rotation.y = -a;
-        const f = Math.sin(t * 18 + u.ph) * 0.9;
-        u.L.rotation.y = f;
-        u.R.rotation.y = -f;
+        u.art.scale.x = 0.34 * (0.25 + 0.75 * Math.abs(Math.sin(t * 9 + u.ph)));
       }
     },
   };
