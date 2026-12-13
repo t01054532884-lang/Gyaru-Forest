@@ -172,7 +172,8 @@
     "cherry_retro": "/room2d/room-shell-cherry-retro-10.webp",
     "pastel_dream": "/room2d/room-shell-pastel-dream-10.webp",
     "starry_night": "/room2d/room-shell-starry-night-10.webp",
-    "white_xmas": "/room2d/room-shell-white-xmas-10.webp"
+    "white_xmas": "/room2d/room-shell-white-xmas-10.webp",
+    "neon_gyaru": "/room2d/room-shell-neon-gyaru-10.webp"
   },
   "geo": {
     "white_xmas": {
@@ -260,6 +261,183 @@
           ],
           [
             9,
+            3
+          ]
+        ],
+        "left": [
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            8,
+            3
+          ]
+        ]
+      }
+    },
+    "neon_gyaru": {
+      "origin": [
+        638,
+        525
+      ],
+      "tile": [
+        100.6,
+        54.9
+      ],
+      "rowH": 113,
+      "block": {
+        "back": [
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            8,
             3
           ]
         ],
