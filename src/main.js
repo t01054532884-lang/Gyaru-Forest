@@ -16,6 +16,8 @@ import { ProfileCard } from './profileCard.js';
 import { GardenUI } from './gardenUI.js';
 import { buildGarden } from './gardenScene.js';
 import { setFaceScale } from './avatar.js';
+// 💇 schema-47(올림머리 무료 1회) 적용되면 true 로 — 적용 전에 켜면 영수증은 0💰인데 서버는 값을 받음
+const FREE_UPDO_LIVE = false;
 import { setDollCamera } from './doll3d.js';
 import { updateDollStage } from './dollStage.js';
 import { startTrial, endTrial, trialActive, trialBlocked } from './trial.js';
@@ -560,11 +562,15 @@ const game = {
     game.ui.showCloset(true, kind);
     game.refreshAvatar();
   },
+  // 💇 올림머리(판매 끝)인 사람 새 머리 1회 무료 — 온라인 서버 claims 'free:updo' 가 없을 때 (schema-47 적용 전엔 서버가 값을 받아서, 화면도 적용 확인 전엔 안 켬)
+  freeUpdo() {
+    return !!(game.serverOn && FREE_UPDO_LIVE && state.look?.hairStyle === 'updo' && !game.claims?.['free:updo']);
+  },
   async closeCloset(pay = true) {
     const kind = game.ui.closetKind;
     const fo = game.ui.firstOutfit;
     if (kind !== 'first' && pay) {
-      const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft);
+      const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft, { freeUpdo: game.freeUpdo() });
       const total = ch.reduce((a, c) => a + c.price, 0);
       const freeLook = Date.now() - (state.lookChosenAt || 0) < 24 * 3600 * 1000; // 서버: eco_start 후 24시간 0💰
       if (total > state.coins && !freeLook) return game.toast('💸 돈이 모자라요!');
@@ -573,6 +579,10 @@ const game = {
         const nb = bodyOf(draft);
         const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= freeLook ? 0 : total));
         if (r.error) return game.toast(r.msg);
+        if (r.free_updo_used) {
+          game.claims['free:updo'] = true;
+          game.toast('💇 올림머리 무료 바꾸기를 썼어요 ✨');
+        }
         if (r.free_period) {
           state.look = draft;
           game.toast('💇 처음 24시간은 무료! 0💰로 바꿨어요 ✨');

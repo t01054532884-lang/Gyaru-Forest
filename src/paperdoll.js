@@ -95,6 +95,8 @@ const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
 const BACKVIEW = ['long', 'twin', 'bob', 'bun', 'updo'];
+// 그림이 아직 없는 새 헤어(기획 31) → 대신 보일 지금 머리. 그림이 들어오면 REAL·BACKVIEW 에 넣으면 자동으로 진짜 그림
+const HAIR_STAND_IN = { hime: 'long', high_pony: 'twin', side_wave: 'long', two_side_up: 'twin', wolf: 'bob', mori_curl: 'long', side_pony: 'long' };
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
 // 편집본 v1 (관리자팀 7e03d39, 얼굴 비운 기본 몸 B1 위에서 하나씩) — server/tools/extract-all-v1.sh 로 뽑음
 const REAL = {
@@ -401,7 +403,9 @@ const exprOf = (outfit, expr) => expr || (EXPRS.includes(outfit?.expr) ? outfit.
 export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) {
   expr = exprOf(outfit, expr);
   const o = outfit || {};
-  const hs = o.hairStyle || 'long';
+  // 💇 기획 31 새 헤어: 그림(hair_<id>_*)이 오기 전엔 비슷한 지금 머리 그림으로 대신 보임 (에리카 side_wave 등)
+  const hs0 = o.hairStyle || 'long';
+  const hs = REAL['hair_' + hs0] ? hs0 : HAIR_STAND_IN[hs0] || 'long';
   const opt = { dir, frame, hairStyle: hs };
   const top = o.top || { id: 'tee', color: '#ffffff' }, bottom = o.bottom || { id: 'skirt', color: '#ffffff' }, shoes = o.shoes || { id: 'boots', color: '#ffffff' };
   const real = realBody();

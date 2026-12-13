@@ -272,17 +272,18 @@ export class UI {
       const row = section(title);
       for (const [id, v] of Object.entries(table)) {
         if (v.retired && curOf(s.look) !== id) continue; // 🙅 판매 끝난 선택지: 지금 그걸 쓰는 사람한테만 '(지금)'으로 보임
+        if (kind === 'first' && v.isNew && !v.first) continue; // 💇 기획 31: 처음 고르기엔 새 헤어 중 first(히메컷·하이 포니)만
         const b = document.createElement('button');
         b.className = 'chip' + (curOf(L) === id ? ' on' : '');
         const cur = curOf(s.look) === id && kind !== 'first';
         if (v.ready === false) {
           // 그림이 아직 없는 선택지: 보이기만 하고 잠금
-          b.textContent = `🔒 ${v.name}`;
+          b.textContent = `🔒 ${v.name}${v.isNew ? ' · 준비 중' : ''}`;
           b.disabled = true;
           b.title = '준비 중이에요';
           b.style.opacity = '0.5';
         } else {
-          b.textContent = v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
+          b.textContent = (v.isNew ? '🆕 ' : '') + v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
           b.onclick = () => { L[key] = id; rerender(); };
         }
         row.appendChild(b);
@@ -301,7 +302,7 @@ export class UI {
       // 👗 코디 3개 중 하나 (13번 6장 ①) — 누르면 기본 옷 색·머리가 한 번에
       const PRESETS = [
         ['🎀 리본 핑크', { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' }, { hair: '#ffe38a', hairStyle: 'twin' }],
-        ['🖤 블랙 갸루', { top: '#2b2230', bottom: '#2b2230', shoes: '#ffffff' }, { hair: '#fff3c4', hairStyle: 'long' }],
+        ['🖤 블랙 갸루', { top: '#2b2230', bottom: '#2b2230', shoes: '#ffffff' }, { hair: '#fff3c4', hairStyle: HAIR_STYLES.hime.ready === false ? 'long' : 'hime' }], // 기획 31: 블랙 갸루 = 히메컷 (그림 오면 자동)
         ['✨ Y2K 반짝이', { top: '#c9a0ff', bottom: '#9ad8ff', shoes: '#ffb3d9' }, { hair: '#ffb3d9', hairStyle: 'bob' }],
       ];
       const row = section('👗 오늘의 코디 (하나 골라 봐)');
@@ -341,6 +342,12 @@ export class UI {
     } else if (kind === 'hair') {
       swatches(`머리색 (염색 ${BODY_PRICES.hair}💰)`, HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
       chips('헤어스타일', HAIR_STYLES, 'hairStyle', (id) => HAIR_STYLES[id].price);
+      if (g.freeUpdo?.()) {
+        const note = document.createElement('p');
+        note.className = 'hint';
+        note.textContent = '💇 올림머리가 쉬어 가요! 레나 살롱에서 새 머리 하나 무료로 골라 봐 💖';
+        body.appendChild(note);
+      }
     } else if (kind === 'skin') {
       swatches(`피부톤 (${BODY_PRICES.skin}💰)`, SKIN, () => L.skin, (c) => (L.skin = c));
     } else if (kind === 'face') {
@@ -358,7 +365,7 @@ export class UI {
       done.disabled = !!this.nameError();
       return;
     }
-    const ch = bodyChanges(s.look, L);
+    const ch = bodyChanges(s.look, L, { freeUpdo: g.freeUpdo?.() });
     const total = ch.reduce((a, c) => a + c.price, 0);
     const short = total > s.coins;
     rc.classList.remove('hidden');

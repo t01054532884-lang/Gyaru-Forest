@@ -14,7 +14,7 @@ import { esc } from './phoneKit.js';
 
 // ── 기본 프리셋 erika_v1 (28번 2장 표 그대로 — 판매 중인 비싸고 화려한 것만) ──
 export const ERIKA_V1 = {
-  skin: '#e0a47a', hair: '#fff3c4', hairStyle: 'long', faceShape: 'vline',
+  skin: '#e0a47a', hair: '#fff3c4', hairStyle: 'side_wave', faceShape: 'vline',
   makeup: {
     lens: { shape: 'big_glow', color: '#a8742a', big: 'xl', ring: 'dark' },
     shadow: { shape: 'grad3', color: '#ff9ec4', amount: 80, dir: 'tail', pearl: 'sparkle' },

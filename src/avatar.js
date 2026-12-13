@@ -23,6 +23,15 @@ export const CLOTH_COLORS = Object.keys(COLOR_NAMES);
 
 // price: 처음 만들 땐 무료, 이후 헤어살롱에서 바꿀 때 가격
 export const HAIR_STYLES = {
+  // 💇 기획 31 새 헤어 7종 (제작자 12/14 확정, 가격 확정) — 살롱 순서: 새 7종 → 지금 4종. first = 처음 고르기에도 나옴
+  //  ready: false = 그림 오기 전 '🔒 준비 중' (그림 오면 지우기). 서버 가격표 hairstyle:<id> 는 schema-47
+  hime: { name: '히메컷 스트레이트', price: 150, isNew: true, first: true, ready: false },
+  high_pony: { name: '하이 포니테일', price: 180, isNew: true, first: true, ready: false },
+  side_wave: { name: '사이드 볼륨 웨이브', price: 200, isNew: true, ready: false },
+  two_side_up: { name: '갸루 투사이드업', price: 180, isNew: true, ready: false },
+  wolf: { name: '레이어드 울프', price: 160, isNew: true, ready: false },
+  mori_curl: { name: '모리 롱 컬', price: 220, isNew: true, ready: false },
+  side_pony: { name: '사이드 포니', price: 160, isNew: true, ready: false },
   long: { name: '롱 웨이브', price: 60 },
   bob: { name: '단발 보브', price: 80 },
   twin: { name: '트윈테일', price: 120 },
@@ -84,7 +93,8 @@ export const facePart = (look, k) => {
 export const BODY_PRICES = { hair: 100, skin: 150, faceShape: 300, eyes: 300, nose: 200, lips: 200 };
 
 // 샵에서 바꾼 항목과 가격 (영수증용)
-export function bodyChanges(base, draft) {
+// opt.freeUpdo: 올림머리(판매 끝)인 사람의 새 머리 1회 무료 (서버 eco_body claims 'free:updo', schema-47)
+export function bodyChanges(base, draft, opt = {}) {
   const out = [];
   if (base.faceShape !== draft.faceShape) out.push({ label: `💉 얼굴형 → ${FACE_SHAPES[draft.faceShape].name}`, price: BODY_PRICES.faceShape });
   for (const k of ['eyes', 'nose', 'lips']) {
@@ -93,7 +103,10 @@ export function bodyChanges(base, draft) {
   }
   if (base.skin !== draft.skin) out.push({ label: '☀️ 피부톤 변경', price: BODY_PRICES.skin });
   if (base.hair !== draft.hair) out.push({ label: '🎨 염색', price: BODY_PRICES.hair });
-  if (base.hairStyle !== draft.hairStyle) out.push({ label: `💇 ${HAIR_STYLES[draft.hairStyle].name}`, price: HAIR_STYLES[draft.hairStyle].price });
+  if (base.hairStyle !== draft.hairStyle) {
+    const free = opt.freeUpdo && base.hairStyle === 'updo';
+    out.push({ label: `💇 ${HAIR_STYLES[draft.hairStyle].name}${free ? ' (올림머리 무료 1회)' : ''}`, price: free ? 0 : HAIR_STYLES[draft.hairStyle].price });
+  }
   return out;
 }
 
