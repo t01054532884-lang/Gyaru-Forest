@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mat, mesh, rng, heartGeometry, signTexture } from './util.js';
 import { isWinter } from './winter.js';
 import { cityGround } from './cityGround.js';
+import { cityProps } from './cityProps.js';
 
 // 🏘️ 마을 건물 그림 (14번 bld-*, 12/13): 상자·원기둥 건물을 그림 판으로 바꿈
 //  public/bld/<id>(-snow).webp — 원본(1254px 안팎)을 투명 여백 잘라 640px 로. 그림 아래 가운데 = 땅에 닿는 자리
@@ -587,7 +588,9 @@ export function buildWorld(scene) {
 
   // 🌱 손그림 땅 (길·광장까지 다 모은 뒤 한 장으로)
   // 🏙️ ?city=1: 도시 바닥 미리보기 (기획 25 1단계 — 건물·NPC 자리 옮기기 전이라 기본은 아직 잔디 섬)
-  scene.add(typeof location !== 'undefined' && new URLSearchParams(location.search).has('city') ? cityGround() : paintGround(paths, ISLAND_R));
+  const city = typeof location !== 'undefined' && new URLSearchParams(location.search).has('city');
+  scene.add(city ? cityGround() : paintGround(paths, ISLAND_R));
+  if (city) { const cp = cityProps(scene, colliders); updaters.push((t) => cp.update(t)); } // 거리 소품 (GPT 23번 ②)
 
   return {
     paths,

@@ -15,7 +15,8 @@ import { natureProp } from './world.js'; // 🌲 14번 ⑥ 소나무 그림 // �
 export const MAP_INFO = {
   // art = 그림 C-6 맵 카드 (12/13)
   room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸', art: '/camp/map-card-room.webp' },
-  plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을', art: '/camp/map-card-plaza.webp' },
+  // 🏙️ ?city=1 미리보기에선 도시 맵 카드 (GPT 23번 ②)
+  plaza: { name: '마을', emoji: '⛲', desc: '이웃들과 샵이 모인 파스텔 마을', art: typeof location !== 'undefined' && new URLSearchParams(location.search).has('city') ? '/city/map-card-city.webp' : '/camp/map-card-plaza.webp' },
   camp: { name: '힐링캠프', emoji: '🔥', desc: '불멍 · 온천 · 해먹 · 바베큐', art: '/camp/map-card-camp.webp' },
 };
 // 맵 카드 '지금 있는 사람 수': 서버 /channels?map= 의 채널 인원 합 (내 방은 없음). 그림 C-6 오면 MAP_INFO[id].art = '/ui/map-<id>.png'
