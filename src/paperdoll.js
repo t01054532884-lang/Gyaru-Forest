@@ -449,7 +449,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
         L.push({ n: 6, name: 'eyeShape', part: { ...REAL.part('eyes', eyeId), mask: null } });
       } else L.push({ n: 6, name: 'eyes', part: REAL.eyes[expr] || REAL.eyes.basic, color: withDefault(o.makeup).lens.color });
       const noseId = facePart(o, 'nose');
-      if (noseId !== FACE_PARTS.nose.def) L.push({ n: 6, name: 'nose', part: { ...REAL.part('nose', noseId), mask: null } });
+      if (noseId !== FACE_PARTS.nose.def || FACE_PARTS.nose.list[noseId]?.layer) L.push({ n: 6, name: 'nose', part: { ...REAL.part('nose', noseId), mask: null } });
       const lipsId = facePart(o, 'lips');
       if (lipsId !== FACE_PARTS.lips.def) L.push({ n: 6, name: 'lips', part: { ...REAL.part('lips', lipsId), skin: null }, color: withDefault(o.makeup).lip.color });
       // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
