@@ -231,6 +231,37 @@ export function plazaMap(root, world, npcs) {
   return m;
 }
 
+// 🏕️ 캠프 소품 그림 (14번 c-camp2, 12/13): public/camp/<id>.webp — server/tools/camp-art.mjs 가 투명 둘레 잘라 요청서 크기로
+//  판 하나: 원점 = 그림 아래 가운데. face = true 면 늘 카메라 쪽으로 돌아섬(불멍·온천처럼 옆에서 보는 화면용), 아니면 +z 고정
+const SHOP_SIGN_Y = 0.15;
+const CAMP_ART = { 'camp-fire-1': [192, 256], 'camp-log-seat': [384, 173], 'camp-skewer': [107, 128], 'camp-tent': [512, 422], 'camp-tent-snow': [512, 430], 'camp-dock': [768, 413], 'camp-bobber': [46, 64], 'camp-shop-sora': [444, 512], 'camp-hammock': [640, 360] };
+const campTex = new Map();
+function campTexture(id) {
+  if (!campTex.has(id)) {
+    const t = new THREE.TextureLoader().load(`/camp/${id}.webp`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    campTex.set(id, t);
+  }
+  return campTex.get(id);
+}
+function campArt(id, w, { face = false, color = '#e6e0f0', y = 0 } = {}) {
+  const [pw, ph] = CAMP_ART[id];
+  const h = (w * ph) / pw;
+  const geo = new THREE.PlaneGeometry(w, h);
+  geo.translate(0, h / 2 + y, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: campTexture(id), transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, color }));
+  if (face) {
+    const wp = new THREE.Vector3();
+    m.onBeforeRender = (r, sc, cam) => {
+      m.parent?.getWorldPosition(wp);
+      const yaw = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z) - (m.parent?.rotation.y || 0);
+      m.rotation.y = yaw;
+    };
+  }
+  return m;
+}
+
 // ── 힐링캠프: 밤하늘 · 모닥불 · 통나무 의자 ─────────────
 export function campMap(state) {
   const m = baseMap('camp');
@@ -278,24 +309,11 @@ export function campMap(state) {
     const a = (k / 10) * Math.PI * 2;
     fire.add(mesh(new THREE.DodecahedronGeometry(0.24), '#9a8fa3', Math.cos(a) * 0.9, 0.12, Math.sin(a) * 0.9));
   }
-  for (let k = 0; k < 3; k++) {
-    const lg = mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.3, 8), '#7a5236', 0, 0.2, 0);
-    lg.rotation.set(Math.PI / 2 - 0.35, (k / 3) * Math.PI * 2, 0, 'YXZ');
-    fire.add(lg);
-  }
-  const flameMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
-  const flames = [
-    [0.42, 1.1, '#ff5a1f', 0.85, 0, 0],
-    [0.3, 0.9, '#ff9a3c', 0.9, 0.12, 0.05],
-    [0.28, 0.85, '#ff9a3c', 0.9, -0.12, -0.06],
-    [0.18, 0.65, '#ffe38a', 0.95, 0, 0],
-  ].map(([r, h, c, o, x, z]) => {
-    const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), flameMat(c, o));
-    f.geometry.translate(0, h / 2, 0);
-    f.position.set(x, 0.25, z);
-    fire.add(f);
-    return f;
-  });
+  // 그림 camp-fire-1~4: 장작 자리가 같은 4프레임 → 0.11초마다 바꿔 끼워 타오르게 (네 장을 같은 테두리로 잘라 안 흔들림)
+  const fireFrames = [1, 2, 3, 4].map((i) => campTexture(`camp-fire-${i}`));
+  const fireArt = campArt('camp-fire-1', 1.5, { face: true, color: '#ffffff' });
+  fireArt.position.y = 0.02;
+  fire.add(fireArt);
   // 불씨 파티클
   const EN = 60, ep = new Float32Array(EN * 3), ev = [];
   for (let i = 0; i < EN; i++) ev.push({ life: rand() * 2, sp: 0.6 + rand() * 0.8, ox: (rand() - 0.5) * 0.6, oz: (rand() - 0.5) * 0.6, ph: rand() * 6 });
@@ -309,11 +327,7 @@ export function campMap(state) {
   R.add(fireLight);
   m.colliders.push({ x: 0, z: 0, r: 1.15 });
   m.updaters.push((t, dt) => {
-    flames.forEach((f, k) => {
-      const n = Math.sin(t * (11 + k * 3) + k) * 0.5 + Math.sin(t * (17 + k) + k * 2) * 0.5;
-      f.scale.set(1 + n * 0.08, 1 + n * 0.22, 1 + n * 0.08);
-      f.rotation.y = t * (0.6 + k * 0.3);
-    });
+    fireArt.material.map = fireFrames[Math.floor(t / 0.11) % 4];
     fireLight.intensity = 11 + Math.sin(t * 9) * 1.4 + Math.sin(t * 23) * 0.8 + Math.sin(t * 3.1) * 0.9; // 은은한 깜빡임
     for (let i = 0; i < EN; i++) {
       const e = ev[i];
@@ -329,43 +343,30 @@ export function campMap(state) {
   });
 
   // 바베큐 꼬치 (구울 때만 보임)
+  // 그림 camp-skewer (마시멜로 꼬치) — 구울수록 노릇노릇 → 타면 까맣게 (색을 곱해서)
   const skewer = new THREE.Group();
-  skewer.position.set(0, 1.25, 0);
-  const stick = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 6), '#c98a5e', 0, 0, 0);
-  stick.rotation.z = Math.PI / 2;
-  skewer.add(stick);
-  const foodMat = new THREE.MeshToonMaterial({ color: '#ffffff' });
-  for (const x of [-0.25, 0, 0.25]) {
-    const f = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), foodMat);
-    f.position.x = x;
-    skewer.add(f);
-  }
+  skewer.position.set(0.35, 1.0, 0.25);
+  const skewerArt = campArt('camp-skewer', 0.7, { face: true, color: '#ffffff' });
+  skewer.add(skewerArt);
+  const foodMat = skewerArt.material;
   skewer.visible = false;
   R.add(skewer);
-  const raw = new THREE.Color(), cooked = new THREE.Color('#b0703f');
+  const cooked = new THREE.Color('#d9a066');
   m.setGrill = (color, prog = 0) => {
     skewer.visible = !!color;
     if (!color) return;
-    raw.set(color);
-    foodMat.color.copy(raw).lerp(cooked, Math.min(1, prog) * 0.45);
-    if (prog > 1.5) foodMat.color.set('#3a2a22'); // 탄 음식
+    foodMat.color.set('#ffffff').lerp(cooked, Math.min(1, prog) * 0.6);
+    if (prog > 1.5) foodMat.color.set('#5a4038'); // 탄 음식
   };
-  m.updaters.push((t) => (skewer.rotation.x = t * 2));
+  m.updaters.push((t) => (skewer.position.y = 1.0 + Math.sin(t * 2) * 0.03));
 
   // 통나무 의자 4개
   m.seats = [0.8, -0.8, Math.PI - 0.8, Math.PI + 0.8].map((ang, i) => {
     const pos = new THREE.Vector3(Math.sin(ang) * 2.8, 0, Math.cos(ang) * 2.8);
+    // 그림 camp-log-seat (3:2 판) — 둘러앉은 자리마다 카메라 쪽을 보는 통나무
     const g = new THREE.Group();
     g.position.copy(pos);
-    g.rotation.y = ang;
-    const lg = mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.5, 12), '#9c6a46', 0, 0.28, 0);
-    lg.rotation.z = Math.PI / 2;
-    g.add(lg);
-    for (const s of [-1, 1]) {
-      const cap = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 12), '#e8c79a', 0.76 * s, 0.28, 0);
-      cap.rotation.z = Math.PI / 2;
-      g.add(cap);
-    }
+    g.add(campArt('camp-log-seat', 1.6, { face: true }));
     R.add(g);
     m.colliders.push({ x: pos.x, z: pos.z, r: 0.45 });
     const seat = { pos, ang, i };
@@ -376,21 +377,8 @@ export function campMap(state) {
   // 텐트 (여기서 자면 캠프에서 아침)
   const tent = new THREE.Group();
   tent.position.set(-6.5, 0, -4.5);
-  tent.rotation.y = 0.9;
-  const tb = mesh(new THREE.ConeGeometry(2, 2.4, 4), '#ffb3d9', 0, 1.2, 0);
-  tb.rotation.y = Math.PI / 4;
-  tent.add(tb);
-  tent.add(mesh(new THREE.BoxGeometry(0.8, 1.2, 0.05), '#6b3a5a', 0, 0.6, 1.42));
-  if (isWinter()) { // ❄️ 눈 덮인 텐트 + 꼭대기 전구 (기획 24-4-3)
-    const cap = snowCap(new THREE.ConeGeometry(1.05, 1.0, 4), 1.95);
-    cap.rotation.y = Math.PI / 4;
-    tent.add(cap);
-    const s = lightString(new THREE.Vector3(-1.9, 0.25, 1.9), new THREE.Vector3(0, 2.3, 0), 10, 0.15);
-    tent.add(s.group);
-    const s2 = lightString(new THREE.Vector3(1.9, 0.25, 1.9), new THREE.Vector3(0, 2.3, 0), 10, 0.15);
-    tent.add(s2.group);
-    m.updaters.push((t) => { s.update(t); s2.update(t); });
-  }
+  // 그림 camp-tent (겨울 12/15~1/6 은 camp-tent-snow)
+  tent.add(campArt(isWinter() ? 'camp-tent-snow' : 'camp-tent', 3.8));
   R.add(tent);
   m.colliders.push({ x: -6.5, z: -4.5, r: 1.6 });
   m.tentWake = new THREE.Vector3(-5.2, 0, -2.6);
@@ -415,15 +403,20 @@ export function campMap(state) {
   moonGlow.position.set(10.6, 0.04, 1.6);
   R.add(moonGlow);
   m.colliders.push({ x: 9.6, z: 3, r: 3.3 });
-  for (let k = 0; k < 5; k++) R.add(mesh(new THREE.BoxGeometry(0.4, 0.08, 1.2), '#a0703f', 5.0 + k * 0.42, 0.06, 3, { receive: true }));
-  for (const z of [2.45, 3.55]) R.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6), '#7a5236', 6.9, 0.2, z));
+  { // 그림 camp-dock: 땅에 눕히고 세로를 1/sin(40°) 늘림(온천과 같은 방법) → 화면에선 그린 시점 그대로. 낚시 자리(6.3, 3)가 부두 위
+    const DW = 3.4, DD = (DW * 413) / 768 / Math.sin(Math.atan2(11, 13));
+    const dock = new THREE.Mesh(new THREE.PlaneGeometry(DW, DD), new THREE.MeshBasicMaterial({ map: campTexture('camp-dock'), transparent: true, alphaTest: 0.35, color: '#e6e0f0' }));
+    dock.rotation.x = -Math.PI / 2;
+    dock.position.set(6.3, 0.05, 3.1);
+    dock.renderOrder = 1;
+    R.add(dock);
+  }
   campSign(m, '🎣 낚시', 4.6, 1.4, -0.3);
   m.fishSpot = new THREE.Vector3(6.3, 0, 3);
   m.fishFace = Math.PI / 2; // 동쪽(호수)을 봄
   // 찌 (낚시할 때만)
   const bobber = new THREE.Group();
-  bobber.add(mesh(new THREE.SphereGeometry(0.09, 10, 8), '#ff4d4d', 0, 0.05, 0));
-  bobber.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), '#ffffff', 0, -0.02, 0));
+  bobber.add(campArt('camp-bobber', 0.26, { face: true, color: '#ffffff', y: -0.06 })); // 그림 camp-bobber, 아랫부분은 물에 잠김
   bobber.position.set(8.6, 0.05, 3);
   bobber.visible = false;
   R.add(bobber);
@@ -452,45 +445,48 @@ export function campMap(state) {
 
   // 🏪 소라 매점 (남서쪽)
   const stall = new THREE.Group();
-  stall.position.set(-6.8, 0, 6.2);
-  stall.rotation.y = Math.PI / 4;
-  stall.add(mesh(new THREE.BoxGeometry(2.2, 0.9, 0.9), '#e8c79a', 0, 0.45, 0, { receive: true }));
-  stall.add(mesh(new THREE.BoxGeometry(2.3, 0.07, 1.0), '#ff9a3c', 0, 0.92, 0));
-  for (const [x, z] of [[-1.05, -0.4], [1.05, -0.4], [-1.05, 0.4], [1.05, 0.4]]) stall.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 6), '#a0703f', x, 1.05, z));
-  for (let i = 0; i < 5; i++) {
-    const s = mesh(new THREE.BoxGeometry(0.46, 0.05, 1.3), i % 2 ? '#ffffff' : '#2f8f6a', -0.92 + i * 0.46, 2.15, 0.1);
-    s.rotation.x = 0.25;
-    stall.add(s);
+  // 그림 camp-shop-sora — 온천 화면(온천 둘레 5.2 거리에서 내려다보는 카메라)에 지붕이 겹치지 않게 온천에서 6.3 넘게 떨어진 자리
+  stall.position.set(-6.6, 0, 7.4);
+  const shopArt = campArt('camp-shop-sora', 2.9);
+  stall.add(shopArt);
+  { // 위 빈 나무 간판에 가게 이름 (간판 가운데 = 그림 위에서 15%, 폭 40%)
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 64;
+    const c = cv.getContext('2d');
+    c.font = '900 34px "Jua", "Apple SD Gothic Neo", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineWidth = 6;
+    c.strokeStyle = '#fff6ea';
+    c.strokeText('소라네 매점', 128, 34);
+    c.fillStyle = '#8a4a2a';
+    c.fillText('소라네 매점', 128, 34);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const H = (2.9 * 512) / 444;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.29), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sign.position.set(0, H * (1 - SHOP_SIGN_Y), 0.02);
+    stall.add(sign);
   }
-  for (let i = 0; i < 4; i++) stall.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 10), ['#fff6f0', '#c9603f', '#ffd54a', '#ff9ec4'][i], -0.7 + i * 0.45, 1.06, 0));
-  const shopSign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42), new THREE.MeshBasicMaterial({ map: signTexture('소라네 매점', '#2f8f6a', '#ffffff'), side: THREE.DoubleSide }));
-  shopSign.position.set(0, 1.85, 0.75);
-  shopSign.rotation.x = -0.2;
-  stall.add(shopSign);
   const shopLight = new THREE.PointLight('#ffcf7a', 6, 8, 1.4);
-  shopLight.position.set(0, 1.8, 0.6);
+  shopLight.position.set(0, 1.8, 0.8);
   stall.add(shopLight);
   R.add(stall);
-  m.colliders.push({ x: -6.8, z: 6.2, r: 1.2 });
+  m.colliders.push({ x: -7.2, z: 7.4, r: 0.8 }, { x: -6.0, z: 7.4, r: 0.8 });
   const sora = createNPC(SORA, R);
   m.npcs = [sora];
 
   // 🛏️ 해먹 (북동쪽, 앉아서 쉬기 — 기력 조금씩)
   const ham = new THREE.Group();
   ham.position.set(8, 0, -5);
-  { // 그림 C-7 camp-hammock-night (나무 두 그루 + 해먹, 둥근 별밤 배경은 투명하게 뺀 판) — 카메라 쪽(+z)을 보는 판
-    const tex = new THREE.TextureLoader().load('/camp/hammock.webp');
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: '#e6e0f0' }));
-    pl.position.set(0, 1.5, -0.2); // 그림 아래 풀밭(위에서 85%)이 땅에 닿게
-    ham.add(pl);
-  }
+  ham.add(campArt('camp-hammock', 4.6)); // 그림 camp-hammock (나무 두 그루 + 해먹) — 임시 해먹(C-7 별밤 그림) 대신
   R.add(ham);
-  m.colliders.push({ x: 6.5, z: -5, r: 0.25 }, { x: 9.5, z: -5, r: 0.25 });
+  m.colliders.push({ x: 6.2, z: -5, r: 0.3 }, { x: 9.8, z: -5, r: 0.3 });
   const hamSeat = { pos: new THREE.Vector3(8, 0, -4.6), ang: Math.atan2(8, -4.6), i: m.seats.length, hammock: true };
   m.seats.push(hamSeat);
   addTarget(m, { type: 'seat', pos: hamSeat.pos, r: 1.6, obj: ham, label: () => '🌙 해먹에서 쉬기', act: (game) => game.sitAt(hamSeat.i) });
-  campSign(m, '🌙 해먹', 6.4, -3.2, -0.3);
+  campSign(m, '🌙 해먹', 4.4, -3.6, -0.3); // 해먹 그림 앞을 가리지 않게 왼쪽으로
 
   // ♨️ 노천 온천 (기획 24-4, 그림 오기 전 코드로: 돌 테두리 · 김 모락모락 · 물 반짝). 들어가면 어깨까지 잠김 (main.js soakOnsen)
   {
