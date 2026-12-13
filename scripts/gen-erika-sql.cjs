@@ -89,7 +89,7 @@ commit;
 -- ✅ 확인 (SQL 편집기는 auth.uid() 가 없어서 profile_look 이 null 을 줘요 → 아래 첫 줄은 운영자로 로그인한 화면/세션에서,
 --    또는 set local role authenticated + request.jwt.claims 로 운영자 uid 를 넣고 돌려요)
 -- select public.profile_look((select id from profiles where is_official));
---   기대: hairStyle 'updo' · faceShape 'vline' · dress velvet_party · legs fishnet · shoes buckle_boots · hand chain_bag · acc tiara_heart · neck pearl_necklace · top/bottom null
+--   기대: hairStyle '${body.hairStyle}' · faceShape '${body.faceShape}' · dress velvet_party · legs fishnet · shoes buckle_boots · hand chain_bag · acc tiara_heart · neck pearl_necklace · top/bottom null
 -- 로그인 없이 볼 때 (같은 내용을 표로):
 select p.nickname, e.body, e.makeup->'lens' as lens,
        (select jsonb_object_agg(w.key, (select i->>'id' from jsonb_array_elements(e.items) i where (i->>'uid') = w.value::text))
