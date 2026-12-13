@@ -190,7 +190,8 @@ const R2D = [
   ['wall_garland_lights', 'WALL_Garland_Lights_A', 'wall', [2, 1], '전구 가랜드', 180, 0, { newLine: 4, winter: true, shear: false, scale: 1.7, light: true }],
   ['wall_snow_window', 'WALL_Snow_Window_A', 'wall', [2, 2], '눈 스프레이 창문', 250, 0, { newLine: 4, winter: true, shear: false, scale: 1.3, overDecor: true }],
   ['wall_wreath', 'WALL_Wreath_Ribbon_A', 'wall', [1, 1], '리본 리스', 120, 0, { newLine: 4, winter: true, shear: false, scale: 1.3 }],
-  // 🎁 고급 테마 보너스 소품 (기획 30번 2·5번 표) — theme: 테마 id. 상점에선 안 팔고(isOpen false · 가격 0) 테마를 산 사람 소품함에만 (서버가 같은 거래 안에 지급)
+  // 🎁 테마 보너스 소품 (기획 30번 2·5번 표) — theme: 테마 id. 가격 0 · isOpen false (찜·추천에 안 나옴), 팬시숍엔 '🎁 ○○ 테마를 사면 받아요'로만 보임 (제작자 12/14)
+  //   제작자 12/14 규칙: 고급 테마 = 4~5개 · 코인 테마 = 기본 0개 (주더라도 1~2개)
   ['neon_bed_leopard', 'FUR_Neon_Bed_Leopard_A', 'floor', [3, 2], '네온 호피 침대', 0, 0, { theme: 'neon_gyaru', sit: true }],
   ['neon_vanity', 'FUR_Neon_Vanity_A', 'floor', [2, 1], '네온 조명 화장대', 0, 0, { theme: 'neon_gyaru', surfaceK: 0.42, light: true }],
   ['neon_rack', 'FUR_Neon_Rack_A', 'floor', [2, 1], '네온 옷걸이 행거', 0, 0, { theme: 'neon_gyaru' }],
