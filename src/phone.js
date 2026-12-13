@@ -8,6 +8,7 @@ import { createDmApi, errText } from './dmApi.js';
 import { esc, head, soon, ask, clock } from './phoneKit.js';
 import { giSoon } from './icons.js';
 import { DmApp } from './dm.js';
+import { openErikaCoord, warmOfficial } from './erikaCoord.js'; // 👗 에리카 코디 카드 (28번 2-6)
 import { PeopleApp, NotiApp, takeLinksFromUrl, pendingJoin, pendingFriend, clearPendingFriend, friendAcceptText, notiItems, notiCount } from './groups.js';
 
 // [id, 이모지, 이름, 그림 아이콘] — 그림은 14번 아이콘, ui-dm·ui-haru·ui-noti·ui-official 은 그림이 오면 저절로 (없으면 이모지)
@@ -41,6 +42,9 @@ export class Phone {
       setInterval(() => !this.isOpen && this.refreshBadges(), 60000);
     }
     onFeatures(() => this.isOpen && this.render());
+    // 👗 에리카 코디 카드: 어디서든 game.openErikaCoord() (프로필 카드·DM·공식 갸루 앱)
+    game.openErikaCoord = (o) => openErikaCoord(game, this, o);
+    if (this.api?.kind === 'mock') warmOfficial(game, this.api);
     // 👭 모임 초대 링크(?group=코드)로 들어왔으면: 닉네임·로그인 뒤 게임 화면에서 미리보기를 한 번 엶
     // 🏘️ 마을에서 만날 친구가 없으면 한 번 안내 (OnlineNet 'village' — 연결이 바뀌어도 다시 붙음)
     setInterval(() => this.watchNet(), 2000);
@@ -224,11 +228,13 @@ export class Phone {
       <b>${esc(off.nick)} <i class="off-badge">공식 ✔</i></b>
       <p>${me ? '내가 공식 운영자 계정이에요 🎀<br/>이용자들의 문의는 💬 DM 목록으로 와요.' : '갸루 빌리지 운영자예요 💗<br/>개선사항이나 문의사항은 DM으로 알려 주세요!'}</p></div>
       <div class="gp-row-btns">${!me && on('dm') ? '<button class="main" data-a="ask">💬 문의하기</button>' : ''}<button data-a="visit">🏠 방 구경</button></div>
+      <button class="gp-wide soft" data-a="coord">👗 에리카 코디 보기 — 입어 보고 따라 사기</button>
       ${hidden ? '<button class="gp-wide soft" data-a="show">👭 친구 목록에 다시 보이기</button>' : ''}
       <p class="gp-note">운영자는 친구 공개 글을 보지 않아요. DM은 문의 답변에만 써요.</p></div>`;
     s.querySelector('.off-wrap').onclick = async (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a === 'ask') return this.dmWith(off.uid);
+      if (a === 'coord') return this.game.openErikaCoord();
       if (a === 'visit') {
         if (this.api.kind === 'mock') return this.game.toast('🧪 (가짜 데이터) 공식 갸루의 룸 — 서버가 연결되면 진짜로 구경 가요');
         return this.leaveThen(() => this.game.visitRoom(off.uid, off.nick));
@@ -315,6 +321,10 @@ export class Phone {
     if (net?.opts && this.api?.setPlatform && !this.platformSent) {
       this.platformSent = true;
       this.api.setPlatform(FLAVOR);
+    }
+    if (net?.opts && !this.offWarm) {
+      this.offWarm = true; // 공식(에리카) uid 미리 받기 — 프로필 카드에 [👗 코디 보기]
+      warmOfficial(this.game, this.api);
     }
     if (!net?.on || net === this.netSeen) return;
     this.netSeen = net;

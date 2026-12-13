@@ -82,6 +82,7 @@ export class ProfileCard {
       if (e.target === el) return this.close();
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a === 'close') return this.close();
+      if (a === 'erika') return this.close(), g.openErikaCoord?.(); // 👗 2팀 에리카 코디 카드
       if (a === 'home') return this.close(), mine ? g.home?.openPanel?.() : g.visitRoom?.(uid, who.nick);
       if (a === 'zoom') return this.setView(this.view === 'upper' ? 'full' : 'upper');
       if (a?.startsWith('view:')) return this.setView(a.slice(5));
@@ -115,6 +116,7 @@ export class ProfileCard {
     this.el.querySelector('.pc-act').innerHTML = mine
       ? '<button data-a="home">🏠 내 홈피</button><button class="soft" data-a="close">닫기</button>'
       : uid ? '<button data-a="home">🏠 방 놀러 가기</button><button class="soft" data-a="close">닫기</button>' : '<button class="soft" data-a="close">닫기</button>';
+    if (!mine && uid && uid === this.game.officialUid && this.game.openErikaCoord) this.el.querySelector('.pc-act').insertAdjacentHTML('afterbegin', '<button data-a="erika">👗 코디 보기</button>'); // 2팀 에리카 코디 카드
   }
 
   // 큰 인형: 처음엔 상반신 확대(얼굴·화장이 잘 보이게), 누르면 전신

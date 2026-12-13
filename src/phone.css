@@ -313,3 +313,6 @@ body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
 .oi-item textarea, .oi-kw { width: 100%; box-sizing: border-box; border: 2px solid #ffd1e6; border-radius: 10px; padding: 8px; font: inherit; margin: 4px 0; }
 .oi-item .gp-row-btns { padding: 6px 0 0; }
 .oi-on { margin-left: auto; font-size: 12px; }
+
+/* 👗 공식 DM 맨 위 안내의 에리카 코디 버튼 */
+.dm-coord { margin-top: 6px; border: 2px solid #ff7fbf; background: #fff; color: #d6337f; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }

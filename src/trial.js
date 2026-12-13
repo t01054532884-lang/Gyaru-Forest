@@ -23,7 +23,7 @@ export function trialBlocked(toast, what = '저장할') {
   return true;
 }
 
-// opts = { kind:'furniture'|'theme', id, name, ms, buyLabel, onBuy() → Promise<{ok,msg}>, onBought(), onEnd(reason), toast }
+// opts = { kind:'furniture'|'theme'|'outfit', id, name, label?(막대 글 직접), ms, buyLabel, onBuy() → Promise<{ok,msg}>, onBought(), onEnd(reason), toast }
 export function startTrial(opts) {
   if (cur) endTrial('replace');
   if (!document.getElementById('trial-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'trial-css', textContent: CSS }));
@@ -31,7 +31,7 @@ export function startTrial(opts) {
   top.id = 'trial-top';
   const bar = document.createElement('div');
   bar.id = 'trial-bar';
-  bar.innerHTML = `<span>${opts.kind === 'theme' ? '🎨' : '🛋️'} ${esc(opts.name)} ${opts.kind === 'theme' ? '사용해 보는 중' : '놓아 보는 중'}</span>${opts.onBuy ? `<button class="main" data-a="buy">${esc(opts.buyLabel || '구매하기')}</button>` : ''}<button data-a="end">그만하기</button>`;
+  bar.innerHTML = `<span>${opts.label ? esc(opts.label) : `${opts.kind === 'theme' ? '🎨' : '🛋️'} ${esc(opts.name)} ${opts.kind === 'theme' ? '사용해 보는 중' : '놓아 보는 중'}`}</span>${opts.onBuy ? `<button class="main" data-a="buy">${esc(opts.buyLabel || '구매하기')}</button>` : ''}<button data-a="end">그만하기</button>`;
   document.body.append(top, bar);
   cur = { ...opts, until: Date.now() + opts.ms, top, bar };
   const tick = () => {

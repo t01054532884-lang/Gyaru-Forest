@@ -1,0 +1,303 @@
+// 👗 에리카 코디 카드 (기획 28번 2-6 · 3-3, 관리자팀 12/14 — 개발 2팀)
+// 여는 곳: 📱 🎀 공식 갸루 앱 · 공식 갸루 DM 맨 위 안내 · 에리카 프로필 카드 → game.openErikaCoord()
+// 에리카 차림 = 공식 계정(is_official)에 실제 저장된 몸·화장·입은 옷 (서버 profile_look) — 비어 있을 때만 기본 프리셋 ERIKA_V1 (28번 2장 표)
+// 줄마다 ✅ 가짐 / [입어 보기] · [✨ 전부 입어 보기] = 체험 모드(trial.js, 60초) · [🛍️ 안 가진 것 사러 가기]
+//   1차: 옷만 [한 번에 사기] (판매 중인 것만 — 겨울 옷은 시즌에만) · 몸(헤어·피부·얼굴형)·화장 해금·시술비는 가게 길 안내
+import { getSession, rpc } from './auth.js';
+import { CLOTHES, HAIR_STYLES, FACE_SHAPES, BODY_PRICES, COLOR_NAMES, KIND_NAME } from './avatar.js';
+import { MAKEUP_CATS, normalizeMakeup, lockedInUse, unlockPrice, usedCosmetics, valueName } from './face.js';
+import { renderDoll } from './paperdoll.js';
+import { isWinter } from './winter.js';
+import { pay, isOnline } from './eco.js';
+import { startTrial, endTrial, trialActive } from './trial.js';
+import { esc } from './phoneKit.js';
+
+// ── 기본 프리셋 erika_v1 (28번 2장 표 그대로 — 판매 중인 비싸고 화려한 것만) ──
+export const ERIKA_V1 = {
+  skin: '#e0a47a', hair: '#fff3c4', hairStyle: 'updo', faceShape: 'vline',
+  makeup: {
+    lens: { shape: 'big_glow', color: '#a8742a', big: 'xl', ring: 'dark' },
+    shadow: { shape: 'grad3', color: '#ff9ec4', amount: 80, dir: 'tail', pearl: 'sparkle' },
+    liner: { shape: 'gyaru', color: '#1f1a1d', weight: 'bold' },
+    lashes: { shape: 'gyarufull', lower: 'dolllow' },
+    brow: { shape: 'gyaru', color: '#b0703f', amount: 100, size: 1, pos: 1, texture: 'powder', fade: false },
+    blush: { shape: 'yopparai', color: '#ff9ec4', amount: 100, area: 'm' },
+    lip: { shape: 'glossy', color: '#ff6fb5', amount: 100, over: 'o1', inner: 'deep', gloss: 'gglitter' },
+    aegyo: { shape: 'line', amount: 100 },
+    highlight: { shape: 'all', amount: 100 },
+    nose: { shape: 'gyarunose', amount: 100 },
+    contour: { shape: 'both', amount: 100 },
+    foundation: { shape: 'dewy' },
+    mole: { shape: 'under' },
+    glitter: { shape: 'on', color: '#ffe58a', where: 'undereye' },
+    jewel: { shape: 'rhinestone_line' },
+    nail: { shape: 'stiletto', color: '#ff3d7f', art: 'rhinestone', len: 'long', artc: 'gold' },
+    piercing: { shape: 'ear_triple', face: 'noface' },
+  },
+  dress: { id: 'velvet_party' }, legs: { id: 'fishnet' }, shoes: { id: 'buckle_boots' },
+  hand: { id: 'chain_bag' }, acc: { id: 'tiara_heart' }, neck: { id: 'pearl_necklace' },
+};
+const SLOTS = ['dress', 'top', 'bottom', 'legs', 'shoes', 'hand', 'acc', 'neck'];
+
+// ── 가게 (마을 plaza 위치 = npcs.js) ──
+const SHOPS = {
+  cloth: { label: '미나 꾸미기샵', x: -9, z: 8 },
+  hair: { label: '레나 헤어살롱', x: -6.5, z: 14.2 },
+  skin: { label: '하루 태닝샵', x: 1.3, z: 16.2 },
+  face: { label: '유리 원장 뷰티클리닉', x: 6.5, z: 14.2 },
+  makeup: { label: '세라 메이크업샵', x: 10.2, z: -1.4 },
+  nail: { label: '리코 네일숍', x: 13, z: 14.2 },
+};
+
+// ── 에리카 실제 차림 읽기 ──
+let cache = null; // { at, look, source }
+export async function loadErikaLook(game, api) {
+  if (cache && Date.now() - cache.at < 120000) return cache;
+  let look = null, source = 'preset';
+  try {
+    const off = api?.officialAccount ? await api.officialAccount() : null;
+    if (off?.uid) game.officialUid = off.uid;
+    const s = off?.uid && api?.kind !== 'mock' ? await getSession() : null;
+    const r = s ? await rpc(s, 'profile_look', { owner: off.uid }) : null;
+    // 저장된 값이 있을 때만 (몸 칸이 하나라도 있거나 옷이 하나라도) — 서버가 안 주는 칸(dress·legs·neck)은 프리셋으로 채움
+    if (r && typeof r === 'object' && (r.hairStyle || r.skin || SLOTS.some((k) => r[k]))) {
+      look = { ...ERIKA_V1 };
+      for (const [k, v] of Object.entries(r)) if (k in look || SLOTS.includes(k)) look[k] = v;
+      if (r.makeup) look.makeup = r.makeup;
+      source = 'server';
+    }
+  } catch {}
+  if (!look) look = ERIKA_V1;
+  cache = { at: Date.now(), look: { ...look, makeup: normalizeMakeup(look.makeup || {}) }, source };
+  return cache;
+}
+export const isErika = (game, uid) => !!uid && uid === game.officialUid;
+
+const onSale = (id) => {
+  const c = CLOTHES[id];
+  return !!c?.price && !c.hidden && !c.event && (!c.winter || isWinter());
+};
+const owns = (game, id) => (game.state.items || []).some((i) => i.id === id);
+const colorOf = (it) => it?.color || CLOTHES[it?.id]?.color || CLOTHES[it?.id]?.defColor;
+
+// 카드에 보일 줄 만들기
+function rowsOf(game, look) {
+  const me = game.outfit();
+  const L = game.state.look || {};
+  const rows = [];
+  // 몸·헤어 — '가짐' = 지금 내 모습이 같음
+  const body = [
+    ['hairStyle', '💇 헤어', HAIR_STYLES[look.hairStyle]?.name || look.hairStyle, HAIR_STYLES[look.hairStyle]?.price ?? BODY_PRICES.hair, 'hair'],
+    ['hair', '🎨 머리색', COLOR_NAMES[look.hair] || '머리색', BODY_PRICES.hair, 'hair'],
+    ['skin', '☀️ 피부', '피부색', BODY_PRICES.skin, 'skin'],
+    ['faceShape', '💎 얼굴형', FACE_SHAPES[look.faceShape]?.name || look.faceShape, BODY_PRICES.faceShape, 'face'],
+  ];
+  for (const [k, ic, name, price, shop] of body) {
+    if (!look[k]) continue;
+    const [emo, lab] = ic.split(' ');
+    rows.push({ group: 'body', key: k, icon: emo, name: name === lab || name.endsWith('색') ? lab : `${lab} · ${name}`, price, shop, have: L[k] === look[k], swatch: k === 'hair' || k === 'skin' ? look[k] : null, apply: (o) => ({ ...o, [k]: look[k] }) });
+  }
+  // 옷 (판매 중인 것만 사기 · 시즌 밖이면 표시만)
+  for (const k of SLOTS) {
+    const it = look[k];
+    if (!it?.id || !CLOTHES[it.id]) continue;
+    const c = CLOTHES[it.id];
+    rows.push({ group: 'cloth', key: k, id: it.id, icon: c.icon || '👗', name: c.name, sub: KIND_NAME[c.kind] || '', price: c.price || 0, shop: 'cloth', have: owns(game, it.id), sale: onSale(it.id), winter: !!c.winter, color: colorOf(it), apply: (o) => ({ ...o, [k]: { id: it.id, color: colorOf(it) }, ...(k === 'dress' ? { top: null, bottom: null } : k === 'top' || k === 'bottom' ? { dress: null } : {}) }) });
+  }
+  // 화장 — 종류마다 한 줄 (해금 필요한 옵션·시술비)
+  const em = normalizeMakeup(look.makeup || {});
+  const locks = lockedInUse(em, game.makeupUnlocks || new Set());
+  const fees = usedCosmetics(me.makeup || {}, em);
+  for (const cat of MAKEUP_CATS) {
+    const v = em[cat.id];
+    if (!v || v.shape === 'none' || v.shape === 'noart') continue;
+    const myLocks = locks.filter((l) => l.cat.id === cat.id);
+    const fee = fees.find((f) => f.cat.id === cat.id);
+    const same = JSON.stringify(normalizeMakeup(me.makeup || {})[cat.id]) === JSON.stringify(v);
+    rows.push({ group: 'makeup', key: cat.id, icon: cat.icon || '💄', name: `${cat.name} · ${valueName(cat, v)}`, price: fee?.price || 0, locks: myLocks, lockCost: myLocks.reduce((a, l) => a + unlockPrice(l.key), 0), shop: cat.id === 'nail' ? 'nail' : 'makeup', have: same, apply: (o) => ({ ...o, makeup: { ...normalizeMakeup(o.makeup || {}), [cat.id]: v } }) });
+  }
+  return rows;
+}
+
+// ── 화면 ──
+const CSS = `
+#erika-coord{position:fixed;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;padding:12px;padding-bottom:calc(12px + var(--bar-lift,0px));background:rgba(40,15,30,.42)}
+#erika-coord .ec-box{width:min(560px,100%);max-height:calc(100vh - 24px - var(--bar-lift,0px));overflow:auto;background:#1f1a22;color:#ffe6f2;border:3px solid #ff2d8a;border-radius:22px;padding:12px;box-shadow:0 0 0 3px #3a2a33,0 14px 34px rgba(0,0,0,.4)}
+#erika-coord .ec-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#erika-coord .ec-head b{flex:1;font-size:17px;color:#ff8ac4}
+#erika-coord .ec-x{border:none;background:#3a2a33;color:#ffe6f2;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
+#erika-coord .ec-top{display:grid;grid-template-columns:150px 1fr;gap:10px}
+#erika-coord canvas{width:150px;height:225px;border-radius:14px;background:linear-gradient(180deg,#3a2a33,#1f1a22)}
+#erika-coord .ec-sum{font-size:12px;line-height:1.6;opacity:.9}
+#erika-coord .ec-sum b{color:#ffd54a}
+#erika-coord .ec-sec{margin:10px 0 4px;font-weight:800;font-size:13px;color:#ff8ac4}
+#erika-coord .ec-row{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px dashed #3a2a33;font-size:13px}
+#erika-coord .ec-row .ic{width:24px;text-align:center}
+#erika-coord .ec-row .nm{flex:1;min-width:0}
+#erika-coord .ec-row .nm small{display:block;opacity:.65;font-size:11px}
+#erika-coord .ec-row .pr{white-space:nowrap;font-size:12px;opacity:.85}
+#erika-coord .ec-row .ok{color:#7fe0a4;font-weight:800;font-size:12px;white-space:nowrap}
+#erika-coord .sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #fff8;vertical-align:-1px;margin-right:3px}
+#erika-coord button.t{border:1px solid #ff2d8a;background:transparent;color:#ff8ac4;border-radius:999px;padding:4px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+#erika-coord .ec-foot{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#erika-coord .ec-foot button{flex:1;min-width:140px;border:none;border-radius:999px;padding:11px;font-weight:800;font-size:14px;cursor:pointer;background:#3a2a33;color:#ffe6f2}
+#erika-coord .ec-foot button.main{background:linear-gradient(135deg,#ff2d8a,#b5179e);color:#fff}
+#erika-coord .ec-done{margin-top:10px;text-align:center;font-weight:800;color:#ffd54a}
+#erika-coord .ec-msg{margin-top:8px;padding:8px;border-radius:12px;background:#3a2a33;font-size:12px;text-align:center}
+#erika-coord .lock{color:#ffd54a;font-size:11px}
+@media (max-width:480px){#erika-coord .ec-top{grid-template-columns:110px 1fr}#erika-coord canvas{width:110px;height:165px}}
+`;
+let el = null;
+
+export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
+  if (el?.isConnected) return;
+  if (!document.getElementById('erika-coord-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'erika-coord-css', textContent: CSS }));
+  el = document.createElement('div');
+  el.id = 'erika-coord';
+  el.innerHTML = '<div class="ec-box"><div class="ec-head"><b>👗 에리카의 이번 시즌 코디</b><button class="ec-x" data-a="close" aria-label="닫기">✕</button></div><div class="ec-body">불러오는 중…</div></div>';
+  document.body.appendChild(el);
+  const st = { view, msg: '' };
+  const close = () => {
+    el?.remove();
+    el = null;
+    removeEventListener('keydown', onKey, true);
+  };
+  const onKey = (e) => {
+    if (e.code === 'Escape' && el) {
+      e.stopImmediatePropagation();
+      close();
+    }
+  };
+  addEventListener('keydown', onKey, true);
+  const { look, source } = await loadErikaLook(game, phone?.api);
+  if (!el) return;
+  const body = el.querySelector('.ec-body');
+  const paint = () => {
+    const rows = rowsOf(game, look);
+    const missCloth = rows.filter((r) => r.group === 'cloth' && !r.have);
+    const buyable = missCloth.filter((r) => r.sale);
+    const missOther = rows.filter((r) => r.group !== 'cloth' && (!r.have || r.locks?.length));
+    const lockCost = rows.reduce((a, r) => a + (r.lockCost || 0), 0);
+    const all = rows.every((r) => r.have && !r.locks?.length);
+    const sum = `<div class="ec-sum">${source === 'server' ? '지금 에리카가 입은 그대로예요' : '에리카 기본 코디예요'}<br/>옷 <b>💰${rows.filter((r) => r.group === 'cloth').reduce((a, r) => a + r.price, 0).toLocaleString()}</b> · 화장 해금 <b>💰${lockCost.toLocaleString()}</b><br/>안 가진 옷 ${missCloth.length}개 · 해금 ${rows.reduce((a, r) => a + (r.locks?.length || 0), 0)}개</div>`;
+    const row = (r) => `<div class="ec-row"><span class="ic">${esc(r.icon)}</span><span class="nm">${r.swatch || r.color ? `<i class="sw" style="background:${esc(r.swatch || r.color)}"></i>` : ''}${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}${r.group === 'cloth' && !r.sale ? (r.winter ? ' · ❄️ 겨울 시즌(12/15~1/6)에 팔아요' : ' · 지금은 안 팔아요') : ''}</small>` : ''}${r.locks?.length ? `<small class="lock">🔒 해금 ${r.locks.map((l) => esc(l.name)).join(', ')} · 💰${r.lockCost}</small>` : ''}</span>
+      <span class="pr">${r.price ? `💰${r.price}` : ''}</span>${r.have && !r.locks?.length ? '<span class="ok">✅ 가짐</span>' : `<button class="t" data-try="${r.group}:${r.key}">입어 보기</button>`}</div>`;
+    if (st.view === 'cart') {
+      body.innerHTML = `<div class="ec-sec">👗 안 가진 옷 ${missCloth.length}개</div>${missCloth.map(row).join('') || '<div class="ec-sum">옷은 다 가졌어요 ✅</div>'}
+        ${buyable.length ? `<div class="ec-foot"><button class="main" data-a="buyall">🛍️ 옷 ${buyable.length}개 한 번에 사기 · 💰${buyable.reduce((a, r) => a + r.price, 0).toLocaleString()}</button><button data-go="cloth">🧭 ${esc(SHOPS.cloth.label)} 가기</button></div>` : ''}
+        <div class="ec-sec">💇 몸·화장은 가게에서</div>
+        ${missOther.length ? Object.entries(groupBy(missOther, (r) => r.shop)).map(([shop, rs]) => `<div class="ec-row"><span class="ic">🧭</span><span class="nm">${esc(SHOPS[shop].label)}<small>${rs.map((r) => esc(r.name.split(' · ')[0])).join(' · ')}${rs.some((r) => r.locks?.length) ? ' — 🔒 해금은 화장대에서 열어요' : ''}</small></span><button class="t" data-go="${shop}">가게로 가기</button></div>`).join('') : '<div class="ec-sum">몸·화장도 다 똑같아요 ✅</div>'}
+        <div class="ec-foot"><button data-a="list">‹ 코디 목록</button></div>
+        ${st.msg ? `<div class="ec-msg">${st.msg}</div>` : ''}`;
+    } else {
+      body.innerHTML = `<div class="ec-top"><canvas width="512" height="768"></canvas>${sum}</div>
+        <div class="ec-sec">💇 몸·헤어</div>${rows.filter((r) => r.group === 'body').map(row).join('')}
+        <div class="ec-sec">👗 옷·잡화</div>${rows.filter((r) => r.group === 'cloth').map(row).join('')}
+        <div class="ec-sec">💄 화장·네일</div>${rows.filter((r) => r.group === 'makeup').map(row).join('')}
+        <div class="ec-foot"><button class="main" data-a="tryall">✨ 전부 입어 보기</button><button data-a="cart">🛍️ 안 가진 것 사러 가기</button></div>
+        ${all ? '<div class="ec-done">💕 에리카랑 커플 코디 완성!</div>' : ''}
+        ${st.msg ? `<div class="ec-msg">${st.msg}</div>` : ''}`;
+      renderDoll(body.querySelector('canvas'), look, { size: 'big' }).catch(() => {});
+    }
+  };
+  el.onclick = async (e) => {
+    if (e.target === el) return close();
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    const go = e.target.closest('[data-go]')?.dataset.go;
+    const tr = e.target.closest('[data-try]')?.dataset.try;
+    if (a === 'close') return close();
+    if (a === 'cart' || a === 'list') {
+      st.view = a === 'cart' ? 'cart' : 'list';
+      st.msg = '';
+      return paint();
+    }
+    if (tr || a === 'tryall') {
+      const rows = rowsOf(game, look);
+      const pick = a === 'tryall' ? rows : rows.filter((r) => `${r.group}:${r.key}` === tr);
+      close();
+      return tryOn(game, phone, pick, look);
+    }
+    if (go) {
+      close();
+      return guide(game, phone, go);
+    }
+    if (a === 'buyall') {
+      e.target.disabled = true;
+      st.msg = await buyClothes(game, rowsOf(game, look).filter((r) => r.group === 'cloth' && !r.have && r.sale));
+      return paint();
+    }
+  };
+  paint();
+}
+const groupBy = (arr, f) => arr.reduce((m, x) => ((m[f(x)] ||= []).push(x), m), {});
+
+// 👀 입어 보기 = 체험 모드 (60초 · 저장·사진 막힘 그대로) — game.outfit() 을 잠깐 감쌌다가 끝나면 원래대로
+function tryOn(game, phone, rows, look) {
+  if (game.mode !== 'play' && game.mode !== 'phone') return game.toast('창을 닫고 다시 해 봐요');
+  phone?.close?.();
+  if (trialActive()) endTrial('replace');
+  const orig = game.outfit;
+  const base = orig.call(game);
+  const worn = rows.reduce((o, r) => r.apply(o), base);
+  game.outfit = () => ({ ...worn, expr: base.expr });
+  game.refreshAvatar();
+  const missing = rows.filter((r) => r.group === 'cloth' && !r.have && r.sale);
+  startTrial({
+    kind: 'outfit', id: 'erika', name: rows.length > 1 ? '에리카 코디' : rows[0]?.name || '에리카 코디', label: `👗 ${rows.length > 1 ? '에리카 코디' : rows[0]?.name || ''} 입어 보는 중`,
+    ms: 60000,
+    buyLabel: missing.length ? `옷 ${missing.length}개 사기` : '',
+    onBuy: missing.length ? async () => ({ ok: true, msg: (await buyClothes(game, missing)).replace(/<[^>]+>/g, '') }) : null,
+    onBought: () => {
+      game.outfit = orig;
+      game.refreshAvatar();
+    },
+    onEnd: () => {
+      game.outfit = orig;
+      game.refreshAvatar();
+      setTimeout(() => openErikaCoord(game, phone), 300); // 다시 카드로 (마음에 들면 사러 가기)
+    },
+    toast: (t) => game.toast(t),
+  });
+}
+
+// 🛍️ 옷 한 번에 사기 (판매 중인 것만, 서버 eco_buy cloth:<id> — 하나씩, 돈 모자라면 거기서 멈춤)
+async function buyClothes(game, rows) {
+  if (!rows.length) return '살 옷이 없어요';
+  const total = rows.reduce((a, r) => a + r.price, 0);
+  if ((game.state.coins || 0) < total) return `💸 코인이 모자라요 (필요 💰${total.toLocaleString()} · 지금 💰${(game.state.coins || 0).toLocaleString()}) — 🌷 가든에서 모아요`;
+  let n = 0;
+  for (const r of rows) {
+    const c = CLOTHES[r.id];
+    const res = await pay(game, 'eco_buy', { sku: `cloth:${r.id}`, qty: 1, color: r.color }, () => void (game.state.coins -= c.price));
+    if (res.error) return n ? `${n}개 샀어요 — ${esc(res.msg || '그다음은 사지 못했어요')}` : esc(res.msg || '사지 못했어요');
+    if (res.item) game.addServerItem?.(res.item);
+    else if (res.local) game.addItem?.(r.id, r.color);
+    n++;
+  }
+  game.changed?.();
+  return `🎉 옷 ${n}개를 샀어요! 가방(👗 옷장)에서 입어 봐요`;
+}
+
+// 🧭 가게로 길 안내 (마을이 아니면 마을로 간 뒤)
+function guide(game, phone, key) {
+  const shop = SHOPS[key];
+  if (!shop) return;
+  phone?.close?.();
+  const start = () => game.guideTo?.(shop.x, shop.z, shop.label);
+  if (game.mapId === 'plaza') return start();
+  game.goVillage?.();
+  const until = Date.now() + 8000;
+  const t = setInterval(() => {
+    if (game.mapId === 'plaza' && game.mode === 'play') {
+      clearInterval(t);
+      start();
+    } else if (Date.now() > until) clearInterval(t);
+  }, 250);
+}
+
+// 프로필 카드·DM 등에서 '에리카인가?' 를 바로 알 수 있게 공식 uid 미리 받아 둠
+export async function warmOfficial(game, api) {
+  if (game.officialUid || !api?.officialAccount || !isOnline(game) && api.kind !== 'mock') return;
+  const off = await api.officialAccount().catch(() => null);
+  if (off?.uid) game.officialUid = off.uid;
+}
