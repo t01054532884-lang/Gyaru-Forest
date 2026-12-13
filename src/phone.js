@@ -9,6 +9,7 @@ import { esc, head, soon, ask, clock } from './phoneKit.js';
 import { giSoon } from './icons.js';
 import { DmApp } from './dm.js';
 import { openErikaCoord, warmOfficial } from './erikaCoord.js'; // 👗 에리카 코디 카드 (28번 2-6)
+import { KokGuide } from './kokGuide.js'; // 👆 콕 가이드 UI 틀 (27번 2-1)
 import { PeopleApp, NotiApp, takeLinksFromUrl, pendingJoin, pendingFriend, clearPendingFriend, friendAcceptText, notiItems, notiCount } from './groups.js';
 
 // [id, 이모지, 이름, 그림 아이콘] — 그림은 14번 아이콘, ui-dm·ui-haru·ui-noti·ui-official 은 그림이 오면 저절로 (없으면 이모지)
@@ -44,6 +45,9 @@ export class Phone {
     onFeatures(() => this.isOpen && this.render());
     // 👗 에리카 코디 카드: 어디서든 game.openErikaCoord() (프로필 카드·DM·공식 갸루 앱)
     game.openErikaCoord = (o) => openErikaCoord(game, this, o);
+    // 👆 콕 가이드: game.kok.show({ target:'bar.garden', text, step, total, hint, onTap, onSkip }) — 단계 진행·서버는 나중에
+    game.kok = new KokGuide(game);
+    if (import.meta.env.DEV && new URLSearchParams(location.search).get('kok') === 'demo') setTimeout(() => game.kok.demo(), 2500);
     if (this.api?.kind === 'mock') warmOfficial(game, this.api);
     // 👭 모임 초대 링크(?group=코드)로 들어왔으면: 닉네임·로그인 뒤 게임 화면에서 미리보기를 한 번 엶
     // 🏘️ 마을에서 만날 친구가 없으면 한 번 안내 (OnlineNet 'village' — 연결이 바뀌어도 다시 붙음)
@@ -210,7 +214,7 @@ export class Phone {
       <div class="gp-hello">💗 ${esc(this.game.state?.name || '갸루')}의 폰</div>
       <div class="gp-grid">${APPS.map(([id, ic, nm, img]) => {
         const offApp = id === 'dm' && !on('dm');
-        return `<button class="gp-app${offApp ? ' off' : ''}" data-app="${id}"><span class="gp-ic">${giSoon(img, ic)}${badge(id)}</span><span>${nm}</span></button>`;
+        return `<button class="gp-app${offApp ? ' off' : ''}" data-app="${id}" data-tut="phone.${id}"><span class="gp-ic">${giSoon(img, ic)}${badge(id)}</span><span>${nm}</span></button>`;
       }).join('')}</div></div>`;
   }
 

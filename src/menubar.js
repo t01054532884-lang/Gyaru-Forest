@@ -28,7 +28,7 @@ export class MenuBar {
       ['diary', '📔', '다이어리', 'J'],
       ['friends', '👭', '친구', 'F', '', 'ui-friends'],
     ];
-    bar.innerHTML = items.map(([id, ic, nm, key, full, img]) => `<button data-m="${id}" title="${full || nm}${key ? ` (${key})` : ''}"><span class="ic">${gi(img, ic)}</span><span class="nm">${nm}</span></button>`).join('');
+    bar.innerHTML = items.map(([id, ic, nm, key, full, img]) => `<button data-m="${id}" data-tut="bar.${id}" title="${full || nm}${key ? ` (${key})` : ''}"><span class="ic">${gi(img, ic)}</span><span class="nm">${nm}</span></button>`).join('');
     bar.onclick = (e) => {
       const id = e.target.closest('[data-m]')?.dataset.m;
       if (id) this.press(id);

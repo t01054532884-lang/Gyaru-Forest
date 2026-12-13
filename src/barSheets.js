@@ -9,7 +9,7 @@ function openSheet(game, { title, items, note = '' }) {
   const el = document.createElement('div');
   el.className = 'bar-sheet-bg';
   el.innerHTML = `<div class="bar-sheet" role="dialog" aria-label="${esc(title)}"><div class="bar-sheet-title">${esc(title)}</div>
-    <div class="bar-sheet-grid">${items.map((it, i) => `<button data-i="${i}" class="${it.soon ? 'soon' : ''}"><span class="ic">${it.ic}</span><b>${esc(it.label)}</b><small>${esc(it.sub || '')}</small></button>`).join('')}</div>
+    <div class="bar-sheet-grid">${items.map((it, i) => `<button data-i="${i}"${it.tut ? ` data-tut="${it.tut}"` : ''} class="${it.soon ? 'soon' : ''}"><span class="ic">${it.ic}</span><b>${esc(it.label)}</b><small>${esc(it.sub || '')}</small></button>`).join('')}</div>
     ${note ? `<p class="bar-sheet-note">${esc(note)}</p>` : ''}<button class="bar-sheet-x">닫기</button></div>`;
   const close = () => {
     el.remove();
@@ -40,10 +40,10 @@ export function openVillageSheet(game) {
   openSheet(game, {
     title: '🏘️ 빌리지',
     items: [
-      { ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '갸루 빌리지 거리로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
-      { ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
-      { ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', fn: () => game.feed.openFeed() },
-      { ic: '🏆', label: '이달의 룸', sub: '이번 달 인기 방', fn: () => game.feed.openMonthRoom() },
+      { tut: 'village.go', ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '갸루 빌리지 거리로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
+      { tut: 'village.visit', ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
+      { tut: 'village.feed', ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', fn: () => game.feed.openFeed() },
+      { tut: 'village.month', ic: '🏆', label: '이달의 룸', sub: '이번 달 인기 방', fn: () => game.feed.openMonthRoom() },
     ],
   });
 }
@@ -55,10 +55,11 @@ export function openStorySheet(game) {
   openSheet(game, {
     title: '➕ 스토리',
     items: [
-      { ic: '😊', label: '기분 올리기', sub: '오늘의 기분 한 줄', fn: () => story('mood') },
-      { ic: '✍️', label: '글 올리기', sub: '오늘 이야기 100자', fn: () => story('text') },
-      ...(on('photoUpload') ? [{ ic: '📷', label: '사진 올리기', sub: '위치 정보는 빼고 올려요', fn: () => story('photo') }] : []),
+      { tut: 'story.mood', ic: '😊', label: '기분 올리기', sub: '오늘의 기분 한 줄', fn: () => story('mood') },
+      { tut: 'story.text', ic: '✍️', label: '글 올리기', sub: '오늘 이야기 100자', fn: () => story('text') },
+      ...(on('photoUpload') ? [{ tut: 'story.photo', ic: '📷', label: '사진 올리기', sub: '위치 정보는 빼고 올려요', fn: () => story('photo') }] : []),
       {
+        tut: 'story.roomshot',
         ic: '📸',
         label: '방 사진 찍기',
         sub: myRoom ? '지금 내 방을 찍어요' : '내 방으로 가서 찍어요',
