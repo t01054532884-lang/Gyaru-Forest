@@ -104,6 +104,20 @@ NPC_DEFS.push({
   },
 });
 
+// 🏠 키라: 갸루 부동산 실장 (기획 25 5-3) — 방 테마·방 넓히기. 도시에선 부동산 문 옆(maps.js), 섬(?island=1)에선 코코 옆 임시 부동산
+NPC_DEFS.push({
+  id: 'kira',
+  name: '키라',
+  role: '갸루 부동산',
+  home: [-5.6, 0, 3.0],
+  wander: 0.6,
+  look: {
+    skin: '#f3c09a', hair: '#ffd27a', hairStyle: 'long', faceShape: 'oval',
+    top: { id: 'heart_tee', color: '#ffb3d9' }, bottom: { id: 'pleats', color: '#c9a0ff' }, shoes: { id: 'platform', color: '#ffffff' }, acc: { id: 'ribbon' },
+    makeup: { lens: '#c9a0ff', liner: 'gyaru', lashes: 'volume', blush: 'round', blushColor: '#ff9ec4', lip: 'glossy', lipColor: '#ff6fb5', glitter: 'on', sticker: 'heart' },
+  },
+});
+
 // 캠프 매점 (힐링캠프에만 있음)
 export const SORA = {
   id: 'sora',

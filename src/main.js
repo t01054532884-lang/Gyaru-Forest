@@ -772,6 +772,38 @@ const game = {
       switchMap('room', null, null, true);
     }, () => (game.mode = 'play'));
   },
+  // 🚕 홈피 테마 버튼 → 갸루 부동산 앞으로 (기획 25 5-3, 제작자 12/14: 테마는 부동산에서만 삼, 가진 테마 바꾸기는 홈피 그대로)
+  askRealty() {
+    if (game.roomOwner) return; // 남의 방 구경 중엔 안 함
+    game.mode = 'dialog';
+    game.ui.dialog('🚕 갸루 부동산', '갸루 부동산으로 이동할까요? 방 테마·방 넓히기는 부동산에서 구경하고 살 수 있어요.', [
+      { label: '🚕 이동하기', fn: () => { game.endTalk(); game.goRealty(); } },
+      { label: '다음에', fn: () => game.endTalk() },
+    ]);
+  },
+  goRealty() {
+    const kira = MAPS.plaza.npcs.find((n) => n.def.id === 'kira');
+    const door = world.city?.realtyDoor || kira?.group.position; // 섬(?island=1)이면 임시 부동산 = 키라 앞
+    if (!door) return game.goVillage(true);
+    const pos = new THREE.Vector3(door.x, 0, door.z + (world.city ? 1.0 : 1.4));
+    const hello = () => {
+      game.mode = 'play';
+      game.toast('🏠 키라: 어서 와~ 방 보러 왔구나? 키라나 부동산 건물을 눌러 봐! ✨');
+    };
+    if (cur.id === 'plaza') {
+      player.position.copy(pos);
+      player.rotation.y = Math.PI; // 문(북쪽)을 보고 섬
+      moveTarget = null;
+      waypoints = [];
+      return hello();
+    }
+    game.panel?.close();
+    game.mode = 'fade';
+    game.ui.fade(() => {
+      leaveOtherRoom();
+      switchMap('plaza', pos, Math.PI, true);
+    }, hello);
+  },
   goVillage(force) {
     if (!force && (game.mode !== 'play' || cur.id === 'plaza')) return;
     game.panel?.close();

@@ -40,7 +40,7 @@ export function openVillageSheet(game) {
   openSheet(game, {
     title: '🏘️ 빌리지',
     items: [
-      { ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '빌리지 광장으로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
+      { ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '갸루 빌리지 거리로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
       { ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
       { ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', fn: () => game.feed.openFeed() },
       { ic: '🏆', label: '이달의 룸', sub: '이번 달 인기 방', fn: () => game.feed.openMonthRoom() },

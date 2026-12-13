@@ -237,6 +237,7 @@ const front = (p, dx = 0) => [p[0] + dx, 0, p[2] + 1.9];
 const CITY_NPC = {
   lulu: front(CITY.fancy), mina: front(CITY.wear), sera: front(CITY.makeup), rena: front(CITY.hair), haru: front(CITY.tan),
   yuri: front(CITY.clinic), riko: front(CITY.nail), koko_guide: [-8.6, 0, 10.4],
+  kira: [11.6, 0, 25.4], // 갸루 부동산 문 왼쪽
 };
 // 미니맵·큰 지도 아이콘 [x, z, 아이콘, 라벨]
 const CITY_PLACES = [

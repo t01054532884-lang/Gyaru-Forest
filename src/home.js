@@ -178,7 +178,8 @@ export class HomeUI {
     el.onclick = async (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (e.target === el || a === 'close') return el.remove();
-      if (a === 'theme-shop') return el.remove(), openThemeShop(this.game, e.target.closest('[data-v]')?.dataset.v); // 🔒 잠긴 테마·🎨 상점 (2팀)
+      // 🔒 잠긴 테마·🎨 상점 → 갸루 부동산으로 이동할지 물어봄 (기획 25 5-3 — 테마는 부동산 키라에게서 삼)
+      if (a === 'theme-shop') return el.remove(), this.game.askRealty ? this.game.askRealty() : openThemeShop(this.game, e.target.closest('[data-v]')?.dataset.v);
       if (a === 'songs') return el.remove(), openSongShop(this.game, this.data?.bgm);
       if (a === 'gb') return el.remove(), this.game.guestbook?.open(this.owner || this.game.myUid, this.owner ? this.game.roomOwnerName : null, this.mine);
       if (a === 'mood') return el.remove(), this.stories.compose('mood');

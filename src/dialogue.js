@@ -10,7 +10,7 @@ import { pay, isOnline } from './eco.js'; // 💰 돈은 서버 함수로만 (�
 // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 리본 가든
 
 export function talkTo(npc, game) {
-  ({ lulu, mina, sunja, sera, rena, haru, yuri, riko, koko_guide: kokoGuide, sora })[npc.def.id](npc, game);
+  ({ lulu, mina, sunja, sera, rena, haru, yuri, riko, koko_guide: kokoGuide, sora, kira })[npc.def.id](npc, game);
 }
 
 // ── 루루: 팬시숍 ────────────────────────────
@@ -283,6 +283,29 @@ function riko(npc, game) {
       { label: '다음에요', fn: () => game.endTalk() },
     ]) },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(RIKO_CHAT), [{ label: '오 그렇구나 💕', fn: () => riko(npc, game) }]) },
+    { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+
+// ── 키라: 🏠 갸루 부동산 실장 (기획 25 5-3 대사) — 테마 상점(themeShop.js) 재사용 · 방 넓히기는 방 틀 그림(26번)·서버 오면 ──
+const KIRA_CHAT = [
+  '이 방은 테마만 바꾸면 완전 다른 집이야! 진짜로 🏠✨',
+  '손님들 방 사진 보는 게 내 낙이야~ 네 방도 이달의 룸 나가 봐!',
+  '블랙 갸루 테마에 호피 소품 놓으면… 상상만 해도 심장 떨려 🐆',
+  '벽지랑 바닥만 바뀌어도 소품이 다 새것 같아 보인다니까~',
+  '곧 방 넓히기도 해 줄게! 소품 하나도 안 날아가게 꼼꼼히 할 거야 📐',
+];
+function kira(npc, game, msg) {
+  let first = false;
+  try {
+    first = !localStorage.getItem('garu-kira-hi');
+    localStorage.setItem('garu-kira-hi', '1');
+  } catch {}
+  const hi = msg || (first ? '어서 와~ 갸루 부동산 실장 키라야 🏠 방 테마도, 방 넓히기도 여기서 다 돼!' : pick(['어서 와~ 방 보러 왔구나? 🏠✨', '오늘은 어떤 집으로 바꿔 볼까~?', '먼저 네 방에 살짝 대 볼래? 보는 건 공짜야~']));
+  game.ui.dialog(npc.def.name, hi, [
+    { label: '🎨 방 테마 보기', fn: () => { game.endTalk(); import('./themeShop.js').then((x) => x.openThemeShop(game)); } },
+    { label: '🏠 방 넓히기', fn: () => kira(npc, game, '방 넓히기는 지금 준비 중이야! 넓힌 방 그림이 오면 제일 먼저 알려 줄게 📐💕') },
+    { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(KIRA_CHAT), [{ label: '오 그렇구나 💕', fn: () => kira(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
 }
