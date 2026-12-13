@@ -54,6 +54,7 @@ export class OnlineNet {
     this.room = null;
     this.lastSent = { x: 1e9, z: 1e9, rot: 0, t: 0, outfitKey: '' };
     this.retry = 0;
+    this.fails = 0; // 한 번도 안 열리고 끊긴 횟수 (초대 코드 403 · 로그인 401 은 브라우저가 코드를 안 알려 줘서 횟수로 봄)
   }
 
   on(evt, cb) {
@@ -78,8 +79,11 @@ export class OnlineNet {
     const url = `${SERVER.replace(/^http/, 'ws')}/ws?map=${map}&ch=${ch}&token=${encodeURIComponent(token)}&invite=${encodeURIComponent(invite || '')}`;
     const ws = new WebSocket(url);
     this.ws = ws;
+    let opened = false;
     ws.onopen = () => {
+      opened = true;
       this.retry = 0;
+      this.fails = 0;
       // 30분마다 새 로그인 토큰을 서버에 알려 줌 (귓속말·친구 확인에 쓰임)
       clearInterval(this.authT);
       this.authT = setInterval(async () => {
@@ -95,6 +99,16 @@ export class OnlineNet {
       this.clearPeers();
       this.emit('status', { online: false, code: e.code, reason: e.reason });
       if (e.code === 4000 || e.code === 4001) return; // 다른 곳에서 접속 · 방 주인이 내보냄 → 다시 붙지 않음
+      // 🚪 관리자팀 12/14: 초대 코드(403)·로그인(401)으로 막히면 15초마다 끝없이 다시 붙지 말고 한 번 안내하고 멈춤
+      //  (연결이 한 번도 안 열린 채 계속 끊김 = 들어가는 문에서 막힘. 초대 코드가 없으면 2번, 있으면 4번)
+      if (!opened && ++this.fails >= (invite ? 4 : 2)) {
+        this.emit('status', {
+          online: false,
+          blocked: invite ? 'server' : 'invite',
+          reason: invite ? '연결이 안 돼요 — 새로고침하거나 초대 링크로 다시 들어와 주세요' : '초대 링크로 다시 들어와 주세요',
+        });
+        return;
+      }
       const wait = Math.min(15000, 1000 * 2 ** this.retry++);
       this.reconnectT = setTimeout(() => this.open(), wait);
     };
@@ -118,6 +132,7 @@ export class OnlineNet {
     this.opts.map = map;
     this.opts.ch = ch;
     this.clearPeers();
+    this.fails = 0;
     this.open();
   }
 
@@ -126,6 +141,7 @@ export class OnlineNet {
     if (!this.opts || this.opts.map === map) return;
     this.opts.map = map;
     this.clearPeers();
+    this.fails = 0;
     this.open();
   }
 

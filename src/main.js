@@ -1266,6 +1266,7 @@ let fishing = null; // 낚시 중 {phase: wait|bite, t}
 
 // ── 🎀 리본룸 서버 연결 (docs/server-api.md 7번) ──
 let enterFails = 0;
+let blockNotice = false; // 🚪 초대 코드·로그인으로 막힘 안내는 한 번만
 // 남의 방에서 나오면 내 배치로 되돌림
 // 🏠 방 배치 준비: 2D 면 v:2 로 (3D 배치는 한 번 변환 — 손대지 않은 3D 시작 방은 2D 시작 방으로)
 // mine = 내 방이면 2D 로 못 옮긴 물건 안내 (보유 수는 그대로 — 소품함에 남음)
@@ -1440,6 +1441,17 @@ function attachRoomNet(n) {
   // 남의 방 입장이 계속 막히면 (공개 범위 바뀜 등) 마을로
   n.on('status', (s) => {
     if (s.online) return (enterFails = 0);
+    // 🚪 초대 링크 없이 들어와 실시간 서버 문에서 막힘 → 한 번만 안내 (다시 붙기는 멈춤, 맵을 옮기면 한 번 더 시도)
+    if (s.blocked) {
+      if (!blockNotice) {
+        const msg = s.blocked === 'invite' ? '🚪 실시간 채팅·친구 보기는 초대 링크로 들어와야 켜져요 — 초대 링크로 다시 들어와 주세요' : '🔌 실시간 서버에 연결이 안 돼요 — 새로고침하거나 초대 링크로 다시 들어와 주세요';
+        // 불러오는 화면 중이면 게임 화면이 나온 뒤에 (안 보이고 지나가지 않게)
+        const show = (n = 0) => (game.mode === 'play' && splashOff) || n > 60 ? game.toast(msg) : setTimeout(() => show(n + 1), 500);
+        show();
+      }
+      blockNotice = true;
+      return;
+    }
     if (s.code === 4001 || !game.roomOwner || cur.id !== 'room') return;
     if (++enterFails >= 2) {
       enterFails = 0;
