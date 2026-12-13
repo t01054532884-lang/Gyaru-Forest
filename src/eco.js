@@ -15,6 +15,9 @@ const ECO_ERR = {
   not_yet: '아직 조건이 안 됐어요',
   not_started: '캐릭터를 먼저 만들어요',
   login: '서버에 연결되면 할 수 있어요',
+  wrong_step: '📐 방은 순서대로만 넓힐 수 있어요',
+  ruby_not_ready: '💎 루비 결제는 곧 열려요',
+  need_online: '서버에 연결되면 할 수 있어요',
 };
 export const ecoErrText = (e) => ECO_ERR[e] || '잠시 뒤 다시 해 주세요 🥲';
 

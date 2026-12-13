@@ -804,6 +804,30 @@ const game = {
       switchMap('plaza', pos, Math.PI, true);
     }, hello);
   },
+  // 📐 방 넓히기 (기획 25 5-2, 서버 schema-41 eco_room_expand) — 성공하면 방 크기·버전을 서버 값으로
+  async expandRoom(step) {
+    const r = await ecoPay(game, 'eco_room_expand', { step, pay: 'coin' }, () => ({ error: 'need_online' }));
+    if (!r.ok) {
+      if (/eco_room_expand|function|schema/i.test(r.error || '')) return { error: 'not_ready', msg: '방 넓히기는 곧 열려! 조금만 기다려 줘 📐' }; // 서버 SQL 적용 전
+      return r;
+    }
+    game.myRoomInfo = { ...(game.myRoomInfo || {}), room_size: r.size, version: r.version };
+    if (!game.roomOwner) game.roomInfo = game.myRoomInfo;
+    getMap('room').version = r.version;
+    game.roomPreview = 0;
+    return r;
+  },
+  // 🏠 모델하우스: 내 방을 넓힌 크기로 1분 미리 보기 (무료 · 저장 안 함 · 사기 전 체험 규칙)
+  previewRoomSize(n) {
+    clearTimeout(game.roomPreviewT);
+    game.roomPreview = n;
+    game.toast(`🏠 모델하우스: ${n}×${n} 방 미리 보기 (1분) — 소품은 지금 자리 그대로예요`);
+    game.roomPreviewT = setTimeout(() => {
+      game.roomPreview = 0;
+      if (cur.id === 'room' && !game.roomOwner) game.toast('🏠 모델하우스 미리 보기가 끝났어요 — 넓히기는 갸루 부동산 키라에게!');
+    }, 60000);
+    if (cur.id !== 'room' || game.roomOwner) game.goRoom();
+  },
   goVillage(force) {
     if (!force && (game.mode !== 'play' || cur.id === 'plaza')) return;
     game.panel?.close();
@@ -2148,8 +2172,11 @@ function people2D() {
   }
   return out;
 }
+// 📐 방 크기 (기획 25 5-2): 서버 get_room 의 room_size (8 · 10 · 12) — 남의 방이면 그 방 크기
+const roomSize = () => (!game.roomOwner && game.roomPreview) || +(game.roomInfo?.room_size || 8); // roomPreview = 모델하우스 미리 보기 (내 방만, 저장 안 함)
 const view2DOpts = () => ({
   layout: getMap('room').room,
+  size: roomSize(),
   getPeople: people2D,
   getMe: () => (game.mode === 'play' ? { x: player.position.x + 4, z: player.position.z + 4 } : null),
   onWalk: (path) => game.mode === 'play' && walkCells(path),
@@ -2182,9 +2209,9 @@ function update2DRoom() {
     room2d.hide();
     endTrial('leave'); // ✨ 체험은 내 방을 나가면 끝
   }
-  else if (want && r2Layout !== room.room) {
+  else if (want && (r2Layout !== room.room || room2d.size !== roomSize())) {
     r2Layout = room.room;
-    room2d.setLayout(room.room);
+    room2d.setLayout(room.room, roomSize());
   }
 }
 // 🔒 첫 방은 '나만 보기' (서버 기본값 private) → 첫 저장 때 한 번만 "친구에게 보여 줄까?" (11번 F)
@@ -2323,6 +2350,7 @@ function openDecor2D(opts = {}) {
   moveTarget = null;
   waypoints = [];
   return room2d.edit({
+    size: +(game.myRoomInfo?.room_size || 8),
     trial: opts.trial,
     layout: room.room,
     owned: room.owned,

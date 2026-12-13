@@ -16,7 +16,8 @@ import { renderDoll, BIG } from './paperdoll.js';
 import { DEFAULT_MAKEUP } from './face.js';
 import { ROOM_ITEMS, ART2CODE } from './roomItems.js';
 
-const N = 8, ROWS = 4;
+let N = 8; // 바닥 칸 수 — 방 넓히기(기획 25 5-2)로 8 → 10 → 12 (applySize). 벽 높이 ROWS 는 그대로
+const ROWS = 4;
 const KEY = 'garu-room2d-v1';
 let VW = 1280, VH = 900; // 바탕 그림이 있으면 그 크기 (room.json size)
 // 화면 좌표 (기본값 — room.json 으로 바꿀 수 있음)
@@ -1549,6 +1550,48 @@ async function loadAssets() {
     }
   } catch {}
 }
+// 📐 방 크기 (기획 25 5-2): 8 = room.json · 10/12 = room-10/12.json (방 틀 그림이 없으면 코드로 그린 임시 방)
+//  소품 좌표는 그대로 — 방은 뒤 꼭짓점 기준으로 앞·오른쪽으로만 늘어나서 (x, z) 칸이 같은 자리
+const SIZES = {};
+async function loadSize(n) {
+  const c = { G: { ...G }, VW, VH, bg: null, block: new Set() };
+  try {
+    const r = await fetch(`/room2d/room-${n}.json`, { cache: 'no-cache' });
+    if (r.ok) {
+      const j = await r.json();
+      c.G = { origin: j.origin, tile: j.tile, rowH: j.rowH };
+      [c.VW, c.VH] = j.size;
+      for (const [wall, cells] of Object.entries(j.block || {})) for (const [u, v] of cells) c.block.add(`${wall}:${u}:${v}`);
+      const img = j.img ? await loadImg(j.img) : null;
+      if (img) c.bg = { img, themes: j.themes || {}, theme: 'ribbon_pink' };
+    }
+  } catch {}
+  return c;
+}
+async function applySize(n) {
+  n = n === 10 || n === 12 ? n : 8;
+  if (n === N) return false;
+  SIZES[N] ||= { G, VW, VH, bg: S.bg, block: S.wallBlock };
+  SIZES[n] ||= await loadSize(n);
+  const c = SIZES[n];
+  const theme = S.bg?.theme;
+  N = n;
+  G = c.G;
+  [VW, VH] = [c.VW, c.VH];
+  S.bg = c.bg;
+  S.wallBlock = c.block;
+  if (cv) {
+    cv.width = VW * Math.min(2, devicePixelRatio || 1);
+    cv.height = VH * Math.min(2, devicePixelRatio || 1);
+    cv.style.aspectRatio = `${VW}/${VH}`;
+  }
+  const src = theme && S.bg?.themes?.[theme];
+  if (src && S.bg.theme !== theme) {
+    const img = await loadImg(src);
+    if (img) Object.assign(S.bg, { img, theme });
+  }
+  return true;
+}
 // 큰 그림 1장 그려서 방에서 쓸 크기(화면 배율 2배까지)로 줄여 둠
 async function makeDoll(outfit, expr, kScale = 1) {
   const c = document.createElement('canvas');
@@ -1727,6 +1770,7 @@ export const room2d = {
   // 👀 구경 모드: opts = { layout, getPeople(), getMe(), onWalk(path), onTapItem(it, def), onTapPerson(p), onToast(t) }
   async view(opts) {
     await build(false);
+    await applySize(opts.size);
     S.opts = opts;
     S.embed = null;
     S.mode = 'view';
@@ -1734,12 +1778,24 @@ export const room2d = {
     root.classList.remove('hidden', 'edit');
     root.classList.add('view');
   },
-  setLayout(layout) {
-    if (S.mode === 'view') setItems(toRoom2D(layout).layout);
+  setLayout(layout, size) {
+    if (S.mode !== 'view') return;
+    const go = () => setItems(toRoom2D(layout).layout);
+    if (size && size !== N) applySize(size).then(go);
+    else go();
+  },
+  get size() {
+    return N;
+  },
+  // 🏠 모델하우스 (기획 25 5-2 '사기 전 체험'): 넓힌 방에 내 소품 그대로 놓아 보기 — 화면만 바꾸고 저장 안 함, n = 0 이면 원래 크기로
+  async previewSize(n, back) {
+    await build(false);
+    await applySize(n || back);
   },
   // 🎨 꾸미기 모드 (방 주인만): embed = { layout, owned, onSave(layout) → {ok}|{conflict}|{ok:false,message}, onClose() }
   async edit(embed) {
     await build(false);
+    await applySize(embed.size);
     S.embed = embed;
     S.mode = 'edit';
     setItems(toRoom2D(embed.layout).layout);

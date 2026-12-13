@@ -304,9 +304,30 @@ function kira(npc, game, msg) {
   const hi = msg || (first ? '어서 와~ 갸루 부동산 실장 키라야 🏠 방 테마도, 방 넓히기도 여기서 다 돼!' : pick(['어서 와~ 방 보러 왔구나? 🏠✨', '오늘은 어떤 집으로 바꿔 볼까~?', '먼저 네 방에 살짝 대 볼래? 보는 건 공짜야~']));
   game.ui.dialog(npc.def.name, hi, [
     { label: '🎨 방 테마 보기', fn: () => { game.endTalk(); import('./themeShop.js').then((x) => x.openThemeShop(game)); } },
-    { label: '🏠 방 넓히기', fn: () => kira(npc, game, '방 넓히기는 지금 준비 중이야! 넓힌 방 그림이 오면 제일 먼저 알려 줄게 📐💕') },
+    { label: '🏠 방 넓히기', fn: () => kiraExpand(npc, game) },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(KIRA_CHAT), [{ label: '오 그렇구나 💕', fn: () => kira(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
+  ]);
+}
+
+// 📐 방 넓히기 (기획 25 5-2): 8→10 💰49,000/💎49 · 10→12 💰99,000/💎99 — 순서대로만, 줄이기 없음, 소품은 자리 그대로
+//  사기 전 체험: 🏠 모델하우스 = 내 방을 넓힌 크기로 1분 미리 보기 (무료, 저장 안 함)
+const EXPAND = { 8: { step: 1, to: 10, coin: 49000, ruby: 49 }, 10: { step: 2, to: 12, coin: 99000, ruby: 99 } };
+function kiraExpand(npc, game) {
+  const size = +(game.myRoomInfo?.room_size || 8);
+  const e = EXPAND[size];
+  if (!e) return kira(npc, game, '벌써 제일 큰 12×12 방이야! 👑 꾸밀 자리 엄청 많지~?');
+  game.ui.dialog(npc.def.name, `지금 ${size}×${size} 방을 ${e.to}×${e.to}로 넓힐 수 있어! 놓은 소품은 자리 그대로야. 먼저 모델하우스에서 넓힌 방을 공짜로 봐 봐~`, [
+    { label: '🏠 모델하우스 보기 (무료)', fn: () => { game.endTalk(); game.previewRoomSize(e.to); } },
+    { label: `💰 ${e.coin.toLocaleString()} 코인으로 넓히기`, fn: () => game.ui.dialog(npc.def.name, `정말 💰${e.coin.toLocaleString()} 코인으로 ${e.to}×${e.to} 방으로 넓힐까? 넓힌 방은 다시 줄일 수 없어.`, [
+      { label: '🏠 넓히기', fn: async () => {
+        const r = await game.expandRoom(e.step);
+        kira(npc, game, r.ok ? '계약 완료! 💖 홈피 열면 넓어진 방이 바로 보일 거야. 소품은 하나도 안 움직였어~' : r.error === 'no_money' ? '앗, 조금 모자라~ 가든이랑 출석으로 모아서 다시 와! 🌷' : r.msg);
+      } },
+      { label: '그만두기', fn: () => kiraExpand(npc, game) },
+    ]) },
+    { label: `💎 ${e.ruby} 루비 (준비 중)`, fn: () => kira(npc, game, '루비로 넓히기는 곧 열려! 조금만 기다려 줘 💎') },
+    { label: '다음에', fn: () => game.endTalk() },
   ]);
 }
 
