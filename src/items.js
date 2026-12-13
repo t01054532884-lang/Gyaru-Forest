@@ -62,14 +62,27 @@ export const EGGS = {
 };
 // ── 🏕️ 힐링캠프 (기획 04 4번) ───────────────────────────
 // 🎣 낚시: 던지기 기력 1, 찌가 흔들릴 때 당기기. w = 확률(%)
+// 제작자 12/14 (기획 26번 9장): 하루 300💰 상한은 그대로, 2~3분에 채우던 걸 기본 낚싯대 약 16분으로 → 한 마리 값 약 1/5 (옛: 15·25·45·80)
+// 값 바꾸면 node server/gen-catalog.mjs > docs/supabase-catalog.sql (서버 매입가 fish:*)
 export const FISH = {
-  fish_minnow: { name: '피라미', emoji: '🐟', sell: 15, w: 45, color: '#c9d6e0' },
-  fish_carp: { name: '붕어', emoji: '🐟', sell: 25, w: 30, color: '#d9b36a' },
-  fish_trout: { name: '무지개송어', emoji: '🐠', sell: 45, w: 15, color: '#ff9ec4', rare: true },
-  fish_gold: { name: '황금 금붕어', emoji: '🐡', sell: 80, w: 3, color: '#ffd54a', rare: true },
+  fish_minnow: { name: '피라미', emoji: '🐟', sell: 3, w: 45, color: '#c9d6e0' },
+  fish_carp: { name: '붕어', emoji: '🐟', sell: 5, w: 30, color: '#d9b36a' },
+  fish_trout: { name: '무지개송어', emoji: '🐠', sell: 10, w: 15, color: '#ff9ec4', rare: true },
+  fish_gold: { name: '황금 금붕어', emoji: '🐡', sell: 25, w: 3, color: '#ffd54a', rare: true },
   can: { name: '빈 깡통', emoji: '🥫', sell: 1, w: 7, color: '#b0b0c0' },
 };
-export const FISHING = { energy: 1, waitMin: 4, waitMax: 11, window: 1.3 }; // 초
+// waitMin·waitMax = 기본 낚싯대의 찌 기다리는 시간(초). 낚싯대마다 FISH_RODS 값으로 바뀜
+export const FISHING = { energy: 1, waitMin: 8, waitMax: 16, window: 1.3, dayCap: 300 }; // 초
+// 🎣 낚싯대 (소라 매점, 제작자 12/14): 확률형 뽑기 없음 — 산 단계의 정해진 숫자대로. 더 좋은 걸 사면 그걸 씀(단계만 기록)
+// wait = 찌 기다리는 시간(초) [최소, 최대] · rare = 희귀 물고기(송어·금붕어) 확률 배수 · price = 💰 (현금 판매 없음)
+// 서버: eco_buy_rod (docs/supabase-schema-38-garden-cap-fishing.sql) 가 claims.rod 에 단계 기록 · 가격표 sku rod:<id> kind 'rod'
+// img = 아이콘 이름 (public/icons/<img>.webp, 26번 문서 그림 요청). src/icons.js NAMES 에 이름을 넣기 전엔 그림 칸 없이 글자만 (도형·이모지 임시 그림 안 씀)
+export const FISH_RODS = [
+  { id: 'basic', lv: 0, name: '기본 낚싯대', price: 0, wait: [8, 16], rare: 1, img: 'item-rod-basic' },
+  { id: 'pink', lv: 1, name: '핑크 릴 낚싯대', price: 1500, wait: [6, 12], rare: 1.25, img: 'item-rod-pink' },
+  { id: 'ribbon', lv: 2, name: '리본 카본 낚싯대', price: 4000, wait: [4, 9], rare: 1.5, img: 'item-rod-ribbon' },
+  { id: 'gold', lv: 3, name: '골드 리본 낚싯대', price: 9000, wait: [3, 6], rare: 2, img: 'item-rod-gold' },
+];
 // 소라 매점에서 파는 바베큐 재료 (날것으로도 먹을 수 있음)
 export const CAMP_SHOP = {
   marshmallow: { name: '마시멜로', emoji: '🍡', price: 10, color: '#fff6f0' },

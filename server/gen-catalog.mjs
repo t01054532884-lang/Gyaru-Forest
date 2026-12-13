@@ -4,7 +4,7 @@ import { CLOTHES, HAIR_STYLES, BODY_PRICES } from '../src/avatar.js';
 import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, UNLOCK_KEYS, UNLOCK_PRICE, UNLOCK_PRICES, makeupSchema } from '../src/face.js';
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
-import { FISH, CAMP_SHOP } from '../src/items.js';
+import { FISH, CAMP_SHOP, FISH_RODS } from '../src/items.js';
 import { THEME_LIST } from '../src/themes.js';
 import { SONGS } from '../src/songs.js';
 
@@ -16,6 +16,8 @@ const add = (sku, kind, price) => {
 // 사기 (buy)
 for (const [id, c] of Object.entries(CLOTHES)) if (c.price) add(`cloth:${id}`, 'buy', c.price);
 for (const [id, c] of Object.entries(CAMP_SHOP)) add(`camp:${id}`, 'buy', c.price);
+// 🎣 낚싯대 (schema-38): kind 'rod' = eco_buy_rod 만 삼 (eco_buy 로는 못 삼). 단계는 catalog_meta 'fish_rods'
+for (const r of FISH_RODS) if (r.price > 0) add(`rod:${r.id}`, 'rod', r.price);
 // 🎨 방 테마 (기획 21, schema-23·23b): 코인 테마 = kind 'theme' (eco_buy_theme 만 삼) · 고급 = 'premium' · 시즌 한정 = 'season' (가격 0, 코인으로 못 삼)
 for (const t of THEME_LIST) if (t.tier === 'coin') add(`theme:${t.id}`, 'theme', t.price); else if (t.tier === 'premium' || t.tier === 'season') add(`theme:${t.id}`, t.tier, 0); // season = 시즌 한정(보상으로만, schema-23b)
 // 🎵 홈피 곡 (schema-37): 코인 곡 = kind 'bgm' (eco_buy_bgm 만 삼) · 루비 곡 = 'bgm_ruby' (가격 0, 코인으로 못 삼)
@@ -58,5 +60,7 @@ console.log('on conflict (key) do update set value = excluded.value;');
 // 🌷 리본 가든: 작물(시간·씨앗·납품가·열림)과 규칙. 서버 garden_* 함수가 이 값만 믿음 (13 문서 5장)
 const gcrops = Object.fromEntries(Object.entries(GARDEN_CROPS).map(([k, c]) => [k, { min: c.min, seed: c.seed, sell: c.sell, unlock: c.unlock }]));
 console.log(`insert into public.catalog_meta (key, value) values ('garden', '${esc(JSON.stringify({ crops: gcrops, ...GARDEN_RULES }))}'::jsonb)`);
+console.log('on conflict (key) do update set value = excluded.value;');
+console.log(`insert into public.catalog_meta (key, value) values ('fish_rods', '${esc(JSON.stringify(Object.fromEntries(FISH_RODS.map((r) => [r.id, r.lv]))))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 console.error(`가격 ${rows.length}개`);

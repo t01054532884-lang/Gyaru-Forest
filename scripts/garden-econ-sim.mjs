@@ -10,9 +10,25 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
+import { FISH, FISHING, FISH_RODS } from '../src/items.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DAY = 1440;
+const FISH_CAP = FISHING.dayCap ?? 300;
+
+// ── 🎣 낚시 모델 (src/main.js startFishing·pullFish 와 같은 규칙) ──
+// 한 번 = 던지기·당기기 손 시간 3초 + 찌 기다림(낚싯대 wait 평균) · 입질 1.3초 안에 당기면 성공(여기선 90%로 봄)
+// 희귀(송어·금붕어) 확률 × 낚싯대 rare (달달 버프 ×1.5는 뺌)
+export const FISH_BEFORE = { fish_minnow: 15, fish_carp: 25, fish_trout: 45, fish_gold: 80, can: 1 }; // 12/14 전 값
+export function fishingStats(rod, prices = null, hit = 0.9) {
+  const ids = Object.keys(FISH);
+  const w = ids.map((id) => FISH[id].w * (FISH[id].rare ? rod.rare : 1));
+  const tw = w.reduce((a, b) => a + b, 0);
+  const ev = ids.reduce((a, id, i) => a + (w[i] / tw) * (prices ? prices[id] : FISH[id].sell), 0);
+  const sec = 3 + (rod.wait[0] + rod.wait[1]) / 2;
+  const casts = Math.ceil(FISH_CAP / (ev * hit));
+  return { ev, sec, casts, min: (casts * sec) / 60, perMin: (ev * hit * 60) / sec };
+}
 
 // ── 가격표 읽기 ──
 function readCatalog() {
@@ -40,11 +56,14 @@ const cropList = Object.entries(GARDEN_CROPS).map(([id, c]) => ({ id, ...c, prof
 export function simulate(pattern, opt = {}) {
   const R = GARDEN_RULES;
   const days = opt.days ?? 30;
-  const cap = opt.cap ?? R.sellCapPerDay;
   const slotSteps = opt.slotSteps ?? R.slots;
   const expandCost = opt.expandCost ?? R.expand;
-  let lv = 0;
+  // 하루 판매 상한: opt.cap(하나) > opt.sellCaps(단계별) > 서버 규칙 sellCaps(단계별, schema-38) — opt.before 면 옛 500 하나
+  const caps = opt.sellCaps ?? (opt.before ? null : R.sellCaps);
+  const capOf = (l) => opt.cap ?? (caps ? caps[Math.min(l, caps.length - 1)] : R.sellCapPerDay);
   let slots = opt.slots ?? slotSteps[0];
+  let lv = opt.slots == null ? 0 : Math.max(0, slotSteps.filter((n) => n <= slots).length - 1);
+  let cap = capOf(lv);
   const s = { coins: opt.startCoins ?? 100, hv: opt.unlockAll ? 999 : 0, boosts: 1, bag: {}, plots: [] };
   const log = [];
   // 모든 접속 시각(절대 분)
@@ -73,7 +92,7 @@ export function simulate(pattern, opt = {}) {
       s.coins += amt; s.boosts += b; rec.daily += amt;
       fresh = !!opt.fresh;
       if (opt.fresh) { s.coins += 30; rec.sleep += 30; }
-      if (opt.fish) { s.coins += 300; rec.fish += 300; }
+      if (opt.fish) { s.coins += FISH_CAP; rec.fish += FISH_CAP; }
       if (!firstClaimsPaid && opt.firstClaims !== false) { s.coins += 730; rec.first += 730; firstClaimsPaid = true; }
     }
     // 1) 수확
@@ -100,7 +119,7 @@ export function simulate(pattern, opt = {}) {
     // 3) 넓히기 (고정 칸이 아니면: 씨앗값 남기고 살 수 있으면 바로)
     if (opt.slots == null && opt.noExpand !== true) {
       while (lv < expandCost.length && s.coins >= expandCost[lv] + slots * 15) {
-        s.coins -= expandCost[lv]; rec.expand += expandCost[lv]; lv++; slots = slotSteps[lv];
+        s.coins -= expandCost[lv]; rec.expand += expandCost[lv]; lv++; slots = slotSteps[lv]; cap = capOf(lv);
       }
     }
     // 4) 심기: 빈 칸마다 '다음에 들러서 딸 수 있는 시각까지 분당 이익'이 가장 큰 작물 (물은 항상 줌, 영양제는 앞당겨질 때만)
@@ -144,11 +163,22 @@ const avg = (log, from = 7) => {
 };
 
 // ── 출력 ──
+// 무료 유저가 amount 를 모으는 날 (넓히기 비용 뺀 뒤, 30일 곡선 + 그 뒤는 8~30일 평균)
+function daysTo(log, amount) {
+  let c = 100;
+  for (const r of log) { c += r.total - r.expand; if (c >= amount) return r.day; }
+  const xs = log.slice(7);
+  const a = xs.reduce((t, r) => t + r.total - r.first, 0) / xs.length;
+  return Math.ceil(log.length + (amount - c) / a);
+}
+
 function main() {
   const json = process.argv.includes('--json');
   const out = [];
   const P = (t = '') => out.push(t);
   const curves = {};
+  const pats = Object.entries(PATTERNS);
+  const short = (p) => p.name.split(' (')[0];
 
   // A. 작물 표
   P('## A. 작물 (src/garden.js = 서버 catalog_meta)');
@@ -157,38 +187,66 @@ function main() {
   for (const c of cropList) P(`| ${c.icon} ${c.name} | ${c.min}분 | ${Math.round(c.min * GARDEN_RULES.water)}분 | ${c.seed} | ${c.sell} | ${c.profit} | ${(c.profit / (c.min * GARDEN_RULES.water)).toFixed(3)} | ${Math.round((c.profit / c.sell) * 100)}% | 수확 ${c.unlock} |`);
   P();
 
-  // B. 30일 (새 계정, 6칸에서 시작해 넓힘, 상한 500)
-  P('## B. 새 계정 30일 (6칸 시작·살 수 있으면 넓힘·상한 500·꿀잠 보너스 켬·낚시 뺌)');
-  P('| 패턴 | 1주 합계 | 30일 누적 | 20칸 된 날 | 8~30일 하루 평균: 판매 | 씨앗 | 가든 순수입 | + 오늘 첫 활동·꿀잠 = 하루 |');
-  P('|---|---|---|---|---|---|---|---|');
-  for (const [key, pat] of Object.entries(PATTERNS)) {
-    const log = simulate(pat, { fresh: true });
-    curves[key] = log;
+  // B. 12/14 전(상한 500 하나) 30일
+  P('## B. [12/14 전] 새 계정 30일 (상한 500 하나 · 꿀잠 켬 · 낚시 뺌)');
+  P('| 패턴 | 1주 합계 | 30일 누적 | 8~30일 하루: 판매 | 씨앗 | 가든 순수입 | + 첫 활동·꿀잠 |');
+  P('|---|---|---|---|---|---|---|');
+  for (const [, pat] of pats) {
+    const log = simulate(pat, { fresh: true, before: true });
     const cum = (n) => log.slice(0, n).reduce((a, r) => a + r.total - r.expand, 0);
-    const full = log.find((r) => r.slots >= 20);
     const a = avg(log);
-    P(`| ${pat.name} | ${cum(7)} | ${cum(30)} | ${full ? full.day + '일' : '—'} | ${a.gross} | ${a.seeds} | **${a.gardenNet}** | **${a.total}** |`);
-  }
-  P('- 30일 누적 = 넓히기에 쓴 돈을 뺀 순수 모은 코인 (첫 경험 보상 730 포함, 시작 100 제외)');
-  P();
-
-  // C. 칸 수별 가든 순수입 (작물 전부 열림, 상한 500 / 상한 없음)
-  P('## C. 칸 수별 하루 가든 순수입 (작물 다 열림 · 꿀잠 +10% 없음 · 8~30일 평균)');
-  P('| 패턴 | ' + [6, 10, 15, 20, 25, 30].map((n) => `${n}칸`).join(' | ') + ' | 20칸·상한 없음 | 30칸·상한 없음 |');
-  P('|---|' + '---|'.repeat(8));
-  for (const [, pat] of Object.entries(PATTERNS)) {
-    const cells = [6, 10, 15, 20, 25, 30].map((n) => avg(simulate(pat, { slots: n, unlockAll: true })).gardenNet);
-    const nc20 = avg(simulate(pat, { slots: 20, unlockAll: true, cap: 1e9 })).gardenNet;
-    const nc30 = avg(simulate(pat, { slots: 30, unlockAll: true, cap: 1e9 })).gardenNet;
-    P(`| ${pat.name} | ${cells.join(' | ')} | ${nc20} | ${nc30} |`);
+    P(`| ${pat.name} | ${cum(7)} | ${cum(30)} | ${a.gross} | ${a.seeds} | **${a.gardenNet}** | **${a.total}** |`);
   }
   P();
 
-  // D. 가격표
+  // C. 칸 수별 (상한 500 하나 vs 반영안 단계별)
+  const caps = GARDEN_RULES.sellCaps;
+  P(`## C. 칸 수별 하루 가든 순수입 (작물 다 열림 · 꿀잠 켬 · 8~30일 평균) — 위: 상한 500 하나 / 아래: 단계별 ${caps.join('·')}`);
+  P('| 패턴 | ' + GARDEN_RULES.slots.map((n, i) => `${n}칸 (500 → ${caps[i]})`).join(' | ') + ' |');
+  P('|---|' + '---|'.repeat(GARDEN_RULES.slots.length));
+  for (const [, pat] of pats) {
+    const cell = GARDEN_RULES.slots.map((n) => {
+      const b = avg(simulate(pat, { slots: n, unlockAll: true, fresh: true, before: true })).gardenNet;
+      const a = avg(simulate(pat, { slots: n, unlockAll: true, fresh: true })).gardenNet;
+      return `${b} → **${a}**`;
+    });
+    P(`| ${pat.name} | ${cell.join(' | ')} |`);
+  }
+  P();
+
+  // D. 낚시
+  P('## D. 🎣 낚시 — 하루 300💰 채우는 시간');
+  P('| 낚싯대 | 가격 | 기다림 | 희귀 배수 | 한 번 평균 | 한 번 시간 | 300까지 던지기 | **300까지 시간** | 기력 |');
+  P('|---|---|---|---|---|---|---|---|---|');
+  const old = fishingStats({ wait: [4, 11], rare: 1 }, FISH_BEFORE);
+  P(`| (12/14 전) 기본 | — | 4~11초 | ×1 | ${old.ev.toFixed(1)}💰 | ${old.sec}초 | ${old.casts}번 | **${old.min.toFixed(1)}분** | ${old.casts} |`);
+  for (const rod of FISH_RODS) {
+    const f = fishingStats(rod);
+    P(`| ${rod.name} | ${rod.price ? rod.price.toLocaleString() + '💰' : '무료'} | ${rod.wait[0]}~${rod.wait[1]}초 | ×${rod.rare} | ${f.ev.toFixed(2)}💰 | ${f.sec}초 | ${f.casts}번 | **${f.min.toFixed(1)}분** | ${f.casts} |`);
+  }
+  P('- 입질 때 90% 당긴다고 봄. 기력은 한 번 던질 때 1 (최대 100, 아침 회복 40~70)');
+  P();
+
+  // E. 반영안 30일 곡선
+  P(`## E. [반영안] 새 계정 30일 (단계별 상한 ${caps.join('·')} · 꿀잠 켬)`);
+  P('| 패턴 | 낚시 | 1주 합계 | 30일 누적 | 8~30일 하루: 가든 순수입 | 하루 합계 |');
+  P('|---|---|---|---|---|---|');
+  for (const [key, pat] of pats) {
+    for (const fish of [false, true]) {
+      const log = simulate(pat, { fresh: true, fish });
+      curves[key + (fish ? '+fish' : '')] = log;
+      const cum = (n) => log.slice(0, n).reduce((a, r) => a + r.total - r.expand, 0);
+      const a = avg(log);
+      P(`| ${pat.name} | ${fish ? '하루 300' : '안 함'} | ${cum(7)} | ${cum(30)} | ${a.gardenNet} | **${a.total}** |`);
+    }
+  }
+  P();
+
+  // F. 가격표
   const cat = readCatalog();
   const groups = {};
   for (const r of cat) (groups[r.group] ||= []).push(r.price);
-  P('## D. 가격표 (docs/supabase-catalog.sql)');
+  P('## F. 가격표 (docs/supabase-catalog.sql)');
   P('| 종류 | 개수 | 최저 | 중간 | 최고 | 전부 합계 |');
   P('|---|---|---|---|---|---|');
   let sumAll = 0;
@@ -201,31 +259,22 @@ function main() {
   P(`| **코인 상품 전부** | ${cat.length} | | | | **${sumAll.toLocaleString()}** |`);
   P();
 
-  // E. 며칠 걸리나 (가든 + 오늘 첫 활동 + 꿀잠, 30일 곡선에서 그 금액을 처음 넘는 날 / 그 뒤는 평균으로)
+  // G. 며칠 걸리나 (전 / 후)
   const targets = [
-    ['일반 테마', 2000], ['고급 테마 (💎20)', 20000], ['방 넓히기 1단계 (💎49)', 49000], ['방 넓히기 2단계 (💎99)', 99000],
-    ['옷 1벌 (중간값)', groups.cloth ? groups.cloth[Math.floor(groups.cloth.length / 2)] : 130],
-    ['방 가구·소품 1개 (중간값)', groups.room ? groups.room[Math.floor(groups.room.length / 2)] : 200],
-    ['코인 상품 전부', sumAll + 49000 + 99000 + 3 * 20000],
+    ['일반 테마', 2000], ['낚싯대 1단계', FISH_RODS[1].price], ['낚싯대 3단계', FISH_RODS[3].price], ['고급 테마 (💎20)', 20000],
+    ['방 넓히기 1단계 (💎49)', 49000], ['방 넓히기 2단계 (💎99)', 99000], ['방 넓히기 1+2단계', 148000],
   ];
-  P('## E. 무료 유저가 며칠이면 사나 (다른 것 안 사고 모으기만 · 넓히기 비용 뺀 뒤)');
-  P('| 상품 | 코인 | ' + Object.values(PATTERNS).map((p) => p.name.split(' (')[0]).join(' | ') + ' | 낚시 300 더하면 (부지런히) |');
-  P('|---|---|' + '---|'.repeat(Object.keys(PATTERNS).length + 1));
-  const fishLog = simulate(PATTERNS.busy, { fresh: true, fish: true });
-  const daysTo = (log, amount) => {
-    let c = 100;
-    for (const r of log) { c += r.total - r.expand; if (c >= amount) return r.day; }
-    const a = avg(log).total + (log.at(-1).fish || 0);
-    return Math.ceil(log.length + (amount - c) / a);
-  };
+  const before = { light: simulate(PATTERNS.light, { fresh: true, before: true }), busyFishOld: simulate(PATTERNS.busy, { fresh: true, before: true, fish: true }) };
+  P('## G. 무료 유저가 며칠이면 사나 (모으기만 · 넓히기 비용 뺀 뒤) — 전 → 반영안');
+  P('| 상품 | 코인 | 가볍게 (전 → 후) | 보통 | 부지런히 | 부지런히 + 낚시 300 (전 → 후) |');
+  P('|---|---|---|---|---|---|');
   for (const [name, amount] of targets) {
-    P(`| ${name} | ${amount.toLocaleString()} | ` + Object.keys(PATTERNS).map((k) => daysTo(curves[k], amount) + '일').join(' | ') + ` | ${daysTo(fishLog, amount)}일 |`);
+    P(`| ${name} | ${amount.toLocaleString()} | ${daysTo(before.light, amount)} → **${daysTo(curves.light, amount)}일** | ${daysTo(curves.normal, amount)}일 | ${daysTo(curves.busy, amount)}일 | ${daysTo(before.busyFishOld, amount)} → **${daysTo(curves['busy+fish'], amount)}일** |`);
   }
   P();
 
-  if (json) {
-    console.log(JSON.stringify(Object.fromEntries(Object.entries(curves).map(([k, log]) => [k, log])), null, 1));
-  } else console.log(out.join('\n'));
+  if (json) console.log(JSON.stringify(curves, null, 1));
+  else console.log(out.join('\n'));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

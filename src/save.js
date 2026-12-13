@@ -20,6 +20,7 @@ export function newGame() {
     day: 1,
     time: 6 * 60,
     inv: {}, // 캠프 재료·생선·별조각 (정원 가방은 서버)
+    rod: 0, // 🎣 낚싯대 단계 (혼자 하기용 — 온라인은 서버 claims.rod)
     quests: {},
     pos: [0, 0, 4.5], // 지금 맵 안의 위치
     mapId: 'room', // 지금 있는 맵: room | plaza | camp

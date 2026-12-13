@@ -158,7 +158,7 @@ export class GardenUI {
     const st = this.st;
     if (!st) return;
     const bagN = Object.values(st.bag || {}).reduce((a, n) => a + n, 0);
-    this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · 💐 오늘 ${st.sell_left ?? R.sellCapPerDay}💰 남음`;
+    this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · 💐 오늘 ${st.sell_left ?? R.sellCapPerDay}${st.sell_cap ? '/' + st.sell_cap : ''}💰 남음`;
     const pots = [];
     for (let i = 0; i < st.slots; i++) {
       const p = this.plot(i);
@@ -169,10 +169,21 @@ export class GardenUI {
         <small>${c ? `<span data-rem="${i}">${rem > 0 ? fmt(rem) : '다 폈다! 🌼'}</span>${p.watered ? ' 💧' : ''}` : '+ 심기'}</small></button>`);
     }
     const lv = st.level || 0, next = R.slots[lv + 1];
-    if (next) pots.push(`<button class="gd-pot lock" data-pot="expand"><span class="ic">🔒</span><span class="nm">칸 넓히기</span><small>${R.expand[lv]}💰 · +${next - st.slots}칸</small></button>`);
+    const capUp = this.capUp(lv);
+    if (next) pots.push(`<button class="gd-pot lock" data-pot="expand"><span class="ic">🔒</span><span class="nm">칸 넓히기</span><small>${R.expand[lv]}💰 · +${next - st.slots}칸${capUp ? ` · 납품 +${capUp}💰` : ''}</small></button>`);
     this.el.querySelector('.gd-pots').innerHTML = pots.join('');
     this.renderSheet();
     this.sync3d();
+  }
+
+  // 💐 칸 단계별 납품 상한 (schema-38, 기획 26번 9장): 서버가 sell_cap 을 줄 때만(= 적용된 뒤) 늘어나는 양을 보여 줌
+  capOf(lv) {
+    const c = this.st?.sell_caps || R.sellCaps;
+    return c?.[Math.min(lv, c.length - 1)];
+  }
+  capUp(lv) {
+    if (!this.st?.sell_cap) return 0;
+    return Math.max(0, (this.capOf(lv + 1) || 0) - (this.capOf(lv) || 0));
   }
 
   select(i) {
@@ -329,19 +340,22 @@ export class GardenUI {
     const st = this.st;
     const lv = st.level || 0, cost = R.expand[lv], next = R.slots[lv + 1];
     if (cost == null || !next) return this.game.toast('🌷 ' + ERR.max);
-    if (!confirm(`정원을 ${next - st.slots}칸 넓힐까요? (${cost}💰)`)) return;
+    const up = this.capUp(lv);
+    if (!confirm(`정원을 ${next - st.slots}칸 넓힐까요? (${cost}💰)${up ? `\n하루 납품도 ${this.capOf(lv)} → ${this.capOf(lv + 1)}💰로 늘어나요` : ''}`)) return;
     this.act('garden_expand', {}, () => this.game.toast(`🌷 정원이 ${this.st.slots}칸이 됐어!`));
   }
 
   help() {
     this.game.toast('❔ 정원 사용법은 위 말풍선을 봐 주세요');
+    const cap = this.st?.sell_cap || R.sellCapPerDay;
+    const capTip = this.st?.sell_cap ? ` · 칸을 넓히면 하루 납품도 늘어나 (${(this.st.sell_caps || R.sellCaps).join(' → ')}💰)` : '';
     this.showTip(`🌷 정원 사용법
 🌱 보통 2~3시간이면 다 자라. 나갔다 와도 알아서 큼! (30분짜리, 자기 전에 심는 8시간짜리도 있어)
 💧 물은 심을 때마다 1번 공짜 → 남은 시간 30% ↓
 🧪 영양제는 1개에 1시간 ↓ · 한 칸에 2개, 하루 10개까지
 🛒 영양제는 게임 돈(💰)으로만 살 수 있어 (하루 5개)
 🌼 다 핀 꽃은 안 시들어. 편할 때 와서 따면 됨
-💐 코스메 공방에 납품하면 💰 · 하루 500💰까지 (남은 건 가방에 쏙)
+💐 코스메 공방에 납품하면 💰 · 하루 ${cap}💰까지 (남은 건 가방에 쏙)${capTip}
 ✨ 가끔 반짝 꽃이 피는데 도감에 모아 봐!`, true);
   }
 

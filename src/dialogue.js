@@ -1,12 +1,12 @@
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
 import { isWinter } from './winter.js';
-import { FISH, CAMP_SHOP } from './items.js';
+import { FISH, CAMP_SHOP, FISH_RODS, FISHING } from './items.js';
 import { itemIcon } from './icons.js'; // 🖼️ 매점 재료·생선 그림
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 import { TUT_DONE } from './tutorial.js';
 import { ROOM_ITEMS, isOpen } from './roomItems.js';
-import { pay } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
+import { pay, isOnline } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
 // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 리본 가든
 
 export function talkTo(npc, game) {
@@ -293,12 +293,14 @@ const SORA_CHAT = [
   '마시멜로는 살짝만 구워야 겉바속촉이야 🍡',
   '생선·소시지·옥수수·파프리카 다 모아서 구우면 바베큐 플래터… 그건 진짜 전설이야 👑',
   '찌가 쑥 잠길 때 바로 당겨야 돼. 너무 빨리 당기면 도망가!',
+  '좋은 낚싯대일수록 입질이 빨리 와. 성능은 적힌 숫자 그대로야, 뽑기 아님! 🎣',
   '밤 9시 넘으면 언덕에서 별똥별이 떨어져. 소원 빌면 별조각을 줘 ⭐',
 ];
 function sora(npc, game, msg) {
   game.ui.dialog(npc.def.name, msg || pick(['어서 와~ 캠핑엔 역시 바베큐지! 🔥', '오 낚시 좀 했어? 보여줘 보여줘~', '불멍하기 딱 좋은 밤이다 🌙']), [
     { label: '🛒 재료 살래', fn: () => soraShop(npc, game) },
     { label: '🐟 생선 팔래', fn: () => soraSell(npc, game) },
+    { label: '🎣 낚싯대 볼래', fn: () => soraRods(npc, game) },
     { label: '💬 수다 떨기', fn: () => game.ui.dialog(npc.def.name, pick(SORA_CHAT), [{ label: '꿀팁 고마워 💕', fn: () => sora(npc, game) }]) },
     { label: '안녕~ 👋', fn: () => game.endTalk() },
   ]);
@@ -338,18 +340,49 @@ function soraSell(npc, game, msg) {
       icon: itemIcon(id),
       label: `${itemIcon(id) ? '' : f.emoji + ' '}${f.name} ${n}개 팔기 · ${n * f.sell}💰`,
       fn: async () => {
+        const before = s.coins;
         const r = await pay(game, 'eco_sell', { sku: `fish:${id}`, qty: n }, () => void (s.coins += n * f.sell));
         if (r.error) return soraSell(npc, game, r.msg);
         s.inv[id] = 0;
         game.fx('coin', game.player.position);
         game.changed();
-        soraSell(npc, game, `${f.name} ${n}개, ${n * f.sell}💰! 오늘 매운탕 각이다 ㅋㅋ`);
+        const gain = s.coins - before; // 서버가 준 만큼 (가격표가 서버에 먼저·나중에 들어가도 맞게)
+        soraSell(npc, game, `${f.name} ${n}개, ${gain}💰! 오늘 매운탕 각이다 ㅋㅋ`);
       },
     });
   }
   if (!opts.length) return game.ui.dialog(npc.def.name, msg || '팔 생선이 없네~ 호숫가에서 낚아 와! 🎣', [{ label: '↩ 돌아가기', fn: () => sora(npc, game) }]);
   opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
   game.ui.dialog(npc.def.name, msg || `오 다 합치면 ${total}💰야! (생선 구이 재료로 남겨도 돼~)`, opts);
+}
+
+// 🎣 낚싯대 가게 (제작자 12/14, 기획 26번 9장): 정해진 성능 숫자 그대로, 뽑기 없음. 더 높은 단계만 살 수 있음
+const rodLine = (r) => `입질 ${r.wait[0]}~${r.wait[1]}초 · 희귀 물고기 ×${r.rare}`;
+function soraRods(npc, game, msg) {
+  const s = game.state;
+  const cur = game.rodLevel();
+  const opts = FISH_RODS.filter((r) => r.lv > 0).map((r) => {
+    const owned = r.lv <= cur;
+    return {
+      icon: r.img || undefined, // 아이콘 이름(icons.js) — 그림이 오기 전엔 null 이라 그림 칸 없이 글자만 (26번 그림 요청)
+      label: `${r.name} · ${owned ? (r.lv === cur ? '쓰는 중 ✔' : '더 좋은 걸 쓰는 중') : `${r.price.toLocaleString()}💰`} · ${rodLine(r)}`,
+      disabled: owned || s.coins < r.price,
+      fn: async () => {
+        const r2 = await pay(game, 'eco_buy_rod', { id: r.id }, () => (s.coins < r.price ? { error: 'no_money' } : void ((s.coins -= r.price), (s.rod = r.lv))));
+        if (r2.error) {
+          // 서버에 낚싯대 함수(schema-38)가 아직 없으면
+          const notYet = /eco_buy_rod|could not find|schema cache/i.test(String(r2.error));
+          return soraRods(npc, game, notYet ? '앗 낚싯대 아직 들어오는 중이야! 조금만 기다려 줘 📦' : r2.msg);
+        }
+        if (isOnline(game)) game.claims = { ...(game.claims || {}), rod: Number(r2.rod ?? r.lv) };
+        game.changed();
+        soraRods(npc, game, `${r.name} 득템! ${rodLine(r)} 🎣✨`);
+      },
+    };
+  });
+  opts.push({ label: '↩ 돌아가기', fn: () => sora(npc, game) });
+  const mine = FISH_RODS[cur];
+  game.ui.dialog(npc.def.name, msg || `지금 ${mine.name} (${rodLine(mine)}) 쓰고 있네~ 생선은 하루 ${FISHING.dayCap}💰까지 사 줄게! (지금 ${s.coins}💰)`, opts);
 }
 
 // ── 코코 (마을): 방 구경 입구 안내원 — "오늘의 방" 추천은 방 구경(list_rooms) 붙이면 열림

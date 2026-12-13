@@ -51,7 +51,7 @@ import { updateBgm } from './bgm.js';
 import { bbqIcon, gi } from './icons.js'; // 🖼️ 바베큐 메뉴 그림 · 소라 매점 아이콘
 const SHOP_MODES = new Set(['clothshop', 'fancyshop', 'nailshop', 'makeup']); // 🎵 가게 안 곡 (c7)
 import { SLEEP_BONUS } from './items.js';
-import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, STAR, CAMP_SHOP } from './items.js';
+import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, FISH_RODS, STAR, CAMP_SHOP } from './items.js';
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -1041,6 +1041,14 @@ const game = {
     return state.buff && state.buff.day === state.day ? state.buff.id : null;
   },
   // ── 🎣 낚시 (힐링캠프 호숫가) ──
+  // 내 낚싯대 단계: 온라인은 서버 claims.rod (schema-38 eco_buy_rod), 혼자 하기는 브라우저 저장 state.rod
+  rodLevel() {
+    const lv = isOnline(game) ? Number(game.claims?.rod) : Number(state.rod);
+    return Math.max(0, Math.min(FISH_RODS.length - 1, Number.isFinite(lv) ? lv : 0));
+  },
+  rod() {
+    return FISH_RODS[game.rodLevel()];
+  },
   startFishing() {
     if (game.mode !== 'play' || !cur.fishSpot) return;
     if (!game.useEnergy(FISHING.energy)) return;
@@ -1050,9 +1058,10 @@ const game = {
     player.position.copy(cur.fishSpot);
     player.rotation.y = cur.fishFace;
     setHeld(player, { type: 'rod' });
-    fishing = { phase: 'wait', t: FISHING.waitMin + Math.random() * (FISHING.waitMax - FISHING.waitMin) };
+    const [wMin, wMax] = game.rod().wait; // 낚싯대가 좋을수록 입질이 빨리 옴 (정해진 범위, 뽑기 없음)
+    fishing = { phase: 'wait', t: wMin + Math.random() * (wMax - wMin) };
     cur.setBobber('wait');
-    game.ui.showFish(true, '🎣 찌를 지켜봐요… 쑥 잠기면 당겨요!');
+    game.ui.showFish(true, `🎣 ${game.rod().name} · 찌를 지켜봐요… 쑥 잠기면 당겨요!`);
     game.ui.updateEnergy();
   },
   pullFish() {
@@ -1061,10 +1070,11 @@ const game = {
       game.toast('💦 너무 빨랐어요! 물고기가 도망갔어요');
       return game.stopFishing();
     }
-    // 입질 중에 당김 → 낚음 (달달 효과면 희귀 물고기 ×1.5)
+    // 입질 중에 당김 → 낚음 (희귀 물고기 × 낚싯대 배수, 달달 효과면 ×1.5 더)
     const sweet = game.buff() === 'sweet';
+    const rare = game.rod().rare * (sweet ? 1.5 : 1);
     const ids = Object.keys(FISH);
-    const w = ids.map((id) => FISH[id].w * (sweet && FISH[id].rare ? 1.5 : 1));
+    const w = ids.map((id) => FISH[id].w * (FISH[id].rare ? rare : 1));
     let x = Math.random() * w.reduce((a, b) => a + b, 0), got = ids[0];
     for (let k = 0; k < ids.length; k++) { x -= w[k]; if (x < 0) { got = ids[k]; break; } }
     state.inv[got] = (state.inv[got] || 0) + 1;

@@ -29,7 +29,8 @@ export const GARDEN_RULES = {
   boostPrice: 40,          // 코스메 공방 영양제 40💰 (현금 판매 없음)
   boostBuyPerDay: 5,       // 하루 구매 5개까지
   boostEveryHarvest: 10,   // 수확 10번마다 영양제 1개
-  sellCapPerDay: 500,      // 정원 납품 하루 상한 (한국 시간 자정 초기화)
+  sellCapPerDay: 500,      // (옛 값) 정원 납품 하루 상한 — schema-38 적용 전 서버가 씀. 화면은 서버가 준 sell_cap·sell_left 를 먼저 믿음
+  sellCaps: [450, 550, 650, 750], // 칸 단계별 하루 납품 상한 6칸 450 → 10칸 550 → 15칸 650 → 20칸 750 (제작자 12/14, 기획 26번 9장, 서버 schema-38)
   tutorialCrop: 'daisy',   // 튜토리얼 첫 씨앗
   tutorialMin: 1,          // 튜토리얼 씨앗은 1분
 };
