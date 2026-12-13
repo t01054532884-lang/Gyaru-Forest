@@ -1,6 +1,6 @@
 {
-  "note": "방 넓히기 12×12 (기획 25 5-2). 좌표는 GPT 23번 ④ 방 틀(1536²)에서 잼 — 26번 갸루 스타일 방 틀이 오면 그 그림에서 다시 재요. 그림이 없으면 코드로 그린 임시 방",
-  "img": "/room2d/room-shell-12.png",
+  "note": "방 넓히기 12×12 (기획 25 5-2). 기본 좌표는 GPT 23번 ④ 방 틀(1536²)에서 잼. 화이트 크리스마스는 26번 그림, 나머지는 26번이 올 때까지 23번 ④ 그림 임시 (블랙갸루 12칸 26번 그림은 바닥 원근이 달라 보류). geo = 테마별 좌표",
+  "img": "/room2d/room-shell-12.webp",
   "size": [
     1536,
     1536
@@ -181,13 +181,48 @@
     ]
   },
   "themes": {
-    "ribbon_pink": "/room2d/room-shell-12.png",
-    "black_gyaru": "/room2d/room-shell-black-gyaru-12.png",
-    "y2k_glitter": "/room2d/room-shell-y2k-12.png",
-    "summer_tan": "/room2d/room-shell-summer-tan-12.png",
-    "cherry_retro": "/room2d/room-shell-cherry-retro-12.png",
-    "pastel_dream": "/room2d/room-shell-pastel-dream-12.png",
-    "starry_night": "/room2d/room-shell-starry-night-12.png",
-    "white_xmas": "/room2d/room-shell-white-xmas-12.png"
+    "ribbon_pink": "/room2d/room-shell-12.webp",
+    "black_gyaru": "/room2d/room-shell-black-gyaru-12.webp",
+    "y2k_glitter": "/room2d/room-shell-y2k-12.webp",
+    "summer_tan": "/room2d/room-shell-summer-tan-12.webp",
+    "cherry_retro": "/room2d/room-shell-cherry-retro-12.webp",
+    "pastel_dream": "/room2d/room-shell-pastel-dream-12.webp",
+    "starry_night": "/room2d/room-shell-starry-night-12.webp",
+    "white_xmas": "/room2d/room-shell-white-xmas-12.webp"
+  },
+  "geo": {
+    "white_xmas": {
+      "origin": [
+        766,
+        530.5
+      ],
+      "tile": [
+        105.5,
+        54
+      ],
+      "rowH": 112
+    },
+    "pastel_dream": {
+      "origin": [
+        765.5,
+        527
+      ],
+      "tile": [
+        104.25,
+        54.75
+      ],
+      "rowH": 111
+    },
+    "y2k_glitter": {
+      "origin": [
+        763,
+        498
+      ],
+      "tile": [
+        104.25,
+        56.4
+      ],
+      "rowH": 104
+    }
   }
 }

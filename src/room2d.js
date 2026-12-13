@@ -1542,13 +1542,31 @@ async function loadAssets() {
       const j = await r.json();
       const img = await loadImg(j.img);
       if (img) {
-        S.bg = { img, themes: j.themes || {}, theme: 'ribbon_pink' };
         G = { origin: j.origin || G.origin, tile: j.tile || G.tile, rowH: j.rowH || G.rowH };
         [VW, VH] = j.size || [img.width, img.height];
         for (const [wall, cells] of Object.entries(j.block || {})) for (const [u, v] of cells) S.wallBlock.add(`${wall}:${u}:${v}`);
+        S.bg = { img, themes: j.themes || {}, theme: 'ribbon_pink', geo: parseGeo(j), base: { G, block: S.wallBlock } };
       }
     }
   } catch {}
+}
+// 📐 테마마다 그림이 달라 바닥 칸 자리가 조금씩 다름 (26번 방 틀) → room*.json "geo": { 테마: { origin, tile, rowH, block } }
+//  없는 테마는 파일 맨 위 기본 좌표. 테마를 바꾸면 applyGeo 로 G · 막힌 벽 칸을 같이 바꿈 (소품은 칸 좌표라 그대로)
+function parseGeo(j) {
+  const out = {};
+  for (const [t, g] of Object.entries(j.geo || {})) {
+    const block = new Set();
+    for (const [wall, cells] of Object.entries(g.block || j.block || {})) for (const [u, v] of cells) block.add(`${wall}:${u}:${v}`);
+    out[t] = { G: { origin: g.origin || j.origin, tile: g.tile || j.tile, rowH: g.rowH || j.rowH }, block };
+  }
+  return out;
+}
+function applyGeo(theme) {
+  const b = S.bg;
+  if (!b?.base) return;
+  const g = b.geo?.[theme] || b.base;
+  G = g.G;
+  S.wallBlock = g.block;
 }
 // 📐 방 크기 (기획 25 5-2): 8 = room.json · 10/12 = room-10/12.json (방 틀 그림이 없으면 코드로 그린 임시 방)
 //  소품 좌표는 그대로 — 방은 뒤 꼭짓점 기준으로 앞·오른쪽으로만 늘어나서 (x, z) 칸이 같은 자리
@@ -1563,7 +1581,7 @@ async function loadSize(n) {
       [c.VW, c.VH] = j.size;
       for (const [wall, cells] of Object.entries(j.block || {})) for (const [u, v] of cells) c.block.add(`${wall}:${u}:${v}`);
       const img = j.img ? await loadImg(j.img) : null;
-      if (img) c.bg = { img, themes: j.themes || {}, theme: 'ribbon_pink' };
+      if (img) c.bg = { img, themes: j.themes || {}, theme: 'ribbon_pink', geo: parseGeo(j), base: { G: c.G, block: c.block } };
     }
   } catch {}
   return c;
@@ -1571,10 +1589,10 @@ async function loadSize(n) {
 async function applySize(n) {
   n = n === 10 || n === 12 ? n : 8;
   if (n === N) return false;
-  SIZES[N] ||= { G, VW, VH, bg: S.bg, block: S.wallBlock };
+  SIZES[N] ||= { G: S.bg?.base?.G || G, VW, VH, bg: S.bg, block: S.bg?.base?.block || S.wallBlock };
   SIZES[n] ||= await loadSize(n);
   const c = SIZES[n];
-  const theme = S.bg?.theme;
+  const theme = S.bg?.theme, geoTheme = S.bg?.geoTheme || theme;
   N = n;
   G = c.G;
   [VW, VH] = [c.VW, c.VH];
@@ -1588,8 +1606,9 @@ async function applySize(n) {
   const src = theme && S.bg?.themes?.[theme];
   if (src && S.bg.theme !== theme) {
     const img = await loadImg(src);
-    if (img) Object.assign(S.bg, { img, theme });
+    if (img) Object.assign(S.bg, { img, theme, geoTheme: theme });
   }
+  applyGeo(S.bg?.theme === theme ? geoTheme : S.bg?.theme);
   return true;
 }
 // 큰 그림 1장 그려서 방에서 쓸 크기(화면 배율 2배까지)로 줄여 둠
@@ -1836,7 +1855,8 @@ export const room2d = {
     const src = S.bg?.themes?.[id];
     if (!src || S.bg.theme === id) return;
     const img = await loadImg(src);
-    if (img) Object.assign(S.bg, { img, theme: id });
+    if (img) Object.assign(S.bg, { img, theme: id, geoTheme: id });
+    applyGeo(S.bg.geoTheme);
   },
   // 🎨 그림이 아직 없는 테마(코인·고급 테마) 임시: 다른 테마 빈 방 그림에 색 필터를 입혀 배경만 바꿈 — 캐릭터·가구는 그대로 (2팀 themeShop.js)
   async setThemeTint(id, baseId, filter) {
@@ -1851,7 +1871,8 @@ export const room2d = {
     const x = c.getContext('2d');
     x.filter = filter || 'none';
     x.drawImage(base, 0, 0);
-    Object.assign(S.bg, { img: c, theme: id });
+    Object.assign(S.bg, { img: c, theme: id, geoTheme: baseId });
+    applyGeo(baseId);
   },
   hide() {
     S.mode = 'off';
