@@ -389,7 +389,7 @@ for (const [code, it] of Object.entries(ROOM_ITEMS)) {
 const def = (it) => S.defs.get(it.id);
 // ↻ 4방향 (12/13 승인 기획 3장): rot 0 앞 · 1 앞 뒤집기 · 2 뒷모습 · 3 뒷모습 뒤집기 (저장 rot = 뒤집기 1 + 뒷모습 2)
 // 뒷모습 = props.json 의 back 그림(관리자팀이 <그림>_back 을 넣으면) · 모양이 대칭인 가구는 앞 그림 그대로
-const SYM = new Set(['FUR_Table_Cloud_A', 'FUR_Plant_Monstera_A', 'FUR_Table_Cake_A', 'FUR_Arch_Flower_A']);
+const SYM = new Set(['FUR_Table_Cloud_A', 'FUR_Plant_Monstera_A', 'FUR_Table_Cake_A', 'FUR_Arch_Flower_A', 'FUR_Beanbag_Fur_A', 'FUR_Neon_Stool_Fur_A', 'FUR_BG_Stool_Velvet_A', 'FUR_WX_Ottoman_Fur_A']); // 12/15: 둥근 퍼 빈백·퍼 스툴 3종도 앞뒤가 같아 그림 없이 4방향
 export const canBack = (code) => {
   const D = S.defs.get(code);
   return !!D && D.kind !== 'wall' && D.kind !== 'top' && (SYM.has(code) || !!D.backImg);
