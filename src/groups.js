@@ -396,7 +396,7 @@ export class PeopleApp {
       <div class="pp-preview"><span class="dm-av grp big"></span><b></b></div>
       <label class="gp-sec">모임 이름 <small>12자</small></label>
       <input class="gp-input" maxlength="12" placeholder="예: 과제지옥탈출단" value="${esc(st.name)}" />
-      <div class="gp-sec">대표 이모지</div>
+      <div class="gp-sec">대표 스티커</div>
       <div class="pp-pick emo">${EMOJIS.map((e) => `<button data-e="${e}" aria-label="${e}">${badgeImg({ emoji: e, color: st.color })}</button>`).join('')}</div>
       <div class="gp-sec">색</div>
       <div class="pp-pick col">${COLORS.map((c) => `<button data-c="${c}" style="background:${c}"></button>`).join('')}</div>
