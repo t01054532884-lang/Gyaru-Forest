@@ -1,6 +1,7 @@
 // 미니맵(오른쪽 위) + 월드맵 창 + 텔레포트 카운트다운
 import { MAP_INFO, MAP_ORDER, MAP_COUNTED } from './maps.js';
 import { PLAZA_SERVER } from './config.js';
+import { shopIcon } from './mapView.js';
 
 // 맵마다 지금 있는 사람 수 (실패하면 null → 숫자 안 보임). 30초 동안은 다시 안 물어봄
 const countCache = new Map();
@@ -45,13 +46,16 @@ export class Minimap {
     ctx.font = '26px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const [x, z, e] of mm.icons) {
+    // 🏪 가게는 큰 지도와 같은 그림(map-shop-*.webp, 제작자 12/15 '이모지 촌스러움') — 그림이 늦게 오면 다시 그림, 없으면 이모지
+    for (const [x, z, e, label] of mm.icons) {
       const [px, py] = this.P(x, z);
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
       ctx.arc(px, py, 17, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillText(e, px, py + 1);
+      const im = label && shopIcon(e, () => { if (this.map === map && !this._re) { this._re = true; requestAnimationFrame(() => { this._re = false; if (this.map === map) this.setMap(map); }); } });
+      if (im) ctx.drawImage(im, px - 16, py - 16, 32, 32);
+      else ctx.fillText(e, px, py + 1);
     }
     $('minimap-name').textContent = `${map.emoji} ${map.name}`;
     this.frame = 0;

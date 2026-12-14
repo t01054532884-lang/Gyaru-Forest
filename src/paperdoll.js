@@ -435,7 +435,9 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (real && o.legs?.id && REAL.items[o.legs.id]) item(2, 'legs', o.legs);
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
-  if (shoesUnder) item(2, 'shoes', shoes);
+  // 🧦 다리 소품을 신으면 신발 그림의 맨발(skin)을 안 그림 — 맨발이 양말 위를 덮어 '따로 노는' 것처럼 보였음 (제작자 12/15)
+  const shoesW = real && o.legs?.id && REAL.items[o.legs.id] ? { ...shoes, noSkin: true } : shoes;
+  if (shoesUnder) item(2, 'shoes', shoesW);
   // 3·4·5 옷 (실제 그림은 앞 모습 그림을 뒤에서도 씀 — 뒤 모습 옷 그림은 다음)
   // 상의가 드러낸 맨살(배꼽 크롭의 배·어깨·팔)은 하의 아래에 깔아야 하의 허리를 안 덮음 → 상의 skin 만 떼서 하의 전에
   if (dress) item(4, 'dress', dress);
@@ -445,7 +447,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     item(3, 'bottom', bottom);
     item(4, 'top', topReal?.skin ? { ...top, noSkin: true } : top);
   }
-  if (!shoesUnder) item(5, 'shoes', shoes);
+  if (!shoesUnder) item(5, 'shoes', shoesW);
   // 목걸이·머플러: 옷 위, 앞머리 아래 (귀걸이는 앞머리 위 — 아래 9번 뒤)
   const neck = front && real && o.neck?.id && REAL.items[o.neck.id] ? o.neck : null;
   if (neck && !CLOTHES_FLAGS[neck.id]?.ear) item(5, 'neck', neck);

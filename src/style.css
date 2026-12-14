@@ -1096,3 +1096,11 @@ body.shot-lens .ds-expr { display: none !important; }
   #hud .top-right #btn-story { padding: 3px 7px 3px 4px; font-size: 11px; gap: 2px; }
   #hud .top-right #btn-story img.gi { width: 1.5em; height: 1.5em; }
 }
+/* ⚙️·💬 방 채팅은 맵을 돌아다닐 때·방 안에서만 (제작자 12/15: 가방 열면 옷 칸을 가림) — 가방·샵·패널이 열리면 숨김 */
+body.bag-open #btn-settings, body.bag-open #chat, body.phone-open #btn-settings, body.phone-open #chat,
+body.photo-open #btn-settings, body.photo-open #chat, body.cloth-open #btn-settings, body.cloth-open #chat,
+body.nail-open #btn-settings, body.nail-open #chat, body.theme-shop-open #btn-settings, body.theme-shop-open #chat,
+body.settings-open #btn-settings, body.people-open #btn-settings, body.people-open #chat,
+body.hammock-open #btn-settings, body.hammock-open #chat, body.fish-open #chat, body.camp-open #btn-settings,
+body.dialog-open #chat,
+body:has(#fancy-shop) #btn-settings, body:has(#fancy-shop) #chat, body:has(#theme-shop) #btn-settings, body:has(#theme-shop) #chat { display: none !important; }

@@ -8,17 +8,18 @@ const SIZE = 520;
 //  (map-shop-photo 는 포토 가게가 생기면 '📸' 로 씀)
 const SHOP_ICON = { '💄': 'makeup', '👗': 'wear', '🎀': 'fancy', '💉': 'clinic', '💅': 'nail', '💇': 'hair', '☀️': 'tanning', '🔑': 'realty', '☕': 'cafe', '📸': 'photo' };
 const shopImg = {};
-function shopIcon(e, redraw) {
+export function shopIcon(e, redraw) {
   const id = SHOP_ICON[e];
   if (!id) return null;
   if (!shopImg[id]) {
     const im = new Image();
-    im.onload = redraw;
     im.src = `/map/map-shop-${id}.webp`;
     shopImg[id] = im;
   }
   const im = shopImg[id];
-  return im.complete && im.naturalWidth ? im : null;
+  if (im.complete && im.naturalWidth) return im;
+  if (redraw) im.addEventListener('load', redraw, { once: true }); // 큰 지도·미니맵 둘 다 다시 그림
+  return null;
 }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
