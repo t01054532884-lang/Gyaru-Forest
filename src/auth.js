@@ -1,6 +1,6 @@
 // 서버 계정 (Supabase). 지금은 테스트용 게스트 로그인, 나중에 카카오 로그인으로 바꾼다.
 // anon(public) 키는 원래 공개용 키라 코드에 들어가도 된다. 실제 보호는 서버 RLS·권한이 한다.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, PLAZA_SERVER } from './config.js';
 import { Capacitor } from '@capacitor/core';
 export const SB_URL = SUPABASE_URL;
 export const SB_KEY = SUPABASE_ANON_KEY;
@@ -132,14 +132,56 @@ export async function linkProvider(provider) {
   return openAuth(j.url);
 }
 
-// 내 계정 정보: { guest, providers: ['kakao', 'apple'] }
+// ── 💙 토스로 로그인 (앱인토스 판, 2팀 12/14) ── 토스 앱 안에서만 됨
+// TossAuth.login() → { authorizationCode, referrer } → Worker /auth/toss 가 토스에 userKey 를 물어 계정을 찾거나 만들어 줌
+//  · 지금 게스트면 그 계정에 연결(기록 그대로) → { linked: true }
+//  · 다른 기기에서 이미 연결한 계정이면 → { linkedOther: true } (화면이 물어보고 switchAccount: true 로 다시. 코드는 한 번만 써서 다시 받아요)
+//  · 그 계정 세션을 받으면 저장 → { session: true } (화면은 새로고침)
+//  · 사용자가 닫으면 → { cancel: true }
+export async function signInToss({ switchAccount = false } = {}) {
+  const sdk = await import('@apps-in-toss/web-framework');
+  const login = sdk.TossAuth?.login || sdk.appLogin;
+  let r;
+  try {
+    r = await login();
+  } catch (e) {
+    const c = String(e?.code || e?.message || '');
+    if (/NOT_COMPLETED|CANCEL|CODE_NOT_EXIST/i.test(c)) return { cancel: true };
+    throw new Error(/NETWORK/i.test(c) ? '인터넷 연결을 확인하고 다시 해 주세요' : '토스 로그인을 하지 못했어요. 잠시 뒤 다시 해 주세요');
+  }
+  if (!r?.authorizationCode) return { cancel: true };
+  const s = await getSession().catch(() => null);
+  let res, j;
+  try {
+    res = await fetch(`${PLAZA_SERVER}/auth/toss`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.access_token}` } : {}) },
+      body: JSON.stringify({ authorizationCode: r.authorizationCode, referrer: r.referrer, switch: switchAccount }),
+    });
+    j = await res.json().catch(() => ({}));
+  } catch {
+    throw new Error('서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요');
+  }
+  if (j.error === 'linked_other') return { linkedOther: true };
+  if (j.error === 'other_toss') throw new Error('이 계정에는 이미 다른 토스 계정이 연결돼 있어요');
+  if (j.error === 'not_ready') throw new Error('토스 로그인은 곧 열려요 💙');
+  if (!res.ok || !j.ok) throw new Error('토스 로그인을 하지 못했어요. 잠시 뒤 다시 해 주세요');
+  if (j.session) {
+    store(toSession(j.session));
+    return { session: true, created: !!j.created };
+  }
+  return { linked: true };
+}
+
+// 내 계정 정보: { guest, providers: ['kakao', 'apple', 'toss'] }
 export async function myAccount() {
   const s = await getSession();
   if (!s) return null;
   const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: auth(s) });
   if (!r.ok) return null;
   const u = await r.json();
-  const providers = (u.identities || []).map((i) => i.provider).filter((p) => p !== 'anonymous');
+  const providers = (u.identities || []).map((i) => i.provider).filter((p) => p !== 'anonymous' && p !== 'email');
+  if (u.app_metadata?.toss && !providers.includes('toss')) providers.push('toss'); // 💙 토스 로그인은 Worker 가 표시 (schema-49)
   return { guest: !!u.is_anonymous && !providers.length, providers };
 }
 

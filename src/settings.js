@@ -1,7 +1,7 @@
 // ⚙️ 설정 메뉴 (기획 06): 화면 왼쪽 아래 모서리 버튼 · Esc로 열기 · 바꾸면 바로 저장
 // 채팅 표시·소리·그래픽은 이 기기(브라우저)에만 저장. 안전(귓속말·친구·차단·이의 신청)은 서버 연결 후 user_settings 표로.
 import { ENABLED as ONLINE } from './multiplayer.js';
-import { signOut, getSession, rest, rpc, myAccount, linkProvider, signInProvider, AUTH_NOTICE } from './auth.js';
+import { signOut, getSession, rest, rpc, myAccount, linkProvider, signInProvider, signInToss, AUTH_NOTICE } from './auth.js';
 import { policyHtml } from './policyText.js';
 import { on } from './features.js';
 
@@ -289,12 +289,32 @@ export class SettingsUI {
       p(`<b>닉네임</b> ${esc(s.name || '-')}${this.game.net?.online ? ' <small>(서버에 등록된 닉네임 · 바꾸기는 곧 열려요)</small>' : ''}`, 'st-info');
       p(`<b>접속</b> ${ONLINE ? (this.game.net?.online ? '🟢 온라인 (광장 서버)' : '🟠 서버에 연결 중이거나 혼자 하기') : '⚪ 혼자 하기 (이 기기에만 저장)'}`, 'st-info');
       const login = p('<b>로그인</b> 확인 중…', 'st-info');
-      const provs = [on('kakaoLogin') && ['kakao', '💛 카카오'], on('appleLogin') && ['apple', '🍎 Apple']].filter(Boolean);
+      // 토스판은 토스 로그인만 (features LOCK 으로 카카오·Apple 꺼짐)
+      const provs = [on('tossLogin') && ['toss', '💙 토스'], on('kakaoLogin') && ['kakao', '💛 카카오'], on('appleLogin') && ['apple', '🍎 Apple']].filter(Boolean);
+      const game = this.game;
+      const tossGo = async (sw = false) => {
+        try {
+          const r = await signInToss({ switchAccount: sw });
+          if (r.cancel) return;
+          if (r.linkedOther) {
+            if (confirm('이 토스 계정에는 이미 갸루 빌리지 기록이 있어요.\n그 계정으로 들어갈까요?\n(지금 게스트 기록은 사라져요)')) return tossGo(true);
+            return;
+          }
+          if (r.session) {
+            game.toast('토스로 로그인했어요 ✅');
+            return setTimeout(() => location.reload(), 700);
+          }
+          game.toast('토스 계정을 연결했어요 ✅ 이제 기록이 지켜져요');
+          this.pick('account'); // 계정 칸 다시 그리기
+        } catch (e) {
+          game.toast(e.message);
+        }
+      };
       const lbox = document.createElement('div');
       lbox.className = 'st-actions';
       body.appendChild(lbox);
       (ONLINE ? myAccount() : Promise.resolve(null)).then((a) => {
-        const name = { kakao: '카카오', apple: 'Apple' };
+        const name = { kakao: '카카오', apple: 'Apple', toss: '토스' };
         if (!a) {
           // 처음 온 기기: 이미 카카오·Apple을 이어 둔 계정이 있으면 바로 그 계정으로 들어오기
           login.innerHTML = '<b>로그인</b> 아직 없음 (닉네임을 정하면 게스트 계정이 생겨요' + (provs.length && ONLINE ? ' · 이미 계정이 있으면 아래에서 로그인' : '') + ')';
@@ -303,7 +323,7 @@ export class SettingsUI {
               const b = document.createElement('button');
               b.className = 'soft';
               b.textContent = label + '로 로그인';
-              b.onclick = () => signInProvider(id);
+              b.onclick = () => (id === 'toss' ? tossGo() : signInProvider(id));
               lbox.appendChild(b);
             }
           return;
@@ -316,7 +336,7 @@ export class SettingsUI {
           const b = document.createElement('button');
           b.className = 'soft';
           b.textContent = label + '로 로그인';
-          b.onclick = () => linkProvider(id).catch((e) => this.game.toast(e.message));
+          b.onclick = () => (id === 'toss' ? tossGo() : linkProvider(id).catch((e) => this.game.toast(e.message)));
           lbox.appendChild(b);
         }
       });

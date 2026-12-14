@@ -1,6 +1,10 @@
 {
   // 갸루의 숲 광장 서버. 배포: npx wrangler deploy (server 폴더에서)
   // 비밀 값: npx wrangler secret put INVITE_CODE  (테스터 초대 코드, 저장소에 쓰지 않음)
+  // 💙 토스 로그인(docs/toss-login-setup.md): npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY · npx wrangler secret put TOSS_UNLINK_BASIC
+  //    mTLS: npx wrangler mtls-certificate upload --cert <이름>_public.crt --key <이름>_private.key --name toss-login
+  //    → 나온 certificate_id 로 아래 주석을 풀어요 (없으면 /auth/toss 는 not_ready)
+  // "mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "<업로드 후 나온 id>" }],
   "name": "gyaru-forest-plaza",
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
