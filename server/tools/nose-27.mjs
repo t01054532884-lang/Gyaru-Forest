@@ -6,6 +6,7 @@
 //   + 몸 그림의 기본 점 코를 피부색(곱하기 1)으로 덮음 — 안 덮으면 코가 두 개
 import sharp from 'sharp';
 import path from 'node:path';
+import fs from 'node:fs';
 
 const argv = process.argv.slice(2);
 const OUT = argv.includes('--out') ? argv[argv.indexOf('--out') + 1] : 'public/doll';
@@ -13,14 +14,16 @@ const SRC = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--out');
 const T = { w: 1024, h: 1536 };
 const TIP = [511, 573]; // 코끝 (기본 몸 body_fixed 의 점 코 (511,568) 바로 아래)
 // [폭 기준 px | null, 높이 기준 px | null] — 하나만 주면 비율 유지
-const SIZE = { dot: [12, null], small: [46, null], upturn: [46, null], button: [null, 42], line: [null, 80], sharp: [null, 76] };
+const SIZE = { dot: [null, 40], // 12/15 33번 새 기본 코: 짧은 곡선 콧날(66×200) → 세로 40
+  small: [46, null], upturn: [46, null], button: [null, 42], line: [null, 80], sharp: [null, 76] };
 // 진하기 (곱하기 그림자를 몇 배로): 오똑 코 그림은 선이 아주 옅어서 피부 위에서 거의 안 보임 → 진하게
-const GAIN = { dot: 1, small: 1.4, upturn: 1.2, button: 1.1, line: 1.3, sharp: 2.2 };
+const GAIN = { dot: 2, small: 1.4, upturn: 1.2, button: 1.1, line: 1.3, sharp: 2.2 };
 const REF = [246, 199, 168]; // 그림 피부색 근처 (기본 피부 #f6c7a8)
 
 const bf = await sharp('public/doll/body_fixed.png').ensureAlpha().raw().toBuffer();
 for (const [id, [w0, h0]] of Object.entries(SIZE)) {
   const file = path.join(SRC, `face-nose-${id}.png`);
+  if (!fs.existsSync(file)) continue; // 폴더에 있는 그림만 (12/15: 기본 코만 새로 옴)
   const m = await sharp(file).metadata();
   const w = Math.round(w0 || (h0 * m.width) / m.height), h = Math.round(h0 || (w0 * m.height) / m.width);
   const img = await sharp(file).ensureAlpha().resize(w, h, { kernel: 'lanczos3' }).png().toBuffer();
