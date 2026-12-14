@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { SHOT, shotState, shotLayout, runShot } from './shot.js'; // 📸 ?shot= 스토어 미리보기 장면 (test·admin만)
+import { SHOT1, shotState, shotLayout, runShot as runShot1 } from './shot.js'; // 📸 1팀 ?shot= 장면 (room·shop-*·erika-theme, 켜는 조건은 2팀 shotFlag.js)
 import { buildWorld } from './world.js';
 import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf, REMOVABLE } from './avatar.js';
 import { createNPCs, updateNPCs } from './npcs.js';
@@ -56,6 +56,7 @@ import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, FISH_RODS, STAR, CAMP_SHOP } from './items.js';
 import { initCurrencyIcons } from './currency.js';
 import { findWalkPath, pushOutBox } from './walkGrid.js'; // 🚶 마을 8방향 A* · 건물 네모 충돌 // 💰💎 재화 그림 (public/ui/ui-coin.png · ui-ruby.png 넣으면 자동으로 바뀜)
+import { SHOT } from './shotFlag.js'; // 📸 스크린샷 장면 (test·admin ?shot=)
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -99,7 +100,7 @@ scene.add(sun, sun.target);
 const faceLight = new THREE.DirectionalLight('#fff4f8', 0);
 scene.add(faceLight, faceLight.target);
 
-let state = SHOT ? shotState(newGame()) : loadGame() || newGame(); // 📸 보여주기 장면은 가짜 데모 저장 (이 기기 저장은 안 건드림)
+let state = SHOT1 ? shotState(newGame()) : loadGame() || newGame(); // 📸 보여주기 장면은 가짜 데모 저장 (이 기기 저장은 안 건드림)
 state.makeup = normalizeMakeup(state.makeup); // 💄 예전 평평한 화장 저장 → 레이어 모양 (다시 결제 없음)
 state.maps ||= {};
 if (typeof state.energy !== 'number') state.energy = ENERGY.max;
@@ -139,7 +140,7 @@ function getMap(id) {
   return m;
 }
 let cur = getMap(state.mapId);
-if (SHOT) cur.room = shotLayout(); // 📸 꾸민 데모 방
+if (SHOT1) cur.room = shotLayout(); // 📸 꾸민 데모 방
 cur.root.visible = true;
 state.mapId = cur.id;
 const curNpcs = () => cur.npcs;
@@ -223,7 +224,7 @@ const game = {
     game.save();
   },
   save() {
-    if (SHOT) return; // 📸 보여주기 장면은 저장 안 함
+    if (SHOT1) return; // 📸 보여주기 장면(1팀 데모 저장)은 저장 안 함
     state.pos = [player.position.x, 0, player.position.z];
     state.mapId = cur.id;
     saveGame(state);
@@ -2562,13 +2563,14 @@ window.__splashStep?.(40); // 게임 코드까지 불러옴
 tick();
 
 // ── 시작 ──────────────────────────────────────
-if (SHOT) {
+if (SHOT) game.tutPrompt = () => {}; // 📸 스크린샷 장면(test·admin ?shot=): 튜토리얼 안내 안 띄움 (2팀 shotMode.js)
+if (SHOT1) {
   // 📸 보여주기 장면: 서버 연결·튜토리얼·환영 안내 없이 바로 장면
   game.mode = 'play';
   game.refreshAvatar();
   game.refreshNameTag();
   game.ui.updateHUD();
-  runShot(game, { getPeopleExtra: (p) => (shotPeople = p) });
+  runShot1(game, { getPeopleExtra: (p) => (shotPeople = p) });
 } else if (state.started && state.tut >= 1) {
   game.mode = 'play';
   game.toast(`💖 ${state.name}, 다시 왔구나! ${state.day}일째`);
@@ -2601,6 +2603,8 @@ if (import.meta.env.DEV) {
   game.camera = camera;
 }
 
+// 📸 스토어 스크린샷 '보여주기 장면' (?shot=dm|story|story-view, test·admin 만 — shotFlag.js)
+if (SHOT) import('./shotMode.js').then((m) => m.runShot(game, SHOT));
 // 🎎 2D 종이인형 45조합 점검 화면 (?dolltest=1) — 기획 15번 합격 기준 ⭐1
 if (new URLSearchParams(location.search).has('dolltest')) import('./dollTest.js').then((m) => m.runDollTest());
 // 🎎 2D 나나 큰 그림 보기 (?dollview=1) — 기획 15번 합격 기준 ⭐3 (참고 그림과 나란히 '나나 맞다' 판단)

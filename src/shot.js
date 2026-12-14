@@ -5,15 +5,12 @@
 //   ?shot=shop-lens     세라 메이크업샵 렌즈 입어 보기
 //   ?shot=erika-theme   고급 테마(블랙 갸루) 방에 에리카
 // 가짜 데모 데이터로 화면에만 — 저장(localStorage)·서버 연결·결제·코인 차감 없음, 튜토리얼·안내창 안 뜸
-// 메인(gyaru-forest.pages.dev)·iOS·토스판에서는 꺼짐
-import { IOS_APP } from './platform.js';
+// 메인(gyaru-forest.pages.dev)·iOS·토스판에서는 꺼짐 (shotFlag.js)
+import { SHOT } from './shotFlag.js'; // 켜는 조건 (test·admin·개발만, 메인·iOS·토스는 꺼짐) — 2팀과 같이 씀
 import { ERIKA_V1 } from './erikaCoord.js';
 
 const SCENES = new Set(['room', 'shop-outfit', 'shop-nail', 'shop-lens', 'erika-theme']);
-const host = typeof location !== 'undefined' ? location.hostname : '';
-const allowedHost = /^(test|admin)\.gyaru-forest\.pages\.dev$/.test(host) || host === 'localhost' || host === '127.0.0.1';
-const want = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shot') : null;
-export const SHOT = want && SCENES.has(want) && allowedHost && !IOS_APP && (import.meta.env.VITE_FLAVOR || 'web') === 'web' ? want : null;
+export const SHOT1 = SCENES.has(SHOT) ? SHOT : null; // 1팀 장면만 (2팀 dm·story 는 shotMode.js)
 
 // 나 = 블론드 하이 포니 + 블랙·핫핑크 코디 (에리카와 겹치지 않게)
 const ME_LOOK = { skin: '#c98b5e', hair: '#ffe38a', hairStyle: 'high_pony', faceShape: 'vline' };
@@ -47,7 +44,7 @@ export function shotState(base) {
     s.wear[slot] = it.uid;
   }
   s.hairUnlocked = ['long', 'high_pony', 'hime', 'side_wave'];
-  s.home = { theme: SHOT === 'erika-theme' ? 'black_gyaru' : 'cherry_blossom', intro: '오늘도 갸루 모드 ON 💖' };
+  s.home = { theme: SHOT1 === 'erika-theme' ? 'black_gyaru' : 'cherry_blossom', intro: '오늘도 갸루 모드 ON 💖' };
   s.askedShare = true;
   return s;
 }
@@ -59,7 +56,7 @@ const P = (id, on) => ({ uid: ++uid, id, kind: 'prop', on });
 const W = (id, wall, u, v) => ({ uid: ++uid, id, kind: 'wall', wall, u, v });
 export function shotLayout() {
   uid = 0;
-  if (SHOT === 'erika-theme') {
+  if (SHOT1 === 'erika-theme') {
     const bed = F('FUR_BG_Bed_Leopard_A', 0, 0), van = F('FUR_BG_Vanity_Black_A', 4, 0), tab = F('FUR_BG_Table_Lacquer_A', 5, 6);
     return { v: 2, floor: 'FLR_Tile_Pink', wallpaper: 'WP_Pink_Plain', items: [
       bed, van, F('FUR_BG_Rack_Black_A', 6, 0), F('FUR_BG_Stool_Velvet_A', 4, 1), tab, F('RUG_Leopard_A', 2, 3), F('FUR_Mirror_Full_A', 0, 4),
@@ -84,13 +81,13 @@ export async function runShot(game, { getPeopleExtra } = {}) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   game.ui.closeDialog?.();
   if (game.makeupUnlocks) game.makeupUnlocks.has = () => true; // 데모: 렌즈·네일 디자인 전부 열린 사람 (🔒·'해금 필요' 안 보이게)
-  if (SHOT === 'erika-theme') {
+  if (SHOT1 === 'erika-theme') {
     getPeopleExtra?.([{ key: 'erika', x: 4.6, z: 4.8, outfit: { ...ERIKA_V1, expr: 'smile' }, label: '갸루 에리카 ✔', bubble: '블랙 갸루 방 완전 내 스타일 🖤' }]);
   }
   // 나는 방 가운데 앞쪽 (에리카 옆)
-  game.player.position.set(SHOT === 'erika-theme' ? 2.9 - 4 : 4.3 - 4, 0, SHOT === 'erika-theme' ? 5.2 - 4 : 4.0 - 4);
+  game.player.position.set(SHOT1 === 'erika-theme' ? 2.9 - 4 : 4.3 - 4, 0, SHOT1 === 'erika-theme' ? 5.2 - 4 : 4.0 - 4);
   await wait(1200);
-  if (SHOT === 'shop-outfit') {
+  if (SHOT1 === 'shop-outfit') {
     game.openClothShop('top');
     await wait(400);
     const cs = game.clothShop;
@@ -98,12 +95,12 @@ export async function runShot(game, { getPeopleExtra } = {}) {
     cs.pick.color = '#2b2230'; // 블랙 퍼 카라 (갸루 아트 가이드)
     cs.render();
     cs.drawDoll();
-  } else if (SHOT === 'shop-nail') {
+  } else if (SHOT1 === 'shop-nail') {
     game.openNailShop();
     await wait(400);
     const n = game.nailShop;
     for (const [k, v] of [['shape', 'stiletto'], ['len', 'long'], ['color', '#ff3d7f'], ['art', 'rhinestone']]) n.set?.(k, v);
-  } else if (SHOT === 'shop-lens') {
+  } else if (SHOT1 === 'shop-lens') {
     game.openMakeup();
     await wait(400);
     const mp = game.makeupPanel;
