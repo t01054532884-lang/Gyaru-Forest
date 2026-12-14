@@ -524,12 +524,13 @@ const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
 const LENS_AT = [[422, 515, 32, 38], [602, 515, 32, 38]]; // 12/14: 오른눈이 594 로 8px 안쪽에 그려지던 것 → 대칭
 // 템플릿 크기 캔버스에 두 눈 렌즈를 그림: 바탕(렌즈 색 진하게) → 동공 → 흑백 디자인 × 렌즈 색 → 원래 반짝임(eyes_basic_hl)
 //   동공을 직접 그려서, 디자인 그림마다 동공 구멍 크기가 달라도 원래 홍채가 틈으로 안 보임
+const lighten = (hex, k) => { const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16); const c = (v) => Math.round(v + (255 - v) * k); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => c(v).toString(16).padStart(2, '0')).join(''); };
 function lensLayer(TW, TH, design, hl, color, wink) {
   const c = document.createElement('canvas');
   c.width = TW;
   c.height = TH;
   const x = c.getContext('2d'), k = TW / BIG.w;
-  const tinted = tint(design, color, design.width, design.height);
+  const tinted = tint(design, lighten(color, 0.3), design.width, design.height); // 무늬가 검은자 안에서 또렷하게 (12/14)
   const dc = document.createElement('canvas'); // tint 는 작업 캔버스를 같이 써서 복사해 둠
   dc.width = design.width;
   dc.height = design.height;

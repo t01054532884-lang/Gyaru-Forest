@@ -95,7 +95,7 @@ export async function runShot(game, { getPeopleExtra } = {}) {
   game.ui.closeDialog?.();
   if (game.makeupUnlocks) game.makeupUnlocks.has = () => true; // 데모: 렌즈·네일 디자인 전부 열린 사람 (🔒·'해금 필요' 안 보이게)
   if (SHOT1 === 'erika-theme') {
-    getPeopleExtra?.([{ key: 'erika', x: 4.6, z: 4.8, outfit: { ...ERIKA_V1, expr: 'smile' }, label: '갸루 에리카 ✔', bubble: '블랙 갸루 방 최고 🖤' }]);
+    getPeopleExtra?.([{ key: 'erika', x: 4.6, z: 4.8, outfit: { ...ERIKA_V1, expr: 'smile' }, label: '갸루 에리카 ✔', bubble: '블랙 갸루 방 완전 내 스타일 🖤' }]);
   }
   // 나는 방 가운데 앞쪽 (에리카 옆)
   game.player.position.set(SHOT1 === 'erika-theme' ? 2.9 - 4 : 4.3 - 4, 0, SHOT1 === 'erika-theme' ? 5.2 - 4 : 4.0 - 4);
@@ -103,8 +103,7 @@ export async function runShot(game, { getPeopleExtra } = {}) {
   if (SHOT1 === 'erika-theme') {
     // 에리카가 방의 절반쯤 크게: 에리카·나 사이를 2배로 당김 + 고급 테마 이름표
     for (let i = 0; i < 40 && !room2d.visible; i++) await wait(150);
-    document.body.classList.add('shot-tall'); // 방 그림을 화면 세로 가득 (양옆은 잘림)
-    room2d.shotView(2.2, 4.15, 4.9, -150);
+    room2d.shotView(2.7, 3.95, 5.0, -105);
     const tag = document.createElement('div');
     tag.id = 'shot-theme-tag';
     tag.innerHTML = '<b>✨ 고급 테마</b><span>🖤 블랙 갸루</span><small>방 그림 + 보너스 소품 5종 세트</small>';
