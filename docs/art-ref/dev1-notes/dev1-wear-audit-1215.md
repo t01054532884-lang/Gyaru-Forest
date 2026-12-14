@@ -56,6 +56,7 @@
 
 ## 5. E 앞모습 밑단·옆 선 조각 (12/15 2차, 관리자 요청)
 - 원인 ①: 옷 지우개가 옷 모양 딱 그만큼이라, 그보다 넓은 기본 흰 티의 테두리 선이 소매·어깨 옆에 남았어요 → 지우개를 기본 티 자리(맨살 아닌 곳)로만 20px 넓혔어요. 대상: knit_crop, cardigan_ribbon, off_shoulder, lace_blouse, corset_top, black_onepiece.
-- 원인 ②: knit_crop·cardigan_ribbon 그림에 밑단 아래 허리선(맨배 테두리)이 같이 그려져 있어서, 치마가 덮어도 그 위에 검은 끈처럼 보였어요 → 몸통 부분(x 352~672, 밑단 아래)만 하의 아래에 그려요(TOP_WAIST). 맨배가 보이는 low_jeans·cargo_mini 등에서는 허리선이 그대로 보여요.
+- 원인 ②: knit_crop·cardigan_ribbon 그림에 밑단 아래 허리선(맨배 테두리)이 같이 그려져 있어서, 치마가 덮어도 그 위에 검은 끈처럼 보였어요 → (2차, 관리자 재검수) 가로로 잘라 하의 아래로 보내던 방식은 소매까지 잘려서 버렸어요. 밑단 아래 몸통 띠(x 360~664)에서 폭 16px 이하 선 조각만 떼어 top-<id>_waist.png 로 옮기고, 맨살(topSkin) 층과 같이 하의 아래에 그려요. 소매·손 그림은 원래 그대로예요. 밑단 아래 분홍 조각(180px)도 지웠어요.
+- 하의 허리 위 하늘색 띠: low_jeans·cargo_mini 그림의 옷 색 칸이 허리선 위로 넘쳐 있었어요 → 그 칸을 하의 맨살(skin)로 옮겨 살색으로 보여요.
 - 시트: audit/E-before.jpg · E-after.jpg (밝음·태닝), E-before-after-tan.jpg (나란히), E-after-bottoms.jpg (크롭 2종 × 하의 3 × 밝음·태닝·다리 소품)
 - 남은 것: 허리 양옆 작은 분홍 점(knit_crop, 예전부터 있음)

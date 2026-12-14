@@ -436,7 +436,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   const legsOn = !!(real && o.legs?.id && REAL.items[o.legs.id]);
   // 🧦 옷 그림의 맨살 되살리기(skin)는 다리 소품 아래에 — 원피스·치마 skin 이 다리 위에 그려져 타이츠 테두리에 맨살 점선·발목 맨살 띠가 났음 (관리자팀 12/15 루돌프·눈꽃)
   const skinUnder = legsOn ? (dress ? [['dressSkin', REAL.items[dress.id]?.skin]] : [['topSkin', REAL.items[top.id]?.skin], ['bottomSkin', REAL.items[bottom.id]?.skin]]) : [];
-  for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s }, color: '#ffffff' });
+  for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s, line: name === 'topSkin' && TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' });
   if (legsOn) item(2, 'legs', o.legs);
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
@@ -450,19 +450,9 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (dress) item(4, 'dress', legsOn ? { ...dress, noSkin: true } : dress);
   else {
     const topReal = real && REAL.items[top.id];
-    if (topReal?.skin && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin }, color: '#ffffff' });
+    if (topReal?.skin && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin, line: TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' }); // 👚 크롭 밑단 아래 허리선(맨배 테두리)도 하의 아래로 — 치마 위 검은 끈 (12/15 E)
     item(3, 'bottom', legsOn ? { ...bottom, noSkin: true } : bottom);
     item(4, 'top', topReal?.skin ? { ...top, noSkin: true } : top);
-  }
-  // 👚 크롭 상의 밑단 아래 허리선(맨배 테두리)은 하의 아래로 — 하의가 덮으면 치마 위에 검은 끈처럼 보였음 (12/15 전수 검수 E)
-  const waist = real && !dress && TOP_WAIST[top.id];
-  if (waist) {
-    const ti = L.findIndex((l) => l.name === 'top'), bi = L.findIndex((l) => l.name === 'bottom');
-    if (ti >= 0 && bi >= 0) {
-      const R = [352, waist, 672, 1240];
-      L.splice(bi, 0, { ...L[ti], name: 'topWaist', clipIn: R });
-      L[ti + 1].clipOut = R;
-    }
   }
   if (!shoesUnder) item(5, 'shoes', shoesW);
   if (sockTop) for (const l of L) if (l.name === 'shoes') l.top = sockTop;
@@ -551,7 +541,7 @@ const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 //   홍채 가운데 왼 422·오른 602 (512 기준 대칭, 12/14) → 자르는 원은 둘 다 홍채보다 13px 바깥쪽 = 옮기면 눈동자가 같은 만큼 안쪽을 봄
 //   (전엔 406·612 라 왼눈 +16, 오른눈 −10 으로 어긋났음. 그림도 왼눈을 뒤집어 오른눈에 덮어 반짝임까지 대칭 — server/tools/eye-hl-sym.mjs)
 const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
-const TOP_WAIST = { knit_crop: 877, cardigan_ribbon: 909 }; // 크롭 밑단 y + 4 (1024 틀) · x 352~672 = 몸통 (소매·손은 그대로 위)
+const TOP_WAIST = new Set(['knit_crop', 'cardigan_ribbon']); // top-<id>_waist.png = 밑단 아래 허리선만 떼어 낸 그림 (원래 fixed 에선 지움)
 const BOTTOM_HEM = { cargo_mini: 1156, checker_mini: 1126, denim_mini: 1141, frill_tiered: 1123, leather_pleats: 1135, tennis_skirt: 1139, black_onepiece: 1160, slip_dress: 1118 }; // 밑단 y + 여유 (1024 틀, 12/15 행 세기)
 const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
 const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
@@ -939,17 +929,6 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     // (예전 '별 반짝' 렌즈는 렌즈 디자인 '스타'로 합침 — starEyes 는 코드 얼굴용으로만 남김)
   };
   layers.forEach((l, i) => {
-    if (l.clipIn || l.clipOut) {
-      const [x0, y0, x1, y1] = l.clipIn || l.clipOut;
-      ctx.save();
-      ctx.beginPath();
-      if (l.clipOut) ctx.rect(0, 0, canvas.width, canvas.height);
-      ctx.rect(ox + x0 * s, oy + y0 * s, (x1 - x0) * s, (y1 - y0) * s);
-      ctx.clip('evenodd');
-      drawLayer(l, i);
-      ctx.restore();
-      return;
-    }
     if (!l.half && !l.top && !l.bottom) return drawLayer(l, i);
     ctx.save(); // 😉 윙크: 뜬 눈 = 그림 왼쪽 절반, 감은 눈 = 오른쪽 절반 (가운데 x 512) · 신발 윗선(top) 아래만
     ctx.beginPath();
