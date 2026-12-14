@@ -704,7 +704,7 @@ export class DmApp {
     try {
       const p = await prepPhoto(dataUrl);
       const up = await this.api.uploadPhoto(this.t.id, 'roomshot', p.blob);
-      if (up.error) return this.toast(errText(up.error));
+      if (up.error) return URL.revokeObjectURL(p.url), this.toast(errText(up.error)); // 실패하면 미리보기 주소도 풀기
       this.sendNow({ kind: 'roomshot', photo: { key: up.key, path: up.path, w: p.w, h: p.h }, room: { owner: this.api.me, nick: this.game.state?.name } }, p.url);
     } catch (e) {
       this.toast(PREP_ERR[e.message] || '사진을 보내지 못했어요');
@@ -746,7 +746,7 @@ export class DmApp {
     }
     if (!(await photoPreviewCard({ host: this.host, prep: p }))) return URL.revokeObjectURL(p.url);
     const up = await this.api.uploadPhoto(this.t.id, 'photo', p.blob);
-    if (up.error) return this.toast(errText(up.error));
+    if (up.error) return URL.revokeObjectURL(p.url), this.toast(errText(up.error)); // 실패하면 미리보기 주소도 풀기
     this.sendNow({ kind: 'photo', photo: { key: up.key, path: up.path, w: p.w, h: p.h } }, p.url);
   }
 
