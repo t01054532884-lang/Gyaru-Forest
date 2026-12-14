@@ -7,7 +7,10 @@ import { getSession, rpc } from './auth.js';
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { gi, itemIcon } from './icons.js';
 import { tierPay, tierRate } from './items.js';
-import { Garden2D, gardenArt } from './garden2d.js'; // 🌷 화분은 2D 아이소 화면에 (12/14, 3D 베란다 대신)
+import { Garden2D, gardenArt, setGardenTheme, GARDEN_THEME_DIR } from './garden2d.js';
+import { startTrial, endTrial, trialActive } from './trial.js';
+import { RUBY_SHOWN } from './platform.js';
+import { setRuby } from './ruby.js'; // 🌷 화분은 2D 아이소 화면에 (12/14, 3D 베란다 대신)
 // 🖼️ 그림 아이콘이 있는 작물(딸기·복숭아, 14번 아이콘)은 그림, 나머지는 이모지 — 반짝이는 -shiny 그림
 const cIc = (id, shiny = false) => { const c = GARDEN_CROPS[id]; if (!c) return ''; const n = id === 'strawberry' || id === 'peach' ? itemIcon(id, shiny) : null; return n ? gi(n, c.icon) : c.icon; };
 
@@ -17,6 +20,15 @@ const fmt = (ms) => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
 };
+// 🎨 가든 테마 (기획 34 · schema-51): 혜택은 '가진 것 중 가장 좋은 것'(서버 g_tier) · 체험 1분은 화면만(혜택 ✕)
+const GTHEMES = [
+  { id: 'garden_rose', name: '🌸 로즈', perk: '기본 정원 (무료)' },
+  { id: 'garden_tropical', name: '🌺 트로피컬', coin: 3000, perk: '💧 물 주면 남은 시간 40%↓ (기본 30%) · 전용 씨앗 🌺 히비스커스' },
+  { id: 'garden_neon', name: '💗 네온', coin: 20000, ruby: 49, perk: '트로피컬 혜택 전부 + 🌱 성장 10% 빨라짐 · 🧪 매일 영양제 1개(3개까지 모아 둠) · 전용 씨앗 💗 네온 로즈 · ✨ 반짝 꽃 10%' },
+];
+const GT_TRY_MS = 60000;
+const gtThumb = (id) => `/garden/${GARDEN_THEME_DIR[id] ? GARDEN_THEME_DIR[id] + '/' : ''}garden-bg.webp`;
+const GT_ERR = { no_money: '💸 코인이 모자라요', owned: '이미 가진 테마예요 ✅', not_for_sale: '지금은 살 수 없는 테마예요', bad_pay: '결제 방법이 이상해요', not_owned: '아직 안 가진 테마예요', unknown: '모르는 테마예요', login: '서버에 연결되면 테마를 바꿀 수 있어요', no_ruby: '💎 루비가 모자라요', ruby: '💎 루비가 모자라요' };
 // 9장 오류 문구
 const ERR = {
   unknown_crop: '모르는 씨앗이에요', bad_plot: '아직 안 열린 칸이에요', occupied: '이미 심겨 있어요', coins: '💸 돈이 모자라요',
@@ -48,7 +60,7 @@ export class GardenUI {
     el.className = 'hidden';
     // 🌷 12/14 제작자 시안 4번 배치: 격자(garden2d 캔버스)가 메인 · 위 = 정보·납품·❔·✕ · 아래 = 큰 버튼 3개(씨앗·물주기·수확)
     //   시트(심기·물·영양제·납품 고르기)는 필요할 때만: PC 오른쪽 · 폰 버튼 위 — 격자는 남은 곳에 맞춰 작아짐 (안 가림)
-    el.innerHTML = `<div class="gd-head"><span class="gd-coins"></span><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
+    el.innerHTML = `<div class="gd-head"><span class="gd-coins"></span><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-theme" title="정원 테마">🎨</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
       <div class="gd-sheet hidden"><button class="gd-shx" title="닫기">✕</button><div class="gd-sbody"></div></div>
       <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="${gardenArt('btn-seed')}" alt="">씨앗</button><button class="gd-big gd-water"><img class="ic" src="${gardenArt('btn-water')}" alt="">물주기</button><button class="gd-big gd-all"><img class="ic" src="${gardenArt('btn-harvest')}" alt="">수확</button></div>`;
@@ -58,6 +70,7 @@ export class GardenUI {
     const q = (s) => el.querySelector(s);
     q('.gd-x').onclick = () => this.close();
     q('.gd-help').onclick = () => this.help();
+    q('.gd-theme').onclick = () => this.themeSheet();
     q('.gd-all').onclick = () => this.act('garden_harvest_all', {}, (r) => this.afterHarvest(r));
     q('.gd-sell').onclick = () => this.sellSheet();
     q('.gd-seed').onclick = () => this.seedBtn();
@@ -65,6 +78,7 @@ export class GardenUI {
     q('.gd-shx').onclick = () => {
       this.sel = -1;
       this.selling = false;
+      this.themeOpen = false;
       this.render();
       this.showSheet(false);
     };
@@ -89,12 +103,15 @@ export class GardenUI {
     this.el.classList.remove('hidden');
     this.g2d.show();
     await this.refresh();
+    await this.loadTheme();
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 500);
     this.tutorialStep();
   }
 
   close() {
+    if (trialActive()?.kind === 'gtheme') endTrial('leave');
+    this.themeOpen = false;
     this.el.classList.add('hidden');
     this.g2d.hide();
     document.body.classList.remove('garden-open');
@@ -130,6 +147,7 @@ export class GardenUI {
 
   setState(st) {
     this.st = st;
+    st.gtier = this.ts?.tier || 0; // 테마 전용 씨앗·물 미리 보기
     this.serverNow = Date.parse(st.now);
     this.t0 = performance.now();
     if (typeof st.coins === 'number') {
@@ -187,6 +205,7 @@ export class GardenUI {
   select(i) {
     this.sel = this.sel === i ? -1 : i;
     this.selling = false;
+    this.themeOpen = false;
     this.render();
   }
 
@@ -223,6 +242,7 @@ export class GardenUI {
     const sh = this.el.querySelector('.gd-sbody');
     const st = this.st;
     const i = this.sel;
+    if (this.themeOpen) return;
     if (i < 0) {
       if (!this.selling) this.showSheet(false);
       return;
@@ -249,7 +269,7 @@ export class GardenUI {
       return;
     }
     // 💧 물
-    const wTo = rem * R.water;
+    const wTo = rem * ((st.gtier || 0) >= 1 ? 0.6 : R.water); // 트로피컬 이상 = 0.6 (서버 g_water)
     const water = p.watered
       ? `<button class="soft gd-act" disabled>💧 물 주기</button><small>이번엔 물 줬어! 다음 심을 때 또 💧</small>`
       : `<button class="soft gd-act${this.tut === 'water' ? ' tut-glow' : ''}" data-do="water">💧 물 주기</button><small>${fmt(rem)} → ${fmt(wTo)} · 공짜 💧</small>`;
@@ -306,6 +326,10 @@ export class GardenUI {
       g.toast('💧 촉촉! 남은 시간이 줄었어 ✨');
       this.tutorialStep();
     });
+    if (what === 'gtset') return this.setTheme(d.id);
+    if (what === 'gtbuy') return this.buyTheme(d.id, d.pay);
+    if (what === 'gttry') return this.tryTheme(d.id);
+    if (what === 'gtdaily') return this.act('garden_daily_boost', {}, () => { g.toast('🧪 오늘 영양제 1개 받았어!'); this.loadTheme(); });
     if (what === 'boost') return this.boost(i);
     if (what === 'buy') return this.act('garden_buy_boost', { qty: 1 }, () => g.toast('🧪 영양제 1개 샀어!'));
     if (what === 'harvest') return this.act('garden_harvest', { plot: i }, (r) => this.afterHarvest(r));
@@ -341,6 +365,113 @@ export class GardenUI {
     this.tutorialStep();
   }
 
+  // ── 🎨 가든 테마 ──
+  async loadTheme() {
+    const r = await call('garden_theme_state');
+    if (r.error) return;
+    this.ts = r;
+    if (this.st) this.st.gtier = r.tier || 0;
+    if (trialActive()?.kind !== 'gtheme') this.applyTheme(r.theme);
+    if (this.themeOpen) this.themeSheet();
+    else this.render();
+  }
+  applyTheme(id) {
+    if (!setGardenTheme(id)) return;
+    const f = this.el.querySelectorAll('.gd-foot .ic');
+    ['btn-seed', 'btn-water', 'btn-harvest'].forEach((n, k) => f[k] && (f[k].src = gardenArt(n)));
+  }
+  themeSheet() {
+    this.sel = -1;
+    this.selling = false;
+    this.themeOpen = true;
+    this.showSheet(true);
+    const sh = this.el.querySelector('.gd-sbody');
+    const ts = this.ts;
+    if (!ts) {
+      sh.innerHTML = '<p class="gd-hint">🎨 테마를 불러오는 중이에요… (서버에 연결되면 보여요)</p>';
+      this.loadTheme();
+      return;
+    }
+    const own = ts.owned || {};
+    const trying = trialActive()?.kind === 'gtheme' ? trialActive().id : null;
+    const rows = GTHEMES.map((t) => {
+      const src = t.id === 'garden_rose' ? 'free' : own[t.id];
+      const using = ts.theme === t.id;
+      const ruby = RUBY_SHOWN && (ts.ruby_price?.[t.id] || t.ruby);
+      let btns;
+      if (using) btns = '<button class="soft gd-act" disabled>✅ 쓰는 중</button>';
+      else if (src) btns = `<button class="gd-act" data-do="gtset" data-id="${t.id}">쓰기</button>`;
+      else btns = '';
+      if (!src || src === 'legacy_free') {
+        btns += `<button class="gd-act" data-do="gtbuy" data-id="${t.id}" data-pay="coin">💰 ${t.coin.toLocaleString()}</button>`;
+        if (ruby) btns += `<button class="gd-act" data-do="gtbuy" data-id="${t.id}" data-pay="ruby">💎 ${ruby}</button>`;
+        if (!src) btns += `<button class="soft gd-act" data-do="gttry" data-id="${t.id}" ${trying === t.id ? 'disabled' : ''}>${trying === t.id ? '체험 중' : '1분 사용해 보기'}</button>`;
+      }
+      const note = src === 'legacy_free' ? '<small>예전부터 쓰던 모습이라 계속 쓸 수 있어 · 혜택은 사면 생겨요</small>' : '';
+      return `<div class="gd-gt${using ? ' on' : ''}"><img src="${gtThumb(t.id)}" alt=""><div><b>${t.name}</b><small>${t.perk}</small>${note}<div class="gd-gtb">${btns}</div></div></div>`;
+    }).join('');
+    const daily = (ts.tier || 0) >= 2
+      ? `<div class="gd-row"><button class="gd-act" data-do="gtdaily" ${ts.daily ? 'disabled' : ''}>🧪 매일 영양제</button><small>${ts.daily ? '오늘은 받았어! 내일 또 🌙' : '네온 혜택 · 하루 1개 (3개까지 모아 둠)'}</small></div>`
+      : '';
+    sh.innerHTML = `<div class="gd-title">🎨 정원 테마</div><small class="gd-gtn">혜택은 가진 테마 중 가장 좋은 것으로 받아요 · 사용해 보기는 1분 동안 모습만 (혜택 없음)</small>${rows}${daily}`;
+  }
+  async setTheme(id) {
+    const r = await call('garden_set_theme', { id });
+    if (r.error) return this.game.toast('🎨 ' + (GT_ERR[r.error] || '테마를 못 바꿨어요'));
+    if (trialActive()?.kind === 'gtheme') endTrial('replace');
+    this.ts = { ...this.ts, theme: r.theme };
+    this.applyTheme(r.theme);
+    this.themeSheet();
+    this.game.toast('🎨 정원 테마를 바꿨어!');
+  }
+  async buyTheme(id, pay = 'coin', fromTrial = false) {
+    const t = GTHEMES.find((x) => x.id === id);
+    if (!t || this.busy) return { ok: false };
+    const ruby = this.ts?.ruby_price?.[id] || t.ruby;
+    const price = pay === 'ruby' ? `💎 ${ruby}` : `💰 ${t.coin.toLocaleString()}`;
+    if (!fromTrial && !confirm(`${t.name} 정원 테마를 ${price}에 살까요?\n${t.perk}`)) return { ok: false };
+    this.busy = true;
+    const r = await call('garden_buy_theme', { id, pay });
+    this.busy = false;
+    if (r.error) {
+      if (typeof r.coins === 'number') { this.game.state.coins = r.coins; this.game.ui.updateHUD(); }
+      const msg = '🎨 ' + (r.error === 'no_money' ? `💸 코인이 모자라요 (지금 ${(r.coins ?? this.game.state.coins ?? 0).toLocaleString()}💰 / ${(r.price || t.coin).toLocaleString()}💰)` : GT_ERR[r.error] || '사지 못했어요');
+      if (!fromTrial) this.game.toast(msg);
+      if (r.error === 'owned') this.loadTheme();
+      return { ok: false, msg };
+    }
+    if (typeof r.coins === 'number') { this.game.state.coins = r.coins; this.game.ui.updateHUD(); this.game.changed?.(); }
+    if (typeof r.ruby === 'number') setRuby(this.game, r.ruby);
+    this.ts = { ...this.ts, theme: r.theme, tier: r.tier ?? this.ts?.tier, owned: { ...(this.ts?.owned || {}), [id]: pay } };
+    this.applyTheme(r.theme);
+    await this.loadTheme();
+    await this.refresh();
+    const msg = `🎉 ${t.name} 정원 테마를 샀어! 혜택이 바로 적용돼요 ✨`;
+    if (!fromTrial) { this.game.toast(msg); this.themeSheet(); }
+    return { ok: true, msg };
+  }
+  tryTheme(id) {
+    const t = GTHEMES.find((x) => x.id === id);
+    if (!t) return;
+    this.applyTheme(id);
+    startTrial({
+      kind: 'gtheme',
+      id,
+      name: t.name,
+      label: `🎨 ${t.name} 정원 사용해 보는 중 (모습만 · 혜택 없음)`,
+      ms: GT_TRY_MS,
+      toast: (m) => this.game.toast(m),
+      buyLabel: `💰 ${t.coin.toLocaleString()} 구매하기`,
+      onBuy: () => (confirm(`${t.name} 정원 테마를 💰 ${t.coin.toLocaleString()}에 살까요?`) ? this.buyTheme(id, 'coin', true) : Promise.resolve({ ok: false })),
+      onBought: () => this.isOpen && this.themeSheet(),
+      onEnd: (why) => {
+        this.applyTheme(this.ts?.theme || 'garden_rose');
+        if (this.isOpen && why !== 'leave') this.themeSheet();
+      },
+    });
+    this.themeSheet();
+  }
+
   // 💐 납품: 가방(보통·반짝 따로) → 한 종류씩 전부 (하루 남은 한도 안에서)
   sellSheet() {
     const st = this.st;
@@ -348,6 +479,7 @@ export class GardenUI {
     const sh = this.el.querySelector('.gd-sbody');
     this.sel = -1;
     this.selling = true;
+    this.themeOpen = false;
     this.showSheet(true);
     if (!bag.length) {
       sh.innerHTML = '<p class="gd-hint">가방이 비었어. 다 핀 꽃을 ✂️ 수확해 와! 🧺</p>';

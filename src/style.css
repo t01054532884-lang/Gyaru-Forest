@@ -818,6 +818,14 @@ body.decor-open #room-bar, body.dialog-open #room-bar, body.closet-open #room-ba
 .gd-big:active { transform: scale(0.96); }
 body.garden-open #menubar, body.garden-open #room-bar, body.garden-open #hud .card:not(.stats), body.garden-open #quest, body.garden-open #action-btn, body.garden-open #chat, body.garden-open #btn-settings, body.garden-open #hud .top-right, body.garden-open #checklist, body.garden-open #hud .card.stats { display: none !important; } /* 가든: 방 정보 카드·버튼 기둥·처음 해 보기 숨김 (440px 아이폰에서 가든 머리 가림, 12/14) — 코인은 가든 머리 💰 */ /* 가든 2D: 오른쪽 버튼 기둥이 화분을 가리지 않게 (닫기는 가든 ✕) */
 .gd-title { font-size: 14px; font-weight: bold; }
+.gd-gtn { font-size: 11px; color: #8a5a7a; }
+.gd-gt { display: flex; gap: 8px; align-items: flex-start; background: #fff; border: 2px solid #f3c2da; border-radius: 14px; padding: 6px; }
+.gd-gt.on { border-color: #ff2d8a; box-shadow: 0 0 0 2px #ffd1e6; }
+.gd-gt img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; background: #1f1a22; }
+.gd-gt > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gd-gt small { font-size: 11px; color: #8a5a7a; }
+.gd-gtb { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.gd-gtb .gd-act { padding: 6px 10px; font-size: 12px; }
 .gd-hint { opacity: 0.7; font-size: 13px; text-align: center; margin: 8px 0; }
 .gd-crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gd-crop { border: 2px solid #f3c2da; background: #fff; border-radius: 12px; padding: 5px 2px; font-size: 12px; display: flex; flex-direction: column; align-items: center; }
