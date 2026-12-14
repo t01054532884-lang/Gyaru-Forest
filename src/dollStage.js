@@ -1,6 +1,6 @@
 // 🎎 큰 정면 그림 1024×1536 무대 — ?char=2d 일 때 꾸미기(옷장)·메이크업 화면 옆 빈 곳에 띄움 (기획 15번 2장)
 // 패널(메이크업·옷장)은 그대로 쓰고, 3D 확대 대신 이 그림이 미리보기가 됨. 표정 버튼(기본·웃음·윙크)
-import { renderDoll, BIG, CHAR2D } from './paperdoll.js';
+import { renderDoll, BIG, CHAR2D, hasZoomHair } from './paperdoll.js';
 
 let el = null, canvas = null, last = null, expr = null, dir = 'front', seq = 0, curMode = '', curModeShown = '', faceZoom = true;
 // 💄 메이크업은 얼굴만 크게 (제작자 12/11 "화장할 때 얼굴만 확대해서 변화가 보이게") — 큰 그림 좌표의 머리 부분
@@ -53,7 +53,7 @@ async function draw() {
   const my = ++seq;
   const zoom = curMode === 'makeup' && faceZoom && dir === 'front';
   // 🔍 확대: 2배 캔버스에 직접 그림 (고해상도 앞머리 face_zoom 은 이때만) — 전엔 1배를 2배로 늘렸음
-  const Z = zoom ? 2 : 1;
+  const Z = zoom && hasZoomHair(last) ? 2 : 1;
   const off = document.createElement('canvas');
   off.width = BIG.w * Z;
   off.height = BIG.h * Z;
