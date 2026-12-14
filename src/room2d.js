@@ -410,7 +410,7 @@ function cleanItem(it, list = S.items) {
   if (it.kind === 'prop') {
     const h = list.find((o) => o.uid === it.on);
     const w = h ? dims(h)[0] : 1;
-    return { uid: it.uid, id: it.id, kind: 'prop', on: it.on, dx: it.dx, dz: it.dz, slot: it.dz * w + it.dx };
+    return { uid: it.uid, id: it.id, kind: 'prop', on: it.on, dx: it.dx, dz: it.dz, slot: it.dz * w + it.dx, flip: !!it.flip }; // flip: 12/15 위 소품도 ↔ (서버는 id 만 셈)
   }
   if (it.kind === 'wall') return { uid: it.uid, id: it.id, kind: 'wall', wall: it.wall, u: it.u, v: it.v, flip: !!it.flip };
   return { uid: it.uid, id: it.id, kind: 'furniture', x: it.x, z: it.z, rot: (it.flip ? 1 : 0) + (it.back ? 2 : 0), flip: !!it.flip };
@@ -437,7 +437,7 @@ export function toRoom2D(layout) {
     if (!ok(it) || it.kind !== 'prop') continue;
     const h = out.find((o) => o.uid === it.on);
     if (!h) continue;
-    if (is2 && int(it.dx) && int(it.dz)) push({ uid: it.uid, id: it.id, kind: 'prop', on: it.on, dx: it.dx, dz: it.dz });
+    if (is2 && int(it.dx) && int(it.dz)) push({ uid: it.uid, id: it.id, kind: 'prop', on: it.on, dx: it.dx, dz: it.dz, flip: !!it.flip });
     else {
       const [w, d] = dims(h);
       for (let j = 0, done = false; j < d && !done; j++) for (let i = 0; i < w && !done; i++) {
@@ -599,6 +599,19 @@ const blocked = () => {
 
 // ── 그리기 ──
 let cv, ctx, panel, msgEl, raf;
+// 🚫 위 소품을 윗면 빈칸 밖(침대 이불·바닥 등)에 올리려 할 때: 아래 안내 + 방 화면 가운데에 잠깐 (12/15 제작자)
+function noSpot() {
+  const t = '설치 구역이 아니에요 — 소품은 가구 윗면의 빈 칸에만 올릴 수 있어요';
+  setMsg(t);
+  const st = cv?.parentElement;
+  if (!st) return;
+  st.querySelector('.r2-nospot')?.remove();
+  const el = document.createElement('div');
+  el.className = 'r2-nospot';
+  el.textContent = '🚫 설치 구역이 아니에요';
+  st.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
 function setMsg(t) {
   if (msgEl) msgEl.textContent = t;
 }
@@ -645,12 +658,17 @@ function gridOverlay() {
   ctx.restore();
 }
 // 가구 윗면 높이(px): 코드 그림 = surface, 실제 그림 = 그려진 높이 × surfaceK
+const BOXY = new Set(['nightstand', 'shelf_cube', 'desk_pink', 'bookshelf_plant', 'table_cloud', 'bookshelf_cube', 'fridge_retro', 'kotatsu', 'neon_table_acrylic', 'bg_table_lacquer']);
 function surfaceOf(h) {
   const D = def(h);
   if (!D) return 0;
   if (D.img && D.surfaceK) {
     const [w0, d0] = D.size;
-    return ((w0 + d0) * TW() / 2) * (D.scale || 1) * (D.img.height / D.img.width) * D.surfaceK;
+    const ph = ((w0 + d0) * TW() / 2) * (D.scale || 1) * (D.img.height / D.img.width);
+    // 📦 윗면이 그림 맨 위인 가구(협탁·책상·선반·테이블): 윗면 높이 = 그림 높이 − 바닥 마름모 높이 (12/15 '조명이 떠 보임' — 전엔 surfaceK 가 커서 위 소품이 떴음)
+    //  등판·거울이 윗면보다 높은 가구(침대·화장대)는 surfaceK 그대로
+    if (BOXY.has(D.art)) return Math.max(0, ph - (w0 + d0) * TH() / 2);
+    return ph * D.surfaceK;
   }
   return D.surface || 0;
 }
@@ -1137,6 +1155,7 @@ function commit(fn) {
 function flipSel() {
   const it = S.items.find((i) => i.uid === S.sel);
   if (!it) return;
+  if (it.kind === 'prop') return commit(() => (it.flip = !it.flip)); // 위 소품: 좌우만 (칸 그대로)
   const test = { ...it, flip: !it.flip, rot: (it.flip ? 0 : 1) + (it.back ? 2 : 0) };
   if (!valid(test)) return setMsg('뒤집으면 자리가 겹쳐요');
   commit(() => {
@@ -1201,7 +1220,8 @@ function bind() {
       if (S.embed?.owned && left(S.placing) <= 0) return setMsg('다 놓았어요 — 더 놓으려면 팬시숍에서 사요');
       // 폰은 손가락을 대기 전에 움직임(hover)이 없음 → 누른 자리로 바로 미리보기 계산 (폰에서 가구가 안 놓이던 버그 12/6)
       const g = (S.hover = placeAt({ uid: -1, id: S.placing, flip: S.placeFlip || false }, px, py) || S.hover);
-      if (!g || !valid(g)) return setMsg(g ? '여기엔 못 놓아요 (겹침)' : def({ id: S.placing }).kind === 'top' ? '책상·침대·선반·협탁 위에 올려요' : '방 안에 놓아요');
+      if (def({ id: S.placing }).kind === 'top' && (!g || !valid(g))) return noSpot(); // 위 소품: 윗면 빈칸이 아니면 '설치 구역이 아니에요'
+      if (!g || !valid(g)) return setMsg(g ? '여기엔 못 놓아요 (겹침)' : '방 안에 놓아요');
       commit(() => {
         const it = { ...g, uid: S.uid++ };
         S.items.push(it);
@@ -1257,7 +1277,7 @@ function bind() {
       return;
     }
     const g = d.ghost;
-    if (!valid(g)) return setMsg('여기엔 못 놓아요 — 원래 자리로');
+    if (!valid(g)) return kindOf(g) === 'top' ? noSpot() : setMsg('여기엔 못 놓아요 — 원래 자리로');
     commit(() => {
       const it = S.items.find((i) => i.uid === d.uid);
       Object.assign(it, g);
@@ -1344,7 +1364,7 @@ function nudge(dir) {
     const [a, b] = ISO[dir] || [0, 0];
     ok = tryMove(it, { x: it.x + a, z: it.z + b });
   }
-  if (!ok) setMsg('그쪽으로는 못 가요');
+  if (!ok) k === 'top' ? noSpot() : setMsg('그쪽으로는 못 가요');
 }
 function moveSelTo(it, px, py) {
   const g = placeAt({ ...it }, px, py);
@@ -1385,7 +1405,7 @@ function updateCtl(rect) {
     ctlKey = key;
     const arrows = k === 'wall' ? [['left', '⬅️'], ['up', '⬆️'], ['down', '⬇️'], ['right', '➡️']] : [['nw', '↖️'], ['ne', '↗️'], ['sw', '↙️'], ['se', '↘️']];
     ctlEl.innerHTML = `<div class="r2c-arrows">${arrows.map(([d, i]) => `<button data-c="${d}" aria-label="옮기기 ${i}">${i}</button>`).join('')}</div>
-      <div class="r2c-acts">${k === 'top' ? '' : '<button data-c="flip" aria-label="뒤집기">↔️</button>'}${k === 'wall' || k === 'top' ? '' : `<button data-c="rot" aria-label="돌리기"${canBack(it.id) ? '' : ' class="dim" title="뒷모습 그림 준비 중"'}>↻</button>`}<button data-c="put" aria-label="소품함에 넣기">📦</button><button data-c="done" class="ok" aria-label="완료">✅</button></div>`;
+      <div class="r2c-acts"><button data-c="flip" aria-label="뒤집기">↔️</button>${k === 'wall' || k === 'top' ? '' : `<button data-c="rot" aria-label="돌리기"${canBack(it.id) ? '' : ' class="dim" title="뒷모습 그림 준비 중"'}>↻</button>`}<button data-c="put" aria-label="소품함에 넣기">📦</button><button data-c="done" class="ok" aria-label="완료">✅</button></div>`;
   }
   // 캔버스 좌표 → 화면 (물건 위쪽, 넘치면 아래)
   const sx = cv.clientWidth / VW, sy = cv.clientHeight / VH;
@@ -1704,6 +1724,7 @@ const CSS = `
     #r2-sel{font-size:12px;color:#8a6a7a;padding:8px 12px 0}
     #room2d-layer{position:fixed;inset:0;z-index:0;background:#ffd6e2}
     #r2-stage{position:relative}
+    .r2-nospot{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:16px;background:rgba(43,34,48,.92);color:#fff;font:800 15px Jua,sans-serif;box-shadow:0 0 0 2px #ff6fb5;pointer-events:none;z-index:5;white-space:nowrap}
     #r2-ctl{position:absolute;z-index:3;display:none;flex-direction:column;gap:4px;padding:6px;background:rgba(255,255,255,.94);border:2px solid #ffb3d1;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.15);touch-action:manipulation}
     #r2-ctl .r2c-arrows,#r2-ctl .r2c-acts{display:flex;gap:4px;justify-content:center}
     #r2-ctl button{min-width:46px;height:46px;border:2px solid #f3c2da;background:#fff;border-radius:12px;font-size:22px;padding:0}

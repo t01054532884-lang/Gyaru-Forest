@@ -276,7 +276,7 @@ const PARTS = {
       return { mask: svg(fill(t)), line: svg(stroke(t, 6)), fixed: svg(`<circle cx="512" cy="140" r="18" fill="${id === 'ruby_tiara' ? '#ff2d55' : '#8fe8ff'}"/>`) };
     }
     if (id === 'sunglasses') return { mask: svg(ell(440, 170, 70, 40) + ell(584, 170, 70, 40) + fill('M500 165 L524 165 L524 175 L500 175 Z')), line: svg(ellL(440, 170, 70, 40, 6) + ellL(584, 170, 70, 40, 6)), fixed: null };
-    const h = 'M720 230 C680 190 690 160 720 180 C750 160 760 190 720 230 Z';
+    const h = 'M652 318 C612 278 622 248 652 268 C682 248 692 278 652 318 Z'; // 하트핀: 오른쪽 앞머리 위 (12/15 전엔 머리 밖 허공에 떠 있었음) — 진짜 그림 오면 교체
     return { mask: svg(fill(h)), line: svg(stroke(h, 6)), fixed: null };
   },
   // 10 손 소품 — 곰인형 가방 (끈: 왼어깨 → 오른쪽 엉덩이)
