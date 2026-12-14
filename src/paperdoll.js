@@ -429,6 +429,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 2 몸 (실제 그림: 앞 = B1 얼굴 비운 몸, 뒤 = B2)
   // 원피스(기획 23 W 새 칸)를 입으면 상의·하의는 안 그림
   const dress = real && o.dress?.id && REAL.items[o.dress.id] ? o.dress : null;
+  // 뒷모습엔 지우개 안 씀: 뒷몸 기본 티가 앞보다 넓어서 앞 지우개 자리가 안 맞음 (12/15 전수 검수 — 켜 봐도 흰 띠가 남고 테두리만 깨짐 → 뒷모습 옷 그림 요청)
   const erase = front && real ? [...(dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]), HAND_ERASE.has(o.hand?.id) && REAL.items[o.hand.id]?.erase].filter(Boolean) : [];
   L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8', erase });
   // 양말·레그: 몸 바로 위, 하의·신발 아래 (니삭스·루즈삭스 위로 치마가 덮음)
@@ -498,7 +499,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (neck && CLOTHES_FLAGS[neck.id]?.ear) item(9, 'neck', neck);
   if (o.acc?.id) {
     const p = real && (REAL.acc[o.acc.id] || REAL.items[o.acc.id]);
-    if (p) { if (front || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: p, color: REAL.acc[o.acc.id] || ACC_TRUE.has(o.acc.id) ? '#ffffff' : o.acc.color || '#ffffff' }); }
+    if (p) { if (front || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: p, color: REAL.acc[o.acc.id] || ACC_TRUE.has(o.acc.id) ? '#ffffff' : o.acc.color || '#ffffff', recolor: o.acc.id === 'ribbon' ? o.acc.color || DOLL_EXTRA.ribbon?.color || '#ff4fa0' : null }); } // 🎀 핑크 리본 = 갈색 리본 그림을 고른 색으로 (12/15 전수 검수: 둘 다 갈색이었음)
     else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   }
   if (o.hand?.id) {
@@ -650,6 +651,48 @@ function scratch(w, h) {
   return c.getContext('2d');
 }
 // 옷 판 안쪽에 갇힌 투명 구멍(앞 무늬 자리)을 옷 평균색으로 채움 — 바깥과 이어진 빈 곳(팔·다리 사이)은 그대로
+// 👕 뒷모습용: 옷 바탕이 고정 색 그림(fixed)인 옷인지 — fixed 가 염색 마스크보다 넓으면 그 평균색 (12/15 전수 검수: 뒤에서 산타 크롭·호피 티·검정 원피스가 사라지거나 회색이었음)
+const FAB = new WeakMap();
+function fabricOf(fixed, mask) {
+  if (FAB.has(fixed)) return FAB.get(fixed);
+  const W = 128, H = 192, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const stat = (img) => {
+    x.clearRect(0, 0, W, H);
+    if (!img) return { n: 0 };
+    x.drawImage(img, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data;
+    let n = 0, r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    return { n, r, g, b };
+  };
+  const f = stat(fixed), m = stat(mask);
+  const out = f.n > 200 && f.n > m.n * 0.8 ? `rgb(${Math.round(f.r / f.n)},${Math.round(f.g / f.n)},${Math.round(f.b / f.n)})` : null;
+  FAB.set(fixed, out);
+  return out;
+}
+let _s2 = null;
+function scratch2(w, h) {
+  if (!_s2) _s2 = document.createElement('canvas');
+  _s2.width = w; _s2.height = h; // 크기 지정 = 지움
+  const x = _s2.getContext('2d');
+  x.globalCompositeOperation = 'source-over';
+  return x;
+}
+// 🎀 고정 색 그림을 다른 색으로 (명암은 그대로, 밝기 조금 올림)
+function recolorImg(img, color, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0, w, h);
+  x.globalCompositeOperation = 'color';
+  x.fillStyle = color;
+  x.fillRect(0, 0, w, h);
+  x.globalCompositeOperation = 'destination-in';
+  x.drawImage(img, 0, 0, w, h);
+  return c;
+}
 function fillHoles(x) {
   const { width: w, height: h } = x.canvas;
   const img = x.getImageData(0, 0, w, h), d = img.data;
@@ -859,10 +902,11 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       ctx.drawImage(ic, 0, 0);
     } else if (im.mask) dctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
-    if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(im.fixed, ox, oy, TW, TH);
+    if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(l.recolor ? recolorImg(im.fixed, l.recolor, TW, TH) : im.fixed, ox, oy, TW, TH);
     if (im.zoomMask) { dctx.drawImage(tintHair(im.zoomMask, l.color || '#ffffff', TW, TH), ox, oy); if (im.zoomFixed) dctx.drawImage(im.zoomFixed, ox, oy, TW, TH); } // 🔍 확대용 앞머리
     if (backCloth) {
       // 무늬 칠(fixed)은 빼고 바탕색만, 무늬 자리 구멍(하트 모양으로 비운 곳)은 옷 평균색으로 메움, 선은 바깥 테두리 띠만
+      if (im.fixed && l.name !== 'shoes') { const fab = fabricOf(im.fixed, im.mask); if (fab) { const f = scratch2(canvas.width, canvas.height); f.drawImage(im.fixed, ox, oy, TW, TH); if (im.mask) f.drawImage(im.mask, ox, oy, TW, TH); for (let k = 0; k < 4; k++) f.drawImage(f.canvas, 0, 0); /* 반투명 무늬(체크)도 꽉 차게 */ f.globalCompositeOperation = 'source-in'; f.fillStyle = fab; f.fillRect(0, 0, canvas.width, canvas.height); dctx.clearRect(0, 0, canvas.width, canvas.height); if (im.skin) dctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy); dctx.drawImage(f.canvas, 0, 0); if (im.mask) dctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy); if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy); } } // 순서: 맨살 → 바탕색 → 염색 부분(털 장식 등)
       fillHoles(dctx);
       if (l.name === 'shoes') flatShoe(dctx);
       ctx.drawImage(dctx.canvas, 0, 0);
