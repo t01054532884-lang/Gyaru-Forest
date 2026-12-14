@@ -7,7 +7,7 @@ import { getSession, rpc } from './auth.js';
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { gi, itemIcon } from './icons.js';
 import { tierPay, tierRate } from './items.js';
-import { Garden2D } from './garden2d.js'; // 🌷 화분은 2D 아이소 화면에 (12/14, 3D 베란다 대신)
+import { Garden2D, gardenArt } from './garden2d.js'; // 🌷 화분은 2D 아이소 화면에 (12/14, 3D 베란다 대신)
 // 🖼️ 그림 아이콘이 있는 작물(딸기·복숭아, 14번 아이콘)은 그림, 나머지는 이모지 — 반짝이는 -shiny 그림
 const cIc = (id, shiny = false) => { const c = GARDEN_CROPS[id]; if (!c) return ''; const n = id === 'strawberry' || id === 'peach' ? itemIcon(id, shiny) : null; return n ? gi(n, c.icon) : c.icon; };
 
@@ -51,7 +51,7 @@ export class GardenUI {
     el.innerHTML = `<div class="gd-head"><span class="gd-coins"></span><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
       <div class="gd-sheet hidden"><button class="gd-shx" title="닫기">✕</button><div class="gd-sbody"></div></div>
-      <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="/garden/garden-btn-seed.webp" alt="">씨앗</button><button class="gd-big gd-water"><img class="ic" src="/garden/garden-btn-water.webp" alt="">물주기</button><button class="gd-big gd-all"><img class="ic" src="/garden/garden-btn-harvest.webp" alt="">수확</button></div>`;
+      <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="${gardenArt('btn-seed')}" alt="">씨앗</button><button class="gd-big gd-water"><img class="ic" src="${gardenArt('btn-water')}" alt="">물주기</button><button class="gd-big gd-all"><img class="ic" src="${gardenArt('btn-harvest')}" alt="">수확</button></div>`;
     document.body.appendChild(el);
     this.el = el;
     this.g2d = new Garden2D(this);

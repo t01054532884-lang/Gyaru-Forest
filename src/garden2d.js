@@ -9,13 +9,33 @@
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { itemIcon } from './icons.js';
 
-const G = (n) => `/garden/garden-${n}.webp`;
+// 🎨 가든 테마 (38번 · schema-51): 로즈·트로피컬은 public/garden/<폴더>/, 네온은 예전 그대로 public/garden/ (그림 14장 이름 같음)
+//   schema-51 적용 전엔 늘 네온 (테마 고르기는 서버 garden_theme_state 가 생기면 gardenUI 가 setGardenTheme 으로)
+//   ?gtheme=rose|tropical|neon 미리 보기는 test·admin·개발에서만 (shotFlag 와 같은 조건)
+export const GARDEN_THEME_DIR = { garden_rose: 'rose', garden_tropical: 'tropical', garden_neon: '' };
+let themeDir = '';
+const G = (n) => `/garden/${themeDir ? themeDir + '/' : ''}garden-${n}.webp`;
+export const gardenArt = (n) => G(n);
 const ART = {
   bg: G('bg'), // 1536×1536 밤 도시 테라스 (가운데 체크 바닥)
   sign: G('sign'), // 640×200 '가든' 네온
   tileLock: G('tile-lock'), tilePlus: G('tile-plus'), tileOpen: G('tile-open'), // 256×256
   empty: G('pot-empty'), seed: G('pot-seed'), sprout: G('pot-sprout'), leaf: G('pot-leaf'), bloom: G('pot-bloom'), wilt: G('pot-wilt'), // 256×256
 };
+const ART_KEYS = { bg: 'bg', sign: 'sign', tileLock: 'tile-lock', tilePlus: 'tile-plus', tileOpen: 'tile-open', empty: 'pot-empty', seed: 'pot-seed', sprout: 'pot-sprout', leaf: 'pot-leaf', bloom: 'pot-bloom', wilt: 'pot-wilt' };
+export function setGardenTheme(id) {
+  const dir = GARDEN_THEME_DIR[id] ?? '';
+  if (dir === themeDir) return false;
+  themeDir = dir;
+  for (const [k, n] of Object.entries(ART_KEYS)) ART[k] = G(n);
+  return true;
+}
+// 미리 보기 (test·admin·개발 서버만 — 메인·iOS·토스는 무시)
+if (typeof location !== 'undefined') {
+  const q = new URLSearchParams(location.search).get('gtheme'), h = location.hostname;
+  const dev = import.meta.env.DEV || h === 'localhost' || h === '127.0.0.1' || h.startsWith('test.') || h.includes('admin');
+  if (dev && q && GARDEN_THEME_DIR['garden_' + q] !== undefined) setGardenTheme('garden_' + q);
+}
 const POT_BY_STAGE = ['seed', 'sprout', 'leaf', 'bloom'];
 const MAX = 20;
 
@@ -55,7 +75,8 @@ export class Garden2D {
 
   async show() {
     this.cv.classList.remove('hidden');
-    if (!this.art.bg) {
+    if (this.artBg !== ART.bg) { // 테마가 바뀌면 그림 다시
+      this.artBg = ART.bg;
       const keys = Object.keys(ART);
       const ims = await Promise.all(keys.map((k) => load(ART[k])));
       keys.forEach((k, j) => (this.art[k] = ims[j]));
@@ -115,7 +136,7 @@ export class Garden2D {
     if (art.bg) {
       const k = Math.max(W / art.bg.width, H / art.bg.height);
       const bw = art.bg.width * k, bh = art.bg.height * k;
-      ctx.drawImage(art.bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+      ctx.drawImage(art.bg, (W - bw) / 2, 0, bw, bh); // 위 맞춤: 넓은 PC 에서도 위쪽 하늘·전망이 보이게 (로즈·트로피컬은 전망이 위 20%, 12/15) — 아래는 바닥만이라 잘려도 됨
       ctx.fillStyle = 'rgba(20, 10, 18, 0.18)';
       ctx.fillRect(0, 0, W, H);
     }
