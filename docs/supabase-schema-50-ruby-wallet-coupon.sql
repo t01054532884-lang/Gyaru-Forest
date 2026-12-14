@@ -88,6 +88,7 @@ create table if not exists public.coupon_redemptions (
   created_at timestamptz not null default now(),
   primary key (user_id, coupon_id)
 );
+create unique index if not exists coupon_redemptions_one_per_user on public.coupon_redemptions (user_id);
 create table if not exists public.coupon_attempts (
   user_id uuid primary key references public.profiles on delete cascade,
   fails integer not null default 0,
@@ -123,6 +124,8 @@ language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); a record; c record;
 begin
   if uid is null then return jsonb_build_object('error', 'auth'); end if;
+  if not exists (select 1 from profiles where id = uid) then return jsonb_build_object('error', 'auth'); end if;
+  insert into player_economy (user_id) values (uid) on conflict (user_id) do nothing;
   if code is null or length(code) > 64 then return jsonb_build_object('error', 'invalid'); end if;
   insert into coupon_attempts (user_id) values (uid) on conflict (user_id) do nothing;
   select * into a from coupon_attempts where user_id = uid for update;
@@ -142,7 +145,8 @@ begin
     return jsonb_build_object('error', 'invalid');   -- 없음·만료·마감 모두 같은 답
   end if;
 
-  if exists (select 1 from coupon_redemptions where user_id = uid and coupon_id = c.id) then
+  -- 제작자 12/15: 쿠폰은 계정당 1번 (코드가 여러 개여도 한 계정은 한 번만)
+  if exists (select 1 from coupon_redemptions where user_id = uid) then
     return jsonb_build_object('error', 'used');
   end if;
 
