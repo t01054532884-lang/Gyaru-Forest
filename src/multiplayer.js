@@ -13,6 +13,8 @@ export function inviteCode() {
   // 앱(iOS·앱인토스)은 주소창이 없어서 빌드 때 넣은 값(Codemagic 비밀 값 / .env.*.local — 저장소엔 안 올림)을 씀
   return c || localStorage.getItem('garu-invite') || import.meta.env.VITE_INVITE_CODE || '';
 }
+// 주소의 ?invite 는 들어오자마자 저장 (닉네임 정하기 전에 다른 화면으로 넘어가도 잃지 않게)
+if (typeof location !== 'undefined') inviteCode();
 
 // 시작 화면에서 닉네임을 서버에 등록. { nick } 또는 { error }
 export async function registerNickname(name) {
