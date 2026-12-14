@@ -41,14 +41,17 @@ export class GardenUI {
     this.game = game;
     this.st = null;
     this.sel = -1;
+    this.selling = false;
     this.busy = false;
     const el = document.createElement('div');
     el.id = 'garden';
     el.className = 'hidden';
-    el.innerHTML = `<div class="gd-head"><b>🌷 가든</b><span class="gd-info"></span><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
+    // 🌷 12/14 제작자 시안 4번 배치: 격자(garden2d 캔버스)가 메인 · 위 = 정보·납품·❔·✕ · 아래 = 큰 버튼 3개(씨앗·물주기·수확)
+    //   시트(심기·물·영양제·납품 고르기)는 필요할 때만: PC 오른쪽 · 폰 버튼 위 — 격자는 남은 곳에 맞춰 작아짐 (안 가림)
+    el.innerHTML = `<div class="gd-head"><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
-      <div class="gd-sheet"></div>
-      <div class="gd-foot"><button class="soft gd-all">✂️ 다 수확</button><button class="big gd-sell">💐 납품하기</button></div>`;
+      <div class="gd-sheet hidden"><button class="gd-shx" title="닫기">✕</button><div class="gd-sbody"></div></div>
+      <div class="gd-foot"><button class="gd-big gd-seed"><span class="ic">🌱</span>씨앗</button><button class="gd-big gd-water"><span class="ic">💧</span>물주기</button><button class="gd-big gd-all"><span class="ic">✂️</span>수확</button></div>`;
     document.body.appendChild(el);
     this.el = el;
     this.g2d = new Garden2D(this);
@@ -57,6 +60,14 @@ export class GardenUI {
     q('.gd-help').onclick = () => this.help();
     q('.gd-all').onclick = () => this.act('garden_harvest_all', {}, (r) => this.afterHarvest(r));
     q('.gd-sell').onclick = () => this.sellSheet();
+    q('.gd-seed').onclick = () => this.seedBtn();
+    q('.gd-water').onclick = () => this.waterBtn();
+    q('.gd-shx').onclick = () => {
+      this.sel = -1;
+      this.selling = false;
+      this.render();
+      this.showSheet(false);
+    };
     q('.gd-sheet').onclick = (e) => {
       const b = e.target.closest('[data-do]');
       if (b && !b.disabled) this.doAction(b.dataset.do, b.dataset);
@@ -174,18 +185,48 @@ export class GardenUI {
 
   select(i) {
     this.sel = this.sel === i ? -1 : i;
+    this.selling = false;
     this.render();
+  }
+
+  showSheet(on) {
+    this.el.querySelector('.gd-sheet').classList.toggle('hidden', !on);
+  }
+
+  // 🌱 씨앗 버튼: 고른 빈 화분 → 씨앗 고르기 · 없으면 첫 빈 화분을 고름
+  seedBtn() {
+    const st = this.st;
+    if (!st) return;
+    if (this.sel >= 0 && !this.plot(this.sel)) return this.renderSheet();
+    for (let i = 0; i < st.slots; i++) if (!this.plot(i)) return this.select(i);
+    this.game.toast('🌷 빈 화분이 없어요 · 다 핀 꽃을 ✂️ 수확하거나 칸을 넓혀 봐');
+  }
+
+  // 💧 물주기 버튼: 고른 화분 · 없으면 물 안 준 자라는 화분 전부 (물은 공짜, 심을 때마다 칸당 1번)
+  async waterBtn() {
+    const need = (this.st?.plots || []).filter((p) => p.crop && !p.watered && this.remain(p.plot) > 0).map((p) => p.plot);
+    if (this.sel >= 0 && need.includes(this.sel)) return this.doAction('water', {});
+    if (!need.length) return this.game.toast('💧 지금 물 줄 화분이 없어요');
+    let n = 0;
+    for (const i of need) {
+      const r = await call('garden_water', { plot: i });
+      if (!r.error) n++;
+    }
+    await this.refresh();
+    this.game.toast(n ? `💧 화분 ${n}개 촉촉! 남은 시간이 줄었어 ✨` : '💧 물을 못 줬어요 · 잠시 뒤 다시');
+    this.tutorialStep();
   }
 
   // 고른 화분의 할 일 (9장 '버튼 옆 남은 시간 → 줄어든 시간')
   renderSheet() {
-    const sh = this.el.querySelector('.gd-sheet');
+    const sh = this.el.querySelector('.gd-sbody');
     const st = this.st;
     const i = this.sel;
     if (i < 0) {
-      sh.innerHTML = '<p class="gd-hint">화분을 눌러서 심고, 물 주고, 수확해요 🌷</p>';
+      if (!this.selling) this.showSheet(false);
       return;
     }
+    this.showSheet(true);
     const p = this.plot(i);
     if (!p) {
       // 심기: 열린 작물 + 잠긴 작물(수확 몇 번)
@@ -271,8 +312,7 @@ export class GardenUI {
       g.toast(`💐 납품 완료! +${r.gain}💰`);
       g.claimFirst('first_sell');
       g.tutEvent('sell');
-      this.sel = -1;
-      this.render();
+      this.sellSheet(); // 남은 가방으로 다시
     });
   }
 
@@ -304,9 +344,10 @@ export class GardenUI {
   sellSheet() {
     const st = this.st;
     const bag = Object.entries(st?.bag || {}).filter(([, n]) => n > 0);
-    const sh = this.el.querySelector('.gd-sheet');
+    const sh = this.el.querySelector('.gd-sbody');
     this.sel = -1;
-    this.el.querySelectorAll('.gd-pot.on').forEach((b) => b.classList.remove('on'));
+    this.selling = true;
+    this.showSheet(true);
     if (!bag.length) {
       sh.innerHTML = '<p class="gd-hint">가방이 비었어. 다 핀 꽃을 ✂️ 수확해 와! 🧺</p>';
       return;
