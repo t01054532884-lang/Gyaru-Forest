@@ -25,13 +25,13 @@ export const CLOTH_COLORS = Object.keys(COLOR_NAMES);
 export const HAIR_STYLES = {
   // 💇 기획 31 새 헤어 7종 (제작자 12/14 확정, 가격 확정) — 살롱 순서: 새 7종 → 지금 4종. first = 처음 고르기에도 나옴
   //  ready: false = 그림 오기 전 '🔒 준비 중' (그림 오면 지우기). 서버 가격표 hairstyle:<id> 는 schema-47
-  hime: { name: '히메컷 스트레이트', price: 150, isNew: true, first: true, ready: false },
-  high_pony: { name: '하이 포니테일', price: 180, isNew: true, first: true, ready: false },
-  side_wave: { name: '사이드 볼륨 웨이브', price: 200, isNew: true, ready: false },
-  two_side_up: { name: '갸루 투사이드업', price: 180, isNew: true, ready: false },
-  wolf: { name: '레이어드 울프', price: 160, isNew: true, ready: false },
-  mori_curl: { name: '모리 롱 컬', price: 220, isNew: true, ready: false },
-  side_pony: { name: '사이드 포니', price: 160, isNew: true, ready: false },
+  hime: { name: '히메컷 스트레이트', price: 150, isNew: true, first: true },
+  high_pony: { name: '하이 포니테일', price: 180, isNew: true, first: true },
+  side_wave: { name: '사이드 볼륨 웨이브', price: 200, isNew: true },
+  two_side_up: { name: '갸루 투사이드업', price: 180, isNew: true },
+  wolf: { name: '레이어드 울프', price: 160, isNew: true },
+  mori_curl: { name: '모리 롱 컬', price: 220, isNew: true },
+  side_pony: { name: '사이드 포니', price: 160, isNew: true },
   long: { name: '롱 웨이브', price: 60 },
   bob: { name: '단발 보브', price: 80 },
   twin: { name: '트윈테일', price: 120 },

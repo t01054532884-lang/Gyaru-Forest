@@ -94,7 +94,7 @@ const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
-const BACKVIEW = ['long', 'twin', 'bob', 'bun', 'updo'];
+const BACKVIEW = ['long', 'twin', 'bob', 'bun', 'updo', 'hime', 'side_wave', 'high_pony', 'two_side_up', 'wolf', 'mori_curl', 'side_pony'];
 // 그림이 아직 없는 새 헤어(기획 31) → 대신 보일 지금 머리. 그림이 들어오면 REAL·BACKVIEW 에 넣으면 자동으로 진짜 그림
 const HAIR_STAND_IN = { hime: 'long', high_pony: 'twin', side_wave: 'long', two_side_up: 'twin', wolf: 'bob', mori_curl: 'long', side_pony: 'long' };
 const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...R3(`hair_${h}_front`), skin: null } });
@@ -102,6 +102,8 @@ const RH = (h) => ({ back: { ...R3(`hair_${h}_back`), skin: null }, front: { ...
 const REAL = {
   body: { front: { mask: null, skin: '/doll/body_mask.png', fixed: '/doll/body_fixed.png' }, back: { mask: null, skin: '/doll/body_back_mask.png', fixed: '/doll/body_back_fixed.png' } },
   hair_long: RH('long'), hair_bob: RH('bob'), hair_twin: RH('twin'), hair_bun: RH('bun'), hair_updo: RH('updo'),
+  hair_hime: RH('hime'), hair_side_wave: RH('side_wave'), hair_high_pony: RH('high_pony'),
+  hair_two_side_up: RH('two_side_up'), hair_wolf: RH('wolf'), hair_mori_curl: RH('mori_curl'), hair_side_pony: RH('side_pony'), // 나머지 4종 (관리자팀 b08e30e) // 기획 31 v2 (관리자팀 c60b831, 12/14)
   // 💇 뒷모습 머리 실제 그림 (기획 23번 H-B, server/tools/back-hair.mjs) — 없는 스타일은 앞 그림 뒷머리 + 코드 뒤통수
   backview: Object.fromEntries(BACKVIEW.map((h) => [h, { mask: `/doll/hair_${h}_backview_mask.png`, fixed: `/doll/hair_${h}_backview_fixed.png`, skin: null, line: null }])),
   items: {
