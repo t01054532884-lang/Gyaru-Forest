@@ -76,6 +76,8 @@ export async function pay(game, fn, body, local) {
 
 export const ecoState = () => rawCall('eco_state', {});
 export const ecoStart = (body, outfit) => rawCall('eco_start', { body, outfit });
+// 처음 꾸민 모습(몸 + 시작 옷 3벌 색)을 서버에 — 계정마다 한 번, 0💰 (schema-52 초안 docs/supabase-schema-52-first-look.sql)
+export const ecoFirstLook = (new_body, outfit) => rawCall('eco_first_look', { new_body, outfit });
 export const saveProgress = (data) => rawCall('save_progress', { data });
 export const loadProgress = () => rawCall('load_progress', {}).then((r) => (r?.error ? null : r));
 export const claimAttendance = () => rawCall('claim_attendance', {});

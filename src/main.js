@@ -39,7 +39,7 @@ import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
-import { pay as ecoPay, applyEco, ecoState, ecoStart, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus } from './eco.js';
+import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus } from './eco.js';
 import { loadServerFeatures } from './features.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { MenuBar } from './menubar.js';
@@ -623,6 +623,7 @@ const game = {
       if (state.tut <= 1) state.tut = nextReady(2); // 튜토리얼 1(내 모습)은 여기서 끝
       game.toast('💖 완성! 기본 옷도 고른 색으로 바꿨어요');
       setTimeout(() => game.tutPrompt(), 1200);
+      syncFirstLook(); // 닉네임을 먼저 정한 사람(이미 eco_start 함)은 여기서 서버에도 — 안 하면 남에겐 옛 모습
     }
     game.refreshAvatar();
     game.updateHeld();
@@ -1339,7 +1340,7 @@ async function syncEconomy() {
     const col = (slot) => state.items.find((i) => i.uid === state.wear[slot])?.color;
     const L = state.look;
     const st = await ecoStart(bodyOf(L), { top: col('top'), bottom: col('bottom'), shoes: col('shoes') });
-    if (!st.error) r = st;
+    if (!st.error) (r = st), (state.ecoStartAt = Date.now()); // syncFirstLook 이 '시작 24시간 무료' 안인지 볼 때 씀
     // 👁️👃👄 eco_start 는 얼굴 파츠를 안 받음 → 기본이 아니면 바로 eco_body (시작 24시간 무료). schema-32 적용 전엔 서버가 무시
     const nb = bodyOf(L);
     if (!st.error && (nb.eyes !== DEFAULT_LOOK.eyes || nb.nose !== DEFAULT_LOOK.nose || nb.lips !== DEFAULT_LOOK.lips)) {
@@ -1384,6 +1385,23 @@ async function syncEconomy() {
   // 진행은 1분마다 서버에도
   clearInterval(progressT);
   progressT = setInterval(pushProgress, 60 * 1000);
+}
+// 👗 처음 꾸민 모습 → 서버 (닉네임 먼저 → 모습 나중에 순서일 때만 필요. 아직 eco_start 전이면 eco_start 가 지금 모습으로 시작함)
+async function syncFirstLook() {
+  if (!isOnline(game) || !game.claims?.start || game.claims.first_look) return;
+  const worn = (slot) => {
+    const it = state.items.find((i) => i.uid === state.wear[slot]);
+    return it ? { uid: it.uid, color: it.color } : null;
+  };
+  const nb = bodyOf(state.look);
+  const r = await ecoFirstLook(nb, { top: worn('top'), bottom: worn('bottom'), shoes: worn('shoes') });
+  if (!r.error) {
+    game.claims = r.claims || { ...game.claims, first_look: true };
+    return;
+  }
+  if (r.error === 'already' || r.error === 'not_started') return;
+  // schema-52 적용 전(함수 없음): 이 브라우저가 eco_start 한 지 24시간 안이면 몸만이라도 eco_body(그 동안 무료). 모르면 안 부름(돈이 빠질 수 있어서)
+  if (Date.now() - (state.ecoStartAt || 0) < 23 * 3600 * 1000) await ecoPay(game, 'eco_body', { new_body: nb }, () => {});
 }
 let progressT = null;
 function pushProgress() {
