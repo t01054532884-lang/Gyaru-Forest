@@ -4,7 +4,8 @@
 // 한 사람을 누르면 1팀 스토리 보기 창(home.stories.view — 넘기기·지우기·신고 그대로)
 import { storyFeed } from './homeNet.js';
 import { esc } from './phoneKit.js';
-import { demoStoryFeed } from './dmApi.js'; // 📸 스크린샷 장면 (?shot=story)
+import { demoStoryFeed } from './dmApi.js';
+import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 친구 코디 얼굴 · 모임 배지 그림 // 📸 스크린샷 장면 (?shot=story)
 
 const CSS = `
 #story-browse{position:fixed;inset:0;z-index:23;background:rgba(60,30,60,.4);display:grid;place-items:center;padding:12px;padding-bottom:calc(12px + var(--bar-lift,0px))}
@@ -21,7 +22,7 @@ const CSS = `
 #story-browse .sb-row{display:flex;align-items:center;gap:10px;width:100%;border:none;background:#fff;border-radius:16px;padding:8px 10px;margin-bottom:6px;cursor:pointer;text-align:left;color:inherit;font:inherit;box-shadow:0 1px 0 #ffd6ea}
 #story-browse .ring{flex:none;width:46px;height:46px;border-radius:50%;padding:3px;background:#e8d8e0;display:grid;place-items:center}
 #story-browse .sb-row.unseen .ring{background:conic-gradient(#ff4fa0,#ffb36b,#b58cff,#ff4fa0)}
-#story-browse .ring i{width:100%;height:100%;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-size:20px}
+#story-browse .ring i{width:100%;height:100%;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-size:20px;overflow:hidden}
 #story-browse .sb-nm{flex:1;min-width:0}
 #story-browse .sb-nm b{display:block;font-size:14px}
 #story-browse .sb-nm small{display:block;font-size:11px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -107,7 +108,6 @@ export async function openStoryBrowse(game) {
     st.people = [...by.values()];
   }
   const unseen = (p) => p.list.some((s) => !s.seen && !s.mine);
-  const face = (p) => esc(p.list[0].emoji || (p.list[0].kind === 'text' ? '✍️' : p.list[0].path ? '📸' : '🎀'));
   const ago = (t) => {
     const m = Math.max(1, Math.round((Date.now() - new Date(t).getTime()) / 60000));
     return m < 60 ? `${m}분 전` : `${Math.round(m / 60)}시간 전`;
@@ -122,12 +122,13 @@ export async function openStoryBrowse(game) {
     list.sort((a, b) => unseen(b) - unseen(a) || new Date(b.list[0].hour) - new Date(a.list[0].hour));
     const row = (p) => {
       const sub = [p.list.length > 1 ? `${p.list.length}개` : '', ago(p.list[0].hour), preview(p.list[0])].filter(Boolean).join(' · ');
-      const tag = st.tab === 'group' && st.groupOf.get(p.uid) ? st.groupOf.get(p.uid).map((g) => `${g.emoji || '🎀'}${g.name}`).join(' ') : '';
-      return `<button class="sb-row${unseen(p) ? ' unseen' : ''}" data-u="${esc(p.uid)}"><span class="ring"><i>${face(p)}</i></span><span class="sb-nm"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${esc(tag ? `${tag} · ${sub}` : sub)}</small></span>${unseen(p) ? '<span class="sb-new">NEW</span>' : ''}</button>`;
+      const gs = st.tab === 'group' ? st.groupOf.get(p.uid) || [] : [];
+      const tag = gs.map((g) => g.name).join(' · ');
+      return `<button class="sb-row${unseen(p) ? ' unseen' : ''}" data-u="${esc(p.uid)}"><span class="ring"><i>${faceImg(p.mine ? 'me' : p.uid)}</i></span><span class="sb-nm"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${gs.length ? badgeImg(gs[0], 'av-mini') : ''}${esc(tag ? `${tag} · ${sub}` : sub)}</small></span>${unseen(p) ? '<span class="sb-new">NEW</span>' : ''}</button>`;
     };
     const nF = st.people.filter((p) => !p.mine && st.friendSet.has(p.uid)).length, nG = st.people.filter((p) => !p.mine && st.groupOf.has(p.uid)).length;
     body.innerHTML = `<div class="sb-tabs"><button data-t="friend" class="${st.tab === 'friend' ? 'on' : ''}">💞 친구 ${nF || ''}</button><button data-t="group" class="${st.tab === 'group' ? 'on' : ''}">🎀 모임 ${nG || ''}</button></div>
-      ${st.tab === 'group' && st.groups.length > 1 ? `<div class="sb-chips"><button data-g="all" class="${st.group === 'all' ? 'on' : ''}">전체</button>${st.groups.map((g) => `<button data-g="${esc(g.id)}" class="${st.group === g.id ? 'on' : ''}">${esc(`${g.emoji || '🎀'} ${g.name}`)}</button>`).join('')}</div>` : ''}
+      ${st.tab === 'group' && st.groups.length > 1 ? `<div class="sb-chips"><button data-g="all" class="${st.group === 'all' ? 'on' : ''}">전체</button>${st.groups.map((g) => `<button data-g="${esc(g.id)}" class="${st.group === g.id ? 'on' : ''}">${badgeImg(g, 'av-mini')}${esc(g.name)}</button>`).join('')}</div>` : ''}
       ${mine ? row(mine) : ''}
       ${list.map(row).join('') || `<div class="sb-empty">아직 올라온 스토리가 없어요 🌙${st.tab === 'group' && !st.groups.length ? '<br/>모임에 들어가면 모임 사람들 스토리도 여기 보여요' : ''}<br/><button data-a="new">➕ 내 스토리 올리기</button></div>`}`;
   }

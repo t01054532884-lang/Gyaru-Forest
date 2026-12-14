@@ -4,8 +4,8 @@
 //   ?shot=story-view  모임 친구 스토리 한 장 크게 (1팀 보기 창)
 // 데이터는 shotData.js 가짜 데모 — 화면에만 (서버 전송·저장 없음). 튜토리얼·토스트·콕 가이드는 숨김
 // 캡처 기준 402×874 (배율 3). 1팀 장면 이름(방·샵·에리카 테마)은 여기서 그냥 지나감
-import { renderDoll } from './paperdoll.js';
-import { ERIKA_V1 } from './erikaCoord.js';
+import { dollCanvas } from './avatarArt.js';
+import { DEMO_LOOKS } from './shotData.js';
 import { shotPhotos } from './dmApi.js';
 import { SHOT_PHOTO } from './shotData.js';
 import { openStoryBrowse } from './storyBrowse.js';
@@ -48,11 +48,8 @@ async function drawOotd() {
     c.fill();
   }
   c.globalAlpha = 1;
-  const doll = document.createElement('canvas');
-  doll.width = 512;
-  doll.height = 768;
   try {
-    await renderDoll(doll, ERIKA_V1, { size: 'big' });
+    const doll = await dollCanvas(DEMO_LOOKS.me); // 2팀 avatarArt 줄 서서 그리기 (얼굴 그림과 겹치지 않게)
     c.drawImage(doll, (W - 620) / 2, 70, 620, 930);
   } catch {}
   c.fillStyle = 'rgba(255,255,255,.85)';

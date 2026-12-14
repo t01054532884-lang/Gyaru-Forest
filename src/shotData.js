@@ -1,6 +1,19 @@
 // 📸 스크린샷 장면용 가짜 데모 데이터 (2팀 12/14) — 화면에만, 서버·이 기기 저장 없음
 // 친구는 개발용 가상 친구(미미·채린·하나·유리·소라)만. 실존 인물·브랜드 없음
-export const SHOT_PHOTO = 'shot:ootd'; // DM 사진 자리 → shotMode.js 가 그린 '오늘의 코디' 그림
+import { ERIKA_V1 } from './erikaCoord.js';
+export const SHOT_PHOTO = 'shot:ootd';
+
+// 가상 친구들 데모 코디 (얼굴 아바타·스토리 그림) — 화장은 에리카 갸루 화장을 바탕으로 색만 조금씩
+const mk = (o) => ({ ...ERIKA_V1, dress: null, legs: null, neck: null, hand: null, acc: null, ...o, makeup: { ...ERIKA_V1.makeup, ...(o.makeup || {}) } });
+export const DEMO_LOOKS = {
+  me: { ...ERIKA_V1 }, // '오늘의 코디' 사진과 같은 차림
+  'm-mimi': mk({ skin: '#f6c7a8', hair: '#ff9fcf', hairStyle: 'two_side_up', top: { id: 'heart_tee', color: '#ff4fa0' }, bottom: { id: 'denim_mini', color: '#7fa6d6' }, shoes: { id: 'maryjane_platform', color: '#ff4fa0' }, legs: { id: 'loose_socks' }, acc: { id: 'big_ribbon', color: '#ff4fa0' }, makeup: { lens: { shape: 'glitter', color: '#b58cff', big: 'xl', ring: 'dark' } } }),
+  'm-hana': mk({ skin: '#c98a5e', hair: '#3a2a33', hairStyle: 'wolf', top: { id: 'leopard_tee' }, bottom: { id: 'leather_pleats', color: '#2b2230' }, shoes: { id: 'buckle_boots', color: '#2b2230' }, neck: { id: 'choker_heart', color: '#2b2230' }, acc: { id: 'headband_pearl' } }),
+  'm-sora': mk({ skin: '#ffd9c2', hair: '#e8eef8', hairStyle: 'hime', top: { id: 'off_shoulder', color: '#b58cff' }, bottom: { id: 'tennis_skirt', color: '#ffffff' }, shoes: { id: 'clear_heels' }, acc: { id: 'tiara_heart' } }),
+  'm-yuri': mk({ skin: '#e0a47a', hair: '#ffe38a', hairStyle: 'high_pony', top: { id: 'corset_top', color: '#1d1620' }, bottom: { id: 'fur_mini', color: '#ff7fbf' }, shoes: { id: 'long_boots', color: '#1d1620' }, neck: { id: 'pearl_necklace', color: '#ffffff' } }),
+  'm-chae': mk({ skin: '#f6c7a8', hair: '#6b3a2a', hairStyle: 'mori_curl', top: { id: 'cardigan_ribbon', color: '#ffd1e6' }, bottom: { id: 'pleats', color: '#2b2230' }, shoes: { id: 'ribbon_loafer', color: '#2b2230' }, legs: { id: 'knee_socks' } }),
+  'm-official': { ...ERIKA_V1 },
+}; // DM 사진 자리 → shotMode.js 가 그린 '오늘의 코디' 그림
 
 export function dmShotSeed(ME) {
   const now = Date.now(), M = 60e3, H = 3600e3;

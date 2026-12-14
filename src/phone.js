@@ -10,7 +10,8 @@ import { giSoon } from './icons.js';
 import { DmApp } from './dm.js';
 import { openErikaCoord, warmOfficial } from './erikaCoord.js'; // 👗 에리카 코디 카드 (28번 2-6)
 import { KokGuide } from './kokGuide.js'; // 👆 콕 가이드 UI 틀 (27번 2-1)
-import { IOS_APP } from './platform.js'; // 📱 iOS 앱이면 판을 'ios' 로
+import { IOS_APP } from './platform.js';
+import { initAvatarArt } from './avatarArt.js'; // 🖼️ 친구 얼굴·모임 배지 그림 (이모지 대신) // 📱 iOS 앱이면 판을 'ios' 로
 import { PeopleApp, NotiApp, takeLinksFromUrl, pendingJoin, pendingFriend, clearPendingFriend, friendAcceptText, notiItems, notiCount } from './groups.js';
 
 // [id, 이모지, 이름, 그림 아이콘] — 그림은 14번 아이콘, ui-dm·ui-haru·ui-noti·ui-official 은 그림이 오면 저절로 (없으면 이모지)
@@ -30,6 +31,7 @@ export class Phone {
   constructor(game) {
     this.game = game;
     this.api = createDmApi(game);
+    initAvatarArt(game);
     this.stack = [];
     this.badges = { dm: 0, noti: 0 };
     this.apps = { dm: new DmApp(this), people: new PeopleApp(this), noti: new NotiApp(this) };

@@ -9,6 +9,9 @@ import { REACTIONS, STICKERS, MAX_TEXT, stickerEmoji, errText, checkText, previe
 import { prepPhoto, PREP_ERR } from './photoPrep.js';
 import { photoNoticeCard, photoPreviewCard } from './photoUpload.js'; // 📷 사진 공통 길 (1팀 스토리도 같은 카드)
 import { esc, head, shortTime, clock, dayLabel, sheet, ask, onLongPress } from './phoneKit.js';
+import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 얼굴·모임 배지 그림
+// 대화방 아바타: 모임 = 배지 그림, 1:1 = 그 친구 코디 얼굴 (공식 = 에리카)
+const avOf = (t) => (t.kind === 'group' && t.group ? badgeImg(t.group) : t.other?.uid ? faceImg(t.other.uid) : esc(t.emoji || '🙂'));
 
 const REPORTED_KEY = 'garu-dm-reported-v1';
 const SHOTS_KEY = 'garu-roomshots-v1';
@@ -138,7 +141,7 @@ export class DmApp {
     const at = (t) => (t.last ? +new Date(t.last.at) : 0);
     shown.sort((a, b) => b.pinned - a.pinned || at(b) - at(a));
     const row = (t) => `<button class="dm-row${t.unread ? ' unread' : ''}${t.hidden ? ' is-hidden' : ''}" data-t="${esc(t.id)}">
-      <span class="dm-av${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${esc(this.isOfficial(t.other?.uid) ? '🎀' : t.emoji || '🙂')}</span>
+      <span class="dm-av${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${avOf(t)}</span>
       <span class="dm-mid"><b>${t.pinned ? '📌 ' : ''}${esc(t.title)}${this.isOfficial(t.other?.uid) ? ' <i class="off-badge">공식 ✔</i>' : ''}${t.kind === 'group' ? ` <small>${t.group?.member_count || ''}</small>` : ''}</b>
         <small>${t.readonly_reason ? '읽기만 할 수 있어요 · ' : ''}${esc(previewText(t.last))}</small></span>
       <span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small>${t.unread ? `<i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i>` : ''}</span></button>`;
@@ -170,7 +173,7 @@ export class DmApp {
     if (Array.isArray(groups))
       for (const g of groups) {
         const ms = await this.api.groupMembers(g.id);
-        if (Array.isArray(ms)) for (const m of ms) if (!m.me && m.uid !== this.api.me && !people.has(m.uid)) people.set(m.uid, { uid: m.uid, nick: m.nick, emoji: m.emoji, tag: `${g.emoji} ${g.name}` });
+        if (Array.isArray(ms)) for (const m of ms) if (!m.me && m.uid !== this.api.me && !people.has(m.uid)) people.set(m.uid, { uid: m.uid, nick: m.nick, emoji: m.emoji, tag: `🎀 ${g.name}` });
       }
     for (const b of blocks || []) people.delete(b);
     // 📵 토스 앱 친구는 흐리게 (schema-28)
@@ -179,10 +182,10 @@ export class DmApp {
     const el = s.querySelector('.dm-list');
     if (!el) return;
     const groupRows = Array.isArray(groups) && groups.length
-      ? `<div class="gp-sec">🎀 모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${esc(g.emoji)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
+      ? `<div class="gp-sec">🎀 모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
       : '';
     el.innerHTML = `<div class="gp-sec">💞 친구 · 같은 모임 멤버</div>${people.size
-      ? [...people.values()].map((p) => `<button class="dm-row${p.official ? ' official' : ''}${plat[p.uid] === 'toss' ? ' is-hidden' : ''}" data-u="${esc(p.uid)}" ${plat[p.uid] === 'toss' ? 'data-nodm="1"' : ''}><span class="dm-av">${esc(p.emoji || '🙂')}</span><span class="dm-mid"><b>${esc(p.nick)}${p.official ? ' <i class="off-badge">공식 ✔</i>' : ''}</b><small>${esc(p.tag)}${plat[p.uid] === 'toss' ? ' · 📵 토스 앱이라 DM을 못 받아요' : ''}</small></span></button>`).join('')
+      ? [...people.values()].map((p) => `<button class="dm-row${p.official ? ' official' : ''}${plat[p.uid] === 'toss' ? ' is-hidden' : ''}" data-u="${esc(p.uid)}" ${plat[p.uid] === 'toss' ? 'data-nodm="1"' : ''}><span class="dm-av">${faceImg(p.uid)}</span><span class="dm-mid"><b>${esc(p.nick)}${p.official ? ' <i class="off-badge">공식 ✔</i>' : ''}</b><small>${esc(p.tag)}${plat[p.uid] === 'toss' ? ' · 📵 토스 앱이라 DM을 못 받아요' : ''}</small></span></button>`).join('')
       : '<div class="gp-empty">아직 친구가 없어요<br/><small>방에 놀러 가서 친구 신청을 해 봐요 💗</small></div>'}${groupRows}`;
     el.onclick = async (e) => {
       const th = e.target.closest('[data-th]')?.dataset.th;
@@ -263,7 +266,7 @@ export class DmApp {
     if (this.openThread !== id) return;
     t.official = t.kind === 'pair' && this.isOfficial(t.other?.uid);
     const sub = t.kind === 'group' ? `<small>${t.group?.member_count || ''}명</small>` : t.official ? '<i class="off-badge">공식 ✔</i>' : '';
-    s.querySelector('.gp-head').outerHTML = head(`<span class="dm-av sm${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${esc(t.official ? '🎀' : t.emoji || '🙂')}</span> ${esc(t.title)} ${sub}`, { right: '<button class="gp-ib" data-a="menu" title="더 보기">⋯</button>' });
+    s.querySelector('.gp-head').outerHTML = head(`<span class="dm-av sm${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${avOf(t)}</span> ${esc(t.title)} ${sub}`, { right: '<button class="gp-ib" data-a="menu" title="더 보기">⋯</button>' });
     s.querySelector('[data-a=menu]').onclick = () => this.threadMenu();
     if (t.kind === 'pair' && t.other) {
       const ti = s.querySelector('.gp-title');
@@ -390,7 +393,7 @@ export class DmApp {
     if (this.more) html += '<div class="dm-more">위로 올리면 지난 대화</div>';
     // 🎀 공식 갸루 방: 맨 위 고정 안내 (화면 카드 — 서버 메시지 아님)
     if (this.t.official && !this.more)
-      html += `<div class="dm-official-intro"><span class="dm-av sm">🎀</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식 ✔</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야 💗 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 ⚡ 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">👗 에리카 코디 보기</button></div></div>`;
+      html += `<div class="dm-official-intro"><span class="dm-av sm">${this.t.other?.uid ? faceImg(this.t.other.uid) : '🎀'}</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식 ✔</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야 💗 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 ⚡ 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">👗 에리카 코디 보기</button></div></div>`;
     let lastDay = '', prevFrom = null;
     // 읽음: 내 마지막 메시지 아래 한 번만
     const myLast = [...this.msgs].reverse().find((x) => x.from === me && x.kind !== 'system');

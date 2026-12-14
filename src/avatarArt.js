@@ -1,0 +1,260 @@
+// 🖼️ 친구 얼굴·모임 배지·스토리 그림 (2팀 12/14 — 제작자: '도형·이모지 임시 그래픽은 그림으로')
+// · 얼굴: 그 사람의 지금 코디 종이인형(renderDoll)에서 얼굴만 잘라 둥근 아바타로
+//     나 = 지금 차림 · 가짜(mock/스크린샷) 친구 = 데모 코디 · 공식 = 에리카 코디 · 다른 사람 = 서버 profile_look (없으면 기본 몸)
+// · 모임 배지: public/ui/group-badge-<모양>.webp 가 있으면 그 그림, 없으면 여기서 그린 배지(호피 테두리·실버 링·모임 색·이름 첫 글자)
+// · 스토리 그림: 올린 사람 코디 전신 + 지금 하는 일 배경 (public/ui/story-bg-<pose>.webp 가 있으면 그 그림)
+// 쓰는 법: HTML 에 faceImg(uid) / badgeImg(group) 를 넣으면, 화면에 붙는 순간 알아서 그림을 채워요 (MutationObserver)
+import { renderDoll } from './paperdoll.js';
+import { normalizeMakeup } from './face.js';
+import { getSession, rpc } from './auth.js';
+import { loadErikaLook } from './erikaCoord.js';
+import { SHOT } from './shotFlag.js';
+import { DEMO_LOOKS } from './shotData.js';
+
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const esc = (s) => String(s ?? '').replace(/[&"<>']/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', "'": '&#39;' })[c]);
+let game = null;
+
+// ── 코디 찾기 ──
+const BASE = { skin: '#f6c7a8', hair: '#ffe38a', hairStyle: 'long', faceShape: 'round', makeup: {} };
+const SLOTS = ['top', 'bottom', 'dress', 'legs', 'shoes', 'hand', 'acc', 'neck'];
+const looks = new Map(); // uid → { at, p }
+function lookOf(uid) {
+  const api = game?.phone?.api;
+  const me = !uid || uid === 'me' || uid === api?.me || uid === game?.myUid;
+  if (me) return Promise.resolve(SHOT ? DEMO_LOOKS.me : game?.outfit?.() || BASE);
+  if (api?.kind === 'mock') return Promise.resolve(DEMO_LOOKS[uid] || BASE);
+  const hit = looks.get(uid);
+  if (hit && Date.now() - hit.at < 120000) return hit.p;
+  const p = (async () => {
+    if (uid === game?.officialUid) return (await loadErikaLook(game, api)).look;
+    try {
+      const s = await getSession();
+      const r = s ? await rpc(s, 'profile_look', { owner: uid }) : null;
+      if (!r || typeof r !== 'object' || r.error) return BASE;
+      const look = { ...BASE };
+      for (const [k, v] of Object.entries(r)) if (k in BASE || SLOTS.includes(k) || k === 'eyes' || k === 'nose' || k === 'lips') look[k] = v;
+      if (!('dress' in r) && (r.top || r.bottom)) look.dress = null;
+      return look;
+    } catch {
+      return BASE;
+    }
+  })();
+  looks.set(uid, { at: Date.now(), p });
+  return p;
+}
+
+// ── 종이인형 한 번 그려서 나눠 쓰기 (같은 코디는 한 번만) ──
+const dolls = new Map(); // key → Promise<canvas 512×768>
+let queue = Promise.resolve();
+export function dollCanvas(look) {
+  const full = { ...look, makeup: normalizeMakeup(look.makeup || {}) };
+  const key = JSON.stringify(full);
+  if (!dolls.has(key)) {
+    // renderDoll 은 한 번에 하나씩 (여러 개를 동시에 그리면 멈춤) · 8초 넘으면 포기
+    const job = queue.then(async () => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 768;
+      await Promise.race([renderDoll(c, full, { size: 'big' }), new Promise((_, no) => setTimeout(() => no(new Error('doll timeout')), 8000))]);
+      return c;
+    });
+    queue = job.catch(() => {});
+    dolls.set(key, job);
+    job.catch(() => dolls.delete(key));
+    if (dolls.size > 40) dolls.delete(dolls.keys().next().value);
+  }
+  return dolls.get(key);
+}
+
+// 얼굴 자르기: 큰 그림(1024×1536) 머리 위 y≈90 · 턱 y≈650 → 512×768 에서 정사각 (106,28)~(406,328)
+const faces = new Map(); // 코디 → Promise<dataURL> (코디가 바뀌면 새로 그림)
+export async function faceUrl(uid) {
+  const look = await lookOf(uid);
+  const key = JSON.stringify(look);
+  if (!faces.has(key))
+    faces.set(key, (async () => {
+      const d = await dollCanvas(look);
+      const c = document.createElement('canvas');
+      c.width = c.height = 168;
+      const x = c.getContext('2d');
+      const g = x.createRadialGradient(84, 70, 10, 84, 84, 90);
+      g.addColorStop(0, '#fff3f9');
+      g.addColorStop(1, '#ffd1e6');
+      x.fillStyle = g;
+      x.fillRect(0, 0, 168, 168);
+      x.drawImage(d, 100, 34, 312, 312, 0, 0, 168, 168);
+      return c.toDataURL('image/png');
+    })().catch(() => null));
+  if (faces.size > 60) faces.delete(faces.keys().next().value);
+  return faces.get(key);
+}
+export const faceImg = (uid, cls = '') => `<img class="av-face${cls ? ' ' + cls : ''}" data-face="${esc(uid || 'me')}" src="${BLANK}" alt="" draggable="false">`;
+
+// ── 모임 배지 ──
+const MOTIF = { '🎀': 'ribbon', '🍓': 'strawberry', '⭐': 'star', '🌸': 'flower', '🧸': 'bear', '☕': 'cafe', '🎧': 'music', '📚': 'study', '💅': 'nail', '🐰': 'bunny', '🌈': 'rainbow', '🔥': 'fire' };
+export const motifOf = (emoji) => MOTIF[emoji] || 'ribbon';
+const ART_MISSING = new Set();
+const badges = new Map();
+function drawBadge(color, name) {
+  const S = 160, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  const R = S / 2;
+  // 호피 테두리
+  x.beginPath();
+  x.arc(R, R, R - 2, 0, Math.PI * 2);
+  x.fillStyle = '#e9b97a';
+  x.fill();
+  x.save();
+  x.clip();
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 46; i++) {
+    const a = rnd() * Math.PI * 2, rr = R - 10 + rnd() * 10, px = R + Math.cos(a) * rr, py = R + Math.sin(a) * rr, s = 4 + rnd() * 5;
+    x.fillStyle = '#3a2418';
+    x.beginPath();
+    x.ellipse(px, py, s, s * 0.7, a, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#b5763c';
+    x.beginPath();
+    x.ellipse(px, py, s * 0.45, s * 0.3, a, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.restore();
+  // 실버 링
+  const sg = x.createLinearGradient(0, 0, S, S);
+  sg.addColorStop(0, '#ffffff');
+  sg.addColorStop(0.45, '#b9c0cc');
+  sg.addColorStop(0.7, '#f4f6fa');
+  sg.addColorStop(1, '#8e96a3');
+  x.beginPath();
+  x.arc(R, R, R - 16, 0, Math.PI * 2);
+  x.fillStyle = sg;
+  x.fill();
+  // 안쪽: 모임 색 → 핫핑크/블랙 반짝이
+  const ig = x.createRadialGradient(R - 14, R - 18, 6, R, R, R - 22);
+  ig.addColorStop(0, '#ffffff');
+  ig.addColorStop(0.25, color || '#ff4fa0');
+  ig.addColorStop(1, '#1d1620');
+  x.beginPath();
+  x.arc(R, R, R - 22, 0, Math.PI * 2);
+  x.fillStyle = ig;
+  x.fill();
+  // 이름 첫 글자
+  const ch = [...String(name || '갸').trim()][0] || '갸';
+  x.font = `900 ${S * 0.42}px "Jua","Pretendard",sans-serif`;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.lineWidth = 8;
+  x.strokeStyle = '#1d1620';
+  x.strokeText(ch, R, R + 4);
+  x.fillStyle = '#ffffff';
+  x.fillText(ch, R, R + 4);
+  // 하트 반짝
+  x.fillStyle = '#ff2f8e';
+  x.font = `${S * 0.16}px sans-serif`;
+  x.beginPath();
+  const hx = R + 34, hy = R - 36, hs = 11;
+  x.moveTo(hx, hy + hs * 0.9);
+  x.bezierCurveTo(hx - hs * 1.6, hy - hs * 0.2, hx - hs * 0.6, hy - hs * 1.4, hx, hy - hs * 0.4);
+  x.bezierCurveTo(hx + hs * 0.6, hy - hs * 1.4, hx + hs * 1.6, hy - hs * 0.2, hx, hy + hs * 0.9);
+  x.fill();
+  x.lineWidth = 2.5;
+  x.strokeStyle = '#fff';
+  x.stroke();
+  return c.toDataURL('image/png');
+}
+function badgeUrl(motif, color, name) {
+  const key = `${motif}|${color}|${name}`;
+  if (!badges.has(key)) badges.set(key, drawBadge(color, name));
+  return badges.get(key);
+}
+// g = { emoji, color, name }
+export const badgeImg = (g, cls = '') =>
+  `<img class="av-badge${cls ? ' ' + cls : ''}" data-badge="${esc(motifOf(g?.emoji))}" data-bc="${esc(g?.color || '#ff4fa0')}" data-bn="${esc(g?.name || '')}" src="${BLANK}" alt="${esc(g?.name || '모임')}" draggable="false">`;
+
+// ── 스토리 그림: 코디 전신 + 지금 하는 일 배경 ──
+const POSE_BG = {
+  cafe: ['#ffe9d6', '#e7b58f'], shopping: ['#ffe1f0', '#ff9fcf'], makeup: ['#ffe6f2', '#f7b2d6'], party: ['#f3dcff', '#ff7fbf'],
+  sleeping: ['#dfe3ff', '#9aa6e8'], lying: ['#e7e6ff', '#c3b7f2'], study: ['#fff5d9', '#ffd27a'], meal: ['#fff0dc', '#ffc58a'],
+  workout: ['#ddf7ea', '#7fd6a4'], outing: ['#dff1ff', '#7fb8ff'], music: ['#efe0ff', '#b58cff'], gaming: ['#e2e6ff', '#8f9bff'],
+};
+const ALIAS = { shop: 'shopping', sleep: 'sleeping' };
+function loadImg(src) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+}
+export async function storyArtUrl(uid, story) {
+  const pose = ALIAS[story?.pose] || story?.pose || 'outing';
+  const W = 600, H = 720;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  const bg = await loadImg(`/ui/story-bg-${pose}.webp`);
+  if (bg && bg.naturalWidth) x.drawImage(bg, 0, 0, W, H);
+  else {
+    const [a, b] = POSE_BG[pose] || POSE_BG.outing;
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,.35)';
+    for (let i = 0; i < 18; i++) {
+      x.beginPath();
+      x.arc((i * 173) % W, (i * 97) % (H * 0.7), 4 + (i % 4) * 3, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.fillStyle = 'rgba(255,255,255,.45)';
+    x.beginPath();
+    x.ellipse(W / 2, H - 46, 200, 34, 0, 0, Math.PI * 2);
+    x.fill();
+  }
+  try {
+    const d = await dollCanvas(await lookOf(uid));
+    x.drawImage(d, (W - 450) / 2, 16, 450, 675);
+  } catch {}
+  return c.toDataURL('image/jpeg', 0.9);
+}
+
+// ── 화면에 붙는 순간 채우기 ──
+function fill(root) {
+  if (!(root instanceof Element)) return;
+  const list = root.matches?.('img[data-face],img[data-badge]') ? [root] : [];
+  list.push(...root.querySelectorAll('img[data-face]:not([data-done]),img[data-badge]:not([data-done])'));
+  for (const im of list) {
+    if (im.dataset.done) continue;
+    im.dataset.done = '1';
+    if (im.dataset.face) faceUrl(im.dataset.face).then((u) => u && (im.src = u));
+    else {
+      const m = im.dataset.badge, own = () => (im.src = badgeUrl(m, im.dataset.bc, im.dataset.bn));
+      if (ART_MISSING.has(m)) own();
+      else {
+        im.onerror = () => (ART_MISSING.add(m), (im.onerror = null), own());
+        im.src = `/ui/group-badge-${m}.webp`;
+      }
+    }
+  }
+}
+const CSS = `
+img.av-face,img.av-badge{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;pointer-events:none}
+img.av-badge{object-fit:contain}
+.dm-av:has(> img.av-face),.dm-av:has(> img.av-badge){padding:0;overflow:hidden}
+.dm-av.grp:has(> img.av-badge){background:transparent;box-shadow:none;border:none;border-radius:50%}
+img.av-badge.av-mini{width:18px;height:18px;display:inline-block;vertical-align:-4px;margin-right:3px}
+`;
+export function initAvatarArt(g) {
+  if (game) return;
+  game = g;
+  document.head.appendChild(Object.assign(document.createElement('style'), { id: 'avatar-art-css', textContent: CSS }));
+  new MutationObserver((ms) => {
+    for (const m of ms) for (const n of m.addedNodes) fill(n);
+  }).observe(document.body, { childList: true, subtree: true });
+  fill(document.body);
+}
