@@ -78,6 +78,10 @@ function lowerCenter(m, w, b) {
   return sx / Math.max(1, n);
 }
 
+const LINE = [56, 24, 24], UP_R = 48, CUT_R = 24, HEAD_Y = 640; // 게임 앞머리 선 색 · 자르개 폭(2배 틀 px) · 머리 아래 끝 y(1024 틀)
+const skin = await load('public/doll/body_mask.png');
+// 얼굴 안쪽만 자름: 맨살을 12px 깎아 머리 바깥 테두리(정수리·옆)는 안 건드림 — 깎지 않으면 머리 둘레에 살색 띠가 생겼음
+const skinIn = (() => { const m = new Uint8Array(skin.w * skin.h); for (let p = 0; p < m.length; p++) m[p] = skin.d[p * 4 + 3] >= 128 ? 1 : 0; return morph(m, skin.w, skin.h, 12, true); })();
 const base = whiteToAlpha(await load('docs/art-ref/nana-base-blank-v1.png'));
 const bm = new Uint8Array(base.w * base.h);
 for (let p = 0; p < base.w * base.h; p++) bm[p] = base.d[p * 4 + 3] > 40 ? 1 : 0;
@@ -132,7 +136,22 @@ for (const id of IDS) {
       for (const q of [p - 1, p + 1, p - OW, p + OW]) { if (q < 0 || q >= OW * OH || Math.abs((q % OW) - x) > 1) continue; if (lab[q] < 0 && mask[q * 4 + 3]) { lab[q] = s0; stack[t++] = q; } } }
     if (n < 600) for (const p of comp) { mask[p * 4 + 3] = 0; dropped++; }
   }
-  console.log(id, '선 테두리 옮김', moved, '작은 조각 지움', dropped);
+  // 선 색: 원본은 주황빛 갈색이라 흑발에서 갈색·주황 테두리처럼 보임 → 게임 앞머리 선 색(진한 밤색)으로 통일 (12/15 관리자 검수)
+  for (let p = 0; p < OW * OH; p++) { const o = p * 4; if (fixed[o + 3]) { fixed[o] = LINE[0]; fixed[o + 1] = LINE[1]; fixed[o + 2] = LINE[2]; } }
+  // 자르개(cut): 확대 앞머리 선 바로 안쪽(얼굴 맨살 · 24px 안)에 비죽 나온 지금 앞머리 가장자리를 지움 — 흑발 흰 점·얼룩 띠
+  const za = new Uint8Array(OW * OH);
+  for (let p = 0; p < OW * OH; p++) za[p] = mask[p * 4 + 3] > 10 || fixed[p * 4 + 3] > 10 ? 1 : 0;
+  const nearZ = morph(za, OW, OH, CUT_R, false), cut = new Uint8ClampedArray(OW * OH * 4);
+  let nCut = 0;
+  for (let y = 0; y < Math.min(OH, HEAD_Y * K); y++) for (let x = 0; x < OW; x++) {
+    const p = y * OW + x;
+    if (za[p] || !nearZ[p]) continue;
+    { let up = false; for (let k = 1; k <= UP_R && y - k >= 0; k++) if (za[p - k * OW]) { up = true; break; } if (!up) continue; } // 앞머리 '아래'만 (옆·위 머리 테두리는 그대로 — high_pony 오른쪽 살색 띠)
+    if (!skinIn[((y / K) | 0) * skin.w + ((x / K) | 0)]) continue;
+    cut[p * 4 + 3] = 255; nCut++;
+  }
+  await sharp(Buffer.from(cut.buffer), { raw: { width: OW, height: OH, channels: 4 } }).png({ compressionLevel: 9 }).toFile(path.join(OUT, `face_zoom_${id}_cut.png`));
+  console.log(id, '선 테두리 옮김', moved, '작은 조각 지움', dropped, '자르개', nCut);
   const save = (buf, n) => sharp(Buffer.from(buf.buffer), { raw: { width: OW, height: OH, channels: 4 } }).png({ compressionLevel: 9 }).toFile(path.join(OUT, n));
   await save(mask, `face_zoom_${id}_mask.png`);
   await save(fixed, `face_zoom_${id}_fixed.png`);

@@ -803,7 +803,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const bodyErase = (await Promise.all((layers.find((l) => l.name === 'body')?.erase || []).map(loadSvg))).filter(Boolean);
   const facePatch = fr && layers.some((l) => l.name === 'body') ? { rect: fr, skin: await loadSvg(`/doll/face_${outfit.faceShape}_mask.png`), fixed: await loadSvg(`/doll/face_${outfit.faceShape}_fixed.png`) } : null;
   const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed), clip: await loadSvg(l.part.clip), irisFixed: await loadSvg(l.part.irisFixed),
-    ...(zoom && big && l.zoom ? { zoomMask: await loadSvg(`/doll/face_zoom_${l.zoom}_mask.png`), zoomFixed: await loadSvg(`/doll/face_zoom_${l.zoom}_fixed.png`) } : {}) } : null)));
+    ...(zoom && big && l.zoom ? { zoomMask: await loadSvg(`/doll/face_zoom_${l.zoom}_mask.png`), zoomFixed: await loadSvg(`/doll/face_zoom_${l.zoom}_fixed.png`), zoomCut: await loadSvg(`/doll/face_zoom_${l.zoom}_cut.png`) } : {}) } : null)));
   const lensMk = withDefault(outfit?.makeup).lens;
   const lensImg = layers.some((l) => l.name === 'eyes') && (expr === 'basic' || expr === 'wink') && lensDesignUrl(lensMk.shape)
     ? { design: await loadSvg(lensDesignUrl(lensMk.shape)), hl: await loadSvg('/doll/eyes_basic_hl.png') } : null;
@@ -851,7 +851,8 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     // 👕 뒷모습 옷 (제작자 12/14 "NPC 가 뒤돌면 머리만 돌고 몸은 앞면"): 옷 뒤 그림이 아직 없어 앞 그림을 쓰는데,
     //  앞 무늬(하트·글자·단추·리본)가 그대로 보이면 앞을 보는 것 같음 → 뒤에선 무늬 칠·무늬 선을 빼고 옷 바탕색 + 바깥 테두리만 (머리·몸·옷이 같이 뒤로 돈 모습)
     const backCloth = dir === 'back' && BACK_CLOTH.has(l.name);
-    const dctx = backCloth ? scratch(canvas.width, canvas.height) : ctx;
+    const zcut = !!(im.zoomMask && im.zoomCut); // 확대 앞머리 자르개는 앞머리만 지워야 해서 따로 그림
+    const dctx = backCloth || zcut ? scratch(canvas.width, canvas.height) : ctx;
     if (im.skin) dctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
     if (im.mask && l.iris) {
       // 눈 모양 홍채: 기본 홍채를 눈마다 모양 자리로 옮김 (얼굴 좌표 dx·dy → 그림 좌표 FACE_S, 크기 k)
@@ -914,7 +915,9 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     } else if (im.mask) dctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(l.recolor ? recolorImg(im.fixed, l.recolor, TW, TH) : im.fixed, ox, oy, TW, TH);
+    if (zcut) { dctx.globalCompositeOperation = 'destination-out'; dctx.drawImage(im.zoomCut, ox, oy, TW, TH); dctx.globalCompositeOperation = 'source-over'; } // 확대 앞머리 선 안쪽에 비죽 나온 지금 앞머리 가장자리 지움
     if (im.zoomMask) { dctx.drawImage(tintHair(im.zoomMask, l.color || '#ffffff', TW, TH), ox, oy); if (im.zoomFixed) dctx.drawImage(im.zoomFixed, ox, oy, TW, TH); } // 🔍 확대용 앞머리
+    if (zcut) ctx.drawImage(dctx.canvas, 0, 0);
     if (backCloth) {
       // 무늬 칠(fixed)은 빼고 바탕색만, 무늬 자리 구멍(하트 모양으로 비운 곳)은 옷 평균색으로 메움, 선은 바깥 테두리 띠만
       if (im.fixed && l.name !== 'shoes') { const fab = fabricOf(im.fixed, im.mask); if (fab) { const f = scratch2(canvas.width, canvas.height); f.drawImage(im.fixed, ox, oy, TW, TH); if (im.mask) f.drawImage(im.mask, ox, oy, TW, TH); for (let k = 0; k < 4; k++) f.drawImage(f.canvas, 0, 0); /* 반투명 무늬(체크)도 꽉 차게 */ f.globalCompositeOperation = 'source-in'; f.fillStyle = fab; f.fillRect(0, 0, canvas.width, canvas.height); dctx.clearRect(0, 0, canvas.width, canvas.height); if (im.skin) dctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy); dctx.drawImage(f.canvas, 0, 0); if (im.mask) dctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy); if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy); } } // 순서: 맨살 → 바탕색 → 염색 부분(털 장식 등)
