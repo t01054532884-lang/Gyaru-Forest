@@ -4,16 +4,19 @@
 // 열기: view.open({ map, me:{x,z,rot}, people:()=>[{x,z,name,sub,kind:'npc'|'peer'}], onGuide(x,z,label), onWorld(), onClose() })
 
 const SIZE = 520;
-// 🏪 가게 아이콘 그림 (24번 M-4): 지도 아이콘(이모지) → public/map/map-shop-<id>.webp. 그림이 안 뜨면 이모지 그대로
-//  (map-shop-photo 는 포토 가게가 생기면 '📸' 로 씀)
-const SHOP_ICON = { '💄': 'makeup', '👗': 'wear', '🎀': 'fancy', '💉': 'clinic', '💅': 'nail', '💇': 'hair', '☀️': 'tanning', '🔑': 'realty', '☕': 'cafe', '📸': 'photo' };
+// 🏪 지도 아이콘 그림 (39번 갸루 스티커 18장, 6a174d4): 지도 아이콘(이모지) → public/map/mm-<id>.webp (128, 흰 다이컷 테두리). 그림이 안 뜨면 이모지 그대로
+//  틀: 블랙 원 위에 스티커 (13px·27px 원 있음/없음·더스티 핑크 비교 → 블랙이 작을 때 가장 잘 보임, 12/15) — ICON_BG
+//  (map-shop-photo.webp 는 포토 가게가 생기면 '📸' 로 — 스티커가 아직 없음)
+const SHOP_ICON = { '💄': 'makeup', '👗': 'wear', '🎀': 'fancy', '💉': 'clinic', '💅': 'nail', '💇': 'hair', '☀️': 'tanning', '🔑': 'realty', '☕': 'cafe', '⛲': 'fountain', '🏠': 'house', '🐶': 'momo',
+  '🔥': 'camp-fire', '🏕️': 'camp-base', '🎣': 'camp-fish', '🏪': 'camp-shop', '🛏️': 'camp-hammock', '⭐': 'camp-star' };
+export const ICON_BG = '#2b1d27', ICON_SEL = '#ff4fa0';
 const shopImg = {};
 export function shopIcon(e, redraw) {
   const id = SHOP_ICON[e];
   if (!id) return null;
   if (!shopImg[id]) {
     const im = new Image();
-    im.src = `/map/map-shop-${id}.webp`;
+    im.src = `/map/mm-${id}.webp`;
     shopImg[id] = im;
   }
   const im = shopImg[id];
@@ -159,17 +162,17 @@ export class MapView {
     for (const [x, z, e, name] of this.map.mini.icons || []) {
       const [px, py] = P(x, z);
       const on = this.sel && this.sel.x === x && this.sel.z === z;
-      ctx.fillStyle = on ? '#ffe08a' : 'rgba(255,255,255,0.92)';
+      const im = shopIcon(e, () => this.draw());
+      ctx.fillStyle = im ? ICON_BG : on ? '#ffe08a' : 'rgba(255,255,255,0.92)';
       ctx.beginPath();
       ctx.arc(px, py, 20, 0, Math.PI * 2);
       ctx.fill();
       if (on) {
-        ctx.strokeStyle = '#ff4fa0';
+        ctx.strokeStyle = ICON_SEL;
         ctx.lineWidth = 3;
         ctx.stroke();
       }
-      const im = shopIcon(e, () => this.draw());
-      if (im) ctx.drawImage(im, px - 19, py - 19, 38, 38);
+      if (im) ctx.drawImage(im, px - 17, py - 17, 34, 34);
       else {
         ctx.font = '24px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
         ctx.textAlign = 'center';
