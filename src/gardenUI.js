@@ -1,4 +1,4 @@
-// 🌷 리본 가든 화면 (기획 13번 3장·6장·9장, 서버 docs/server-api.md '리본 가든')
+// 🌷 가든 화면 (기획 13번 3장·6장·9장, 서버 docs/server-api.md '가든')
 // - 남은 시간은 서버 응답의 now·ready_at 기준 + 받은 뒤 흐른 시간(performance.now) — 기기 시계는 안 씀
 // - 반짝 여부는 다 자라기 전엔 서버가 null → 화면도 모름
 // - 납품은 가방에 있는 개수까지만 (서버가 다시 확인)
@@ -7,6 +7,7 @@ import { getSession, rpc } from './auth.js';
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { gi, itemIcon } from './icons.js';
 import { tierPay, tierRate } from './items.js';
+import { Garden2D } from './garden2d.js'; // 🌷 화분은 2D 아이소 화면에 (12/14, 3D 베란다 대신)
 // 🖼️ 그림 아이콘이 있는 작물(딸기·복숭아, 14번 아이콘)은 그림, 나머지는 이모지 — 반짝이는 -shiny 그림
 const cIc = (id, shiny = false) => { const c = GARDEN_CROPS[id]; if (!c) return ''; const n = id === 'strawberry' || id === 'peach' ? itemIcon(id, shiny) : null; return n ? gi(n, c.icon) : c.icon; };
 
@@ -44,24 +45,18 @@ export class GardenUI {
     const el = document.createElement('div');
     el.id = 'garden';
     el.className = 'hidden';
-    el.innerHTML = `<div class="gd-head"><b>🌷 리본 가든</b><span class="gd-info"></span><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
+    el.innerHTML = `<div class="gd-head"><b>🌷 가든</b><span class="gd-info"></span><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
-      <div class="gd-pots"></div>
       <div class="gd-sheet"></div>
       <div class="gd-foot"><button class="soft gd-all">✂️ 다 수확</button><button class="big gd-sell">💐 납품하기</button></div>`;
     document.body.appendChild(el);
     this.el = el;
+    this.g2d = new Garden2D(this);
     const q = (s) => el.querySelector(s);
     q('.gd-x').onclick = () => this.close();
     q('.gd-help').onclick = () => this.help();
     q('.gd-all').onclick = () => this.act('garden_harvest_all', {}, (r) => this.afterHarvest(r));
     q('.gd-sell').onclick = () => this.sellSheet();
-    q('.gd-pots').onclick = (e) => {
-      const b = e.target.closest('[data-pot]');
-      if (!b) return;
-      if (b.dataset.pot === 'expand') return this.expand();
-      this.select(Number(b.dataset.pot));
-    };
     q('.gd-sheet').onclick = (e) => {
       const b = e.target.closest('[data-do]');
       if (b && !b.disabled) this.doAction(b.dataset.do, b.dataset);
@@ -81,6 +76,7 @@ export class GardenUI {
     g.curMap.gardenView = true;
     document.body.classList.add('garden-open');
     this.el.classList.remove('hidden');
+    this.g2d.show();
     await this.refresh();
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 500);
@@ -89,13 +85,13 @@ export class GardenUI {
 
   close() {
     this.el.classList.add('hidden');
+    this.g2d.hide();
     document.body.classList.remove('garden-open');
     clearInterval(this.timer);
     const g = this.game;
     if (g.curMap) g.curMap.gardenView = false;
     if (g.mode === 'garden') g.mode = 'play';
     this.sel = -1;
-    if (g.garden3d) g.garden3d.selected = -1;
   }
 
   // ── 서버 시각 기준 남은 시간 ──
@@ -145,14 +141,6 @@ export class GardenUI {
       this.lastAuto = performance.now();
       this.refresh().then(() => this.tutorialStep());
     }
-    this.sync3d();
-  }
-
-  sync3d() {
-    const g3 = this.game.garden3d;
-    if (!g3) return;
-    g3.selected = this.sel;
-    g3.sync(this.st, (i) => this.remain(i), (i) => this.total(i));
   }
 
   render() {
@@ -164,21 +152,7 @@ export class GardenUI {
       ? (t.rate > 0 ? `💐 지금 ${Math.round(t.rate * 100)}% · 오늘 ${t.base}/${t.end}` : '💐 오늘 납품 끝')
       : `💐 오늘 ${st.sell_left ?? R.sellCapPerDay}${st.sell_cap ? '/' + st.sell_cap : ''}💰 남음`;
     this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · ${sellInfo}`;
-    const pots = [];
-    for (let i = 0; i < st.slots; i++) {
-      const p = this.plot(i);
-      const c = p && GARDEN_CROPS[p.crop];
-      const rem = this.remain(i);
-      pots.push(`<button class="gd-pot${this.sel === i ? ' on' : ''}${p && rem <= 0 ? ' ready' : ''}${this.glowPot === i ? ' tut-glow' : ''}" data-pot="${i}">
-        <span class="ic">${c ? cIc(p.crop, p.shiny) : '🪴'}</span><span class="nm">${c ? c.name + (p.shiny ? ' ✨' : '') : '빈 화분'}</span>
-        <small>${c ? `<span data-rem="${i}">${rem > 0 ? fmt(rem) : '다 폈다! 🌼'}</span>${p.watered ? ' 💧' : ''}` : '+ 심기'}</small></button>`);
-    }
-    const lv = st.level || 0, next = R.slots[lv + 1];
-    const capUp = this.capUp(lv);
-    if (next) pots.push(`<button class="gd-pot lock" data-pot="expand"><span class="ic">🔒</span><span class="nm">칸 넓히기</span><small>${R.expand[lv]}💰 · +${next - st.slots}칸${capUp ? ` · 납품 +${capUp}💰` : ''}</small></button>`);
-    this.el.querySelector('.gd-pots').innerHTML = pots.join('');
-    this.renderSheet();
-    this.sync3d();
+    this.renderSheet(); // 화분 그림은 garden2d 가 매 프레임 그림
   }
 
   // 💐 칸 단계별 납품 상한 (schema-38, 기획 26번 9장): 서버가 sell_cap 을 줄 때만(= 적용된 뒤) 늘어나는 양을 보여 줌

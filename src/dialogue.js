@@ -7,7 +7,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 import { TUT_DONE } from './tutorial.js';
 import { ROOM_ITEMS, isOpen } from './roomItems.js';
 import { pay, isOnline } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
-// 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 리본 가든
+// 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 가든
 
 export function talkTo(npc, game) {
   ({ lulu, mina, sunja, sera, rena, haru, yuri, riko, koko_guide: kokoGuide, sora, kira })[npc.def.id](npc, game);

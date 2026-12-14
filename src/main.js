@@ -14,7 +14,6 @@ import { FancyShop } from './fancyShop.js';
 import { MapView } from './mapView.js';
 import { ProfileCard } from './profileCard.js';
 import { GardenUI } from './gardenUI.js';
-import { buildGarden } from './gardenScene.js';
 import { setFaceScale } from './avatar.js';
 // 💇 schema-47(올림머리 무료 1회) 적용되면 true 로 — 적용 전에 켜면 영수증은 0💰인데 서버는 값을 받음
 const FREE_UPDO_LIVE = false;
@@ -104,7 +103,7 @@ state.makeup = normalizeMakeup(state.makeup); // 💄 예전 평평한 화장 �
 state.maps ||= {};
 if (typeof state.energy !== 'number') state.energy = ENERGY.max;
 for (const k of ['camp', 'room']) state.maps[k] ||= {};
-// 🌷 기획 13번: 예전 섬 버전 밭·광산 저장은 안 씀 (리본 가든은 서버에)
+// 🌷 기획 13번: 예전 섬 버전 밭·광산 저장은 안 씀 (가든은 서버에)
 delete state.maps.farm;
 delete state.maps.mine;
 delete state.plots;
@@ -1243,7 +1242,6 @@ async function syncMakeupUnlocks() {
   for (const k of list) game.makeupUnlocks.add(k);
 }
 game.gardenUI = new GardenUI(game);
-game.garden3d = buildGarden(getMap('room').root); // 🌷 내 방 앞 베란다 화분
 if (CHAR2D) {
   const rm = getMap('room');
   rm.room = prepLayout(rm.room, true);
@@ -2532,7 +2530,6 @@ function tick() {
   cur.update(t, dt);
   snow.update(dt, camera.position, cur.id !== 'room' && snowOn()); // ❄️ 겨울 눈 (방은 2D 그림이라 뺌)
   updateBgm(cur.id, state.time, game.bgmOverride || (SHOP_MODES.has(game.mode) ? 'shop' : null)); // 🎵 맵별 배경음악 (곡 바뀔 때만 일함, 옷·소품·네일·메이크업 창 = 가게 곡)
-  if (cur.id === 'room') game.garden3d?.update(t);
   updateParticles(dt);
   updateLighting();
   updateCamera(dt);
@@ -2547,7 +2544,7 @@ function tick() {
   update2DRoom();
   if ((frameN = (frameN + 1) % 20) === 0) game.chat?.updateAccess?.(); // 채팅 권한 (방 주인·단짝, 기능 스위치)
   // 2D 방이 화면을 덮으면 3D 는 안 그림 · 2D 방 그림을 불러오는 동안에도 안 그림 (옛 3D 빈 분홍 방이 잠깐 보이던 것, 제작자 12/13)
-  if (!room2d.visible && !r2Pending) renderer.render(scene, camera);
+  if (!room2d.visible && !r2Pending && !game.gardenUI?.g2d.visible) renderer.render(scene, camera); // 🌷 가든 2D 가 덮으면 3D 도 안 그림
   // 🎀 첫 로딩 화면(index.html #splash) 닫기: 방이면 2D 방이 다 그려진 뒤, 다른 맵이면 3D 가 몇 장 그려진 뒤
   if (window.__splashDone && !splashOff) {
     if (room2d.visible || (!r2Pending && !(CHAR2D && cur.id === 'room' && !getMap('room').gardenView) && ++splashFrames > 3)) {

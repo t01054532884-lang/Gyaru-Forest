@@ -46,7 +46,7 @@ export const SLEEP_BONUS = {
   on: true,
   before: 22 * 60, // 이 시각(게임 분) 전에 텐트·내 방 침대에서 자면
   coins: 30, // 다음 날 아침 코인 (서버 값과 같게)
-  gardenBoost: 0.1, // '☀️ 상쾌한 아침' — 그날 리본 가든 판매(납품) 코인 +10% (서버 garden_sell, schema-33 적용됨 12/13)
+  gardenBoost: 0.1, // '☀️ 상쾌한 아침' — 그날 가든 판매(납품) 코인 +10% (서버 garden_sell, schema-33 적용됨 12/13)
   stamps: { 3: '🌙 꿀잠 3일', 7: '🎁 꿀잠 7일 — 잠옷 세트' }, // 이어서 잔 날 수 도장 (7일 잠옷은 그림 C-5 오면 지급)
 };
 // 날것으로 먹을 수 있는 것 (튤립은 못 먹음)
@@ -131,7 +131,7 @@ export const BUFFS = {
   sweet: { name: '달달', icon: '🍬', desc: '낚시 희귀 물고기 확률 ×1.5' },
   sparkle: { name: '반짝 컨디션', icon: '✨', desc: '광산 원석 나올 확률 ×1.5' },
   master: { name: '캠프 마스터', icon: '👑', desc: '걷기 속도 +15%' },
-  fresh: { name: '상쾌한 아침', icon: '☀️', desc: '꿀잠 보너스 — 오늘 리본 가든 납품 코인 +10%' },
+  fresh: { name: '상쾌한 아침', icon: '☀️', desc: '꿀잠 보너스 — 오늘 가든 납품 코인 +10%' },
 };
 // 재료 하나짜리 요리 안내 (가방 정보용)
 for (const r of Object.values(RECIPES)) {

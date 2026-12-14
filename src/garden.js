@@ -1,4 +1,4 @@
-// 🌷 리본 가든 게임 데이터 (기획 13번 3장). 서버 가격·시간은 server/gen-catalog.mjs 가 이 파일에서 만든다.
+// 🌷 가든 게임 데이터 (기획 13번 3장). 서버 가격·시간은 server/gen-catalog.mjs 가 이 파일에서 만든다.
 // 숫자를 바꾸면: node server/gen-catalog.mjs > docs/supabase-catalog.sql 다시 실행 → Supabase 적용 (관리자팀)
 // min = 자라는 시간(분) · seed = 씨앗값 · sell = 납품가 · unlock = 누적 수확 몇 번에 열리는지 (0 = 처음부터)
 export const GARDEN_CROPS = {
