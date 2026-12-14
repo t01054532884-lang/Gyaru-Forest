@@ -260,8 +260,13 @@ export function initAvatarArt(g) {
   if (game) return;
   game = g;
   document.head.appendChild(Object.assign(document.createElement('style'), { id: 'avatar-art-css', textContent: CSS }));
+  // 가볍게: 글자 노드·그림 없는 노드는 바로 넘김 (getElementsByTagName 은 살아 있는 목록이라 빠름) → 그림이 있는 노드만 fill
   new MutationObserver((ms) => {
-    for (const m of ms) for (const n of m.addedNodes) fill(n);
+    for (const m of ms)
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === 'IMG' ? !n.dataset.done && (n.dataset.face || n.dataset.badge) : n.getElementsByTagName('img').length) fill(n);
+      }
   }).observe(document.body, { childList: true, subtree: true });
   fill(document.body);
 }
