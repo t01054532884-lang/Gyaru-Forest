@@ -184,10 +184,12 @@ body.phone-open #menubar { z-index: 23; }
 .pp-acts button.main { font-size: 13px; }
 .pp-banner { display: block; width: calc(100% - 28px); margin: 10px 14px 0; padding: 10px; border: none; border-radius: 14px; background: #fff0f7; font-size: 14px; cursor: pointer; color: inherit; text-align: left; }
 .pp-preview, .pp-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0 4px; }
-.pp-hero { background: linear-gradient(180deg, color-mix(in srgb, var(--gc, #ff7fbf) 25%, #fff), #fff8fc); }
+/* 스티커 배지는 고유 색이라 모임 색은 여기(모임 화면 위 배경)에만 보임 → 만들기 미리보기도 같은 배경으로 */
+.pp-hero, .pp-preview { background: linear-gradient(180deg, color-mix(in srgb, var(--gc, #ff7fbf) 25%, #fff), #fff8fc); }
+.pp-preview { margin: -4px 0 4px; border-radius: 0 0 18px 18px; }
 .pp-hero small { opacity: 0.7; }
 .pp-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px; }
-.pp-pick.emo button { width: 40px; height: 40px; font-size: 22px; border: 2px solid #ffe0ef; border-radius: 12px; background: #fff; cursor: pointer; }
+.pp-pick.emo button { width: 44px; height: 44px; padding: 3px; font-size: 22px; border: 2px solid #ffe0ef; border-radius: 12px; background: #fff; cursor: pointer; }
 .pp-pick.col button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #ffe0ef; cursor: pointer; }
 .pp-pick button.on { box-shadow: 0 0 0 3px #ff4fa0; }
 .pp-checks .dm-row input { width: 22px; height: 22px; accent-color: #ff4fa0; }
