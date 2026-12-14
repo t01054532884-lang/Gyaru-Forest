@@ -16,7 +16,7 @@ import { ProfileCard } from './profileCard.js';
 import { GardenUI } from './gardenUI.js';
 import { setFaceScale } from './avatar.js';
 // 💇 schema-47(올림머리 무료 1회) 적용되면 true 로 — 적용 전에 켜면 영수증은 0💰인데 서버는 값을 받음
-const FREE_UPDO_LIVE = false;
+const FREE_UPDO_LIVE = true; // schema-47 적용됨 (관리자팀 12/14)
 import { setDollCamera } from './doll3d.js';
 import { updateDollStage } from './dollStage.js';
 import { startTrial, endTrial, trialActive, trialBlocked } from './trial.js';
