@@ -93,7 +93,9 @@ export const faceImg = (uid, cls = '') => `<img class="av-face${cls ? ' ' + cls 
 
 // ── 모임 배지 ──
 const MOTIF = { '🎀': 'ribbon', '🍓': 'strawberry', '⭐': 'star', '🌸': 'flower', '🧸': 'bear', '☕': 'cafe', '🎧': 'music', '📚': 'study', '💅': 'nail', '🐰': 'bunny', '🌈': 'rainbow', '🔥': 'fire' };
-export const motifOf = (emoji) => MOTIF[emoji] || 'ribbon';
+// 이모지 뒤 변형 글자(VS15/VS16)가 붙어 와도 같은 모양으로 · 🌺(히비스커스)도 꽃
+MOTIF['🌺'] = 'flower';
+export const motifOf = (emoji) => { const e = String(emoji || '').trim(); return MOTIF[e] || MOTIF[e.replace(/[\uFE0E\uFE0F]/g, '')] || 'ribbon'; };
 const ART_MISSING = new Set();
 const badges = new Map();
 function drawBadge(color, name) {
