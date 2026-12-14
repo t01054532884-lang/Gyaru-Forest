@@ -920,7 +920,9 @@ function sortDepth(list) {
 }
 // 겹침 순서: 러그 → (뒤에서 앞으로) 가구 · 위 소품 · 바닥 소품 · 나나
 function render() {
-  ctx.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0);
+  const sv = S.shotView; // 📸 ?shot=erika-theme: 한 점을 k배로 당겨 보기 (화면만, 누르기 좌표는 안 맞춤 — 캡처 전용)
+  if (sv) ctx.setTransform((cv.width / VW) * sv.k, 0, 0, (cv.height / VH) * sv.k, (cv.width / VW) * (VW / 2 - sv.cx * sv.k), (cv.height / VH) * (VH / 2 - sv.cy * sv.k));
+  else ctx.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0);
   ctx.clearRect(0, 0, VW, VH);
   drawRoomBase();
   const hits = [];
@@ -1892,6 +1894,15 @@ export const room2d = {
     if (!S.bg?.themes?.[baseId]) return;
     S.want = { id, tint: true, baseId, filter };
     await applyWant();
+  },
+  // 📸 캡처 전용 당겨 보기: 칸 (x, z) 를 가운데에 k배 — 캔버스 해상도도 k배로 올리고 사람 그림을 다시 만듦 (흐리지 않게)
+  shotView(k, x, z, dy = 0) {
+    const [cx, cy] = iso(x, z);
+    S.shotView = { k, cx, cy: cy + dy };
+    const r = Math.min(2, devicePixelRatio || 1) * k;
+    cv.width = VW * r;
+    cv.height = VH * r;
+    S.dolls.clear();
   },
   hide() {
     S.mode = 'off';

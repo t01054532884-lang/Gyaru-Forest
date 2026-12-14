@@ -8,6 +8,8 @@
 // 메인(gyaru-forest.pages.dev)·iOS·토스판에서는 꺼짐 (shotFlag.js)
 import { SHOT } from './shotFlag.js'; // 켜는 조건 (test·admin·개발만, 메인·iOS·토스는 꺼짐) — 2팀과 같이 씀
 import { ERIKA_V1 } from './erikaCoord.js';
+import { setStageCrop } from './dollStage.js';
+import { room2d } from './room2d.js';
 
 const SCENES = new Set(['room', 'shop-outfit', 'shop-nail', 'shop-lens', 'erika-theme']);
 export const SHOT1 = SCENES.has(SHOT) ? SHOT : null; // 1팀 장면만 (2팀 dm·story 는 shotMode.js)
@@ -34,6 +36,7 @@ const ME_WEAR = [
 export function shotState(base) {
   const s = { ...base, started: true, tut: 99, tutDone: true, lookChosen: true, name: '갸루나나', coins: 12800, day: 12 };
   s.look = { ...base.look, ...ME_LOOK };
+  if (SHOT1 === 'shop-lens') s.look.hairStyle = 'long'; // 얼굴 확대: 가장자리가 깔끔한 원래 긴 머리 그림 (새 헤어는 확대하면 머리 끝 픽셀이 보임)
   s.makeup = ME_MAKEUP;
   s.items = [];
   s.nextUid = 1;
@@ -86,7 +89,17 @@ export async function runShot(game, { getPeopleExtra } = {}) {
   }
   // 나는 방 가운데 앞쪽 (에리카 옆)
   game.player.position.set(SHOT1 === 'erika-theme' ? 2.9 - 4 : 4.3 - 4, 0, SHOT1 === 'erika-theme' ? 5.2 - 4 : 4.0 - 4);
-  await wait(1200);
+  await wait(600);
+  if (SHOT1 === 'erika-theme') {
+    // 에리카가 방의 절반쯤 크게: 에리카·나 사이를 2배로 당김 + 고급 테마 이름표
+    for (let i = 0; i < 40 && !room2d.visible; i++) await wait(150);
+    room2d.shotView(2.7, 3.95, 5.0, -105);
+    const tag = document.createElement('div');
+    tag.id = 'shot-theme-tag';
+    tag.innerHTML = '<b>✨ 고급 테마</b><span>🖤 블랙 갸루</span><small>방 그림 + 보너스 소품 5종 세트</small>';
+    document.body.appendChild(tag);
+    await wait(900);
+  }
   if (SHOT1 === 'shop-outfit') {
     game.openClothShop('top');
     await wait(400);
@@ -106,7 +119,10 @@ export async function runShot(game, { getPeopleExtra } = {}) {
     const mp = game.makeupPanel;
     mp.tab = 'lens';
     mp.render();
-    mp.change((l) => Object.assign(l, { shape: 'glitter', color: '#ff6fb5', big: 'xl', ring: 'dark' }));
+    setStageCrop([332, 372, 360, 351]); // 두 눈 + 앞머리·볼까지 (렌즈 확대 270 보다 덜 당김)
+    mp.change((l) => Object.assign(l, { shape: 'heart', color: '#ff6fb5', big: 'l', ring: 'noring' })); // 무늬가 잘 보이는 하트 렌즈
+    await wait(300);
+    [...(mp.el?.querySelectorAll('.on') || [])].find((b) => b.textContent.includes('하트'))?.scrollIntoView({ block: 'center' }); // 고른 렌즈가 보이게
   }
   document.body.dataset.shotReady = '1'; // 캡처 쪽에서 기다릴 표시
 }

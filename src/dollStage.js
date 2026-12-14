@@ -13,6 +13,8 @@ const FOCUS = {
   brow: [352, 318, 320, 313], lip: LIPS_CROP, nose: NOSE_CROP, piercing: [232, 240, 560, 548],
 };
 let focus = 'face';
+let cropOverride = null; // 📸 ?shot=shop-lens: 덜 당긴 얼굴 (배율 3 캡처에서 계단 안 지게)
+export const setStageCrop = (r) => ((cropOverride = r), curMode === 'makeup' && draw());
 if (typeof window !== 'undefined') addEventListener('garu-mk-tab', (e) => {
   const f = FOCUS[e.detail] ? e.detail : 'face';
   if (f === focus) return;
@@ -56,11 +58,15 @@ async function draw() {
   if (my !== seq) return; // 더 새 요청이 있음
   const zoom = curMode === 'makeup' && faceZoom && dir === 'front';
   el.querySelector('.ds-zoom').classList.toggle('on', zoom);
-  const [sx, sy, sw, sh] = zoom ? FOCUS[focus] || FACE_CROP : [0, 0, BIG.w, BIG.h];
-  if (canvas.width !== sw || canvas.height !== sh) Object.assign(canvas, { width: sw, height: sh });
+  const [sx, sy, sw, sh] = zoom ? cropOverride || FOCUS[focus] || FACE_CROP : [0, 0, BIG.w, BIG.h];
+  // 🔍 확대는 2배 캔버스에 고품질로 늘려 그림 (브라우저가 작은 캔버스를 크게 늘리면 가장자리가 계단처럼 보임 — 관리자팀 12/14)
+  const k = zoom ? 2 : 1, cw = sw * k, ch = sh * k;
+  if (canvas.width !== cw || canvas.height !== ch) Object.assign(canvas, { width: cw, height: ch });
   const c = canvas.getContext('2d');
-  c.clearRect(0, 0, sw, sh);
-  c.drawImage(off, sx, sy, sw, sh, 0, 0, sw, sh);
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.clearRect(0, 0, cw, ch);
+  c.drawImage(off, sx, sy, sw, sh, 0, 0, cw, ch);
 }
 // mode: 지금 게임 모드, outfit: game.outfit()
 export function updateDollStage(mode, outfit) {
