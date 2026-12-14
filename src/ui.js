@@ -374,7 +374,7 @@ export class UI {
         `<div class="total"><span>합계</span><b>${total}💰</b></div>` +
         (short ? `<div class="short">보유 ${s.coins}💰 · ${total - s.coins}💰 모자라요</div>` : '')
       : '거울 보면서 골라보세요. 바꾼 것만 계산해요 💕';
-    done.textContent = total ? `${total}💰 결제` : '그대로 할래';
+    done.textContent = total ? `${total}💰 결제` : ch.length ? '✨ 무료로 바꾸기' : '그대로 할래'; // 올림머리 무료 1회 등 0💰 변경
     done.disabled = short;
   }
 

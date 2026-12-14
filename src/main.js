@@ -574,7 +574,7 @@ const game = {
       const freeLook = Date.now() - (state.lookChosenAt || 0) < 24 * 3600 * 1000; // 서버: eco_start 후 24시간 0💰
       if (total > state.coins && !freeLook) return game.toast('💸 돈이 모자라요!');
       const draft = game.lookDraft;
-      if (total) {
+      if (total || ch.length) { // 0💰 변경(올림머리 무료 1회)도 서버 몸에 저장해야 함
         const nb = bodyOf(draft);
         const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= freeLook ? 0 : total));
         if (r.error) return game.toast(r.msg);
@@ -593,7 +593,7 @@ const game = {
       if (total) {
         game.toast(`✨ ${total}💰 결제 완료! 완전 잘 어울려 💖`);
         fx('harvest', player.position.clone().setY(1.5));
-      }
+      } else if (ch.length) fx('harvest', player.position.clone().setY(1.5));
     }
     if (kind === 'first' && state.lookChosen && game.ui.closetRepick) {
       // 💇 무료 다시 고르기: 서버 몸도 바꿈 (무료 기간이 아니면 서버가 거절 → 그대로)
