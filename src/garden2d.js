@@ -4,13 +4,13 @@
 // - 위 가운데 '가든' 간판 · 오른쪽 위 '🌱 열린 칸/20' · 아래 큰 버튼 3개(씨앗·물주기·수확)는 gardenUI DOM
 // - 화분 상태: 빈 화분 → 씨앗 → 새싹 → 자란 잎 → 꽃 핌 · 물 필요(물 안 준 자라는 중) = 시든 색 + 💧 말풍선
 // - 격자는 위 줄·아래 버튼·열린 시트를 뺀 빈 곳에 꽉 차게 (시트가 화분을 안 가림)
-// ⚠️ 그림 오기 전 임시: 배경 = 벚꽃 방 그림, 화분 = 거리 화단, 식물 = 작물 아이콘·이모지, 간판 = 네온 글자, 칸 = 반투명 칸
+// ⚠️ 그림 오기 전 임시: 배경 = 단색 밤 테라스, 화분 = 거리 화단, 식물 = 작물 아이콘·이모지, 간판 = 네온 글자, 칸 = 반투명 칸
 //    그림이 오면 ART 경로만 바꾸면 됨 (목록·크기: 공유 폴더 dev1-garden-art-spec.md)
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { itemIcon } from './icons.js';
 
 const ART = {
-  bg: '/room2d/room-shell-cherry-blossom-12.webp', // (임시) 테라스 배경 자리
+  bg: null, // 테라스 배경 그림 자리 (garden-bg.webp 오면 경로) — 그 전엔 단색 밤 테라스 (관리자팀 12/14: 방 그림 쓰지 않기)
   pot: '/city/st-planter.webp', // (임시) 빈 화분
 };
 const MAX = 20;
@@ -52,7 +52,7 @@ export class Garden2D {
   async show() {
     this.cv.classList.remove('hidden');
     if (!this.art.bg) {
-      const [bg, pot] = await Promise.all([load(ART.bg), load(ART.pot)]);
+      const [bg, pot] = await Promise.all([ART.bg ? load(ART.bg) : null, load(ART.pot)]);
       this.art = { ...this.art, bg, pot };
     }
     const loop = () => {
@@ -98,7 +98,11 @@ export class Garden2D {
       cv.height = Math.round(H * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#1f1a22';
+    // 단색 밤 테라스 (위는 짙은 자주 → 아래 블랙)
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#2b1830');
+    sky.addColorStop(1, '#141016');
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
     // 배경: 화면을 덮게(cover), 조금 어둡게
     if (art.bg) {
