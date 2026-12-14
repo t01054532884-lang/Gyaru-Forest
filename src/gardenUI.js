@@ -48,7 +48,7 @@ export class GardenUI {
     el.className = 'hidden';
     // 🌷 12/14 제작자 시안 4번 배치: 격자(garden2d 캔버스)가 메인 · 위 = 정보·납품·❔·✕ · 아래 = 큰 버튼 3개(씨앗·물주기·수확)
     //   시트(심기·물·영양제·납품 고르기)는 필요할 때만: PC 오른쪽 · 폰 버튼 위 — 격자는 남은 곳에 맞춰 작아짐 (안 가림)
-    el.innerHTML = `<div class="gd-head"><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
+    el.innerHTML = `<div class="gd-head"><span class="gd-coins"></span><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
       <div class="gd-sheet hidden"><button class="gd-shx" title="닫기">✕</button><div class="gd-sbody"></div></div>
       <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="/garden/garden-btn-seed.webp" alt="">씨앗</button><button class="gd-big gd-water"><img class="ic" src="/garden/garden-btn-water.webp" alt="">물주기</button><button class="gd-big gd-all"><img class="ic" src="/garden/garden-btn-harvest.webp" alt="">수확</button></div>`;
@@ -162,6 +162,7 @@ export class GardenUI {
     const sellInfo = t
       ? (t.rate > 0 ? `💐 지금 ${Math.round(t.rate * 100)}% · 오늘 ${t.base}/${t.end}` : '💐 오늘 납품 끝')
       : `💐 오늘 ${st.sell_left ?? R.sellCapPerDay}${st.sell_cap ? '/' + st.sell_cap : ''}💰 남음`;
+    this.el.querySelector('.gd-coins').textContent = `💰 ${(this.game.state.coins || 0).toLocaleString()}`; // 방 카드 대신 (가든에선 숨김)
     this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · ${sellInfo}`;
     this.renderSheet(); // 화분 그림은 garden2d 가 매 프레임 그림
   }
