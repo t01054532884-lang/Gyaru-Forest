@@ -14,6 +14,9 @@ export const GARDEN_CROPS = {
   greentea:   { name: '녹차',     icon: '🍵', type: 'herb',   min: 180, seed: 15, sell: 31, unlock: 30, use: '진정 팩' },
   hydrangea:  { name: '수국',     icon: '💙', type: 'flower', min: 480, seed: 20, sell: 44, unlock: 60, use: '블루 섀도' },
   peach:      { name: '복숭아',   icon: '🍑', type: 'fruit',  min: 480, seed: 22, sell: 46, unlock: 60, use: '피치 블러셔' },
+  // 가든 테마 전용 씨앗 (기획 34 · schema-51): tier = 이 단계 이상 테마를 산 사람만 (1 트로피컬 · 2 네온). 돈은 같은 급 작물과 같음
+  hibiscus:   { name: '히비스커스', icon: '🌺', type: 'flower', min: 120, seed: 10, sell: 20, unlock: 0, tier: 1, use: '트로피컬 틴트' },
+  neon_rose:  { name: '네온 로즈', icon: '💗', type: 'flower', min: 180, seed: 15, sell: 31, unlock: 0, tier: 2, use: '네온 글로스' },
 };
 
 // 정원 규칙 (서버도 같은 값을 catalog_meta 'garden' 으로 받음)

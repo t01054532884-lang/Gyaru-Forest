@@ -236,7 +236,7 @@ export class GardenUI {
       const tutSeed = !st.tutorial?.seed;
       sh.innerHTML = `<div class="gd-title">🪴 ${i + 1}번 화분 · 뭐 심을까?</div><div class="gd-crops">` +
         (tutSeed ? `<button class="gd-crop tut-glow" data-do="tutseed"><span class="ic">🌼</span>데이지<small>처음이라 1분컷 ✌️ · 0💰</small></button>` : '') +
-        Object.entries(GARDEN_CROPS).map(([id, c]) => {
+        Object.entries(GARDEN_CROPS).filter(([, c]) => !c.tier || (st.gtier || 0) >= c.tier).map(([id, c]) => { // 테마 전용 씨앗은 가진 사람만
           const ok = open.has(id);
           return `<button class="gd-crop${ok ? '' : ' lock'}" data-do="plant" data-crop="${id}" ${ok ? '' : 'disabled'}><span class="ic">${ok ? cIc(id) : '🔒'}</span>${c.name}<small>${ok ? `${c.min >= 60 ? c.min / 60 + '시간' : c.min + '분'} · ${c.seed}💰 → ${c.sell}💰` : `수확 ${c.unlock}번이면 열려`}</small></button>`;
         }).join('') + '</div>';

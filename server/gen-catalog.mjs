@@ -27,6 +27,9 @@ for (const t of THEME_LIST) {
   else if (t.tier === 'premium') add(`theme:${t.id}`, 'premium', t.price || 0);
   else if (t.tier === 'season') add(`theme:${t.id}`, 'season', 0); // season = 시즌 한정(보상으로만, schema-23b)
 }
+// 🌷 가든 테마 (기획 34, schema-51): garden_buy_theme 만 삼. 네온 루비 가격(💎49)은 catalog_meta 'gtheme_ruby' (schema-51)
+add('gtheme:garden_tropical', 'theme', 3000);
+add('gtheme:garden_neon', 'premium', 20000);
 // 🎁 고급 테마 보너스 소품 (roomItems theme 칸): 'bonus' 0 = 상점에선 못 사고(eco_buy 는 'buy' 만), save_room 이 가진 수를 검사하게 room: 줄만 둠
 for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.theme) add(`room:${id}`, 'bonus', 0);
 const themeBonus = Object.fromEntries(THEME_LIST.filter((t) => t.tier === 'premium' && t.bonus?.length).map((t) => [t.id, t.bonus]));
@@ -68,7 +71,7 @@ console.log(rows.map(([s, k, p]) => `  ('${esc(s)}', '${k}', ${p})`).join(',\n')
 console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('makeup_locked', '${esc(JSON.stringify(UNLOCK_KEYS))}'::jsonb), ('room_start', '${esc(JSON.stringify(Object.fromEntries(Object.entries(ROOM_ITEMS).filter(([,i])=>i.start).map(([k,i])=>[k,i.start]))))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 // 🌷 리본 가든: 작물(시간·씨앗·납품가·열림)과 규칙. 서버 garden_* 함수가 이 값만 믿음 (13 문서 5장)
-const gcrops = Object.fromEntries(Object.entries(GARDEN_CROPS).map(([k, c]) => [k, { min: c.min, seed: c.seed, sell: c.sell, unlock: c.unlock }]));
+const gcrops = Object.fromEntries(Object.entries(GARDEN_CROPS).map(([k, c]) => [k, { min: c.min, seed: c.seed, sell: c.sell, unlock: c.unlock, ...(c.tier ? { tier: c.tier } : {}) }]));
 console.log(`insert into public.catalog_meta (key, value) values ('garden', '${esc(JSON.stringify({ crops: gcrops, ...GARDEN_RULES }))}'::jsonb)`);
 console.log('on conflict (key) do update set value = excluded.value;');
 // 🐟 생선 판매 체감 구간 (schema-39 eco_sell 이 이 값만 믿음)
