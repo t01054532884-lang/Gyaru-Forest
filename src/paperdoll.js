@@ -438,6 +438,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 🧦 다리 소품을 신으면 신발 그림의 맨발(skin)을 안 그림 — 맨발이 양말 위를 덮어 '따로 노는' 것처럼 보였음 (제작자 12/15)
   const shoesW = real && o.legs?.id && REAL.items[o.legs.id] ? { ...shoes, noSkin: true } : shoes;
   if (shoesUnder) item(2, 'shoes', shoesW);
+  // 신발 그림에 같이 그려진 양말 띠·다리 선(메리제인·스니커·로퍼·힐)은 다리 소품을 신으면 신발 윗선 위로 안 그림 (그림 y, 1024 틀)
+  const sockTop = shoesW !== shoes ? SHOE_SOCK_TOP[shoes.id] : null;
   // 3·4·5 옷 (실제 그림은 앞 모습 그림을 뒤에서도 씀 — 뒤 모습 옷 그림은 다음)
   // 상의가 드러낸 맨살(배꼽 크롭의 배·어깨·팔)은 하의 아래에 깔아야 하의 허리를 안 덮음 → 상의 skin 만 떼서 하의 전에
   if (dress) item(4, 'dress', dress);
@@ -448,6 +450,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     item(4, 'top', topReal?.skin ? { ...top, noSkin: true } : top);
   }
   if (!shoesUnder) item(5, 'shoes', shoesW);
+  if (sockTop) for (const l of L) if (l.name === 'shoes') l.top = sockTop;
   // 목걸이·머플러: 옷 위, 앞머리 아래 (귀걸이는 앞머리 위 — 아래 9번 뒤)
   const neck = front && real && o.neck?.id && REAL.items[o.neck.id] ? o.neck : null;
   if (neck && !CLOTHES_FLAGS[neck.id]?.ear) item(5, 'neck', neck);
@@ -455,14 +458,17 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     if (real) {
       // 6 얼굴: 눈 아래 화장(볼·눈썹·섀도) → 7 눈 표정 그림(홍채 = 렌즈 색) → 화장 위(립·포인트)
       // 눈 모양: 기본 표정일 때만 (웃음·윙크 그림은 아직 한 가지 = 몸 eyes_smile/wink) — 홍채 = 기본 홍채 마스크를 모양 자리로
-      const eyeId = facePart(o, 'eyes'), eyeShape = expr === 'basic' && !!FACE_PARTS.eyes.list[eyeId]?.white; // 12/13: 보통 눈(기본)도 새 그림
-      const eye = eyeShape ? eyeGeo(eyeId) : null; // 라인·속눈썹·애교살을 실제 눈 자리에 (12/14)
+      // 😉 윙크(제작자 12/15 렌즈 싱크): 뜬 눈(그림 왼쪽)은 기본 표정 눈 그림 그대로 + 감은 눈(오른쪽)만 윙크 그림 → 렌즈 크기·링·디자인이 기본과 같음
+      const eyeId = facePart(o, 'eyes'), eyeShape = (expr === 'basic' || expr === 'wink') && !!FACE_PARTS.eyes.list[eyeId]?.white; // 12/13: 보통 눈(기본)도 새 그림
+      const half = expr === 'wink' ? 'L' : null;
+      const eye = eyeShape && expr === 'basic' ? eyeGeo(eyeId) : null; // 라인·속눈썹·애교살을 실제 눈 자리에 (12/14)
       L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'aegyo'], eye });
       const iris = eyeShape ? FACE_PARTS.eyes.list[eyeId].iris : null;
       if (eyeShape) {
-        if (FACE_PARTS.eyes.list[eyeId].white) L.push({ n: 6, name: 'eyeWhite', part: { fixed: `/doll/face-eyes-${eyeId}_white.png` } }); // 칠한 흰자 (홍채 밑)
-        L.push({ n: 6, name: 'eyes', part: { mask: REAL.eyes.basic.mask, irisFixed: REAL.eyes.basic.fixed, clip: REAL.part('eyes', eyeId).clip }, color: withDefault(o.makeup).lens.color, iris });
-        L.push({ n: 6, name: 'eyeShape', part: { ...REAL.part('eyes', eyeId), mask: null } });
+        if (half) L.push({ n: 6, name: 'eyesWink', part: REAL.eyes.wink, half: 'R' }); // 감은 눈만
+        if (FACE_PARTS.eyes.list[eyeId].white) L.push({ n: 6, name: 'eyeWhite', part: { fixed: `/doll/face-eyes-${eyeId}_white.png` }, half }); // 칠한 흰자 (홍채 밑)
+        L.push({ n: 6, name: 'eyes', part: { mask: REAL.eyes.basic.mask, irisFixed: REAL.eyes.basic.fixed, clip: REAL.part('eyes', eyeId).clip }, color: withDefault(o.makeup).lens.color, iris, half });
+        L.push({ n: 6, name: 'eyeShape', part: { ...REAL.part('eyes', eyeId), mask: null }, half });
       } else L.push({ n: 6, name: 'eyes', part: REAL.eyes[expr] || REAL.eyes.basic, color: withDefault(o.makeup).lens.color });
       const noseId = facePart(o, 'nose');
       if (noseId !== FACE_PARTS.nose.def || FACE_PARTS.nose.list[noseId]?.layer) L.push({ n: 6, name: 'nose', part: { ...REAL.part('nose', noseId), mask: null } });
@@ -470,7 +476,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       if (lipsId !== FACE_PARTS.lips.def) L.push({ n: 6, name: 'lips', part: { ...REAL.part('lips', lipsId), skin: null }, color: withDefault(o.makeup).lip.color });
       // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
       const mk = withDefault(o.makeup);
-      const eyeFx = expr === 'basic' ? [...(['basic', 'none'].includes(mk.liner.shape) ? [] : ['liner']), ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes']), 'lensfx'] : [];
+      const eyeFx = expr === 'basic' ? [...(['basic', 'none'].includes(mk.liner.shape) ? [] : ['liner']), ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes'])] : []; // 렌즈 링은 홍채와 같이 (아래 renderDoll, 눈 모양으로 잘림)
       L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris, eye }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair, zoom: real && ZOOM_HAIR.has(hs) ? hs : null });
@@ -528,6 +534,8 @@ const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 //   홍채 가운데 왼 422·오른 602 (512 기준 대칭, 12/14) → 자르는 원은 둘 다 홍채보다 13px 바깥쪽 = 옮기면 눈동자가 같은 만큼 안쪽을 봄
 //   (전엔 406·612 라 왼눈 +16, 오른눈 −10 으로 어긋났음. 그림도 왼눈을 뒤집어 오른눈에 덮어 반짝임까지 대칭 — server/tools/eye-hl-sym.mjs)
 const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
+const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
+const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
 // 👁️ 렌즈 디자인 (기획 24 5-3): 기본 눈 그림의 실제 홍채 타원 (eyes_basic_fixed 에서 잰 값, 템플릿 좌표 [cx, cy, rx, ry])
 //   눈동자가 안쪽을 보고 있어서 IRIS_AT(잘라 옮길 때 쓰는 원)과 가운데가 조금 다름
 const LENS_AT = [[422, 515, 32, 38], [602, 515, 32, 38]]; // 12/14: 오른눈이 594 로 8px 안쪽에 그려지던 것 → 대칭
@@ -569,7 +577,11 @@ function lensLayer(TW, TH, design, hl, color, wink) {
     x.fillRect((cx - rx) * k, (cy - ry) * k, rx * 2 * k, ry * k);
     x.restore();
   }
-  if (hl) x.drawImage(hl, 0, 0, TW, TH);
+  if (hl) {
+    if (wink) { x.save(); x.beginPath(); x.rect(0, 0, 512 * k, TH); x.clip(); } // 감은 눈엔 반짝임 없음
+    x.drawImage(hl, 0, 0, TW, TH);
+    if (wink) x.restore();
+  }
   return c;
 }
 const FACE_X = EYES.L[0] - 142 * FACE_S, FACE_Y = EYES.L[1] - 220 * FACE_S;
@@ -742,7 +754,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const TW = Math.round(BIG.w * s), TH = Math.round(BIG.h * s);
   await faceArtReady(outfit?.makeup); // 스티커·주얼 그림 (drawFace 는 동기)
   if (big && dir === 'front' && outfit?.makeup?.nail?.shape && outfit.makeup.nail.shape !== 'none') await nailArtReady(); // 인형 손 손톱 (N-1 마스크·N-2 아트)
-  layers.forEach((l, i) => {
+  const drawLayer = (l, i) => {
     if (l.name === 'face') {
       // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림
       const stages = l.stages && (expr === 'smile' && withDefault(outfit?.makeup).lip.shape === 'basic' ? l.stages.filter((x) => x !== 'lip') : l.stages);
@@ -789,6 +801,16 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       const tx = t.getContext('2d');
       tx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), 0, 0);
       if (im.irisFixed) tx.drawImage(im.irisFixed, 0, 0, TW, TH);
+      if (im.irisFixed && !lensImg?.design) {
+        // 🎨 디자인 없는 렌즈: 기본 홍채 그림 윗부분(갈색 그늘)도 렌즈 색으로 — 명암은 그대로, 색만 (제작자 12/15 '렌즈 색이 아래만')
+        tx.save();
+        tx.globalCompositeOperation = 'color';
+        tx.fillStyle = l.color || '#3a2a33';
+        tx.beginPath();
+        for (const [cx, cy] of IRIS_AT) { tx.moveTo((cx + IRIS_R) * TW / BIG.w, cy * TH / BIG.h); tx.ellipse(cx * TW / BIG.w, cy * TH / BIG.h, IRIS_R * TW / BIG.w, IRIS_R * TH / BIG.h, 0, 0, Math.PI * 2); }
+        tx.fill();
+        tx.restore();
+      }
       if (lensImg?.design) tx.drawImage(lensLayer(TW, TH, lensImg.design, lensImg.hl, l.color || '#3a2a33', false), 0, 0); // 👁️ 렌즈 디자인도 같이 옮김
       if (l.iris.clean) {
         // 새 눈(흰자 칠한 아몬드형, 12/13): 기본 홍채 윗부분엔 기본 눈의 윗눈꺼풀 선·흰자 틈이 섞여 있음 → 진한 홍채색 그라데이션으로 덮어 깨끗한 '윗부분 그늘'로
@@ -804,6 +826,13 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
         tx.fillRect(0, gy(466), TW, gy(486) - gy(466));
         if (irisHl && !lensImg?.design) tx.drawImage(irisHl, 0, 0, TW, TH); // 그늘에 반쯤 덮이던 반짝임을 위로 (렌즈 디자인은 lensLayer 가 이미 얹음)
       }
+      // ⭕ 렌즈 테두리: 홍채 원 안쪽 가장자리에 그림 → 아래에서 홍채와 같이 옮기고 눈 모양(clip)으로 잘림 = 눈꺼풀·피부 위로 안 나감
+      if (lensMk.ring === 'thin' || lensMk.ring === 'dark') {
+        const IRr = (l.iris.clean ? IRIS_R * CLEAN_R : IRIS_R) * TW / BIG.w, lw = (lensMk.ring === 'dark' ? 5 : 2.6) * TW / BIG.w;
+        tx.strokeStyle = lensMk.ring === 'dark' ? '#140e16' : 'rgba(20,14,22,0.6)';
+        tx.lineWidth = lw;
+        for (const [cx, cy] of IRIS_AT) { tx.beginPath(); tx.arc(cx * TW / BIG.w, cy * TH / BIG.h, IRr - lw / 2, 0, Math.PI * 2); tx.stroke(); }
+      }
       tx.globalCompositeOperation = 'destination-in';
       tx.fillStyle = '#000'; // 잘라내기는 불투명으로 (위 그라데이션 채우기가 남아 있으면 아래쪽이 지워짐)
       tx.beginPath();
@@ -814,7 +843,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       ic.width = canvas.width; ic.height = canvas.height;
       const ix = ic.getContext('2d');
       for (const [i, [ex, ey]] of [EYES.L, EYES.R].entries()) {
-        const half = 110, sx = ex - half, sy = ey - half, k = l.iris.k / (l.iris.clean ? CLEAN_R : 1);
+        const half = 110, sx = ex - half, sy = ey - half, k = (l.iris.k / (l.iris.clean ? CLEAN_R : 1)) * (LENS_K[lensMk.big] || 1); // 📏 렌즈 크기: 홍채를 키움 (눈 모양 밖은 clip 으로 잘림)
         const cx = ex + (l.iris.dx + (l.iris.mx || 0) * (i ? -1 : 1)) * FACE_S, cy = ey + l.iris.dy * FACE_S;
         ix.drawImage(t, sx * (t.width / BIG.w), sy * (t.height / BIG.h), half * 2 * (t.width / BIG.w), half * 2 * (t.height / BIG.h),
           ox + (cx - half * k) * s, oy + (cy - half * k) * s, half * 2 * k * s, half * 2 * k * s);
@@ -843,6 +872,17 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (im.line && !backCloth) ctx.drawImage(im.line, ox, oy, TW, TH);
     // 렌즈 '별 반짝': 실제 눈 그림 위 하이라이트에 별 (웃는 눈은 감은 눈이라 없음, 윙크는 뜬 눈만)
     // (예전 '별 반짝' 렌즈는 렌즈 디자인 '스타'로 합침 — starEyes 는 코드 얼굴용으로만 남김)
+  };
+  layers.forEach((l, i) => {
+    if (!l.half && !l.top) return drawLayer(l, i);
+    ctx.save(); // 😉 윙크: 뜬 눈 = 그림 왼쪽 절반, 감은 눈 = 오른쪽 절반 (가운데 x 512) · 신발 윗선(top) 아래만
+    ctx.beginPath();
+    const mid = ox + 512 * s;
+    if (l.top) ctx.rect(0, oy + l.top * s, canvas.width, canvas.height);
+    else if (l.half === 'L') ctx.rect(0, 0, mid, canvas.height); else ctx.rect(mid, 0, canvas.width - mid, canvas.height);
+    ctx.clip();
+    drawLayer(l, i);
+    ctx.restore();
   });
   // 💅 손끝 네일 색 (제작자 12/7 "네일이 티가 안 난다") — 실제 그림 몸 정면만, 작아도 보이게 테두리 + 흰 반짝
   if (dir === 'front' && realBody() && !only) nailTips(ctx, withDefault(outfit?.makeup).nail, s, ox, oy, big);
