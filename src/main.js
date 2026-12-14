@@ -55,6 +55,7 @@ import { SLEEP_BONUS } from './items.js';
 import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, RECIPES, BUFFS, FISH, FISH_IDS, FISHING, FISH_RODS, STAR, CAMP_SHOP } from './items.js';
 import { initCurrencyIcons } from './currency.js';
 import { findWalkPath, pushOutBox } from './walkGrid.js'; // 🚶 마을 8방향 A* · 건물 네모 충돌 // 💰💎 재화 그림 (public/ui/ui-coin.png · ui-ruby.png 넣으면 자동으로 바뀜)
+import { SHOT } from './shotFlag.js'; // 📸 스크린샷 장면 (test·admin ?shot=)
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -2558,6 +2559,7 @@ window.__splashStep?.(40); // 게임 코드까지 불러옴
 tick();
 
 // ── 시작 ──────────────────────────────────────
+if (SHOT) game.tutPrompt = () => {}; // 📸 스크린샷 장면(test·admin ?shot=): 튜토리얼 안내 안 띄움 (2팀 shotMode.js)
 if (state.started && state.tut >= 1) {
   game.mode = 'play';
   game.toast(`💖 ${state.name}, 다시 왔구나! ${state.day}일째`);
@@ -2590,6 +2592,8 @@ if (import.meta.env.DEV) {
   game.camera = camera;
 }
 
+// 📸 스토어 스크린샷 '보여주기 장면' (?shot=dm|story|story-view, test·admin 만 — shotFlag.js)
+if (SHOT) import('./shotMode.js').then((m) => m.runShot(game, SHOT));
 // 🎎 2D 종이인형 45조합 점검 화면 (?dolltest=1) — 기획 15번 합격 기준 ⭐1
 if (new URLSearchParams(location.search).has('dolltest')) import('./dollTest.js').then((m) => m.runDollTest());
 // 🎎 2D 나나 큰 그림 보기 (?dollview=1) — 기획 15번 합격 기준 ⭐3 (참고 그림과 나란히 '나나 맞다' 판단)

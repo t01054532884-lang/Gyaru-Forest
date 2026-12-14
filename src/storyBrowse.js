@@ -4,6 +4,7 @@
 // 한 사람을 누르면 1팀 스토리 보기 창(home.stories.view — 넘기기·지우기·신고 그대로)
 import { storyFeed } from './homeNet.js';
 import { esc } from './phoneKit.js';
+import { demoStoryFeed } from './dmApi.js'; // 📸 스크린샷 장면 (?shot=story)
 
 const CSS = `
 #story-browse{position:fixed;inset:0;z-index:23;background:rgba(60,30,60,.4);display:grid;place-items:center;padding:12px;padding-bottom:calc(12px + var(--bar-lift,0px))}
@@ -79,7 +80,7 @@ export async function openStoryBrowse(game) {
   } else {
     // 스토리 · 친구 · 내 모임 멤버 한꺼번에
     const [feed, friends, groups] = await Promise.all([
-      mock ? mockFeed(api) : storyFeed().catch(() => []),
+      api?.demo ? demoStoryFeed(api.me) : mock ? mockFeed(api) : storyFeed().catch(() => []),
       api?.friends ? api.friends().catch(() => []) : Promise.resolve((game.friends?.list || []).map((f) => ({ uid: f.uid }))),
       api?.groupsMine ? api.groupsMine().catch(() => []) : Promise.resolve([]),
     ]);

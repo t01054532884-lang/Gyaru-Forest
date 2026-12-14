@@ -5,7 +5,9 @@
 // 화면(dm.js · groups.js · phone.js)은 createDmApi(game) 가 준 것만 씀.
 import { getSession, rpc, blockUser, myBlocks } from './auth.js';
 import { PLAZA_SERVER } from './config.js';
-import { IOS_APP } from './platform.js'; // 📱 iOS 앱: 에리카 답에서 루비 말 빼 달라고 서버에 알림
+import { IOS_APP } from './platform.js';
+import { SHOT } from './shotFlag.js'; // 📸 스크린샷 장면: 가짜 데모 대화만 (서버·저장 없음)
+import { dmShotSeed, storyShotFeed } from './shotData.js'; // 📱 iOS 앱: 에리카 답에서 루비 말 빼 달라고 서버에 알림
 import { storageUpload, signedUrls, cachedSignedUrl } from './photoUpload.js';
 import { classify, decide, noRuby, ERIKA } from '../server/src/official.js'; // 🎀 서버 에리카 자동 답장과 같은 규칙 (가짜 대화에서도)
 
@@ -89,6 +91,7 @@ class Emitter {
 
 export function createDmApi(game) {
   const q = new URLSearchParams(location.search);
+  if (SHOT) return new MockDmApi(game, { demo: true });
   if (q.has('dmmock') || (import.meta.env.DEV && !q.has('dmserver'))) return new MockDmApi(game);
   if (game.serverOn) return new ServerDmApi(game);
   return null; // 완전 혼자 하기 빌드
@@ -136,6 +139,10 @@ function fakeRoomShot(owner) {
   return url;
 }
 
+// 📸 스크린샷 장면 사진 (shotMode.js 가 그려서 넣음)
+export const shotPhotos = new Map();
+export const demoStoryFeed = (me) => storyShotFeed(me);
+
 function seed() {
   const now = Date.now(), H = 3600e3;
   const msg = (seq, from, at, kind, extra = {}) => ({ seq, from, at, kind, reactions: {}, ...extra });
@@ -180,10 +187,11 @@ function seed() {
 }
 
 export class MockDmApi extends Emitter {
-  constructor(game) {
+  constructor(game, { demo = false } = {}) {
     super();
     this.game = game;
     this.kind = 'mock';
+    this.demo = demo;
     this.me = ME;
     this.photoUrls = new Map(); // 이번 접속에서 보낸 사진 (새로고침하면 '만료된 사진')
     this.conns = new Map(); // thread_id → onEvent
@@ -193,6 +201,7 @@ export class MockDmApi extends Emitter {
       this.db = seed();
     }
     if (this.db.v !== 1) this.db = seed();
+    if (demo) this.db = dmShotSeed(ME); // 📸 스크린샷: 이 기기 가짜 대화도 안 건드림
     // 새 DM 알림 흉내: 처음 한 번만, 25초 뒤 미미가 (대화방을 안 열고 있으면 폰 버튼 숫자)
     if (!this.db.pinged)
       setTimeout(() => {
@@ -204,6 +213,7 @@ export class MockDmApi extends Emitter {
     return this.game.state?.name || '나';
   }
   save() {
+    if (this.demo) return; // 📸 스크린샷 장면은 저장 안 함
     try {
       localStorage.setItem(MOCK_KEY, JSON.stringify(this.db));
     } catch {}
@@ -399,6 +409,7 @@ export class MockDmApi extends Emitter {
   }
   photoUrl(p) {
     if (!p) return null;
+    if (p.mock?.startsWith('shot:')) return shotPhotos.get(p.mock) || fakeRoomShot('me');
     if (p.mock) return fakeRoomShot(p.mock.split(':')[1]);
     return this.photoUrls.get(p.key) || null;
   }
