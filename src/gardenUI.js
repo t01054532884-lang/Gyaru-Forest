@@ -51,7 +51,7 @@ export class GardenUI {
     el.innerHTML = `<div class="gd-head"><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
       <div class="gd-sheet hidden"><button class="gd-shx" title="닫기">✕</button><div class="gd-sbody"></div></div>
-      <div class="gd-foot"><button class="gd-big gd-seed"><span class="ic">🌱</span>씨앗</button><button class="gd-big gd-water"><span class="ic">💧</span>물주기</button><button class="gd-big gd-all"><span class="ic">🧺</span>수확</button></div>`;
+      <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="/garden/garden-btn-seed.webp" alt="">씨앗</button><button class="gd-big gd-water"><img class="ic" src="/garden/garden-btn-water.webp" alt="">물주기</button><button class="gd-big gd-all"><img class="ic" src="/garden/garden-btn-harvest.webp" alt="">수확</button></div>`;
     document.body.appendChild(el);
     this.el = el;
     this.g2d = new Garden2D(this);

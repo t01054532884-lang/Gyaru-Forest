@@ -4,15 +4,19 @@
 // - 위 가운데 '가든' 간판 · 오른쪽 위 '🌱 열린 칸/20' · 아래 큰 버튼 3개(씨앗·물주기·수확)는 gardenUI DOM
 // - 화분 상태: 빈 화분 → 씨앗 → 새싹 → 자란 잎 → 꽃 핌 · 물 필요(물 안 준 자라는 중) = 시든 색 + 💧 말풍선
 // - 격자는 위 줄·아래 버튼·열린 시트를 뺀 빈 곳에 꽉 차게 (시트가 화분을 안 가림)
-// ⚠️ 그림 오기 전 임시: 배경 = 단색 밤 테라스, 화분 = 거리 화단, 식물 = 작물 아이콘·이모지, 간판 = 네온 글자, 칸 = 반투명 칸
-//    그림이 오면 ART 경로만 바꾸면 됨 (목록·크기: 공유 폴더 dev1-garden-art-spec.md)
+// 🖼️ 그림: 관리자팀 711ced3 (public/garden/*.webp, 원본 docs/art-ref/garden-art/out) — 목록·규칙 docs/art-ref/dev1-notes/dev1-garden-art-spec.md
+//    화분 6장은 같은 배율·바닥 가운데 (128,236) · 꽃 핌은 공통 히비스커스 + 작물 아이콘 뱃지 · 💧 말풍선은 아직 이모지
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { itemIcon } from './icons.js';
 
+const G = (n) => `/garden/garden-${n}.webp`;
 const ART = {
-  bg: null, // 테라스 배경 그림 자리 (garden-bg.webp 오면 경로) — 그 전엔 단색 밤 테라스 (관리자팀 12/14: 방 그림 쓰지 않기)
-  pot: '/city/st-planter.webp', // (임시) 빈 화분
+  bg: G('bg'), // 1536×1536 밤 도시 테라스 (가운데 체크 바닥)
+  sign: G('sign'), // 640×200 '가든' 네온
+  tileLock: G('tile-lock'), tilePlus: G('tile-plus'), tileOpen: G('tile-open'), // 256×256
+  empty: G('pot-empty'), seed: G('pot-seed'), sprout: G('pot-sprout'), leaf: G('pot-leaf'), bloom: G('pot-bloom'), wilt: G('pot-wilt'), // 256×256
 };
+const POT_BY_STAGE = ['seed', 'sprout', 'leaf', 'bloom'];
 const MAX = 20;
 
 const imgs = {};
@@ -52,8 +56,9 @@ export class Garden2D {
   async show() {
     this.cv.classList.remove('hidden');
     if (!this.art.bg) {
-      const [bg, pot] = await Promise.all([ART.bg ? load(ART.bg) : null, load(ART.pot)]);
-      this.art = { ...this.art, bg, pot };
+      const keys = Object.keys(ART);
+      const ims = await Promise.all(keys.map((k) => load(ART[k])));
+      keys.forEach((k, j) => (this.art[k] = ims[j]));
     }
     const loop = () => {
       if (!this.visible) return;
@@ -109,7 +114,7 @@ export class Garden2D {
       const k = Math.max(W / art.bg.width, H / art.bg.height);
       const bw = art.bg.width * k, bh = art.bg.height * k;
       ctx.drawImage(art.bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
-      ctx.fillStyle = 'rgba(20, 10, 18, 0.45)';
+      ctx.fillStyle = 'rgba(20, 10, 18, 0.18)';
       ctx.fillRect(0, 0, W, H);
     }
     const st = this.ui.st || {};
@@ -122,7 +127,10 @@ export class Garden2D {
     const a = this.area();
     // 간판·현황 줄
     const signH = Math.min(52, a.h * 0.14);
-    this.neon('가든', a.x + a.w / 2, a.y + signH * 0.55, signH * 0.72);
+    if (art.sign) {
+      const sh = signH * 1.1, sw = (sh * art.sign.width) / art.sign.height;
+      ctx.drawImage(art.sign, a.x + a.w / 2 - sw / 2, a.y + signH * 0.55 - sh / 2, sw, sh);
+    } else this.neon('가든', a.x + a.w / 2, a.y + signH * 0.55, signH * 0.72);
     this.counter(`🌱 ${slots}/${MAX}`, a.x + a.w - 4, a.y + signH * 0.55, Math.max(13, signH * 0.36));
     // 칸 크기
     const gy = a.y + signH + 4, gh = a.h - signH - 4;
@@ -134,70 +142,64 @@ export class Garden2D {
       const c = i % cols, r = Math.floor(i / cols);
       const x = gx + c * cell, y = gy0 + r * cell;
       const cx = x + cell / 2;
-      this.tile(x, y, cell, i < slots);
+      const m = cell * 0.03, ts = cell - 2 * m;
       if (i >= slots) {
         const isNext = i === slots && next;
-        this.emoji('🔒', cx, y + cell * (isNext ? 0.42 : 0.5), cell * (isNext ? 0.34 : 0.3), isNext ? 1 : 0.45);
+        const tile = isNext ? art.tilePlus : art.tileLock;
+        ctx.save();
+        if (!isNext) ctx.globalAlpha = 0.82;
         if (isNext) {
-          this.emoji('➕', cx + cell * 0.22, y + cell * 0.24, cell * 0.24);
-          labels.push([`+${next - slots}칸 ${R.expand[lv]}💰`, cx, y + cell * 0.95, cell, '#ffd1e6']);
+          ctx.shadowColor = '#ff2d8a';
+          ctx.shadowBlur = 10 + Math.sin(t * 4) * 6;
+        }
+        if (tile) ctx.drawImage(tile, x + m, y + m, ts, ts);
+        else this.emoji('🔒', cx, y + cell / 2, cell * 0.3);
+        ctx.restore();
+        if (isNext) {
+          labels.push([`+${next - slots}칸 ${R.expand[lv]}💰`, cx, y + cell * 0.98, cell, '#ffe6f2']);
           this.hits.push({ x, y, w: cell, h: cell, kind: 'expand' });
         } else this.hits.push({ x, y, w: cell, h: cell, kind: 'far' });
         continue;
       }
+      if (art.tileOpen) ctx.drawImage(art.tileOpen, x + m, y + m, ts, ts);
       const p = this.ui.plot(i);
       const sel = this.ui.sel === i, glow = this.ui.glowPot === i;
-      // 화분
-      const pw = cell * 0.78;
-      const ph = art.pot ? (pw * art.pot.height) / art.pot.width : pw * 0.6;
-      const py = y + cell * 0.8 - ph;
+      let img = art.empty, stage = -1, rem = 0, thirsty = false;
+      if (p) {
+        rem = this.ui.remain(i);
+        stage = potStage(rem, this.ui.total(i));
+        thirsty = stage < 3 && !p.watered;
+        img = art[thirsty && stage > 0 ? 'wilt' : POT_BY_STAGE[stage]]; // 씨앗 단계는 시든 그림 대신 씨앗 + 💧
+      }
+      // 화분 (바닥 가운데 (128,236) 을 칸 아래쪽에)
+      const ps = cell * 0.9;
+      const px = cx - ps / 2, py = y + cell * 0.93 - (ps * 236) / 256;
       ctx.save();
       if (sel || glow) {
         ctx.shadowColor = sel ? '#ff2d8a' : '#ffe36b';
-        ctx.shadowBlur = sel ? 22 : 14 + Math.sin(t * 6) * 10;
+        ctx.shadowBlur = sel ? 24 : 14 + Math.sin(t * 6) * 10;
       }
-      if (art.pot) ctx.drawImage(art.pot, cx - pw / 2, py, pw, ph);
+      if (stage === 3) {
+        // 다 핀 화분은 살랑
+        ctx.translate(cx, py + ps * 0.92);
+        ctx.rotate(Math.sin(t * 2.4 + i) * 0.035);
+        ctx.translate(-cx, -(py + ps * 0.92));
+      }
+      if (img) ctx.drawImage(img, px, py, ps, ps);
       ctx.restore();
+      this.hits.push({ x, y, w: cell, h: cell, kind: 'pot', i });
+      if (sel) this.emoji('💗', x + cell * 0.16, y + cell * 0.14 + Math.sin(t * 5) * 3, cell * 0.18);
       if (!p) {
-        labels.push(['+ 심기', cx, y + cell * 0.97, cell, '#ffd1e6']);
-        this.hits.push({ x, y, w: cell, h: cell, kind: 'pot', i });
+        labels.push(['+ 심기', cx, y + cell * 0.98, cell, '#ffd1e6']);
         continue;
       }
-      const rem = this.ui.remain(i);
-      const stage = potStage(rem, this.ui.total(i));
-      const thirsty = stage < 3 && !p.watered;
-      const soilY = py + ph * 0.3;
-      const size = cell * [0.26, 0.36, 0.42, 0.48][stage];
-      ctx.save();
-      ctx.translate(cx, soilY);
-      if (stage === 3) ctx.rotate(Math.sin(t * 2.4 + i) * 0.07);
-      if (thirsty) ctx.filter = 'saturate(0.35) brightness(0.8)'; // 시든 잎
-      if (stage === 0) this.emoji('🌰', 0, -size * 0.35, size);
-      else if (stage === 1) this.emoji('🌱', 0, -size / 2, size);
-      else if (stage === 2) this.emoji('🌿', 0, -size / 2, size);
-      else this.crop(p.crop, p.shiny, 0, -size / 2, size);
-      ctx.restore();
-      if (stage === 3) this.emoji('✨', cx + cell * 0.28, y + cell * 0.16 + Math.sin(t * 5 + i) * 3, cell * 0.2);
-      else if (thirsty) this.emoji('💧', cx + cell * 0.3, y + cell * 0.18 + Math.sin(t * 3 + i) * 2, cell * 0.2);
-      if (sel) this.emoji('💗', cx - cell * 0.3, y + cell * 0.16 + Math.sin(t * 5) * 3, cell * 0.18);
-      labels.push([rem > 0 ? fmtShort(rem) : '다 폈다!', cx, y + cell * 0.97, cell, rem > 0 ? '#ffffff' : '#ffe36b']);
-      this.hits.push({ x, y, w: cell, h: cell, kind: 'pot', i });
+      // 무슨 작물인지 (꽃 핌 그림이 공통이라) — 오른쪽 위 작물 아이콘
+      this.crop(p.crop, p.shiny && stage === 3, x + cell * 0.83, y + cell * 0.17, cell * 0.22);
+      if (stage === 3) this.emoji('✨', x + cell * 0.2, y + cell * 0.22 + Math.sin(t * 5 + i) * 3, cell * 0.2);
+      else if (thirsty) this.emoji('💧', x + cell * 0.2, y + cell * 0.2 + Math.sin(t * 3 + i) * 2, cell * 0.2);
+      labels.push([rem > 0 ? fmtShort(rem) : '다 폈다!', cx, y + cell * 0.98, cell, rem > 0 ? '#ffffff' : '#ffe36b']);
     }
     for (const l of labels) this.label(...l);
-  }
-
-  // 칸 바닥 (임시: 체크 바닥·자물쇠 타일 그림 오기 전 반투명 칸 + 실버 테두리)
-  tile(x, y, s, open) {
-    const c = this.ctx, m = s * 0.05, r = s * 0.14;
-    c.save();
-    c.beginPath();
-    c.roundRect(x + m, y + m, s - 2 * m, s - 2 * m, r);
-    c.fillStyle = open ? 'rgba(255, 45, 138, 0.16)' : 'rgba(10, 6, 10, 0.55)';
-    c.fill();
-    c.lineWidth = Math.max(1.5, s * 0.025);
-    c.strokeStyle = open ? 'rgba(220, 220, 230, 0.85)' : 'rgba(160, 160, 170, 0.4)';
-    c.stroke();
-    c.restore();
   }
 
   neon(text, x, y, size) {
@@ -234,6 +236,7 @@ export class Garden2D {
     const c = this.ctx;
     c.save();
     c.globalAlpha *= alpha;
+    c.fillStyle = '#000'; // 컬러 이모지도 fillStyle 의 투명도를 따라감 (배경 덮개 0.18 이 남아 있으면 거의 안 보임)
     c.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
