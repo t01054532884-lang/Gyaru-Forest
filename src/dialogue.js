@@ -1,5 +1,6 @@
 import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
 import { isWinter } from './winter.js';
+import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 선택지 숨김
 import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS, tierPay, tierRate } from './items.js';
 import { itemIcon } from './icons.js'; // 🖼️ 매점 재료·생선 그림
 
@@ -326,7 +327,7 @@ function kiraExpand(npc, game) {
       } },
       { label: '그만두기', fn: () => kiraExpand(npc, game) },
     ]) },
-    { label: `💎 ${e.ruby} 루비 (준비 중)`, fn: () => kira(npc, game, '루비로 넓히기는 곧 열려! 조금만 기다려 줘 💎') },
+    ...(RUBY_SHOWN ? [{ label: `💎 ${e.ruby} 루비 (준비 중)`, fn: () => kira(npc, game, '루비로 넓히기는 곧 열려! 조금만 기다려 줘 💎') }] : []),
     { label: '다음에', fn: () => game.endTalk() },
   ]);
 }

@@ -98,7 +98,7 @@ function rowsOf(game, look) {
     ['hairStyle', '💇 헤어', HAIR_STYLES[look.hairStyle]?.name || look.hairStyle, HAIR_STYLES[look.hairStyle]?.price ?? BODY_PRICES.hair, 'hair'],
     ['hair', '🎨 머리색', COLOR_NAMES[look.hair] || '머리색', BODY_PRICES.hair, 'hair'],
     ['skin', '☀️ 피부', '피부색', BODY_PRICES.skin, 'skin'],
-    ['faceShape', '💎 얼굴형', FACE_SHAPES[look.faceShape]?.name || look.faceShape, BODY_PRICES.faceShape, 'face'],
+    ['faceShape', '💉 얼굴형', FACE_SHAPES[look.faceShape]?.name || look.faceShape, BODY_PRICES.faceShape, 'face'],
   ];
   for (const [k, ic, name, price, shop] of body) {
     if (!look[k]) continue;

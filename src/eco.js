@@ -2,6 +2,7 @@
 // - 온라인: eco_* 호출 → 성공하면 state.coins = 서버 값
 // - 혼자 하기(서버 없음): local() 로 브라우저 저장에서만 계산 (예전 방식)
 import { getSession, rpc } from './auth.js';
+import { RUBY_SHOWN } from './platform.js';
 import { normalizeMakeup } from './face.js';
 
 const ECO_ERR = {
@@ -16,7 +17,7 @@ const ECO_ERR = {
   not_started: '캐릭터를 먼저 만들어요',
   login: '서버에 연결되면 할 수 있어요',
   wrong_step: '📐 방은 순서대로만 넓힐 수 있어요',
-  ruby_not_ready: '💎 루비 결제는 곧 열려요',
+  ruby_not_ready: RUBY_SHOWN ? '💎 루비 결제는 곧 열려요' : '지금은 💰 코인으로 살 수 있어요', // 📱 iOS 앱은 루비 말 안 함
   need_online: '서버에 연결되면 할 수 있어요',
 };
 export const ecoErrText = (e) => ECO_ERR[e] || '잠시 뒤 다시 해 주세요 🥲';

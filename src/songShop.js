@@ -4,6 +4,7 @@
 // - 💎 루비 곡 칸: tier 'ruby' 곡을 SONGS 에 넣으면 칸에 나옴 (지금은 '준비 중' 카드만)
 // - 서버 홈피 bgm 은 bgm_01~12 만 받음 → 새 곡도 그 안에서 번호를 씀 (07~12 남음)
 import './themeShop.css';
+import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 곡 칸 숨김
 import { getSession, rpc } from './auth.js';
 import { pay, isOnline, ecoErrText } from './eco.js';
 import { esc } from './phoneKit.js';
@@ -68,7 +69,7 @@ export async function openSongShop(game, focusId) {
     let btns = `<button data-a="pv" data-v="${s.id}">${playing ? '⏹ 그만 듣기' : '🎧 미리 듣기'}</button>`;
     if (has) btns += cur ? '<button class="ts-on" disabled>✅ 홈피 곡</button>' : `<button class="main" data-a="use" data-v="${s.id}">홈피에 걸기</button>`;
     else if (s.tier === 'coin') btns += `<button class="main" data-a="buy" data-v="${s.id}">💰 ${s.price.toLocaleString()} 구매하기</button>`;
-    else if (s.tier === 'ruby') btns += '<button class="main" disabled title="루비 준비 중">💎 구매하기</button>';
+    else if (s.tier === 'ruby' && RUBY_SHOWN) btns += '<button class="main" disabled title="루비 준비 중">💎 구매하기</button>';
     return `<div class="ts-card ${cur ? 'on' : ''} ${has ? '' : 'locked'}" ${focusId === s.id ? 'data-focus' : ''}>
       <div class="ts-sw" style="--a:#ffb3d9;--b:#fff0f7;--c:#ffd1e6"><span class="ts-em">${playing ? '🎶' : s.emoji}</span>${has ? '' : '<span class="ts-lock">🔒</span>'}</div>
       <b>${esc(s.name)}</b><small>${esc(s.desc)}${s.tier === 'free' ? ' · 무료' : ''}</small>
@@ -77,12 +78,13 @@ export async function openSongShop(game, focusId) {
   const paint = () => {
     const coin = SONGS.filter((s) => s.tier !== 'ruby');
     const ruby = SONGS.filter((s) => s.tier === 'ruby');
+    const rubyBlock = RUBY_SHOWN;
     el.innerHTML = `<div class="ts-box">
       <div class="ts-head"><b>🎵 홈피 곡 상점</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}</span><button class="ts-x" data-a="close">✕</button></div>
       <div class="ts-note">산 곡은 내 방 배경음악으로 걸 수 있어요. 친구가 내 방에 오면 이 곡이 나와요 🎶 · 🎧 사기 전에 18초 들어 봐요</div>
       <div class="ts-grid">${coin.map(card).join('')}</div>
-      <div class="ts-note" style="margin-top:12px">💎 루비 곡</div>
-      <div class="ts-grid">${ruby.map(card).join('') || '<div class="ts-card locked"><div class="ts-sw" style="--a:#d9c2ff;--b:#f6f0ff;--c:#e6d6ff"><span class="ts-em">💎</span></div><b>스트릿 갸루 곡</b><small>곧 들어와요</small></div>'}</div>
+      ${rubyBlock ? `<div class="ts-note" style="margin-top:12px">💎 루비 곡</div>
+      <div class="ts-grid">${ruby.map(card).join('') || '<div class="ts-card locked"><div class="ts-sw" style="--a:#d9c2ff;--b:#f6f0ff;--c:#e6d6ff"><span class="ts-em">💎</span></div><b>스트릿 갸루 곡</b><small>곧 들어와요</small></div>'}</div>` : ''}
       ${st.msg ? `<div class="ts-msg">${st.msg}</div>` : ''}</div>`;
   };
   el.onclick = async (e) => {

@@ -5,6 +5,7 @@
 //   소품(roomItems theme 칸)이나 사진이 하나라도 없으면 구매 잠금 · 💰 20,000 (💎 루비는 준비 중) · hidden 테마는 안 보임 · soon = '곧 나와요'
 // 그림 없는 테마는 ⚠️ 임시로 색(--hp-*) + 방 배경 그림만 색 필터 (room2d.setThemeTint) — 그림 오면 themes.js 에 art: true
 import './themeShop.css';
+import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 표시 숨김
 import { THEME_LIST, THEME_PRICE, FREE_THEMES, themeOf } from './themes.js';
 import { ROOM_ITEMS, inWinter } from './roomItems.js';
 import { getSession, rpc } from './auth.js';
@@ -133,7 +134,7 @@ let shopEl = null;
 const TABS = [
   ['free', '무료'],
   ['coin', '💰 코인 테마'],
-  ['premium', '💎 고급 테마'],
+  ['premium', RUBY_SHOWN ? '💎 고급 테마' : '✨ 고급 테마'],
 ];
 
 export async function openThemeShop(game, focusId) {
@@ -153,7 +154,7 @@ export async function openThemeShop(game, focusId) {
     if (st.tab === 'premium') probePhotos(list.flatMap((t) => t.demo || []), () => shopEl === el && paint());
     box.innerHTML = `<div class="ts-head"><b>🎨 테마</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}</span><button class="ts-x" data-a="close" aria-label="닫기">✕</button></div>
       <div class="ts-tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      ${st.tab === 'premium' ? '<p class="ts-note">💎 고급 테마는 방 그림 + 🎁 테마 전용 보너스 소품 5개 세트예요. 사진을 넘겨 보고, [사용해 보기]로 1분 동안 내 방에 입혀 봐요!</p>' : ''}
+      ${st.tab === 'premium' ? '<p class="ts-note">' + (RUBY_SHOWN ? '💎' : '✨') + ' 고급 테마는 방 그림 + 🎁 테마 전용 보너스 소품 5개 세트예요. 사진을 넘겨 보고, [사용해 보기]로 1분 동안 내 방에 입혀 봐요!</p>' : ''}
       <div class="ts-grid">${list.map((t) => card(t)).join('')}</div>
       ${st.msg ? `<div class="ts-msg">${st.msg}</div>` : ''}
       <p class="ts-foot">테마 = 홈피 색 + 방 벽지·바닥${st.tab === 'premium' ? ' · 사진은 게임 안에서 찍은 화면이에요' : ''}</p>`;
@@ -176,9 +177,9 @@ export async function openThemeShop(game, focusId) {
       btns = `<button class="main" data-a="buy" data-v="${t.id}">구매하기</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`; // 12/13: 두 버튼만
     } else if (t.tier === 'premium') {
       const ready = premiumReady(t);
-      status = `💎${t.ruby || 20} / 💰${priceOf(t).toLocaleString()}`;
+      status = RUBY_SHOWN ? `💎${t.ruby || 20} / 💰${priceOf(t).toLocaleString()}` : `💰${priceOf(t).toLocaleString()}`;
       btns = ready
-        ? `<button class="main" data-a="buy" data-v="${t.id}">💰 ${priceOf(t).toLocaleString()} 구매하기</button><button disabled title="루비 준비 중">💎 ${t.ruby || 20} (준비 중)</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`
+        ? `<button class="main" data-a="buy" data-v="${t.id}">💰 ${priceOf(t).toLocaleString()} 구매하기</button>${RUBY_SHOWN ? `<button disabled title="루비 준비 중">💎 ${t.ruby || 20} (준비 중)</button>` : ''}<button data-a="try" data-v="${t.id}">사용해 보기</button>`
         : `<button class="main" disabled title="보너스 소품·사진 준비 중">🎁 준비 중</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`;
     } else {
       status = '🏆 시즌 주제상 보상';
