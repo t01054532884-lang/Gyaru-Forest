@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import { SHOT, shotState, shotLayout, runShot } from './shot.js'; // 📸 ?shot= 스토어 미리보기 장면 (test·admin만)
 import { buildWorld } from './world.js';
 import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf, REMOVABLE } from './avatar.js';
 import { createNPCs, updateNPCs } from './npcs.js';
@@ -98,7 +99,7 @@ scene.add(sun, sun.target);
 const faceLight = new THREE.DirectionalLight('#fff4f8', 0);
 scene.add(faceLight, faceLight.target);
 
-let state = loadGame() || newGame();
+let state = SHOT ? shotState(newGame()) : loadGame() || newGame(); // 📸 보여주기 장면은 가짜 데모 저장 (이 기기 저장은 안 건드림)
 state.makeup = normalizeMakeup(state.makeup); // 💄 예전 평평한 화장 저장 → 레이어 모양 (다시 결제 없음)
 state.maps ||= {};
 if (typeof state.energy !== 'number') state.energy = ENERGY.max;
@@ -138,6 +139,7 @@ function getMap(id) {
   return m;
 }
 let cur = getMap(state.mapId);
+if (SHOT) cur.room = shotLayout(); // 📸 꾸민 데모 방
 cur.root.visible = true;
 state.mapId = cur.id;
 const curNpcs = () => cur.npcs;
@@ -221,6 +223,7 @@ const game = {
     game.save();
   },
   save() {
+    if (SHOT) return; // 📸 보여주기 장면은 저장 안 함
     state.pos = [player.position.x, 0, player.position.z];
     state.mapId = cur.id;
     saveGame(state);
@@ -2197,6 +2200,7 @@ const clock = new THREE.Clock();
 let saveTimer = 0;
 // ── 🏠 2D 방 (CHAR2D): 3D 방 위에 2D 쿼터뷰 그림. 이동·충돌·방 서버는 3D 방 그대로 (칸 = 3D 1m 칸, x·z + 4)
 let r2Pending = false, r2Layout = null, myBubble = null, frameN = 0;
+let shotPeople = []; // 📸 보여주기 장면의 가짜 사람 (에리카)
 game.onMyChat = (text) => (myBubble = { text, until: performance.now() + 5000 });
 function walkCells(path) {
   waypoints = path.map(([x, z]) => new THREE.Vector3(x - 4, 0, z - 4));
@@ -2205,7 +2209,7 @@ function walkCells(path) {
 }
 function people2D() {
   const now = performance.now();
-  const out = [{ key: 'me', me: true, x: player.position.x + 4, z: player.position.z + 4, outfit: game.outfit(), label: state.name || '나', bubble: myBubble && now < myBubble.until ? myBubble.text : null }];
+  const out = [...shotPeople, { key: 'me', me: true, x: player.position.x + 4, z: player.position.z + 4, outfit: game.outfit(), label: state.name || '나', bubble: myBubble && now < myBubble.until ? myBubble.text : null }];
   if (net.peers) for (const p of net.peers.values()) {
     if (!p.group.visible) continue; // 차단한 사람
     let o = {};
@@ -2558,7 +2562,14 @@ window.__splashStep?.(40); // 게임 코드까지 불러옴
 tick();
 
 // ── 시작 ──────────────────────────────────────
-if (state.started && state.tut >= 1) {
+if (SHOT) {
+  // 📸 보여주기 장면: 서버 연결·튜토리얼·환영 안내 없이 바로 장면
+  game.mode = 'play';
+  game.refreshAvatar();
+  game.refreshNameTag();
+  game.ui.updateHUD();
+  runShot(game, { getPeopleExtra: (p) => (shotPeople = p) });
+} else if (state.started && state.tut >= 1) {
   game.mode = 'play';
   game.toast(`💖 ${state.name}, 다시 왔구나! ${state.day}일째`);
   goOnline();

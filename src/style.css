@@ -1053,3 +1053,6 @@ img.gi { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3e
 #camp-panel img.gi { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
 #btn-settings img.gi { width: 1.6em; height: 1.6em; vertical-align: -0.45em; }
 .feed-ic img.gi { width: 1.7em; height: 1.7em; }
+
+/* 📸 ?shot= 스토어 미리보기 장면 (src/shot.js): 튜토리얼 체크리스트·안내 숨김 */
+body.shot-mode #checklist, body.shot-mode #tut-arrow, body.shot-mode .tut-hint { display: none !important; }
