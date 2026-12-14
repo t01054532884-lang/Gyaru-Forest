@@ -86,10 +86,12 @@ const WEAR = {
   dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll', 'knit_onepiece', 'velvet_party'],
   shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels', 'buckle_boots', 'fur_ugg'],
   legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights'],
-  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack'],
-  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin'],
+  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack', 'gem_strap'],
+  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin', 'heart', 'flower', 'gem_earring', 'tiara', 'ruby_tiara', 'sunglasses'], // 퀘스트·만들기·옛 상점 7종 진짜 그림 (36번 12/15) — gem_strap 은 손 소품 자리라 hand
   neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf'],
 };
+// 색 고르기가 없는 소품(실제 색으로 그림): 흰·실버 부분이 mask 로 빠져도 염색하지 않음
+const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara', 'ruby_tiara', 'sunglasses']);
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
@@ -477,7 +479,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (neck && CLOTHES_FLAGS[neck.id]?.ear) item(9, 'neck', neck);
   if (o.acc?.id) {
     const p = real && (REAL.acc[o.acc.id] || REAL.items[o.acc.id]);
-    if (p) { if (front || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: p, color: REAL.acc[o.acc.id] ? '#ffffff' : o.acc.color || '#ffffff' }); }
+    if (p) { if (front || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: p, color: REAL.acc[o.acc.id] || ACC_TRUE.has(o.acc.id) ? '#ffffff' : o.acc.color || '#ffffff' }); }
     else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   }
   if (o.hand?.id) {

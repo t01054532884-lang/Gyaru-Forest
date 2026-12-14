@@ -1,0 +1,21 @@
+{
+  "name": "acc-tiara",
+  "kind": "acc",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-w1/edit-wear-acc-tiara.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 823,
+    "skin": 0,
+    "fixed": 13735,
+    "erase": 0
+  }
+}

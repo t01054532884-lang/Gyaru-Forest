@@ -119,7 +119,8 @@
     170,
     332
    ],
-   "src": "docs/art-ref/room/props/light-05.png"
+   "src": "docs/art-ref/room/props/light-05.png",
+   "back": "props/beanbag_back.webp"
   },
   {
    "id": "side_table_cake",
@@ -714,7 +715,8 @@
     99,
     304
    ],
-   "src": "docs/art-ref/room/props/launch-01.png"
+   "src": "docs/art-ref/room/props/launch-01.png",
+   "back": "props/chair_heart_back.webp"
   },
   {
    "id": "desk_pink",
@@ -901,7 +903,8 @@
     160,
     301
    ],
-   "src": "docs/art-ref/room/props/new1a-03.png"
+   "src": "docs/art-ref/room/props/new1a-03.png",
+   "back": "props/sofa_heart_back.webp"
   },
   {
    "id": "window_curtain",
@@ -1105,7 +1108,8 @@
     103,
     223
    ],
-   "src": "docs/art-ref/room/props/new2-03.png"
+   "src": "docs/art-ref/room/props/new2-03.png",
+   "back": "props/stool_vanity_back.webp"
   },
   {
    "id": "chair_gaming",
@@ -1122,7 +1126,8 @@
     117,
     324
    ],
-   "src": "docs/art-ref/room/props/new2-04.png"
+   "src": "docs/art-ref/room/props/new2-04.png",
+   "back": "props/chair_gaming_back.webp"
   },
   {
    "id": "showcase_dessert",
@@ -1428,7 +1433,8 @@
     200,
     368
    ],
-   "src": "garu-app/docs/art-ref/w-winter/props/sleigh_chair.png"
+   "src": "garu-app/docs/art-ref/w-winter/props/sleigh_chair.png",
+   "back": "props/sleigh_chair_back.webp"
   },
   {
    "id": "snowglobe",

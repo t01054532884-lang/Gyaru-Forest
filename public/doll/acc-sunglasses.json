@@ -1,0 +1,21 @@
+{
+  "name": "acc-sunglasses",
+  "kind": "acc",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-w1/edit-wear-acc-sunglasses.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 719,
+    "skin": 0,
+    "fixed": 16119,
+    "erase": 0
+  }
+}

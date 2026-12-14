@@ -1,0 +1,21 @@
+{
+  "name": "acc-gem_earring",
+  "kind": "acc",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/edits-w1/edit-wear-acc-gem_earring.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 483,
+    "skin": 16,
+    "fixed": 3484,
+    "erase": 0
+  }
+}
