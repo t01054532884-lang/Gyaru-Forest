@@ -190,6 +190,7 @@ export class OnlineNet {
   }
 
   addPeer(p) {
+    if (!p || p.uid === this.me) return; // 새로고침 직후 서버에 남은 내 옛 연결 — 내 방에 나를 한 명 더 그리지 않음
     if (this.peers.has(p.uid)) this.removePeer(p.uid);
     const group = createAvatar(p.outfit || {});
     group.position.set(p.x || 0, 0, p.z || 0);
