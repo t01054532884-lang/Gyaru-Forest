@@ -397,7 +397,7 @@ export class PeopleApp {
       <label class="gp-sec">모임 이름 <small>12자</small></label>
       <input class="gp-input" maxlength="12" placeholder="예: 과제지옥탈출단" value="${esc(st.name)}" />
       <div class="gp-sec">대표 이모지</div>
-      <div class="pp-pick emo">${EMOJIS.map((e) => `<button data-e="${e}">${e}</button>`).join('')}</div>
+      <div class="pp-pick emo">${EMOJIS.map((e) => `<button data-e="${e}" aria-label="${e}">${badgeImg({ emoji: e, color: st.color })}</button>`).join('')}</div>
       <div class="gp-sec">색</div>
       <div class="pp-pick col">${COLORS.map((c) => `<button data-c="${c}" style="background:${c}"></button>`).join('')}</div>
       ${edit ? '' : '<p class="gp-note">🫶 모임에서는 기록을 안 올려도 괜찮아요. 아무 표시도 남지 않아요.<br/>만들면 💬 모임 단체방이 자동으로 생겨요.</p>'}
@@ -405,8 +405,11 @@ export class PeopleApp {
     const input = s.querySelector('input');
     const paint = () => {
       const av = s.querySelector('.pp-preview .dm-av');
-      av.textContent = st.emoji;
+      // 🖼️ 목록·단체방과 같은 스티커 그림 (저장값은 이모지 그대로). 이모지·색이 바뀔 때만 다시 그림(이름 칠 때 깜빡임 없게)
+      const k = st.emoji + st.color;
+      if (av.dataset.k !== k) (av.dataset.k = k), (av.innerHTML = badgeImg(st));
       av.style.setProperty('--gc', st.color);
+      av.parentElement.style.setProperty('--gc', st.color); // 색 칩 → 미리보기 배경 (모임 화면 위 배경과 같은 색)
       s.querySelector('.pp-preview b').textContent = st.name || '모임 이름';
       s.querySelectorAll('[data-e]').forEach((b) => b.classList.toggle('on', b.dataset.e === st.emoji));
       s.querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === st.color));
