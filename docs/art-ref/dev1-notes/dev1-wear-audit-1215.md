@@ -53,3 +53,9 @@
 ## 4. 확인 안 된 것
 - 실제 게임 화면(WebGL)은 이 PC 브라우저 창에서 안 켜져서, 시트는 renderDoll 캔버스로만 만들었어요. 3D 캐릭터 머리 위 아이콘·NPC 화면은 관리자팀 확인이 필요해요.
 - hoop_big가 귀를 덮는 머리(hime·long)에서도 머리 위에 그려지는지는 C-faceacc-zoom에서 보면 귀걸이가 머리카락 위로 나와요. 의도(갸루 큰 링은 머리 밖으로 보이게)인지 기획 확인이 필요해요.
+
+## 5. E 앞모습 밑단·옆 선 조각 (12/15 2차, 관리자 요청)
+- 원인 ①: 옷 지우개가 옷 모양 딱 그만큼이라, 그보다 넓은 기본 흰 티의 테두리 선이 소매·어깨 옆에 남았어요 → 지우개를 기본 티 자리(맨살 아닌 곳)로만 20px 넓혔어요. 대상: knit_crop, cardigan_ribbon, off_shoulder, lace_blouse, corset_top, black_onepiece.
+- 원인 ②: knit_crop·cardigan_ribbon 그림에 밑단 아래 허리선(맨배 테두리)이 같이 그려져 있어서, 치마가 덮어도 그 위에 검은 끈처럼 보였어요 → 몸통 부분(x 352~672, 밑단 아래)만 하의 아래에 그려요(TOP_WAIST). 맨배가 보이는 low_jeans·cargo_mini 등에서는 허리선이 그대로 보여요.
+- 시트: audit/E-before.jpg · E-after.jpg (밝음·태닝), E-before-after-tan.jpg (나란히), E-after-bottoms.jpg (크롭 2종 × 하의 3 × 밝음·태닝·다리 소품)
+- 남은 것: 허리 양옆 작은 분홍 점(knit_crop, 예전부터 있음)
