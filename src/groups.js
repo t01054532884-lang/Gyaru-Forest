@@ -179,8 +179,9 @@ export class PeopleApp {
       body.querySelector('[data-a=nick]')?.addEventListener('click', () => this.phone.leaveThen(() => this.game.nickUI.open()));
       return;
     }
-    if (this.game.friends?.ready && !this.loadedOnce) {
-      this.loadedOnce = true;
+    // 친구 탭을 열 때마다 새로 받음(10초에 한 번까지) — 예전엔 처음 한 번만이라 상대가 수락해도 '보낸 신청 1 · 친구 0' 그대로였음
+    if (this.game.friends?.ready && Date.now() - (this.friendsAt || 0) > 10000) {
+      this.friendsAt = Date.now();
       this.game.friends.load().then(() => this.screen === s && this.tab === 'friends' && this.renderRoot());
       this.game.net?.requestPresence?.();
     }
