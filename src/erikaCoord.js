@@ -12,11 +12,13 @@ import { pay, isOnline } from './eco.js';
 import { startTrial, endTrial, trialActive } from './trial.js';
 import { esc } from './phoneKit.js';
 
-// ── 기본 프리셋 erika_v1 (28번 2장 표 그대로 — 판매 중인 비싸고 화려한 것만) ──
+// ── 기본 프리셋 erika_v1 (제작자 12/14 새 기준: "이쁜 머리 + 코인 비싼 것/루비 상품, 갸루스럽고 화려하게") ──
+// 옷 = 1년 내내 파는 것 중 칸마다 가장 비싸고 화려한 것 (겨울 한정 없음 → 1/7 에도 안 바꿔도 돼요) · 색 = 아트 가이드 핫핑크·블랙 + 호피
+// 루비 옷은 아직 게임에 없어요 (루비 = 고급 테마·방 넓히기·곡뿐) → 생기면 여기 넣고 카드에 💎 로 표시
 export const ERIKA_V1 = {
   skin: '#e0a47a', hair: '#fff3c4', hairStyle: 'side_wave', faceShape: 'vline',
   makeup: {
-    lens: { shape: 'big_glow', color: '#a8742a', big: 'xl', ring: 'dark' },
+    lens: { shape: 'glitter', color: '#ff6fb5', big: 'xl', ring: 'dark' }, // 글리터 렌즈 = 해금 150 (가장 비싼 렌즈)
     shadow: { shape: 'grad3', color: '#ff9ec4', amount: 80, dir: 'tail', pearl: 'sparkle' },
     liner: { shape: 'gyaru', color: '#1f1a1d', weight: 'bold' },
     lashes: { shape: 'gyarufull', lower: 'dolllow' },
@@ -29,13 +31,18 @@ export const ERIKA_V1 = {
     contour: { shape: 'both', amount: 100 },
     foundation: { shape: 'dewy' },
     mole: { shape: 'under' },
-    glitter: { shape: 'on', color: '#ffe58a', where: 'undereye' },
+    glitter: { shape: 'on', color: '#e8eef8', where: 'undereye' }, // 실버 글리터
     jewel: { shape: 'rhinestone_line' },
-    nail: { shape: 'stiletto', color: '#ff3d7f', art: 'rhinestone', len: 'long', artc: 'gold' },
-    piercing: { shape: 'ear_triple', face: 'noface' },
+    nail: { shape: 'stiletto', color: '#ff3d7f', art: 'rhinestone', len: 'long', artc: 'silver' }, // 핫핑크 롱 스틸레토 + 실버 라인스톤
+    piercing: { shape: 'ear_triple', face: 'nose_stud' },
   },
-  dress: { id: 'velvet_party' }, legs: { id: 'fishnet' }, shoes: { id: 'buckle_boots' },
-  hand: { id: 'chain_bag' }, acc: { id: 'tiara_heart' }, neck: { id: 'pearl_necklace' },
+  top: { id: 'fur_collar_jacket', color: '#2b2230' }, // 퍼 카라 숏재킷 180 · 블랙
+  bottom: { id: 'fur_mini', color: '#ff7fbf' }, // 퍼 미니 140 · 핑크
+  legs: { id: 'fishnet' }, // 망사 스타킹 70
+  shoes: { id: 'long_boots', color: '#2b2230' }, // 니하이 롱부츠 180 · 블랙
+  hand: { id: 'leopard_tote' }, // 호피 토트 160
+  acc: { id: 'tiara' }, // 티아라 500 (게임에서 가장 비싼 옷·잡화)
+  neck: { id: 'pearl_necklace', color: '#ffffff' }, // 진주 목걸이 120
 };
 const SLOTS = ['dress', 'top', 'bottom', 'legs', 'shoes', 'hand', 'acc', 'neck'];
 
