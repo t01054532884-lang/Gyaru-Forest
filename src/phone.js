@@ -10,6 +10,7 @@ import { giSoon } from './icons.js';
 import { DmApp } from './dm.js';
 import { openErikaCoord, warmOfficial } from './erikaCoord.js'; // 👗 에리카 코디 카드 (28번 2-6)
 import { KokGuide } from './kokGuide.js'; // 👆 콕 가이드 UI 틀 (27번 2-1)
+import { IOS_APP } from './platform.js'; // 📱 iOS 앱이면 판을 'ios' 로
 import { PeopleApp, NotiApp, takeLinksFromUrl, pendingJoin, pendingFriend, clearPendingFriend, friendAcceptText, notiItems, notiCount } from './groups.js';
 
 // [id, 이모지, 이름, 그림 아이콘] — 그림은 14번 아이콘, ui-dm·ui-haru·ui-noti·ui-official 은 그림이 오면 저절로 (없으면 이모지)
@@ -324,7 +325,7 @@ export class Phone {
     // 📵 접속하면 내 판(web·ios·android·toss)을 서버에 한 번 남김 → 토스 판 친구에게 DM 안 보내게 (schema-28)
     if (net?.opts && this.api?.setPlatform && !this.platformSent) {
       this.platformSent = true;
-      this.api.setPlatform(FLAVOR);
+      this.api.setPlatform(IOS_APP ? 'ios' : FLAVOR); // 웹 빌드를 iOS 앱에 넣어도 ios 로
     }
     if (net?.opts && !this.offWarm) {
       this.offWarm = true; // 공식(에리카) uid 미리 받기 — 프로필 카드에 [👗 코디 보기]

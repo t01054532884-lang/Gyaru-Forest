@@ -103,6 +103,17 @@ check('보내기 취소 정리 예약', store.get('unsentNext') > NOW);
 NOW = store.get('unsentNext'); await room.alarm();
 check('7일 뒤 지움', store.get('m:' + String(mySeq).padStart(9, '0')).gone === true);
 
+// 7b. 📱 iOS 앱(앱스토어 3.1.1): ios 표시로 보내면 에리카 답에서 루비 말 빠짐 · 웹은 그대로
+NOW += 11 * 60000; await say(wsU, '루비 충전 어떻게 해?');
+NOW = store.get('erika').pending.due; await room.alarm(); NOW = store.get('erika')?.pending?.due ?? NOW; await room.alarm();
+check('웹: 루비 FAQ 그대로', /루비/.test(lastMsg().text), lastMsg().text.slice(0, 30));
+NOW += 11 * 60000; await room.webSocketMessage(wsU, JSON.stringify({ type: 'send', cid: 'ios1', kind: 'text', text: '루비 충전 어떻게 해?', ios: true }));
+check('iOS: 예약에 ios 표시', store.get('erika').pending.ios === true);
+NOW = store.get('erika').pending.due; await room.alarm(); NOW = store.get('erika')?.pending?.due ?? NOW; await room.alarm();
+check('iOS: 답에 루비 말 없음 · 코인 안내', lastMsg().from === OFF && !/루비|💎/.test(lastMsg().text) && /코인/.test(lastMsg().text), lastMsg().text.slice(0, 40));
+const inbIos = calls.filter((c) => c.fn === 'official_inbox_add').at(-1);
+check('iOS: 문의함 auto_reply 에도 루비 없음', !inbIos || inbIos.b.faq_id !== 'ruby' || !/루비/.test(inbIos.b.auto_reply || ''));
+
 // 8. 일반 1:1 방(공식 아님)은 지금처럼 막음
 await storage.put('members', [{ uid: U }, { uid: '00000000-0000-0000-0000-000000000002' }]);
 sent.user.length = 0; NOW += 5000;
