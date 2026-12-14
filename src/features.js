@@ -18,6 +18,7 @@ const BASE = {
   externalLinks: false, // 외부 링크
   kakaoInvite: false, // 카톡 초대
   kakaoLogin: false, // 카카오 로그인 — Supabase에 카카오 키를 넣은 뒤 관리자팀이 서버 스위치로 켬
+  tossLogin: false, // 💙 토스 로그인 — 앱인토스 판만 (Worker /auth/toss, schema-49). 점검: ?ff=tossLogin:1 (웹에선 버튼만 보임)
   appleLogin: false, // Apple 로그인 — App Store 출시 필수(4.8), Apple 개발자 키를 넣은 뒤 켬
   friendInvite: true, // 💌 친구 초대 링크 공유 (schema-20)
   tossNoDm: false, // 📵 토스 판 친구에게 DM·모임 초대 막기 (schema-28) — 12/8 토스도 DM 켜면서 끔 (서버 막기는 schema-30에서 풂)
@@ -27,15 +28,15 @@ const FLAVORS = {
   web: {},
   ios: {},
   android: {},
-  toss: { dm_photo: false }, // 앱인토스: 12/8 제작자 결정 — 앱인토스도 만 19세 이상이라 DM·방 채팅·모임 켬. 사진은 앨범 권한(permissions) 넣기 전까지 끔
+  toss: { dm_photo: false, tossLogin: true }, // 앱인토스: 12/8 제작자 결정 — 앱인토스도 만 19세 이상이라 DM·방 채팅·모임 켬. 사진은 앨범 권한(permissions) 넣기 전까지 끔
 };
 // 🔒 판마다 서버 설정 표로도 못 켜는 것 (앱에서 아직 안 되는 것 — 되면 여기서 지움)
 //  · 카카오 로그인: 앱에서는 로그인 뒤 앱으로 돌아오는 길(딥링크)을 아직 안 만듦 → 앱은 게스트(+나중에 Apple/토스 로그인)
 //  · 앱인토스: 로그인은 토스 로그인만 허용 · 외부 링크·다른 앱 설치 유도 금지 → 친구 초대는 토스 링크(intoss://)로만 (src/tossShare.js)
 const LOCK = {
   web: {},
-  ios: { kakaoInvite: false }, // 카카오·Apple 로그인: 앱 안 브라우저 → com.gyaruvillage.app://auth 로 돌아옴 (auth.js)
-  android: { kakaoLogin: false, kakaoInvite: false },
+  ios: { kakaoInvite: false, tossLogin: false }, // 카카오·Apple 로그인: 앱 안 브라우저 → com.gyaruvillage.app://auth 로 돌아옴 (auth.js)
+  android: { kakaoLogin: false, kakaoInvite: false, tossLogin: false },
   toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, externalLinks: false },
 };
 const env = typeof import.meta !== 'undefined' ? import.meta.env || {} : {};

@@ -6,6 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { checkChat } from './filter.js';
 export { DmRoom } from './dm.js';
+import { tossLogin, tossUnlink } from './tossLogin.js'; // 💙 앱인토스 토스 로그인 (2팀, schema-49)
 import { VILLAGE_MAP, VILLAGE_ROOM, VILLAGE_CAP, CIRCLE_TTL_MS, toCircle, canSee, viaOf, circleDiff } from './village.js';
 
 const MAPS = new Set(['plaza', 'farm', 'mine', 'camp']);
@@ -51,6 +52,8 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
     if (url.pathname === '/health') return json({ ok: true });
+    if (url.pathname === '/auth/toss' && req.method === 'POST') return tossLogin(req, env);
+    if (url.pathname === '/auth/toss/unlink' && (req.method === 'GET' || req.method === 'POST')) return tossUnlink(req, env);
 
     // 휴대폰 문제 진단 기록 (기기 종류·오류·입력 이벤트만, 개인정보·입력 내용은 안 받음)
     if (url.pathname === '/log' && req.method === 'POST') {

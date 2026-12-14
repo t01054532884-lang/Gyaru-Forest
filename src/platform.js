@@ -4,4 +4,6 @@
 import { Capacitor } from '@capacitor/core';
 
 export const IOS_APP = import.meta.env.MODE === 'ios' || (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios');
+// 💙 앱인토스 판(vite --mode toss, VITE_FLAVOR=toss): 로그인은 토스 로그인만 (구글·카카오·Apple 숨김)
+export const TOSS_APP = import.meta.env.MODE === 'toss' || import.meta.env.VITE_FLAVOR === 'toss';
 export const RUBY_SHOWN = !IOS_APP; // 💎 루비 값·버튼·안내를 보여도 되는지
