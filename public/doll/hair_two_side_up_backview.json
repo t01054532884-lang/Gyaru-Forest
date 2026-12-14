@@ -1,0 +1,15 @@
+{
+  "style": "two_side_up",
+  "edit": "docs/art-ref/hair-29/v2/hair-two_side_up-back.png (688×1024 → B2 1696×2528, extract-layer 차이 뽑기 · 앞+뒤 합침)",
+  "st": 0.5411,
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 99.53
+  },
+  "hairRef": {
+    "v10": 0.761,
+    "v90": 1
+  }
+}

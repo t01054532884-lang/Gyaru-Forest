@@ -1,0 +1,44 @@
+{
+  "name": "hair_mori_curl",
+  "kind": "hair",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/hair-29/v2/hair-mori_curl-front.png (688×1024 → 1696×2528 늘림)",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "align": {
+    "scale": 1,
+    "tx": 0,
+    "ty": 0,
+    "overlap": 98.23
+  },
+  "hairRef": {
+    "v10": 0.737,
+    "v90": 1
+  },
+  "face": {
+    "headTop": 196,
+    "chin": 668,
+    "eyes": [
+      [
+        52,
+        152
+      ],
+      [
+        52,
+        152
+      ]
+    ]
+  },
+  "files": [
+    "C:/Users/t0105/AppData/Local/Temp/claude/c68cec7d87be9c19/d8a212f2-0211-4e37-8f88-f933dbe33cde/scratchpad/h4/f/hair_mori_curl_front_mask.png",
+    "C:/Users/t0105/AppData/Local/Temp/claude/c68cec7d87be9c19/d8a212f2-0211-4e37-8f88-f933dbe33cde/scratchpad/h4/f/hair_mori_curl_front_fixed.png",
+    "C:/Users/t0105/AppData/Local/Temp/claude/c68cec7d87be9c19/d8a212f2-0211-4e37-8f88-f933dbe33cde/scratchpad/h4/f/hair_mori_curl_back_mask.png",
+    "C:/Users/t0105/AppData/Local/Temp/claude/c68cec7d87be9c19/d8a212f2-0211-4e37-8f88-f933dbe33cde/scratchpad/h4/f/hair_mori_curl_back_fixed.png"
+  ]
+}
