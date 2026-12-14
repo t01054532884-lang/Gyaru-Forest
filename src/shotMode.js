@@ -2,6 +2,8 @@
 //   ?shot=dm          갸루 폰 💬 DM: 미미와 갸루 말투 대화 + 오늘의 코디 사진 + 스티커
 //   ?shot=story       👀 스토리 구경하기 [🎀 모임] 탭: 모임 친구들 스토리 목록
 //   ?shot=story-view  모임 친구 스토리 한 장 크게 (1팀 보기 창)
+//   ?shot=groups      갸루 폰 👭 친구·모임 [🎀 모임] 탭: 모임 목록 (모임 배지)
+//   ?shot=group       모임 화면 한 장 (큰 모임 배지 + 멤버)
 // 데이터는 shotData.js 가짜 데모 — 화면에만 (서버 전송·저장 없음). 튜토리얼·토스트·콕 가이드는 숨김
 // 캡처 기준 402×874 (배율 3). 1팀 장면 이름(방·샵·에리카 테마)은 여기서 그냥 지나감
 import { dollCanvas } from './avatarArt.js';
@@ -10,7 +12,7 @@ import { shotPhotos } from './dmApi.js';
 import { SHOT_PHOTO } from './shotData.js';
 import { openStoryBrowse } from './storyBrowse.js';
 
-export const SHOTS_2 = ['dm', 'story', 'story-view'];
+export const SHOTS_2 = ['dm', 'story', 'story-view', 'groups', 'group'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 15000) => {
   for (let t = 0; t < ms; t += 150) {
@@ -88,6 +90,19 @@ export async function runShot(game, name) {
     if (ty) {
       ty.textContent = '미미가 입력 중…';
       ty.classList.add('on');
+    }
+    return;
+  }
+  if (name === 'groups' || name === 'group') {
+    const ph = game.phone;
+    ph.open();
+    ph.unmountCur?.();
+    ph.stack = [{ app: 'people', arg: { tab: 'groups' } }];
+    ph.render();
+    if (name === 'group') {
+      await until(() => document.querySelector('.gp-tabs'));
+      await wait(300);
+      ph.go('people', { group: 'g-1' });
     }
     return;
   }

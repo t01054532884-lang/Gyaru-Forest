@@ -1,7 +1,7 @@
 // 🖼️ 친구 얼굴·모임 배지·스토리 그림 (2팀 12/14 — 제작자: '도형·이모지 임시 그래픽은 그림으로')
 // · 얼굴: 그 사람의 지금 코디 종이인형(renderDoll)에서 얼굴만 잘라 둥근 아바타로
 //     나 = 지금 차림 · 가짜(mock/스크린샷) 친구 = 데모 코디 · 공식 = 에리카 코디 · 다른 사람 = 서버 profile_look (없으면 기본 몸)
-// · 모임 배지: public/ui/group-badge-<모양>.webp 가 있으면 그 그림, 없으면 여기서 그린 배지(호피 테두리·실버 링·모임 색·이름 첫 글자)
+// · 모임 배지: public/ui/group-badge-<모양>.webp 가 있으면 그 그림(틀 없이 스티커만), 없으면 여기서 그린 배지(호피 테두리·실버 링·모임 색·이름 첫 글자)
 // · 스토리 그림: 올린 사람 코디 전신 + 지금 하는 일 배경 (public/ui/story-bg-<pose>.webp 가 있으면 그 그림)
 // 쓰는 법: HTML 에 faceImg(uid) / badgeImg(group) 를 넣으면, 화면에 붙는 순간 알아서 그림을 채워요 (MutationObserver)
 import { renderDoll } from './paperdoll.js';
@@ -236,7 +236,8 @@ function fill(root) {
       const m = im.dataset.badge, own = () => (im.src = badgeUrl(m, im.dataset.bc, im.dataset.bn));
       if (ART_MISSING.has(m)) own();
       else {
-        im.onerror = () => (ART_MISSING.add(m), (im.onerror = null), own());
+        im.onerror = () => (ART_MISSING.add(m), (im.onerror = null), (im.onload = null), own());
+        im.onload = () => ((im.onload = null), im.classList.add('art'));
         im.src = `/ui/group-badge-${m}.webp`;
       }
     }
@@ -247,6 +248,9 @@ img.av-face,img.av-badge{width:100%;height:100%;display:block;border-radius:50%;
 img.av-badge{object-fit:contain}
 .dm-av:has(> img.av-face),.dm-av:has(> img.av-badge){padding:0;overflow:hidden}
 .dm-av.grp:has(> img.av-badge){background:transparent;box-shadow:none;border:none;border-radius:50%}
+/* 그림 배지(갸루 스티커, 흰 다이컷 테두리)는 둥근 틀·자르기 없이 스티커만 */
+img.av-badge.art{border-radius:0}
+.dm-av.grp:has(> img.av-badge.art){overflow:visible;border-radius:0;background:transparent;box-shadow:none;border:none}
 img.av-badge.av-mini{width:18px;height:18px;display:inline-block;vertical-align:-4px;margin-right:3px}
 `;
 export function initAvatarArt(g) {

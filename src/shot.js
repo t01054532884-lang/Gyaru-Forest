@@ -12,7 +12,7 @@ import { DEFAULT_MAKEUP } from './face.js';
 import { setStageCrop } from './dollStage.js';
 import { room2d } from './room2d.js';
 
-const SCENES = new Set(['room', 'shop-outfit', 'shop-nail', 'shop-lens', 'erika-theme', 'dm', 'story', 'story-view']);
+const SCENES = new Set(['room', 'shop-outfit', 'shop-nail', 'shop-lens', 'erika-theme', 'dm', 'story', 'story-view', 'groups', 'group']);
 // 데모 저장(갸루나나·꾸민 방·저장 안 함·서버 안 붙음)을 쓰는 장면 — 2팀 dm·story·story-view 도 같이 씀 (2팀 장면 자체는 shotMode.js)
 export const SHOT1 = SCENES.has(SHOT) ? SHOT : null;
 
