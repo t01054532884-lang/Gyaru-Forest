@@ -373,9 +373,15 @@ export class DmApp {
   async fillPhotos(list) {
     if (!this.api.resolvePhotos) return;
     const id = this.openThread;
-    if (!(await this.api.resolvePhotos(list)) || this.openThread !== id) return;
-    for (const x of this.msgs) if (x.photo && !x.photo.url) x.photo = { ...x.photo, url: this.api.photoUrl(x.photo) };
-    this.paint();
+    await this.api.resolvePhotos(list); // 새로 받은 게 없어도(이미 기억한 서명 주소) 아래에서 채움 — 예전엔 false 면 그냥 나가서 방을 다시 열면 '만료된 사진'
+    if (this.openThread !== id) return;
+    let n = 0;
+    for (const x of this.msgs)
+      if (x.photo && !x.photo.url && !x.photo.expired) {
+        const url = this.api.photoUrl(x.photo);
+        if (url) (x.photo = { ...x.photo, url }), n++;
+      }
+    if (n) this.paint();
   }
 
   markRead() {
@@ -433,7 +439,7 @@ export class DmApp {
         const url = x.local || x.photo?.url;
         const img = url && !x.photo?.expired ? `<img src="${esc(url)}" alt="${x.kind === 'roomshot' ? '방 사진' : '사진'}" style="aspect-ratio:${x.photo?.w || 4}/${x.photo?.h || 5}" />` : '<div class="dm-expired">🕰️ 만료된 사진</div>';
         const visit = x.kind === 'roomshot' && x.room
-          ? `<div class="dm-card-foot">🏠 ${esc(x.room.nick || x.nick)}의 룸${x.room.can_visit || x.room.owner === me ? `<button data-visit="${esc(x.room.owner)}" data-nick="${esc(x.room.nick || x.nick)}">🏠 놀러 가기</button>` : ''}</div>` : '';
+          ? `<div class="dm-card-foot">🏠 ${esc(x.room.nick || x.nick)}의 룸${x.room.owner && x.room.can_visit !== false ? `<button data-visit="${esc(x.room.owner)}" data-nick="${esc(x.room.nick || x.nick)}">🏠 놀러 가기</button>` : ''}</div>` : '';
         body = `<div class="dm-card ${x.kind}">${img}${visit}</div>`;
       } else body = `<div class="dm-bub">${esc(x.text)}</div>`;
       const reacts = Object.entries(x.reactions || {}).filter(([, n]) => n > 0);
