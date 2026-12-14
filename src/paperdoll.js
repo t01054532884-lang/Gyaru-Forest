@@ -95,7 +95,7 @@ const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara'
 // 🔍 확대용 고해상도 앞머리 (기획 33 3차, server/tools/hair-zoom.mjs → face_zoom_<id>_{mask,fixed} 2048×3072)
 //   메이크업 확대 화면(renderDoll zoom)에서만, 지금 앞머리 위에 덮어 그림 (정수리·묶음은 지금 그림이 그대로 덮음)
 //   long 은 앞머리 모양(가운데 가르마)이 게임 그림(옆으로 넘김)과 달라 보류 — 다시 받으면 여기 넣기
-const ZOOM_HAIR = new Set(['high_pony']);
+const ZOOM_HAIR = new Set(['high_pony', 'twin', 'bob', 'hime', 'side_pony', 'wolf', 'bun', 'mori_curl', 'side_wave', 'two_side_up', 'updo']); // 41번 확대 앞머리 11종 (12/15)
 export const hasZoomHair = (o) => ZOOM_HAIR.has(o?.hairStyle); // 2배로 그리면 느려서(폰 약 4배) 확대용 앞머리가 있을 때만
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
