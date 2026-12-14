@@ -445,9 +445,10 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (front) {
     if (real) {
       // 6 얼굴: 눈 아래 화장(볼·눈썹·섀도) → 7 눈 표정 그림(홍채 = 렌즈 색) → 화장 위(립·포인트)
-      L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'aegyo'] });
       // 눈 모양: 기본 표정일 때만 (웃음·윙크 그림은 아직 한 가지 = 몸 eyes_smile/wink) — 홍채 = 기본 홍채 마스크를 모양 자리로
       const eyeId = facePart(o, 'eyes'), eyeShape = expr === 'basic' && !!FACE_PARTS.eyes.list[eyeId]?.white; // 12/13: 보통 눈(기본)도 새 그림
+      const eye = eyeShape ? eyeGeo(eyeId) : null; // 라인·속눈썹·애교살을 실제 눈 자리에 (12/14)
+      L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'aegyo'], eye });
       const iris = eyeShape ? FACE_PARTS.eyes.list[eyeId].iris : null;
       if (eyeShape) {
         if (FACE_PARTS.eyes.list[eyeId].white) L.push({ n: 6, name: 'eyeWhite', part: { fixed: `/doll/face-eyes-${eyeId}_white.png` } }); // 칠한 흰자 (홍채 밑)
@@ -461,7 +462,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
       const mk = withDefault(o.makeup);
       const eyeFx = expr === 'basic' ? [...(['basic', 'none'].includes(mk.liner.shape) ? [] : ['liner']), ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes']), 'lensfx'] : [];
-      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris }); // 입술 그림이 있으면 립 색은 그 그림 회색에
+      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris, eye }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
   } else if (real && REAL.backview[hs]) {
@@ -488,12 +489,12 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
 
 // 얼굴(메이크업 v2) 캔버스 → 템플릿 눈 위치에 맞춤. 큰 그림은 2배(1024) 얼굴, 작은 그림은 512 얼굴(작은 얼굴 보정)
 const faceCanvases = {};
-function faceCanvas(makeup, big, expr, stages, iris) {
+function faceCanvas(makeup, big, expr, stages, iris, eye) {
   const k = big ? 'big' : 'small';
   const c = (faceCanvases[k] ||= document.createElement('canvas'));
   c.width = FW * (big ? 2 : 1);
   c.height = FH * (big ? 2 : 1);
-  drawFace(c, makeup, stages ? { only: stages, iris } : {});
+  drawFace(c, makeup, stages ? { only: stages, iris, eye } : {});
   if (!stages && (expr === 'wink' || expr === 'smile')) {
     // 표정 자리표시: 웃음 = 두 눈 ^^, 윙크 = 오른눈만 ^
     const x = c.getContext('2d');
@@ -562,6 +563,17 @@ function lensLayer(TW, TH, design, hl, color, wink) {
   return c;
 }
 const FACE_X = EYES.L[0] - 142 * FACE_S, FACE_Y = EYES.L[1] - 220 * FACE_S;
+// 👁️ 눈 모양 그림의 흰자 자리 (public/doll/face-parts.json, 템플릿 좌표 [cx, cy, w, h]) → 얼굴 좌표 [cx, cy, rx, ry]
+//   rx·ry 는 흰자보다 조금 크게 = 윗눈꺼풀 선 위에 라인이 얹힘
+const EYE_BOX = {
+  normal: [[416, 512, 117, 51], [606, 512, 117, 51]], clear: [[415.5, 513, 122, 51], [606.5, 513, 122, 51]],
+  small: [[417.5, 513, 114, 43], [604, 513, 113, 43]], big: [[413.5, 510.5, 140, 60], [607.5, 511, 140, 59]],
+  droopy: [[418.5, 511.5, 122, 48], [603, 512.5, 121, 48]], cat: [[419, 511, 119, 44], [600, 510.5, 117, 44]],
+};
+function eyeGeo(id) {
+  const b = EYE_BOX[id] || EYE_BOX.normal;
+  return b.map(([cx, cy, w, h]) => [(cx - FACE_X) / FACE_S, (cy - FACE_Y) / FACE_S, (w / 2 / FACE_S) * 1.03, (h / 2 / FACE_S) * 1.12]);
+}
 
 // 👀 큰 눈: 얼굴 캔버스에서 눈 둘레(눈썹 아래 ~ 애교살)만 잘라 눈 가운데 기준 EYE_ZOOM 배로 다시 그림
 const EYE_ZOOM = 1.55; // 실제 기본 몸의 큰 눈 크기에 맞춤
@@ -718,7 +730,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (l.name === 'face') {
       // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림
       const stages = l.stages && (expr === 'smile' && withDefault(outfit?.makeup).lip.shape === 'basic' ? l.stages.filter((x) => x !== 'lip') : l.stages);
-      const fc = faceCanvas(outfit?.makeup, big, expr, stages, l.iris);
+      const fc = faceCanvas(outfit?.makeup, big, expr, stages, l.iris, l.eye);
       ctx.drawImage(fc, ox + FACE_X * s, oy + FACE_Y * s, FW * FACE_S * s, FH * FACE_S * s);
       if (!l.stages) {
         bigEyes(ctx, fc, s, ox, oy);

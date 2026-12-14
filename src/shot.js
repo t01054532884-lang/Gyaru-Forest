@@ -8,6 +8,7 @@
 // 메인(gyaru-forest.pages.dev)·iOS·토스판에서는 꺼짐 (shotFlag.js)
 import { SHOT } from './shotFlag.js'; // 켜는 조건 (test·admin·개발만, 메인·iOS·토스는 꺼짐) — 2팀과 같이 씀
 import { ERIKA_V1 } from './erikaCoord.js';
+import { DEFAULT_MAKEUP } from './face.js';
 import { setStageCrop } from './dollStage.js';
 import { room2d } from './room2d.js';
 
@@ -22,6 +23,14 @@ const ME_MAKEUP = {
   lens: { shape: 'glitter', color: '#8fd3ff', big: 'xl', ring: 'dark' },
   lip: { ...ERIKA_V1.makeup.lip, color: '#ff3d7f' },
   nail: { shape: 'coffin', color: '#2b2230', art: 'rhinestone', len: 'long', artc: 'silver' },
+};
+// 렌즈 장면 (제작자 12/14 "얼굴이 너무 안 예쁨"): 진한 언더라인·큰 속눈썹·코 하이라이트·주얼 없이 렌즈가 잘 보이는 깔끔한 눈화장
+const LENS_MAKEUP = {
+  ...DEFAULT_MAKEUP,
+  liner: { shape: 'cat', color: '#1f1a1d', weight: 'thin' },
+  lashes: { shape: 'volume', lower: 'nolower' },
+  blush: { shape: 'round', color: '#ff9ec4', amount: 60, area: 'm' },
+  lip: { shape: 'glossy', color: '#ff6fb5', amount: 90, over: 'o0', inner: 'none', gloss: 'none' },
 };
 const ME_WEAR = [
   ['top', 'corset_top', '#2b2230'],
@@ -38,7 +47,7 @@ export function shotState(base) {
   const s = { ...base, started: true, tut: 99, tutDone: true, lookChosen: true, name: '갸루나나', coins: 12800, day: 12 };
   s.look = { ...base.look, ...ME_LOOK };
   if (SHOT1 === 'shop-lens') s.look.hairStyle = 'long'; // 얼굴 확대: 가장자리가 깔끔한 원래 긴 머리 그림 (새 헤어는 확대하면 머리 끝 픽셀이 보임)
-  s.makeup = ME_MAKEUP;
+  s.makeup = SHOT1 === 'shop-lens' ? LENS_MAKEUP : ME_MAKEUP;
   s.items = [];
   s.nextUid = 1;
   s.wear = { top: null, bottom: null, shoes: null, acc: null, hand: null, dress: null, legs: null, neck: null };
@@ -116,15 +125,16 @@ export async function runShot(game, { getPeopleExtra } = {}) {
     const n = game.nailShop;
     for (const [k, v] of [['shape', 'stiletto'], ['len', 'long'], ['color', '#ff3d7f'], ['art', 'rhinestone']]) n.set?.(k, v);
   } else if (SHOT1 === 'shop-lens') {
+    document.body.classList.add('shot-lens'); // 표정 버튼 숨김
     game.openMakeup();
     await wait(400);
     const mp = game.makeupPanel;
     mp.tab = 'lens';
     mp.render();
     setStageCrop([332, 372, 360, 351]); // 두 눈 + 앞머리·볼까지 (렌즈 확대 270 보다 덜 당김)
-    mp.change((l) => Object.assign(l, { shape: 'glitter', color: '#ff6fb5', big: 'l', ring: 'noring' })); // 글리터 렌즈 (관리자팀 12/14)
+    mp.change((l) => Object.assign(l, { shape: 'heart', color: '#ff6fb5', big: 'l', ring: 'noring' })); // 무늬가 잘 보이는 하트 렌즈 (관리자팀 12/14: 글리터는 은은함)
     await wait(300);
-    [...(mp.el?.querySelectorAll('.on') || [])].find((b) => b.textContent.includes('글리터'))?.scrollIntoView({ block: 'center' }); // 고른 렌즈가 보이게
+    [...(mp.el?.querySelectorAll('.on') || [])].find((b) => b.textContent.includes('하트'))?.scrollIntoView({ block: 'center' }); // 고른 렌즈가 보이게
   }
   document.body.dataset.shotReady = '1'; // 캡처 쪽에서 기다릴 표시
 }
