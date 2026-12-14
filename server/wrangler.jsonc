@@ -4,7 +4,8 @@
   // 💙 토스 로그인(docs/toss-login-setup.md): npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY · npx wrangler secret put TOSS_UNLINK_BASIC
   //    mTLS: npx wrangler mtls-certificate upload --cert <이름>_public.crt --key <이름>_private.key --name toss-login
   //    → 나온 certificate_id 로 아래 주석을 풀어요 (없으면 /auth/toss 는 not_ready)
-  // "mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "<업로드 후 나온 id>" }],
+  // mTLS 인증서 gyaru-village-worker (2028-01-08 만료, 12/14 업로드)
+  "mtls_certificates": [{ "binding": "TOSS_MTLS", "certificate_id": "ede940b9-f1e6-4f8a-9166-b70aadba2c7a" }],
   "name": "gyaru-forest-plaza",
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
