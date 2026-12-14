@@ -1061,3 +1061,38 @@ body.shot-mode #checklist, body.shot-mode #tut-arrow, body.shot-mode .tut-hint {
 #shot-theme-tag span { font-size: 20px; font-weight: 900; }
 #shot-theme-tag small { font-size: 11px; color: #e8eef8; }
 body.shot-lens .ds-expr { display: none !important; }
+
+/* 📱 오른쪽 위 버튼 정리 (제작자 12/15, 토스 모바일) — 👥 접속자 버튼 없앰(친구는 💗·갸루 폰 '친구'로)
+   폰: 첫째 줄 [📖 스토리 올리기 · 💗 · ?] / 방에서는 둘째 줄 [⚙️ · 💬 방 채팅] / 그 아래 미니맵·이동
+   → 하단 바 위 '내 홈피·가든'(room-bar) 줄을 ⚙️·채팅이 가리지 않게 */
+#btn-people { display: none !important; }
+@media (max-width: 760px) {
+  #hud .top-right { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; justify-items: end; align-items: center; gap: 6px; }
+  #hud .top-right #btn-story { grid-row: 1; grid-column: 1; }
+  #hud .top-right #btn-friends { grid-row: 1; grid-column: 2; }
+  #hud .top-right #btn-help { grid-row: 1; grid-column: 3; width: 36px; height: 36px; padding: 0; }
+  #hud .top-right #minimap-btn { grid-row: 3; grid-column: 1 / -1; }
+  #hud .top-right #travel-btn { grid-row: 4; grid-column: 1 / -1; }
+  #hud .top-right #btn-friends { height: 36px; }
+  #hud .top-right #btn-story { height: 36px; }
+  /* 방: 둘째 줄 자리 비워 두고 ⚙️·채팅 알약을 거기에 (fixed) */
+  body.in-room #hud .top-right::before, body.in-other-room #hud .top-right::before { content: ''; grid-row: 2; grid-column: 1 / -1; height: 36px; }
+  body.ribbon.in-room #btn-settings, body.ribbon.in-other-room #btn-settings { top: calc(12px + 42px + env(safe-area-inset-top, 0px)); bottom: auto; left: auto; right: calc(12px + 112px + 6px); width: 36px; height: 36px; }
+  body.ribbon.in-room #chat.collapsed, body.ribbon.in-other-room #chat.collapsed { top: calc(12px + 42px + env(safe-area-inset-top, 0px)); bottom: auto; left: auto; right: 12px; width: 112px; height: 36px; }
+  body.ribbon.in-room #chat.collapsed .chat-head, body.ribbon.in-other-room #chat.collapsed .chat-head { padding: 0 10px; height: 100%; box-sizing: border-box; }
+  body.ribbon.in-room #chat.collapsed #chat-status, body.ribbon.in-other-room #chat.collapsed #chat-status { display: none; }
+}
+@media (max-width: 760px) {
+  body.ribbon.in-room #chat.collapsed .chat-head::after, body.ribbon.in-other-room #chat.collapsed .chat-head::after { display: none; }
+  body.ribbon.in-room #btn-settings img.gi, body.ribbon.in-other-room #btn-settings img.gi { width: 24px; height: 24px; vertical-align: middle; }
+  body.ribbon.in-room #btn-settings, body.ribbon.in-other-room #btn-settings { padding: 0; display: flex; align-items: center; justify-content: center; }
+}
+@media (max-width: 760px) {
+  /* 첫째 줄(📖·💗·?)이 왼쪽 상태 카드와 겹치지 않게: 카드 폭 상한 + 긴 방 이름은 … (375px 폰 확인) */
+  body.in-room #hud .card.stats, body.in-other-room #hud .card.stats { max-width: calc(100vw - 207px); box-sizing: border-box; }
+  body.in-room #hud-name, body.in-other-room #hud-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 400px) {
+  #hud .top-right #btn-story { padding: 3px 7px 3px 4px; font-size: 11px; gap: 2px; }
+  #hud .top-right #btn-story img.gi { width: 1.5em; height: 1.5em; }
+}

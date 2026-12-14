@@ -13,7 +13,7 @@ export const THEME_LIST = [
   { id: 'ribbon_pink', name: '리본 핑크', emoji: '🎀', tier: 'free', art: true, colors: ['#ff4fa0', '#fff8fb', '#ffd1e6', '#3a2a33'] },
   { id: 'y2k_glitter', name: 'Y2K 반짝이', emoji: '💿', tier: 'free', art: true, colors: ['#6aa8ff', '#f2f8ff', '#c9e2ff', '#2a3550'] },
   // 🎄 기획 30번: 초록 필터라 고급 → 무료 (1/6 시즌이 끝나면 무료 탭 맨 뒤 — themeShop 이 정렬)
-  { id: 'xmas_gyaru', name: '크리스마스 갸루', emoji: '🎄', tier: 'free', colors: ['#e23b4b', '#f6fff7', '#c8ecd0', '#1d3a26'], filter: 'saturate(1.2) hue-rotate(95deg) brightness(0.95)', desc: '눈 내림 · 트리', seasonEnd: '01-06' },
+  { id: 'xmas_gyaru', name: '크리스마스 갸루', emoji: '🎄', tier: 'free', colors: ['#e23b4b', '#f6fff7', '#c8ecd0', '#1d3a26'], filter: 'saturate(1.2) hue-rotate(95deg) brightness(0.95)', desc: '레드·그린 벽지', seasonEnd: '01-06' }, // 12/15 제작자: 무료 테마는 색·벽지만 (눈 내림·광장 트리는 테마가 아니라 겨울 시즌 기능 — 설정에서 끔)
   { id: 'summer_tan', art: true, name: '썸머 태닝', emoji: '🌺', tier: 'coin', price: THEME_PRICE, colors: ['#ff8a3d', '#fff4e6', '#ffd2a8', '#5a3218'], filter: 'sepia(0.35) saturate(1.35) hue-rotate(-12deg)' },
   { id: 'cherry_retro', art: true, name: '체리 레트로', emoji: '🍒', tier: 'coin', price: THEME_PRICE, colors: ['#e0243b', '#fff3f1', '#ffc1c7', '#4a1620'], filter: 'saturate(1.45) hue-rotate(-18deg) contrast(1.05)' },
   { id: 'pastel_dream', art: true, name: '파스텔 드림', emoji: '🦄', tier: 'coin', price: THEME_PRICE, colors: ['#b58cff', '#fbf7ff', '#e3d4ff', '#3d2d5c'], filter: 'saturate(0.7) brightness(1.08) hue-rotate(35deg)' },
