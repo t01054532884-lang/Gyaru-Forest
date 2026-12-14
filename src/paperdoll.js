@@ -98,6 +98,10 @@ const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara'
 const ZOOM_HAIR = new Set(['high_pony', 'twin', 'bob', 'hime', 'side_pony', 'wolf', 'bun', 'mori_curl', 'side_wave', 'two_side_up', 'updo']); // 41번 확대 앞머리 11종 (12/15)
 export const hasZoomHair = (o) => ZOOM_HAIR.has(o?.hairStyle); // 2배로 그리면 느려서(폰 약 4배) 확대용 앞머리가 있을 때만
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
+// 👕 43번 뒷모습 옷 그림 (12/15, server/tools/back43.mjs) — 뒤에선 이 그림 + 뒷몸 티·쇼츠 지우개(_back_erase) + 앞 그림 맨살·옆선
+const BACK43 = new Set(['sailor_top', 'rudolph_knit', 'cardigan_ribbon', 'santa_crop', 'leopard_tee', 'santa_dress', 'checker_mini', 'check_mini_winter', 'velvet_party']);
+// 뒤에서 다른 옷 그림을 씀: 하트 티 앞 하트 칠이 mask 명암으로 남아 등에 하트가 비침(관리자팀 12/15) → 같은 모양 기본 티
+const BACK_AS = { heart_tee: 'tee' };
 const NO_ERASE = new Set(['tutu']); // 튜튜는 쇼츠를 다 덮어서 지우개 그림이 없음(빈 칸)
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
@@ -117,7 +121,7 @@ const REAL = {
   items: {
     // 기본 옷 9종: GPT 20번 다시 그림(12/14, server/tools/basic-wear-20.sh) — 상의·하의는 지우개(erase)로 몸의 티·쇼츠를 지움
     crop: R3E('top-nana-crop'), tee: R3E('top-basic-tee'), heart_tee: R3E('top-heart-tee'),
-    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), erase: (WEAR_ERASE.has(k) || HAND_ERASE.has(id)) && !NO_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
+    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), back: BACK43.has(id) ? { ...R3(`${k}-${id}_back`), erase: `/doll/${k}-${id}_back_erase.png`, waist: `/doll/${k}-${id}_back_waist.png`, line: k === 'top' ? null : `/doll/${k}-${id}_back_waist.png`, backArt: true } : null, erase: (WEAR_ERASE.has(k) || HAND_ERASE.has(id)) && !NO_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
     shorts: R3E('bottom-nana-shorts'), skirt: R3E('bottom-basic-skirt'), pleats: R3E('bottom-heart-pleats'),
     // 레그워머: mask = 털(옷 색, 크림) · mask2 = 통굽 부츠(color2, 기본 갈색) — split-mask.mjs 로 나눔
     legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533' }, boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
@@ -419,7 +423,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   const front = dir === 'front';
   const L = [];
   const item = (n, name, w) => {
-    const p0 = real && REAL.items[w.id], p = p0 && w.noSkin ? { ...p0, skin: null } : p0;
+    const r0 = real && REAL.items[!front && BACK_AS[w.id] || w.id], p0 = r0 && !front && r0.back ? r0.back : r0, p = p0 && w.noSkin ? { ...p0, skin: null } : p0; // 뒤: 43번 뒷모습 그림
     L.push({ n, name, part: p || PARTS[name](w.id, opt), color: w.color || '#ffffff', color2: w.color2 || p?.color2 });
   };
   // 1 뒷머리 (뒤 모습은 아직 코드 그림 — 몸 위에 덮음)
@@ -428,7 +432,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 원피스(기획 23 W 새 칸)를 입으면 상의·하의는 안 그림
   const dress = real && o.dress?.id && REAL.items[o.dress.id] ? o.dress : null;
   // 뒷모습엔 지우개 안 씀: 뒷몸 기본 티가 앞보다 넓어서 앞 지우개 자리가 안 맞음 (12/15 전수 검수 — 켜 봐도 흰 띠가 남고 테두리만 깨짐 → 뒷모습 옷 그림 요청)
-  const erase = front && real ? [...(dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]), HAND_ERASE.has(o.hand?.id) && REAL.items[o.hand.id]?.erase].filter(Boolean) : [];
+  const bk = (it) => it && REAL.items[it.id]?.back?.erase;
+  const erase = !front && real ? (dress ? [bk(dress)] : [bk(top), bk(bottom)]).filter(Boolean) : front && real ? [...(dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]), HAND_ERASE.has(o.hand?.id) && REAL.items[o.hand.id]?.erase].filter(Boolean) : [];
   L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8', erase });
   // 양말·레그: 몸 바로 위, 하의·신발 아래 (니삭스·루즈삭스 위로 치마가 덮음)
   const legsOn = !!(real && o.legs?.id && REAL.items[o.legs.id]);
@@ -448,9 +453,11 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (dress) item(4, 'dress', legsOn ? { ...dress, noSkin: true } : dress);
   else {
     const topReal = real && REAL.items[top.id];
-    if (topReal?.skin && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin, line: TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' }); // 👚 크롭 밑단 아래 허리선(맨배 테두리)도 하의 아래로 — 치마 위 검은 끈 (12/15 E)
+    const tb = !front && topReal?.back;
+    if (tb && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: tb.skin, line: tb.waist }, color: '#ffffff' });
+    else if (topReal?.skin && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin, line: TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' }); // 👚 크롭 밑단 아래 허리선(맨배 테두리)도 하의 아래로 — 치마 위 검은 끈 (12/15 E)
     item(3, 'bottom', legsOn ? { ...bottom, noSkin: true } : bottom);
-    item(4, 'top', topReal?.skin ? { ...top, noSkin: true } : top);
+    item(4, 'top', topReal?.skin || tb ? { ...top, noSkin: true } : top);
   }
   if (!shoesUnder) item(5, 'shoes', shoesW);
   if (sockTop) for (const l of L) if (l.name === 'shoes') l.top = sockTop;
@@ -838,7 +845,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     }
     // 👕 뒷모습 옷 (제작자 12/14 "NPC 가 뒤돌면 머리만 돌고 몸은 앞면"): 옷 뒤 그림이 아직 없어 앞 그림을 쓰는데,
     //  앞 무늬(하트·글자·단추·리본)가 그대로 보이면 앞을 보는 것 같음 → 뒤에선 무늬 칠·무늬 선을 빼고 옷 바탕색 + 바깥 테두리만 (머리·몸·옷이 같이 뒤로 돈 모습)
-    const backCloth = dir === 'back' && BACK_CLOTH.has(l.name);
+    const backCloth = dir === 'back' && BACK_CLOTH.has(l.name) && !l.part?.backArt; // 43번 뒷모습 그림이 있으면 그대로
     const zcut = !!(im.zoomMask && im.zoomCut); // 확대 앞머리 자르개는 앞머리만 지워야 해서 따로 그림
     const dctx = backCloth || zcut ? scratch(canvas.width, canvas.height) : ctx;
     if (im.skin) dctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
