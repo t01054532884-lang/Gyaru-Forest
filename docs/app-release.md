@@ -44,4 +44,4 @@ App Store 심사 전에 꼭: Apple 로그인(4.8) · 계정 삭제(5.1.1(v)) · 
 
 ## 웹·앱 사이에서 같이 놀 때
 - 같은 서버라 마을·방 구경·방명록·반응·스토리는 서로 된다.
-- DM: 12/8 제작자 결정으로 앱인토스도 DM·방 채팅·모임을 켬(만 19세 이상) → 판끼리 DM이 오간다. 'DM을 못 받는 친구' 표시는 만들어 둠(835f6b3, 기능 스위치 `tossNoDm` · schema-28) — 지금은 꺼 둠. 토스 판 📷 내 폰 사진(dm_photo)은 `apps-in-toss.config.ts` permissions에 photos 를 넣기 전까지 끔.
+- DM: 12/8 제작자 결정으로 앱인토스도 DM·방 채팅·모임을 켬(만 19세 이상) → 판끼리 DM이 오간다. 'DM을 못 받는 친구' 표시는 만들어 둠(835f6b3, 기능 스위치 `tossNoDm` · schema-28) — 지금은 꺼 둠. 토스 판 📷 내 폰 사진(dm_photo): permissions에 `photos: read`(앨범 읽기만)를 넣고 토스 앨범 고르기(`src/tossPhoto.js`, Device.getPhotos 한 장 · 권한 없으면 권한 창)까지 만들어 둠 — 스위치는 꺼 둠, 토스 QR로 권한 화면 확인 뒤 서버 설정 표에서 켬.

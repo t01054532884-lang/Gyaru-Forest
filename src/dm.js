@@ -3,7 +3,7 @@
 // 대화방: 글 300자 · 😊 스티커 · 📸 내 방 사진 카드([🏠 놀러 가기]) · 📷 내 폰 사진(dm_photo, 400KB·EXIF 제거·안내 카드)
 //         읽음(1:1 '읽음 ✓' / 단체 '읽음 n명', 끄기) · 입력 중 · 꾹 → 반응 6개·보내기 취소·신고·차단
 // 서버 모양: docs/dev2-api-request.md (dmApi.js)
-import { on } from './features.js';
+import { on, FLAVOR } from './features.js';
 import { openOfficialInbox } from './officialInbox.js';
 import { REACTIONS, STICKERS, MAX_TEXT, stickerHtml, errText, checkText, previewText } from './dmApi.js';
 // 스티커 그림을 못 불러오면(아직 안 그린 것) 그 자리에서 이모지로
@@ -643,7 +643,7 @@ export class DmApp {
     form.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (!a) return;
-      if (a === 'photo') return this.photoNotice().then((ok) => ok && file.click());
+      if (a === 'photo') return this.photoNotice().then((ok) => ok && this.pickPhone());
       const next = a === 'plus' ? (this.trayKind ? null : 'more') : this.trayKind === a ? null : a;
       this.openTray(next);
     });
@@ -657,7 +657,7 @@ export class DmApp {
       tr.innerHTML = `<div class="dm-more-row"><button data-k="shot">📸<small>내 방 사진</small></button>${on('dm_photo') ? '<button data-k="photo">📷<small>내 폰 사진</small></button>' : ''}<button data-k="sticker">😊<small>스티커</small></button></div>`;
       tr.onclick = (e) => {
         const k = e.target.closest('[data-k]')?.dataset.k;
-        if (k === 'photo') this.photoNotice().then((ok) => ok && this.screen.querySelector('input[type=file]').click());
+        if (k === 'photo') this.photoNotice().then((ok) => ok && this.pickPhone());
         else if (k) this.openTray(k);
       };
     } else if (kind === 'sticker') {
@@ -724,6 +724,16 @@ export class DmApp {
         if (r && !r.error) this.settingsCache = r;
       },
     });
+  }
+
+  // 📷 내 폰 사진 고르기: 웹·iOS 는 파일 고르기, 앱인토스는 토스 앨범 API (권한 photos:read — tossPhoto.js)
+  async pickPhone() {
+    if (FLAVOR !== 'toss') return this.screen.querySelector('input[type=file]')?.click();
+    const { pickTossPhoto, TOSS_PHOTO_ERR } = await import('./tossPhoto.js');
+    const r = await pickTossPhoto();
+    if (!r) return;
+    if (r.error) return this.toast(TOSS_PHOTO_ERR[r.error] || TOSS_PHOTO_ERR.failed);
+    this.sendPhonePhoto(r);
   }
 
   async sendPhonePhoto(file) {

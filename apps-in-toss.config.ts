@@ -8,7 +8,8 @@ import { defineConfig } from '@apps-in-toss/web-framework/config';
  */
 export default defineConfig({
   appName: 'gyaru-village',
-  permissions: [], // 사진 올리기(photoUpload)를 토스 판에서 켤 때 { name: 'photos', access: 'read' } 추가
+  // 📷 앨범 읽기만 (DM '내 폰 사진' 한 장 고르기 — src/tossPhoto.js). 쓰기·카메라·연락처·위치 없음. 쓰는 화면은 기능 스위치 dm_photo(토스 기본 꺼짐)
+  permissions: [{ name: 'photos', access: 'read' }],
   navigationBar: {
     withBackButton: true,
     withTitle: true,
