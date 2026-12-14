@@ -1062,3 +1062,4 @@ body.shot-mode #checklist, body.shot-mode #tut-arrow, body.shot-mode .tut-hint {
 #shot-theme-tag small { font-size: 11px; color: #e8eef8; }
 body.shot-tall #r2-stage { overflow: hidden; }
 body.shot-tall #r2-stage canvas { max-width: none; max-height: none; height: 100vh; width: auto; flex: none; }
+body.shot-lens .ds-expr { display: none !important; }

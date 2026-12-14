@@ -314,6 +314,13 @@ function star(ctx, x, y, r, color) {
 const rngOf = (seed) => () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
 const EYES = [[EYE_L, -1], [EYE_R, 1]];
 const INK = '#2b2230';
+// 👁️ 실제 그림 눈(아몬드형) 자리: drawFace opts.eye = [[cx, cy, rx, ry], [..]] (얼굴 좌표, 흰자 기준). 없으면 코드 눈(둥근 42×52)
+//   관리자팀 12/14 "속눈썹·아이라인이 눈 모양을 안 따라가고 따로 놂" → 라인·속눈썹·애교살을 실제 눈 자리에 맞춤
+let EYE_GEO = null;
+const eyeG = (i) => {
+  const g = EYE_GEO?.[i];
+  return g ? { x: g[0], y: g[1], sx: g[2] / 42, sy: g[3] / 52 } : { x: EYES[i][0], y: EYE_Y, sx: 1, sy: 1 };
+};
 
 // ── 아이브로우 (모양·두께·높이·진하기·질감·앞머리 흐림) ──
 // cx: 눈 가운데, out: -1 왼쪽 눈 / 1 오른쪽 눈, by: 눈썹 기준 높이
@@ -553,13 +560,14 @@ const STAGES = [
   ['aegyo', (ctx, m) => {
     const sh = m.aegyo.shape, a = m.aegyo.amount / 100;
     if (sh === 'none') return;
-    for (const [cx] of EYES) {
-      softBlob(ctx, cx, EYE_Y + 58, 40, 13, '#fff4ee', (sh === 'deep' ? 0.85 : 0.6) * a);
+    for (const i of [0, 1]) {
+      const { x: cx, y: cy, sx, sy } = eyeG(i);
+      softBlob(ctx, cx, cy + 52 * sy + 6, 40 * sx, 13, '#fff4ee', (sh === 'deep' ? 0.85 : 0.6) * a);
       if (sh === 'line' || sh === 'deep') {
         ctx.strokeStyle = hexA('#a0705a', (sh === 'deep' ? 0.55 : 0.4) * a);
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.ellipse(cx, EYE_Y + 52, 34, 16, 0, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.ellipse(cx, cy + 52 * sy, 34 * sx, 16, 0, Math.PI * 0.15, Math.PI * 0.85);
         ctx.stroke();
       }
     }
@@ -567,30 +575,33 @@ const STAGES = [
   ['liner', (ctx, m) => {
     const s = m.liner.shape;
     const k = { thin: 0.7, mid: 1, bold: 1.4 }[m.liner.weight] || 1;
-    const lw = ({ none: 5, basic: 8, cat: 9, gyaru: 11, tight: 9, puppy: 9, double: 9, graphic: 8 }[s] || 8) * (s === 'none' ? 1 : k);
+    const lw = ({ none: 5, basic: 8, cat: 9, gyaru: 11, tight: 9, puppy: 9, double: 9, graphic: 8 }[s] || 8) * (s === 'none' ? 1 : k) * (EYE_GEO ? 0.75 : 1);
     const ink = s === 'none' ? INK : m.liner.color;
     const glitter = s !== 'none' && ink === '#d8c8ff';
     ctx.strokeStyle = ink;
     ctx.fillStyle = ink;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const [cx, out] of EYES) {
+    for (const [i, [, out]] of EYES.entries()) {
+      const { x: cx, y: cy, sx, sy } = eyeG(i);
+      const X = (d) => cx + out * d * sx, Y = (d) => cy + d * sy; // 눈 자리 기준 (실제 그림 눈은 가로 넓고 세로 낮은 아몬드형)
       ctx.lineWidth = lw;
       ctx.beginPath();
-      ctx.ellipse(cx, EYE_Y + 2, 42, 52, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.ellipse(cx, Y(2), 42 * sx, 52 * sy, 0, Math.PI * 1.08, Math.PI * 1.92);
       ctx.stroke();
       if (s === 'tight') {
         // 점막 채우기: 위 눈꺼풀 안쪽을 한 번 더 진하게
         ctx.lineWidth = lw * 0.7;
         ctx.beginPath();
-        ctx.ellipse(cx, EYE_Y + 6, 38, 47, 0, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.ellipse(cx, Y(6), 38 * sx, 47 * sy, 0, Math.PI * 1.1, Math.PI * 1.9);
         ctx.stroke();
       }
+      // 꼬리: 눈꼬리(34,-30)에서 같은 각도로 뻗음 (눈 모양이 납작해도 꼬리 각도는 그대로)
       const wing = (tipX, tipY, back) => {
         ctx.beginPath();
-        ctx.moveTo(cx + out * 34, EYE_Y - 30);
-        ctx.lineTo(cx + out * tipX, EYE_Y + tipY);
-        ctx.lineTo(cx + out * 40, EYE_Y + back);
+        ctx.moveTo(X(34), Y(-30));
+        ctx.lineTo(X(34) + out * (tipX - 34) * 0.8, Y(-30) + (tipY + 30) * 0.8);
+        ctx.lineTo(X(40), Y(back));
         if (s === 'graphic') {
           ctx.lineWidth = 3 * k;
           ctx.closePath();
@@ -603,21 +614,21 @@ const STAGES = [
         wing(64, -42, -12);
         ctx.lineWidth = 4 * k;
         ctx.beginPath();
-        ctx.moveTo(cx + out * 38, EYE_Y + 20);
-        ctx.lineTo(cx + out * 60, EYE_Y + 6);
+        ctx.moveTo(X(38), Y(20));
+        ctx.lineTo(X(38) + out * 22 * 0.8, Y(20) - 14 * 0.8);
         ctx.stroke();
       }
       if (s === 'gyaru') {
-        ctx.lineWidth = 4 * k;
+        ctx.lineWidth = 4 * k * (EYE_GEO ? 0.7 : 1);
         ctx.beginPath();
-        ctx.ellipse(cx, EYE_Y, 41, 51, 0, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.ellipse(cx, cy, 41 * sx, 51 * sy, 0, Math.PI * 0.15, Math.PI * 0.85);
         ctx.stroke();
       }
       if (glitter) {
-        const rnd = rngOf(cx === EYE_L ? 9 : 13);
-        for (let i = 0; i < 10; i++) {
+        const rnd = rngOf(i ? 13 : 9);
+        for (let j = 0; j < 10; j++) {
           const t = Math.PI * (1.1 + rnd() * 0.8);
-          star(ctx, cx + Math.cos(t) * 42, EYE_Y + 2 + Math.sin(t) * 52, 3.2, '#ffffff');
+          star(ctx, cx + Math.cos(t) * 42 * sx, Y(2) + Math.sin(t) * 52 * sy, 3.2, '#ffffff');
         }
       }
     }
@@ -625,18 +636,19 @@ const STAGES = [
   ['lashes', (ctx, m) => {
     const s = m.lashes.shape;
     const n = { basic: 3, volume: 6, doll: 8, fox: 6, cluster: 5, zigzag: 9, gyarufull: 11, colortip: 8 }[s] || 3;
-    const len = { basic: 14, volume: 18, doll: 22, fox: 16, cluster: 22, zigzag: 18, gyarufull: 26, colortip: 22 }[s] || 14;
+    const len = ({ basic: 14, volume: 18, doll: 22, fox: 16, cluster: 22, zigzag: 18, gyarufull: 26, colortip: 22 }[s] || 14) * (EYE_GEO ? 0.8 : 1);
     ctx.lineCap = 'round';
-    for (const [cx, out] of EYES) {
-      const cy = EYE_Y;
-      ctx.lineWidth = s === 'basic' ? 4 : s === 'cluster' ? 5.5 : 3.5;
-      for (let i = 0; i < n; i++) {
-        const t = s === 'basic' ? 0.72 + i * 0.1 : 0.35 + (i / (n - 1)) * 0.6;
+    for (const [i, [, out]] of EYES.entries()) {
+      const { x: cx, y: cy, sx, sy } = eyeG(i);
+      const lk = EYE_GEO ? 0.75 : 1; // 실제 그림 눈 위에선 가늘게 (굵은 검은 띠 방지)
+      ctx.lineWidth = (s === 'basic' ? 4 : s === 'cluster' ? 5.5 : 3.5) * lk;
+      for (let j = 0; j < n; j++) {
+        const t = s === 'basic' ? 0.72 + j * 0.1 : 0.35 + (j / (n - 1)) * 0.6;
         const a = Math.PI * 1.5 + out * (t - 0.5) * Math.PI * 0.85;
-        const x0 = cx + Math.cos(a) * 42, y0 = cy + 2 + Math.sin(a) * 52;
+        const x0 = cx + Math.cos(a) * 42 * sx, y0 = cy + 2 * sy + Math.sin(a) * 52 * sy;
         let L = len;
         if (s === 'fox') L = len * (0.5 + t * 1.1); // 끝으로 갈수록 길게
-        if (s === 'zigzag') L = len * (i % 2 ? 0.65 : 1.1);
+        if (s === 'zigzag') L = len * (j % 2 ? 0.65 : 1.1);
         const dx = Math.cos(a) + out * 0.5 * t, dy = Math.sin(a) - 0.2;
         const tip = [x0 + dx * L + out * 4, y0 + dy * L];
         if (s === 'colortip') {
@@ -652,23 +664,23 @@ const STAGES = [
         ctx.stroke();
         if (s === 'cluster') {
           // 다발: 끝을 2갈래로
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.5 * lk;
           ctx.beginPath();
           ctx.moveTo(x0 + dx * L * 0.6, y0 + dy * L * 0.6);
           ctx.lineTo(tip[0] - out * 6, tip[1] + 4);
           ctx.stroke();
-          ctx.lineWidth = 5.5;
+          ctx.lineWidth = 5.5 * lk;
         }
       }
       const low = m.lashes.lower;
       const lowN = { natural: 4, single: 1, dolllow: 6, drawn: 5 }[low] || (s === 'doll' ? 5 : 0);
       ctx.strokeStyle = low === 'drawn' ? hexA('#6b4a3a', 0.8) : INK;
-      ctx.lineWidth = low === 'drawn' ? 1.6 : 2.5;
-      for (let i = 0; i < lowN; i++) {
-        const t = lowN === 1 ? 0.6 : i / (lowN - 1);
+      ctx.lineWidth = (low === 'drawn' ? 1.6 : 2.5) * lk;
+      for (let j = 0; j < lowN; j++) {
+        const t = lowN === 1 ? 0.6 : j / (lowN - 1);
         const a = Math.PI * 0.5 + out * (t - 0.3) * Math.PI * 0.6;
-        const x0 = cx + Math.cos(a) * 40, y0 = cy + Math.sin(a) * 50;
-        const L = low === 'dolllow' || s === 'doll' ? 11 : low === 'drawn' ? 14 : 8;
+        const x0 = cx + Math.cos(a) * 40 * sx, y0 = cy + Math.sin(a) * 50 * sy;
+        const L = (low === 'dolllow' || s === 'doll' ? 11 : low === 'drawn' ? 14 : 8) * (EYE_GEO ? 0.8 : 1);
         ctx.beginPath();
         ctx.moveTo(low === 'drawn' ? x0 + Math.cos(a) * 4 : x0, low === 'drawn' ? y0 + Math.sin(a) * 4 : y0);
         ctx.lineTo(x0 + Math.cos(a) * L, y0 + Math.sin(a) * (L + 2));
@@ -739,6 +751,7 @@ const STAGES = [
       ctx.translate(-cx, -EYE_Y);
       // 방사·2색 무늬는 렌즈 디자인 그림이 그림 (paperdoll lensDesign)
       if (m.lens.ring !== 'noring' || m.lens.big === 'xl') {
+        if (EYE_GEO) { ctx.restore(); ctx.save(); const g = eyeG(i); ctx.beginPath(); ctx.ellipse(g.x, g.y, g.sx * 42, g.sy * 52, 0, 0, Math.PI * 2); ctx.clip(); ctx.translate(cx + ir.dx + (ir.mx || 0) * (i ? -1 : 1), EYE_Y + ir.dy); ctx.scale(ir.k, ir.k); ctx.translate(-cx, -EYE_Y); } // 테두리가 눈 밖(눈꺼풀 위)으로 안 나가게
         ctx.strokeStyle = m.lens.ring === 'dark' ? '#140e16' : hexA('#140e16', 0.55);
         ctx.lineWidth = m.lens.ring === 'dark' ? 5 : 2.5;
         ctx.beginPath();
@@ -882,12 +895,14 @@ export function drawFace(canvas, makeup, opts = {}) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(s, 0, 0, s, 0, 0);
   const m = normalizeMakeup(makeup);
+  EYE_GEO = opts.eye || null;
   for (const [id, draw] of STAGES) {
     if (opts.only && !opts.only.includes(id)) continue;
     ctx.save();
     draw(ctx, m, s < 1.5, opts); // 512 캔버스 = 작은 얼굴 보정
     ctx.restore();
   }
+  EYE_GEO = null;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
