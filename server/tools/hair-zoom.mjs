@@ -78,7 +78,8 @@ function lowerCenter(m, w, b) {
   return sx / Math.max(1, n);
 }
 
-const LINE = [56, 24, 24], UP_R = 48, CUT_R = 24, HEAD_Y = 640; // 게임 앞머리 선 색 · 자르개 폭(2배 틀 px) · 머리 아래 끝 y(1024 틀)
+const LINE = [56, 24, 24], UP_R = 48, CUT_R = 24, HEAD_Y = 640;
+const CUT_BY = { long: { CUT_R: 48, UP_R: 96 } }; // 긴 머리(33-4차): 확대 앞머리 가닥 사이 틈이 넓어 지금 앞머리 가닥이 이마에 비침 → 더 넓게 // 게임 앞머리 선 색 · 자르개 폭(2배 틀 px) · 머리 아래 끝 y(1024 틀)
 const skin = await load('public/doll/body_mask.png');
 // 얼굴 안쪽만 자름: 맨살을 12px 깎아 머리 바깥 테두리(정수리·옆)는 안 건드림 — 깎지 않으면 머리 둘레에 살색 띠가 생겼음
 const skinIn = (() => { const m = new Uint8Array(skin.w * skin.h); for (let p = 0; p < m.length; p++) m[p] = skin.d[p * 4 + 3] >= 128 ? 1 : 0; return morph(m, skin.w, skin.h, 12, true); })();
@@ -141,12 +142,13 @@ for (const id of IDS) {
   // 자르개(cut): 확대 앞머리 선 바로 안쪽(얼굴 맨살 · 24px 안)에 비죽 나온 지금 앞머리 가장자리를 지움 — 흑발 흰 점·얼룩 띠
   const za = new Uint8Array(OW * OH);
   for (let p = 0; p < OW * OH; p++) za[p] = mask[p * 4 + 3] > 10 || fixed[p * 4 + 3] > 10 ? 1 : 0;
-  const nearZ = morph(za, OW, OH, CUT_R, false), cut = new Uint8ClampedArray(OW * OH * 4);
+  const cr = CUT_BY[id]?.CUT_R || CUT_R, ur = CUT_BY[id]?.UP_R || UP_R;
+  const nearZ = morph(za, OW, OH, cr, false), cut = new Uint8ClampedArray(OW * OH * 4);
   let nCut = 0;
   for (let y = 0; y < Math.min(OH, HEAD_Y * K); y++) for (let x = 0; x < OW; x++) {
     const p = y * OW + x;
     if (za[p] || !nearZ[p]) continue;
-    { let up = false; for (let k = 1; k <= UP_R && y - k >= 0; k++) if (za[p - k * OW]) { up = true; break; } if (!up) continue; } // 앞머리 '아래'만 (옆·위 머리 테두리는 그대로 — high_pony 오른쪽 살색 띠)
+    { let up = false; for (let k = 1; k <= ur && y - k >= 0; k++) if (za[p - k * OW]) { up = true; break; } if (!up) continue; } // 앞머리 '아래'만 (옆·위 머리 테두리는 그대로 — high_pony 오른쪽 살색 띠)
     if (!skinIn[((y / K) | 0) * skin.w + ((x / K) | 0)]) continue;
     cut[p * 4 + 3] = 255; nCut++;
   }
