@@ -68,6 +68,22 @@ export const DEFAULT_FAQ = [
     answer: '내 코디 마음에 들어? 💖 내 프로필에서 [👗 에리카 코디 보기]를 누르면 전부 입어 볼 수 있고, 안 가진 것만 골라서 바로 사러 갈 수 있어! 같이 커플 코디 하자 💕' },
 ];
 
+// ── 📱 iOS 앱(앱스토어 심사 3.1.1 — iOS 1.0 은 코인만)에서 보낸 사람에게는 루비 말을 빼고 답해요 (2팀 12/14) ──
+// FAQ 글은 admin 표에서 고칠 수 있어서 글자 그대로 바꾸지 않고, 루비가 나오는 문장을 통째로 빼요. 다 빠지면 코인 안내로.
+export const IOS_COIN_ONLY = '지금 이 앱에서는 💰 코인으로 아이템을 살 수 있어! 코인은 🌷 가든·🎣 낚시·📋 오늘 할 일로 모을 수 있어 💖';
+const RUBY_RE = /루비|💎/;
+export function noRuby(reply, faqId) {
+  const t = String(reply || '');
+  if (faqId === 'ruby') return `${IOS_COIN_ONLY} ${TEXT.more}`;
+  if (!RUBY_RE.test(t)) return t;
+  const kept = t
+    .replace(/💎\s*루비나\s*/g, '').replace(/💎\s*루비\s*또는\s*/g, '') // "💎 루비나 💰 코인으로" → "💰 코인으로"
+    .split(/(?<=[.!?~…💖✨])\s+/)
+    .filter((s) => !RUBY_RE.test(s))
+    .join(' ').trim();
+  return kept || IOS_COIN_ONLY;
+}
+
 // ── 🔒 개인정보 가리기: 숫자 덩어리·이메일·링크·SNS 아이디 → ****. 그래도 필터에 걸리면 통째로 가림 ──
 export const MASKED_ALL = '🔒 (개인정보가 들어 있어서 가렸어요)';
 export function maskPrivate(text) {

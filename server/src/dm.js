@@ -3,7 +3,7 @@
 // 권한은 Supabase가 판단: 접속 때 dm_member_check, 보낼 때마다 dm_after_send (차단·단짝 끊김·나감 → unavailable)
 import { DurableObject } from 'cloudflare:workers';
 import { checkChat } from './filter.js';
-import { classify, merge, decide, delayFor, DEFAULT_FAQ, ERIKA, LIMIT, DELAY } from './official.js';
+import { classify, merge, decide, delayFor, noRuby, DEFAULT_FAQ, ERIKA, LIMIT, DELAY } from './official.js';
 
 const TEXT_MAX = 300;
 const GAP_MS = 1000; // 1초에 1개
@@ -100,6 +100,7 @@ export class DmRoom extends DurableObject {
       if (!a.can) return fail('unavailable');
       if (now - a.last < GAP_MS) return fail('fast');
       const msg = { cid, from: a.uid, nick: a.nick, at: now, kind: m.kind };
+      if (m.ios) a.ios = true; // 📱 iOS 앱에서 보냄 → 에리카 답에서 루비 말 빼기 (앱스토어 3.1.1)
       let preview = null, erika = null;
       if (m.kind === 'text') {
         const text = String(m.text || '').replace(/\s+/g, ' ').trim();
@@ -300,9 +301,10 @@ export class DmRoom extends DurableObject {
       p.c = merge(p.c, c, p.raw.concat(c.text).join(' '), await this.faqs(a.token));
       p.raw.push(c.text);
       p.token = a.token;
+      if (a.ios) p.ios = true;
       if (c.type === 'danger') p.due = Math.min(p.due, now + delayFor(c));
     } else {
-      e.pending = { c, texts: [msg.text], raw: [c.text], seq: msg.seq, uid: a.uid, nick: a.nick, token: a.token, at: now, due: now + delayFor(c), typed: false };
+      e.pending = { c, texts: [msg.text], raw: [c.text], seq: msg.seq, uid: a.uid, nick: a.nick, token: a.token, at: now, due: now + delayFor(c), typed: false, ios: !!a.ios };
     }
     await this.ctx.storage.put('erika', e);
     await this.arm();
@@ -319,6 +321,7 @@ export class DmRoom extends DurableObject {
     delete e.pending;
     const now = Date.now();
     const d = decide(p.c, e.st, now);
+    if (d.reply && p.ios) d.reply = noRuby(d.reply, p.c.faq); // 📱 iOS 앱: 루비 말 빼기
     await this.ctx.storage.put('erika', e);
     const thread = await this.ctx.storage.get('thread');
     if (d.inbox) { // 문의함: 가린 글만 (28번 4-6)

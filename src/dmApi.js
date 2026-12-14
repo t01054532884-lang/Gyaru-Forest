@@ -5,8 +5,9 @@
 // 화면(dm.js · groups.js · phone.js)은 createDmApi(game) 가 준 것만 씀.
 import { getSession, rpc, blockUser, myBlocks } from './auth.js';
 import { PLAZA_SERVER } from './config.js';
+import { IOS_APP } from './platform.js'; // 📱 iOS 앱: 에리카 답에서 루비 말 빼 달라고 서버에 알림
 import { storageUpload, signedUrls, cachedSignedUrl } from './photoUpload.js';
-import { classify, decide, ERIKA } from '../server/src/official.js'; // 🎀 서버 에리카 자동 답장과 같은 규칙 (가짜 대화에서도)
+import { classify, decide, noRuby, ERIKA } from '../server/src/official.js'; // 🎀 서버 에리카 자동 답장과 같은 규칙 (가짜 대화에서도)
 
 export const REACTIONS = ['💗', '😂', '😮', '😢', '👏', '🔥'];
 export const MAX_TEXT = 300;
@@ -522,7 +523,9 @@ export class MockDmApi extends Emitter {
     const t = this.db.threads[tid];
     const last = t.msgs.at(-1);
     if (last?.kind !== 'text') return;
-    const d = decide(classify(last.raw || last.text), (this.db.erikaSt ||= {}), Date.now());
+    const c0 = classify(last.raw || last.text);
+    const d = decide(c0, (this.db.erikaSt ||= {}), Date.now());
+    if (d.reply && IOS_APP) d.reply = noRuby(d.reply, c0.faq); // 📱 서버와 같게
     delete last.raw;
     this.save();
     if (!d.reply) return this.save();
@@ -872,7 +875,10 @@ export class ServerDmApi extends Emitter {
     };
     open();
     return {
-      send: (o) => (ws?.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o)),
+      send: (o) => {
+        if (IOS_APP && o?.type === 'send') o = { ...o, ios: true }; // 서버 dm.js → official.js noRuby
+        return ws?.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o);
+      },
       close: () => {
         closed = true;
         ws?.close();
