@@ -83,7 +83,9 @@ export class Garden2D {
     const open = sheet && !sheet.classList.contains('hidden');
     const stats = document.querySelector('#hud .card.stats')?.getBoundingClientRect();
     const head = r('.gd-head');
-    const top = Math.max(stats?.bottom || 0, head?.bottom || 0) + 6;
+    const tip = el.querySelector('.gd-tip');
+    const tipB = tip && !tip.classList.contains('hidden') ? tip.getBoundingClientRect().bottom : 0; // 팁 말풍선 아래부터 (안 겹치게)
+    const top = Math.max(stats?.bottom || 0, head?.bottom || 0, tipB) + 6;
     let bottom = (r('.gd-foot')?.top || H) - 8;
     let right = W;
     if (open) {
