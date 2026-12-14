@@ -62,7 +62,8 @@ export function dollCanvas(look) {
     queue = job.catch(() => {});
     dolls.set(key, job);
     job.catch(() => dolls.delete(key));
-    if (dolls.size > 40) dolls.delete(dolls.keys().next().value);
+    // 512×768 캔버스는 장당 약 1.5MB — 얼굴은 faces(작은 dataURL)에 남으니 큰 그림은 최근 6장만 (폰 메모리)
+    while (dolls.size > 6) dolls.delete(dolls.keys().next().value);
   }
   return dolls.get(key);
 }
