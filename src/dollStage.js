@@ -51,12 +51,14 @@ function ensure() {
 async function draw() {
   if (!last) return;
   const my = ++seq;
-  const off = document.createElement('canvas');
-  off.width = BIG.w;
-  off.height = BIG.h;
-  await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir });
-  if (my !== seq) return; // 더 새 요청이 있음
   const zoom = curMode === 'makeup' && faceZoom && dir === 'front';
+  // 🔍 확대: 2배 캔버스에 직접 그림 (고해상도 앞머리 face_zoom 은 이때만) — 전엔 1배를 2배로 늘렸음
+  const Z = zoom ? 2 : 1;
+  const off = document.createElement('canvas');
+  off.width = BIG.w * Z;
+  off.height = BIG.h * Z;
+  await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir, zoom });
+  if (my !== seq) return; // 더 새 요청이 있음
   el.querySelector('.ds-zoom').classList.toggle('on', zoom);
   const [sx, sy, sw, sh] = zoom ? cropOverride || FOCUS[focus] || FACE_CROP : [0, 0, BIG.w, BIG.h];
   // 🔍 확대는 2배 캔버스에 고품질로 늘려 그림 (브라우저가 작은 캔버스를 크게 늘리면 가장자리가 계단처럼 보임 — 관리자팀 12/14)
@@ -66,7 +68,7 @@ async function draw() {
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';
   c.clearRect(0, 0, cw, ch);
-  c.drawImage(off, sx, sy, sw, sh, 0, 0, cw, ch);
+  c.drawImage(off, sx * Z, sy * Z, sw * Z, sh * Z, 0, 0, cw, ch);
 }
 // mode: 지금 게임 모드, outfit: game.outfit()
 export function updateDollStage(mode, outfit) {

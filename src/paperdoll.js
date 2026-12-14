@@ -92,6 +92,10 @@ const WEAR = {
 };
 // 색 고르기가 없는 소품(실제 색으로 그림): 흰·실버 부분이 mask 로 빠져도 염색하지 않음
 const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara', 'ruby_tiara', 'sunglasses']);
+// 🔍 확대용 고해상도 앞머리 (기획 33 3차, server/tools/hair-zoom.mjs → face_zoom_<id>_{mask,fixed} 2048×3072)
+//   메이크업 확대 화면(renderDoll zoom)에서만, 지금 앞머리 위에 덮어 그림 (정수리·묶음은 지금 그림이 그대로 덮음)
+//   long 은 앞머리 모양(가운데 가르마)이 게임 그림(옆으로 넘김)과 달라 보류 — 다시 받으면 여기 넣기
+const ZOOM_HAIR = new Set(['high_pony']);
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
@@ -466,7 +470,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       const eyeFx = expr === 'basic' ? [...(['basic', 'none'].includes(mk.liner.shape) ? [] : ['liner']), ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes']), 'lensfx'] : [];
       L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris, eye }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
-    L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair });
+    L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair, zoom: real && ZOOM_HAIR.has(hs) ? hs : null });
   } else if (real && REAL.backview[hs]) {
     L.push({ n: 1, name: 'hairBack', part: REAL.backview[hs], color: o.hair });
   } else if (real && REAL['hair_' + hs]) {
@@ -704,7 +708,7 @@ function erode(src, r) {
 }
 
 // canvas 에 그리기. size 'big'(1024×1536) | 'small'(256×256). 레이어 이미지는 처음 한 번 불러옴(비동기)
-export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr, only = null } = {}) {
+export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr, only = null, zoom = false } = {}) {
   // 💅 큐빅 네일(만들기 소품, acc): 머리 장식 도형 대신 손톱 그림(라인스톤 아트)으로 — 메이크업 네일을 안 했을 때만 (12/15)
   if (outfit?.acc?.id === 'gem_nail') {
     const n = outfit.makeup?.nail;
@@ -722,7 +726,8 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const fr = dir === 'front' && realBody() && FACE_RECT[outfit?.faceShape];
   const bodyErase = (await Promise.all((layers.find((l) => l.name === 'body')?.erase || []).map(loadSvg))).filter(Boolean);
   const facePatch = fr && layers.some((l) => l.name === 'body') ? { rect: fr, skin: await loadSvg(`/doll/face_${outfit.faceShape}_mask.png`), fixed: await loadSvg(`/doll/face_${outfit.faceShape}_fixed.png`) } : null;
-  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed), clip: await loadSvg(l.part.clip), irisFixed: await loadSvg(l.part.irisFixed) } : null)));
+  const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed), clip: await loadSvg(l.part.clip), irisFixed: await loadSvg(l.part.irisFixed),
+    ...(zoom && big && l.zoom ? { zoomMask: await loadSvg(`/doll/face_zoom_${l.zoom}_mask.png`), zoomFixed: await loadSvg(`/doll/face_zoom_${l.zoom}_fixed.png`) } : {}) } : null)));
   const lensMk = withDefault(outfit?.makeup).lens;
   const lensImg = layers.some((l) => l.name === 'eyes') && (expr === 'basic' || expr === 'wink') && lensDesignUrl(lensMk.shape)
     ? { design: await loadSvg(lensDesignUrl(lensMk.shape)), hl: await loadSvg('/doll/eyes_basic_hl.png') } : null;
@@ -816,6 +821,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     } else if (im.mask) dctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(im.fixed, ox, oy, TW, TH);
+    if (im.zoomMask) { dctx.drawImage(tintHair(im.zoomMask, l.color || '#ffffff', TW, TH), ox, oy); if (im.zoomFixed) dctx.drawImage(im.zoomFixed, ox, oy, TW, TH); } // 🔍 확대용 앞머리
     if (backCloth) {
       // 무늬 칠(fixed)은 빼고 바탕색만, 무늬 자리 구멍(하트 모양으로 비운 곳)은 옷 평균색으로 메움, 선은 바깥 테두리 띠만
       fillHoles(dctx);
