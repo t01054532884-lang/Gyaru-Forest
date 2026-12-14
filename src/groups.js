@@ -4,7 +4,7 @@
 import { on, FLAVOR } from './features.js';
 import { WEB_URL } from './config.js';
 import { errText, GROUP_MAX, previewText } from './dmApi.js';
-import { esc, head, sheet, ask, shortTime } from './phoneKit.js';
+import { esc, head, sheet, ask, shortTime, emptyCard } from './phoneKit.js';
 import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 친구 얼굴·모임 배지 그림 (이모지 대신)
 
 const EMOJIS = ['🎀', '🍓', '⭐', '🌸', '🧸', '☕', '🎧', '📚', '💅', '🐰', '🌈', '🔥'];
@@ -118,7 +118,7 @@ export class PeopleApp {
       <div class="gp-sec">🎀 내 모임 ${gs.length}</div>
       ${gs.length ? gs.map((g) => `<button class="dm-row" data-g="${esc(g.id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span>
         <span class="dm-mid"><b>${esc(g.name)} ${g.role === 'owner' ? '<small>👑</small>' : ''}</b><small>${g.member_count}/${GROUP_MAX}명${g.pending_requests ? ` · 참여 요청 ${g.pending_requests}` : ''}</small></span><span class="dm-right">›</span></button>`).join('')
-        : '<div class="gp-empty sm">아직 들어간 모임이 없어요<br/><small>친한 친구들과 모임을 만들면 💬 단체방이 자동으로 생겨요 🎀</small></div>'}
+        : emptyCard({ img: '/ui/group-badge-ribbon.webp', sm: true, title: '아직 들어간 모임이 없어요', sub: '친한 친구들과 모임을 만들면 💬 단체방이 자동으로 생겨요 🎀<br/>친구가 보낸 모임 초대는 위 💌 칸에 와요' })}
       <p class="gp-note">💡 모임은 최대 ${GROUP_MAX}명. 모임을 나가도 다른 멤버에게 알림이 가지 않아요.</p>`;
     body.onclick = async (e) => {
       if (e.target.closest('[data-a=create]')) return this.phone.push('people', { create: true });
@@ -195,7 +195,7 @@ export class PeopleApp {
       const sorted = [...fd.list].sort((a, b) => b.official - a.official || b.online - a.online || a.nick.localeCompare(b.nick, 'ko'));
       html += sorted.some((f) => !f.official)
         ? ''
-        : '<div class="gp-empty sm">아직 친구가 없어요<br/><small>[💌 친구 초대하기]나 [＋ 찾기]로 친구를 만들어 봐요 💗</small></div>';
+        : emptyCard({ img: '/icons/ui-friends.webp', sm: true, title: '아직 친구가 없어요', sub: on('friendInvite') ? '위 [💌 친구 초대하기]로 링크를 보내거나<br/>닉네임으로 찾아 친구 신청을 해 봐요 💗' : '닉네임으로 찾아 친구 신청을 해 봐요 💗<br/>방에 놀러 가서 프로필 카드로 신청해도 돼요', btns: [{ a: 'f-find', label: '🔎 닉네임으로 찾기' }] });
       html += sorted.length
         ? sorted.map((f) => f.official ? `<div class="dm-row official"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${faceImg(f.uid)}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${esc(f.nick)} <i class="off-badge">공식 ✔</i> <small>📌</small></b><small>개선사항·문의사항은 DM으로 알려 주세요 💌</small></span>
           <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기">💬</button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경">🏠</button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${faceImg(f.uid)}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${f.online ? '🟢 ' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}${this.isToss(f.uid) ? ' · 📵 토스 앱' : ''}</small></span>
@@ -240,6 +240,10 @@ export class PeopleApp {
         return this.renderRoot();
       }
       if (d.nodm) return this.toast(errText('no_dm_app'));
+      if (d.a === 'f-find') {
+        this.fsub = 'find';
+        return this.renderRoot();
+      }
       if (d.a === 'find') return find();
       if (d.a === 'off-show') return this.showOfficial();
       if (d.a === 'fi-share') return this.shareInvite(false);
@@ -652,7 +656,7 @@ export class NotiApp {
         <span class="dm-mid"><b>${esc(g.name)}</b><small>참여 요청 ${g.pending_requests}개 — 👑 수락해 주세요</small></span><span class="dm-right">›</span></button>`).join('')}` : ''}
       ${unread.length ? `<div class="gp-sec">💬 안 읽은 DM</div>${unread.slice(0, 8).map((t) => `<button class="dm-row unread" data-t="${esc(t.id)}"><span class="dm-av${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${t.kind === 'group' && t.group ? badgeImg(t.group) : t.other?.uid ? faceImg(t.other.uid) : esc(t.emoji || '🙂')}</span>
         <span class="dm-mid"><b>${esc(t.title)}</b><small>${esc(previewText(t.last))}</small></span><span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small><i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i></span></button>`).join('')}` : ''}
-      ${none ? '<div class="gp-empty">새 알림이 없어요 🔕</div>' : ''}
+      ${none ? emptyCard({ img: '/icons/ui-noti.webp', title: '새 알림이 없어요 🔕', sub: '친구 신청 · 모임 초대 · 안 읽은 DM이 오면 여기 모여요' }) : ''}
       <p class="gp-note">💗 예쁘다 · 📒 방명록 · 📢 공지 알림도 곧 여기로 모여요</p></div>`;
     s.querySelector('.noti').onclick = async (e) => {
       if (e.target.closest('[data-a=friends]')) {
