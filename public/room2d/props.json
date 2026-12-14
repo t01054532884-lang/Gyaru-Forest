@@ -17,7 +17,8 @@
     228,
     407
    ],
-   "src": "docs/art-ref/room/props/furniture-01.png"
+   "src": "docs/art-ref/room/props/furniture-01.png",
+   "back": "props/bed_heart_back.webp"
   },
   {
    "id": "vanity_hollywood",
@@ -34,7 +35,8 @@
     171,
     481
    ],
-   "src": "docs/art-ref/room/props/furniture-02.png"
+   "src": "docs/art-ref/room/props/furniture-02.png",
+   "back": "props/vanity_hollywood_back.webp"
   },
   {
    "id": "mirror_full",
@@ -102,7 +104,8 @@
     145,
     356
    ],
-   "src": "docs/art-ref/room/props/light-03.png"
+   "src": "docs/art-ref/room/props/light-03.png",
+   "back": "props/nightstand_back.webp"
   },
   {
    "id": "beanbag",
@@ -733,7 +736,8 @@
     151,
     299
    ],
-   "src": "docs/art-ref/room/props/launch-02.png"
+   "src": "docs/art-ref/room/props/launch-02.png",
+   "back": "props/desk_pink_back.webp"
   },
   {
    "id": "bookshelf_plant",
@@ -869,7 +873,8 @@
     166,
     402
    ],
-   "src": "docs/art-ref/room/props/new1a-01.png"
+   "src": "docs/art-ref/room/props/new1a-01.png",
+   "back": "props/bed_canopy_back.webp"
   },
   {
    "id": "bed_leopard",
@@ -886,7 +891,8 @@
     165,
     331
    ],
-   "src": "docs/art-ref/room/props/new1a-02.png"
+   "src": "docs/art-ref/room/props/new1a-02.png",
+   "back": "props/bed_leopard_back.webp"
   },
   {
    "id": "sofa_heart",
@@ -1074,7 +1080,8 @@
     172,
     299
    ],
-   "src": "docs/art-ref/room/props/new2-01.png"
+   "src": "docs/art-ref/room/props/new2-01.png",
+   "back": "props/bed_cloud_back.webp"
   },
   {
    "id": "bed_bunk",
@@ -1091,7 +1098,8 @@
     153,
     330
    ],
-   "src": "docs/art-ref/room/props/new2-02.png"
+   "src": "docs/art-ref/room/props/new2-02.png",
+   "back": "props/bed_bunk_back.webp"
   },
   {
    "id": "stool_vanity",
@@ -1724,7 +1732,8 @@
     382
    ],
    "src": "docs/art-ref/neon-gyaru-hf/neon_bed_leopard.png",
-   "theme": "neon_gyaru"
+   "theme": "neon_gyaru",
+   "back": "props/neon_bed_leopard_back.webp"
   },
   {
    "id": "neon_vanity",
@@ -1814,7 +1823,8 @@
     428
    ],
    "src": "garu-app/docs/art-ref/black-gyaru-hf/props/bg_bed_leopard.png",
-   "theme": "black_gyaru"
+   "theme": "black_gyaru",
+   "back": "props/bg_bed_leopard_back.webp"
   },
   {
    "id": "bg_vanity_black",
@@ -1904,7 +1914,8 @@
     463
    ],
    "src": "garu-app/docs/art-ref/white-xmas-props/wx_bed_ivory.png",
-   "theme": "white_xmas"
+   "theme": "white_xmas",
+   "back": "props/wx_bed_ivory_back.webp"
   },
   {
    "id": "wx_tree_white",
