@@ -4,7 +4,8 @@
 // - 💎 루비 곡 칸: tier 'ruby' 곡을 SONGS 에 넣으면 칸에 나옴 (지금은 '준비 중' 카드만)
 // - 서버 홈피 bgm 은 bgm_01~12 만 받음 → 새 곡도 그 안에서 번호를 씀 (07~12 남음)
 import './themeShop.css';
-import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 곡 칸 숨김
+import { RUBY_SHOWN } from './platform.js';
+import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀) // 📱 iOS 앱은 💎 루비 곡 칸 숨김
 import { getSession, rpc } from './auth.js';
 import { pay, isOnline, ecoErrText } from './eco.js';
 import { esc } from './phoneKit.js';
@@ -79,8 +80,9 @@ export async function openSongShop(game, focusId) {
     const coin = SONGS.filter((s) => s.tier !== 'ruby');
     const ruby = SONGS.filter((s) => s.tier === 'ruby');
     const rubyBlock = RUBY_SHOWN;
+    refreshRuby(game); // 💎 30초에 한 번 서버 합계
     el.innerHTML = `<div class="ts-box">
-      <div class="ts-head"><b>🎵 홈피 곡 상점</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}</span><button class="ts-x" data-a="close">✕</button></div>
+      <div class="ts-head"><b>🎵 홈피 곡 상점</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}${rubyHtml(game)}</span><button class="ts-x" data-a="close">✕</button></div>
       <div class="ts-note">산 곡은 내 방 배경음악으로 걸 수 있어요. 친구가 내 방에 오면 이 곡이 나와요 🎶 · 🎧 사기 전에 18초 들어 봐요</div>
       <div class="ts-grid">${coin.map(card).join('')}</div>
       ${rubyBlock ? `<div class="ts-note" style="margin-top:12px">💎 루비 곡</div>

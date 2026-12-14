@@ -5,7 +5,8 @@
 //   소품(roomItems theme 칸)이나 사진이 하나라도 없으면 구매 잠금 · 💰 20,000 (💎 루비는 준비 중) · hidden 테마는 안 보임 · soon = '곧 나와요'
 // 그림 없는 테마는 ⚠️ 임시로 색(--hp-*) + 방 배경 그림만 색 필터 (room2d.setThemeTint) — 그림 오면 themes.js 에 art: true
 import './themeShop.css';
-import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 표시 숨김
+import { RUBY_SHOWN } from './platform.js';
+import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀) // 📱 iOS 앱은 💎 루비 표시 숨김
 import { THEME_LIST, THEME_PRICE, FREE_THEMES, themeOf } from './themes.js';
 import { ROOM_ITEMS, inWinter } from './roomItems.js';
 import { getSession, rpc } from './auth.js';
@@ -150,9 +151,10 @@ export async function openThemeShop(game, focusId) {
   const box = el.querySelector('.ts-box');
   const current = () => game.home?.data?.theme || 'ribbon_pink';
   const paint = () => {
+    refreshRuby(game); // 💎 30초에 한 번 서버 합계
     const list = tabOrder(THEME_LIST.filter((t) => shown(t) && (st.tab === 'free' ? t.tier === 'free' || t.tier === 'season' : t.tier === st.tab))); // 시즌 한정은 '무료' 탭 (받으면 🎁 받은 테마)
     if (st.tab === 'premium') probePhotos(list.flatMap((t) => t.demo || []), () => shopEl === el && paint());
-    box.innerHTML = `<div class="ts-head"><b>🎨 테마</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}</span><button class="ts-x" data-a="close" aria-label="닫기">✕</button></div>
+    box.innerHTML = `<div class="ts-head"><b>🎨 테마</b><span class="ts-coins">💰 ${(game.state.coins || 0).toLocaleString()}${rubyHtml(game)}</span><button class="ts-x" data-a="close" aria-label="닫기">✕</button></div>
       <div class="ts-tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       ${st.tab === 'premium' ? '<p class="ts-note">' + (RUBY_SHOWN ? '💎' : '✨') + ' 고급 테마는 방 그림 + 🎁 테마 전용 보너스 소품 5개 세트예요. 사진을 넘겨 보고, [사용해 보기]로 1분 동안 내 방에 입혀 봐요!</p>' : ''}
       <div class="ts-grid">${list.map((t) => card(t)).join('')}</div>

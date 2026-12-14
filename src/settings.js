@@ -4,6 +4,7 @@ import { ENABLED as ONLINE } from './multiplayer.js';
 import { signOut, getSession, rest, rpc, myAccount, linkProvider, signInProvider, signInToss, AUTH_NOTICE } from './auth.js';
 import { policyHtml } from './policyText.js';
 import { on } from './features.js';
+import { renderCouponPanel } from './ruby.js'; // 🎟️ 쿠폰 입력 (2팀, schema-50)
 
 const KEY = 'garu-settings';
 const $ = (id) => document.getElementById(id);
@@ -46,6 +47,7 @@ const MENU = [
   ] },
   { group: '👤 계정', items: [
     { id: 'account', label: '👤 내 계정' },
+    { id: 'coupon', label: '🎟️ 쿠폰 입력' },
     { id: 'terms', label: '📄 약관·운영 정책' },
   ] },
 ];
@@ -284,6 +286,9 @@ export class SettingsUI {
       row('🖥️ 그래픽', choice('graphics', [['auto', `자동 (${{ low: '가볍게', mid: '보통' }[autoGraphics()]})`], ['low', '가볍게'], ['mid', '보통'], ['high', '예쁘게']], () => this.applyGraphics(graphicsLevel())));
       p('가볍게: 그림자 끄고 큰 화면은 해상도 낮춤 (폰은 그대로 또렷하게) · 예쁘게: 그림자·해상도 최고');
       row('❄️ 눈 내림', choice('snow', [[true, '켜기'], [false, '끄기']]), '겨울 시즌(12/15~1/6)에 하늘에서 눈이 내려요. 폰이 느리면 꺼 주세요');
+    } else if (id === 'coupon') {
+      renderCouponPanel(this.game, body, { online: !!(ONLINE && this.game.social?.ready) });
+      if (!(ONLINE && this.game.social?.ready) && ONLINE) body.querySelector('.cp-msg').textContent = '✏️ 닉네임을 정하면 쿠폰을 쓸 수 있어요';
     } else if (id === 'account') {
       const s = this.game.state;
       p(`<b>닉네임</b> ${esc(s.name || '-')}${this.game.net?.online ? ' <small>(서버에 등록된 닉네임 · 바꾸기는 곧 열려요)</small>' : ''}`, 'st-info');

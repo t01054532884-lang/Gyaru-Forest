@@ -2,6 +2,7 @@ import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIN
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
+import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀, schema-50 · iOS 앱은 숨김)
 import { gi, iconUrl, itemIcon, bbqIcon, buffIcon } from './icons.js'; // 🖼️ 14번 그림 아이콘
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
@@ -398,7 +399,8 @@ export class UI {
         document.querySelector('#bag .bag-head')?.after(rp);
       }
     } else rp?.remove();
-    $('bag-coins').textContent = `💰 ${s.coins.toLocaleString()}`;
+    $('bag-coins').innerHTML = `💰 ${s.coins.toLocaleString()}${rubyHtml(g)}`;
+    refreshRuby(g);
     // 😊 평소 표정 (제작자 12/13: 마을·프로필에서 보이는 내 표정을 직접 고르기, 무료)
     let ex = document.getElementById('bag-expr');
     if (!ex) {
