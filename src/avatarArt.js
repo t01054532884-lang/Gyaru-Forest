@@ -192,8 +192,24 @@ function loadImg(src) {
     im.src = src;
   });
 }
+// 같은 사람·같은 포즈·같은 코디면 한 번 그린 걸 다시 씀 (스토리 넘길 때 다시 그리지 않게) — JPEG dataURL 약 150KB × 최근 24장 (약 3.6MB)
+const storyArts = new Map(); // `포즈|코디` → Promise<dataURL>
 export async function storyArtUrl(uid, story) {
   const pose = ALIAS[story?.pose] || story?.pose || 'outing';
+  let look = null;
+  try {
+    look = await lookOf(uid);
+  } catch {}
+  const key = `${pose}|${JSON.stringify(look)}`;
+  if (!storyArts.has(key)) {
+    const job = drawStoryArt(pose, look);
+    storyArts.set(key, job);
+    job.catch(() => storyArts.delete(key));
+    while (storyArts.size > 24) storyArts.delete(storyArts.keys().next().value);
+  }
+  return storyArts.get(key);
+}
+async function drawStoryArt(pose, look) {
   const W = 600, H = 720;
   const c = document.createElement('canvas');
   c.width = W;
@@ -220,8 +236,10 @@ export async function storyArtUrl(uid, story) {
     x.fill();
   }
   try {
-    const d = await dollCanvas(await lookOf(uid));
-    x.drawImage(d, (W - 450) / 2, 16, 450, 675);
+    if (look) {
+      const d = await dollCanvas(look);
+      x.drawImage(d, (W - 450) / 2, 16, 450, 675);
+    }
   } catch {}
   return c.toDataURL('image/jpeg', 0.9);
 }
