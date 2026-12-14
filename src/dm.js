@@ -3,7 +3,7 @@
 // 대화방: 글 300자 · 😊 스티커 · 📸 내 방 사진 카드([🏠 놀러 가기]) · 📷 내 폰 사진(dm_photo, 400KB·EXIF 제거·안내 카드)
 //         읽음(1:1 '읽음 ✓' / 단체 '읽음 n명', 끄기) · 입력 중 · 꾹 → 반응 6개·보내기 취소·신고·차단
 // 서버 모양: docs/dev2-api-request.md (dmApi.js)
-import { on } from './features.js';
+import { on, FLAVOR } from './features.js';
 import { openOfficialInbox } from './officialInbox.js';
 import { REACTIONS, STICKERS, MAX_TEXT, stickerHtml, errText, checkText, previewText } from './dmApi.js';
 // 스티커 그림을 못 불러오면(아직 안 그린 것) 그 자리에서 이모지로
@@ -14,7 +14,7 @@ if (typeof window !== 'undefined')
   }, true);
 import { prepPhoto, PREP_ERR } from './photoPrep.js';
 import { photoNoticeCard, photoPreviewCard } from './photoUpload.js'; // 📷 사진 공통 길 (1팀 스토리도 같은 카드)
-import { esc, head, shortTime, clock, dayLabel, sheet, ask, onLongPress } from './phoneKit.js';
+import { esc, head, shortTime, clock, dayLabel, sheet, ask, onLongPress, emptyCard } from './phoneKit.js';
 import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 얼굴·모임 배지 그림
 // 대화방 아바타: 모임 = 배지 그림, 1:1 = 그 친구 코디 얼굴 (공식 = 에리카)
 const avOf = (t) => (t.kind === 'group' && t.group ? badgeImg(t.group) : t.other?.uid ? faceImg(t.other.uid) : esc(t.emoji || '🙂'));
@@ -113,6 +113,8 @@ export class DmApp {
     };
     const listEl = s.querySelector('.dm-list');
     listEl.onclick = (e) => {
+      if (e.target.closest('.gp-empty [data-a=new]')) return this.phone.push('dm', { new: true });
+      if (e.target.closest('[data-a=go-friends]')) return this.phone.go('people', { tab: 'friends' }, true);
       if (e.target.closest('[data-a=toggle-hidden]')) {
         this.showHidden = !this.showHidden;
         return this.paintList(pick);
@@ -153,7 +155,9 @@ export class DmApp {
       <span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small>${t.unread ? `<i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i>` : ''}</span></button>`;
     el.innerHTML = shown.length
       ? shown.map(row).join('')
-      : `<div class="gp-empty">${q ? '찾는 대화가 없어요' : '아직 대화가 없어요 💌<br/><small>✏️ 를 눌러 친구에게 먼저 말 걸어 봐요</small>'}</div>`;
+      : q
+        ? '<div class="gp-empty">찾는 대화가 없어요</div>'
+        : emptyCard({ img: '/icons/ui-dm.webp', title: '아직 대화가 없어요 💌', sub: '친구나 같은 모임 멤버에게 먼저 말 걸어 봐요', btns: pick ? [] : [{ a: 'new', label: '✏️ 새 대화 시작하기', main: true }, { a: 'go-friends', label: '👭 친구 만들러 가기' }] });
     if (hidden.length && !q && !pick) el.insertAdjacentHTML('beforeend', `<button class="dm-hidden-toggle" data-a="toggle-hidden">${this.showHidden ? '숨긴 대화 접기' : `🙈 숨긴 대화 ${hidden.length}개 보기`}</button>`);
     if (!pick) el.insertAdjacentHTML('beforeend', '<p class="gp-note">💡 DM은 💞 친구와 같은 🎀 모임 멤버끼리만 할 수 있어요. 대화를 꾹 누르면 고정·숨기기</p>');
   }
@@ -190,12 +194,14 @@ export class DmApp {
     const groupRows = Array.isArray(groups) && groups.length
       ? `<div class="gp-sec">🎀 모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
       : '';
+    const noFriend = ![...people.values()].some((p) => !p.official); // 공식 갸루만 있으면 '친구 없음' 카드도 같이
     el.innerHTML = `<div class="gp-sec">💞 친구 · 같은 모임 멤버</div>${people.size
       ? [...people.values()].map((p) => `<button class="dm-row${p.official ? ' official' : ''}${plat[p.uid] === 'toss' ? ' is-hidden' : ''}" data-u="${esc(p.uid)}" ${plat[p.uid] === 'toss' ? 'data-nodm="1"' : ''}><span class="dm-av">${faceImg(p.uid)}</span><span class="dm-mid"><b>${esc(p.nick)}${p.official ? ' <i class="off-badge">공식 ✔</i>' : ''}</b><small>${esc(p.tag)}${plat[p.uid] === 'toss' ? ' · 📵 토스 앱이라 DM을 못 받아요' : ''}</small></span></button>`).join('')
-      : '<div class="gp-empty">아직 친구가 없어요<br/><small>방에 놀러 가서 친구 신청을 해 봐요 💗</small></div>'}${groupRows}`;
+      : ''}${noFriend && !groupRows ? emptyCard({ img: '/icons/ui-friends.webp', title: '아직 DM할 친구가 없어요', sub: 'DM은 💞 친구와 같은 🎀 모임 멤버끼리만 할 수 있어요', btns: [{ a: 'go-friends', label: '💌 친구 초대하러 가기', main: true }] }) : ''}${groupRows}`;
     el.onclick = async (e) => {
       const th = e.target.closest('[data-th]')?.dataset.th;
       if (th) return this.phone.push('dm', { thread: th });
+      if (e.target.closest('[data-a=go-friends]')) return this.phone.go('people', { tab: 'friends' }, true);
       if (e.target.closest('[data-nodm]')) return this.toast(errText('no_dm_app'));
       const u = e.target.closest('[data-u]')?.dataset.u;
       if (!u) return;
@@ -637,7 +643,7 @@ export class DmApp {
     form.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (!a) return;
-      if (a === 'photo') return this.photoNotice().then((ok) => ok && file.click());
+      if (a === 'photo') return this.photoNotice().then((ok) => ok && this.pickPhone());
       const next = a === 'plus' ? (this.trayKind ? null : 'more') : this.trayKind === a ? null : a;
       this.openTray(next);
     });
@@ -651,7 +657,7 @@ export class DmApp {
       tr.innerHTML = `<div class="dm-more-row"><button data-k="shot">📸<small>내 방 사진</small></button>${on('dm_photo') ? '<button data-k="photo">📷<small>내 폰 사진</small></button>' : ''}<button data-k="sticker">😊<small>스티커</small></button></div>`;
       tr.onclick = (e) => {
         const k = e.target.closest('[data-k]')?.dataset.k;
-        if (k === 'photo') this.photoNotice().then((ok) => ok && this.screen.querySelector('input[type=file]').click());
+        if (k === 'photo') this.photoNotice().then((ok) => ok && this.pickPhone());
         else if (k) this.openTray(k);
       };
     } else if (kind === 'sticker') {
@@ -718,6 +724,16 @@ export class DmApp {
         if (r && !r.error) this.settingsCache = r;
       },
     });
+  }
+
+  // 📷 내 폰 사진 고르기: 웹·iOS 는 파일 고르기, 앱인토스는 토스 앨범 API (권한 photos:read — tossPhoto.js)
+  async pickPhone() {
+    if (FLAVOR !== 'toss') return this.screen.querySelector('input[type=file]')?.click();
+    const { pickTossPhoto, TOSS_PHOTO_ERR } = await import('./tossPhoto.js');
+    const r = await pickTossPhoto();
+    if (!r) return;
+    if (r.error) return this.toast(TOSS_PHOTO_ERR[r.error] || TOSS_PHOTO_ERR.failed);
+    this.sendPhonePhoto(r);
   }
 
   async sendPhonePhoto(file) {

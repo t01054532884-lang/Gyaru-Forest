@@ -28,7 +28,7 @@ const FLAVORS = {
   web: {},
   ios: {},
   android: {},
-  toss: { dm_photo: false, tossLogin: true }, // 앱인토스: 12/8 제작자 결정 — 앱인토스도 만 19세 이상이라 DM·방 채팅·모임 켬. 사진은 앨범 권한(permissions) 넣기 전까지 끔
+  toss: { dm_photo: false, tossLogin: true }, // 앱인토스: 12/8 제작자 결정 — 앱인토스도 만 19세 이상이라 DM·방 채팅·모임 켬. 📷 DM 폰 사진(dm_photo)은 앨범 권한(photos:read)·토스 앨범 고르기(tossPhoto.js)까지 준비됨 — 토스 QR로 권한 화면 확인 뒤 서버 설정 표에서 켬
 };
 // 🔒 판마다 서버 설정 표로도 못 켜는 것 (앱에서 아직 안 되는 것 — 되면 여기서 지움)
 //  · 카카오 로그인: 앱에서는 로그인 뒤 앱으로 돌아오는 길(딥링크)을 아직 안 만듦 → 앱은 게스트(+나중에 Apple/토스 로그인)

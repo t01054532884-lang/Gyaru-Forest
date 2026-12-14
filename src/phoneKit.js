@@ -101,6 +101,12 @@ export function onLongPress(root, selector, fn, ms = 450) {
   }, true);
 }
 
+// 빈 상태 카드: 그림 + 한 줄 + 설명 + 다음 할 일 버튼 (친구·모임·DM·알림 0개일 때) — 버튼은 data-a 로 각 앱이 처리
+//   img: /icons/ui-*.webp 같은 그림 주소 · btns: [{ a, label, main }]
+export function emptyCard({ img, title, sub = '', btns = [], sm = false }) {
+  return `<div class="gp-empty card${sm ? ' sm' : ''}">${img ? `<img class="ge-ic" src="${esc(img)}" alt="" draggable="false">` : ''}<b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${btns.length ? `<div class="ge-btns">${btns.map((b) => `<button class="gp-wide${b.main ? ' main' : ''}" data-a="${esc(b.a)}">${b.label}</button>`).join('')}</div>` : ''}</div>`;
+}
+
 // 앱 화면 머리 (← 제목 오른쪽버튼)
 export function head(title, { back = true, right = '' } = {}) {
   return `<div class="gp-head">${back ? '<button class="gp-back" data-nav="back" aria-label="뒤로">‹</button>' : '<span class="gp-back-sp"></span>'}<b class="gp-title">${title}</b><span class="gp-head-r">${right}</span></div>`;
