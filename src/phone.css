@@ -127,6 +127,8 @@ body.phone-open #menubar { z-index: 23; }
 .dm-msg.me .dm-bub { background: linear-gradient(135deg, #ff8cc6, #ff5fa8); color: #fff; border: none; }
 .dm-bub.masked { background: #f3eef1 !important; color: #8a7a85 !important; font-size: 12px; border: none; }
 .dm-stk { font-size: 54px; line-height: 1.1; }
+.dm-stk img.stk-img { width: 92px; height: 92px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(120, 40, 80, .18)); }
+.dm-stk-grid button img.stk-img { width: 36px; height: 36px; object-fit: contain; display: block; margin: 0 auto; pointer-events: none; }
 .dm-card { width: 190px; border-radius: 16px; overflow: hidden; background: #fff; border: 2px solid #ffd1e6; }
 .dm-card img { display: block; width: 100%; height: auto; object-fit: cover; cursor: zoom-in; background: #ffe3f1; }
 .dm-card-foot { display: flex; flex-direction: column; gap: 6px; padding: 7px 9px 9px; font-size: 12px; }

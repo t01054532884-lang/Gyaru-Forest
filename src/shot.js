@@ -11,8 +11,9 @@ import { ERIKA_V1 } from './erikaCoord.js';
 import { setStageCrop } from './dollStage.js';
 import { room2d } from './room2d.js';
 
-const SCENES = new Set(['room', 'shop-outfit', 'shop-nail', 'shop-lens', 'erika-theme']);
-export const SHOT1 = SCENES.has(SHOT) ? SHOT : null; // 1팀 장면만 (2팀 dm·story 는 shotMode.js)
+const SCENES = new Set(['room', 'shop-outfit', 'shop-nail', 'shop-lens', 'erika-theme', 'dm', 'story', 'story-view']);
+// 데모 저장(갸루나나·꾸민 방·저장 안 함·서버 안 붙음)을 쓰는 장면 — 2팀 dm·story·story-view 도 같이 씀 (2팀 장면 자체는 shotMode.js)
+export const SHOT1 = SCENES.has(SHOT) ? SHOT : null;
 
 // 나 = 블론드 하이 포니 + 블랙·핫핑크 코디 (에리카와 겹치지 않게)
 const ME_LOOK = { skin: '#c98b5e', hair: '#ffe38a', hairStyle: 'high_pony', faceShape: 'vline' };

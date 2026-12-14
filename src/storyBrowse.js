@@ -9,7 +9,7 @@ import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 친구 코디 얼
 
 const CSS = `
 #story-browse{position:fixed;inset:0;z-index:23;background:rgba(60,30,60,.4);display:grid;place-items:center;padding:12px;padding-bottom:calc(12px + var(--bar-lift,0px))}
-#story-browse .sb-box{width:min(420px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--hp-b,#fff7fb);color:var(--hp-ink,#5a2a44);border:4px solid var(--hp-c,#ffb3d6);border-radius:22px;padding:14px}
+#story-browse .sb-box{width:min(420px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#fff7fb;color:#5a2a44;border:4px solid #ffb3d6;border-radius:22px;padding:14px}
 #story-browse .sb-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 #story-browse .sb-head b{flex:1;font-size:17px}
 #story-browse .x{border:none;background:#ffe3f0;color:#b3306e;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer}

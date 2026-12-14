@@ -22,7 +22,7 @@ const looks = new Map(); // uid → { at, p }
 function lookOf(uid) {
   const api = game?.phone?.api;
   const me = !uid || uid === 'me' || uid === api?.me || uid === game?.myUid;
-  if (me) return Promise.resolve(SHOT ? DEMO_LOOKS.me : game?.outfit?.() || BASE);
+  if (me) return Promise.resolve(game?.outfit?.() || (SHOT ? DEMO_LOOKS.me : BASE)); // 스크린샷 장면도 지금 차림(1팀 데모 저장 '갸루나나')
   if (api?.kind === 'mock') return Promise.resolve(DEMO_LOOKS[uid] || BASE);
   const hit = looks.get(uid);
   if (hit && Date.now() - hit.at < 120000) return hit.p;

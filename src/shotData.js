@@ -38,9 +38,9 @@ export function dmShotSeed(ME) {
         reads: { [ME]: 9, 'm-mimi': 9 },
         msgs: [
           msg(1, 'm-mimi', 42 * M, 'text', { text: '헐 오늘 코디 뭐야?? 완전 갸루 그 자체 💖' }),
-          msg(2, ME, 40 * M, 'text', { text: 'ㅋㅋㅋ 새로 산 퍼 재킷이야 🐆✨' }),
+          msg(2, ME, 40 * M, 'text', { text: 'ㅋㅋㅋ 새로 산 코르셋 탑이야 🖤✨' }),
           msg(3, ME, 40 * M - 2000, 'photo', { photo: { mock: SHOT_PHOTO, w: 4, h: 5 }, reactions: { '💗': ['m-mimi'], '🔥': ['m-mimi'] } }),
-          msg(4, 'm-mimi', 38 * M, 'sticker', { sticker: 'wow' }),
+          msg(4, 'm-mimi', 38 * M, 'sticker', { sticker: 'crown' }),
           msg(5, 'm-mimi', 38 * M - 1500, 'text', { text: '나도 같은 거 살래!! 우리 커플 코디 하자 💕' }),
           msg(6, ME, 35 * M, 'text', { text: '콜콜 🎀 네일도 맞추자 💅' }),
           msg(7, 'm-mimi', 33 * M, 'sticker', { sticker: 'heart' }),
@@ -61,7 +61,7 @@ export function dmShotSeed(ME) {
       't-yuri': {
         id: 't-yuri', kind: 'pair', other: 'm-yuri', members: [ME, 'm-yuri'], pinned: false, hidden: false,
         reads: { [ME]: 2, 'm-yuri': 2 },
-        msgs: [msg(1, 'm-yuri', 5 * H, 'text', { text: '내일 광장에서 만나 ⭐' }), msg(2, ME, 4 * H, 'sticker', { sticker: 'ok' })],
+        msgs: [msg(1, 'm-yuri', 5 * H, 'text', { text: '내일 광장에서 만나 ⭐' }), msg(2, ME, 4 * H, 'sticker', { sticker: 'ribbon' })],
       },
     },
   };
@@ -77,6 +77,6 @@ export function storyShotFeed(me) {
     { id: 'ss4', owner: 'm-sora', nick: '소라', kind: 'text', text: '오늘 방 꾸미기 끝 🏠💗 놀러 와~', hour: h - 2 * H, seen: false },
     { id: 'ss5', owner: 'm-yuri', nick: '유리', kind: 'mood', emoji: '⭐', pose: 'cafe', text: '주말 카페 어디 갈까?', hour: h - 3 * H, seen: true },
     { id: 'ss6', owner: 'm-chae', nick: '채린', kind: 'mood', emoji: '🎶', pose: 'sleep', text: '노래 듣는 중', hour: h - 5 * H, seen: true },
-    { id: 'ss0', owner: me, nick: '나', kind: 'mood', emoji: '💖', pose: 'shop', text: '오늘의 코디 🐆', hour: h - 0.2 * H, seen: true },
+    { id: 'ss0', owner: me, nick: '나', kind: 'mood', emoji: '💖', pose: 'shop', text: '오늘의 코디 🖤', hour: h - 0.2 * H, seen: true },
   ].map((s) => ({ ...s, mine: s.owner === me }));
 }

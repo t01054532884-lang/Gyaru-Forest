@@ -26,7 +26,7 @@ body.shot-mode .tut-arrow, body.shot-mode .tut-bubble, body.shot-mode .tut-hint 
 `;
 
 // '오늘의 코디' 사진: 파스텔 배경 + 반짝이 + 갸루 코디 종이인형 (실제 사진·브랜드 없음)
-async function drawOotd() {
+async function drawOotd(game) {
   const W = 800, H = 1000;
   const cv = document.createElement('canvas');
   cv.width = W;
@@ -49,7 +49,7 @@ async function drawOotd() {
   }
   c.globalAlpha = 1;
   try {
-    const doll = await dollCanvas(DEMO_LOOKS.me); // 2팀 avatarArt 줄 서서 그리기 (얼굴 그림과 겹치지 않게)
+    const doll = await dollCanvas(game.outfit?.() || DEMO_LOOKS.me); // 1팀 데모 저장 '갸루나나' 지금 차림 // 2팀 avatarArt 줄 서서 그리기 (얼굴 그림과 겹치지 않게)
     c.drawImage(doll, (W - 620) / 2, 70, 620, 930);
   } catch {}
   c.fillStyle = 'rgba(255,255,255,.85)';
@@ -75,7 +75,7 @@ export async function runShot(game, name) {
   game.ui?.closeDialog?.();
   if (game.mode !== 'play') return;
   if (name === 'dm') {
-    shotPhotos.set(SHOT_PHOTO, await drawOotd());
+    shotPhotos.set(SHOT_PHOTO, await drawOotd(game));
     const ph = game.phone;
     ph.open();
     ph.unmountCur?.();

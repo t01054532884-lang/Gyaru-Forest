@@ -21,6 +21,18 @@ export const STICKERS = [
   ['cherry', '🍒'], ['lip', '💋'], ['nail', '💅'], ['cry', '🥹'], ['wow', '😳'], ['ok', '👌'],
 ];
 export const stickerEmoji = (id) => STICKERS.find(([k]) => k === id)?.[1] || '💖';
+// 🖼️ 스티커 그림 (2팀 12/14 — 이모지 대신 우리 그림). 있는 그림: 하트·반짝이(아이콘) · 리본·왕관·체리(화장 스티커)
+//  나머지는 public/ui/sticker-<id>.webp 를 넣으면 바로 그림, 없으면 이모지 (dm.js 가 못 불러온 그림을 이모지로 바꿈)
+const STICKER_ART = {
+  heart: '/icons/ui-like.webp', sparkle: '/icons/ui-buff-sparkle.webp',
+  ribbon: '/makeup/sticker/ribbon.png', crown: '/makeup/sticker/crown.png', cherry: '/makeup/sticker/cherry.png',
+};
+const escA = (s) => String(s ?? '').replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]);
+export const stickerHtml = (id) => {
+  const e = stickerEmoji(id);
+  if (!STICKERS.some(([k]) => k === id)) return escA(e);
+  return `<img class="stk-img" src="${STICKER_ART[id] || `/ui/sticker-${id}.webp`}" alt="${escA(e)}" draggable="false">`;
+};
 
 export const ERR_TEXT = {
   unavailable: '지금은 DM을 보낼 수 없는 상대예요',

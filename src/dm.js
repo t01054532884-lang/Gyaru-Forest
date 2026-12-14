@@ -5,7 +5,13 @@
 // 서버 모양: docs/dev2-api-request.md (dmApi.js)
 import { on } from './features.js';
 import { openOfficialInbox } from './officialInbox.js';
-import { REACTIONS, STICKERS, MAX_TEXT, stickerEmoji, errText, checkText, previewText } from './dmApi.js';
+import { REACTIONS, STICKERS, MAX_TEXT, stickerHtml, errText, checkText, previewText } from './dmApi.js';
+// 스티커 그림을 못 불러오면(아직 안 그린 것) 그 자리에서 이모지로
+if (typeof window !== 'undefined')
+  addEventListener('error', (e) => {
+    const im = e.target;
+    if (im instanceof HTMLImageElement && im.classList.contains('stk-img')) im.replaceWith(document.createTextNode(im.alt));
+  }, true);
 import { prepPhoto, PREP_ERR } from './photoPrep.js';
 import { photoNoticeCard, photoPreviewCard } from './photoUpload.js'; // 📷 사진 공통 길 (1팀 스토리도 같은 카드)
 import { esc, head, shortTime, clock, dayLabel, sheet, ask, onLongPress } from './phoneKit.js';
@@ -416,7 +422,7 @@ export class DmApp {
       prevFrom = x.from;
       let body;
       if (blocked) body = '<div class="dm-bub masked">🚫 차단한 사용자의 메시지예요</div>';
-      else if (x.kind === 'sticker') body = `<div class="dm-stk">${stickerEmoji(x.sticker)}</div>`;
+      else if (x.kind === 'sticker') body = `<div class="dm-stk">${stickerHtml(x.sticker)}</div>`;
       else if (x.kind === 'roomshot' || x.kind === 'photo') {
         const url = x.local || x.photo?.url;
         const img = url && !x.photo?.expired ? `<img src="${esc(url)}" alt="${x.kind === 'roomshot' ? '방 사진' : '사진'}" style="aspect-ratio:${x.photo?.w || 4}/${x.photo?.h || 5}" />` : '<div class="dm-expired">🕰️ 만료된 사진</div>';
@@ -649,7 +655,7 @@ export class DmApp {
         else if (k) this.openTray(k);
       };
     } else if (kind === 'sticker') {
-      tr.innerHTML = `<div class="dm-stk-grid">${STICKERS.map(([id, e]) => `<button data-s="${id}">${e}</button>`).join('')}</div><small class="dm-tray-note">시즌·구경 보상 스티커는 곧 추가돼요</small>`;
+      tr.innerHTML = `<div class="dm-stk-grid">${STICKERS.map(([id]) => `<button data-s="${id}">${stickerHtml(id)}</button>`).join('')}</div><small class="dm-tray-note">시즌·구경 보상 스티커는 곧 추가돼요</small>`;
       tr.onclick = (e) => {
         const id = e.target.closest('[data-s]')?.dataset.s;
         if (id && this.sendNow({ kind: 'sticker', sticker: id })) this.openTray(null);
