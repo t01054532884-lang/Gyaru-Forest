@@ -703,6 +703,11 @@ function erode(src, r) {
 
 // canvas 에 그리기. size 'big'(1024×1536) | 'small'(256×256). 레이어 이미지는 처음 한 번 불러옴(비동기)
 export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr, only = null } = {}) {
+  // 💅 큐빅 네일(만들기 소품, acc): 머리 장식 도형 대신 손톱 그림(라인스톤 아트)으로 — 메이크업 네일을 안 했을 때만 (12/15)
+  if (outfit?.acc?.id === 'gem_nail') {
+    const n = outfit.makeup?.nail;
+    outfit = { ...outfit, acc: null, makeup: n?.shape && n.shape !== 'none' ? outfit.makeup : { ...(outfit.makeup || {}), nail: { shape: 'round', color: '#8fe8ff', art: 'rhinestone', len: 'short', artc: 'silver' } } };
+  }
   expr = exprOf(outfit, expr);
   const big = size === 'big';
   const W = canvas.width, H = canvas.height;
