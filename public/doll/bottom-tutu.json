@@ -1,0 +1,21 @@
+{
+  "name": "bottom-tutu",
+  "kind": "bottom",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/wear42/bottom-tutu.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 47502,
+    "skin": 260,
+    "fixed": 3933,
+    "erase": 0
+  }
+}

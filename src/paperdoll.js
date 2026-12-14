@@ -81,8 +81,8 @@ const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 
 // 👗 기획 23 W 옷·잡화 54종 (server/tools/wear-layer.mjs → public/doll/<칸>-<id>_{mask,skin,fixed,erase}.png) + ❄️ 13번 W 겨울 19종 (server/tools/winter-wear.mjs, 같은 파일 규칙)
 // erase = 기본 몸의 티·쇼츠가 이 옷 밖으로 삐져나오는 곳 (몸 그릴 때 지움 — 옷 칸만. 잡화는 지우개 안 씀)
 const WEAR = {
-  top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon', 'cable_knit', 'fur_coat', 'rudolph_knit', 'santa_cape', 'short_padding', 'ski_jacket'],
-  bottom: ['cargo_mini', 'leather_pleats', 'denim_mini', 'frill_tiered', 'checker_mini', 'low_jeans', 'fur_mini', 'tennis_skirt', 'check_mini_winter'],
+  top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon', 'cable_knit', 'fur_coat', 'rudolph_knit', 'santa_cape', 'short_padding', 'ski_jacket', 'jersey'], // jersey·tutu = 42번 그림(12/15, wear-layer.mjs)
+  bottom: ['cargo_mini', 'leather_pleats', 'denim_mini', 'frill_tiered', 'checker_mini', 'low_jeans', 'fur_mini', 'tennis_skirt', 'check_mini_winter', 'tutu'],
   dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll', 'knit_onepiece', 'velvet_party'],
   shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels', 'buckle_boots', 'fur_ugg'],
   legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights'],
@@ -98,6 +98,7 @@ const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara'
 const ZOOM_HAIR = new Set(['high_pony', 'twin', 'bob', 'hime', 'side_pony', 'wolf', 'bun', 'mori_curl', 'side_wave', 'two_side_up', 'updo']); // 41번 확대 앞머리 11종 (12/15)
 export const hasZoomHair = (o) => ZOOM_HAIR.has(o?.hairStyle); // 2배로 그리면 느려서(폰 약 4배) 확대용 앞머리가 있을 때만
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
+const NO_ERASE = new Set(['tutu']); // 튜튜는 쇼츠를 다 덮어서 지우개 그림이 없음(빈 칸)
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
@@ -116,7 +117,7 @@ const REAL = {
   items: {
     // 기본 옷 9종: GPT 20번 다시 그림(12/14, server/tools/basic-wear-20.sh) — 상의·하의는 지우개(erase)로 몸의 티·쇼츠를 지움
     crop: R3E('top-nana-crop'), tee: R3E('top-basic-tee'), heart_tee: R3E('top-heart-tee'),
-    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), erase: WEAR_ERASE.has(k) || HAND_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
+    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), erase: (WEAR_ERASE.has(k) || HAND_ERASE.has(id)) && !NO_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
     shorts: R3E('bottom-nana-shorts'), skirt: R3E('bottom-basic-skirt'), pleats: R3E('bottom-heart-pleats'),
     // 레그워머: mask = 털(옷 색, 크림) · mask2 = 통굽 부츠(color2, 기본 갈색) — split-mask.mjs 로 나눔
     legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533' }, boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
@@ -210,14 +211,12 @@ const PARTS = {
       shorts: 'M402 858 Q512 846 622 858 L636 1012 L522 1016 L512 940 L502 1016 L388 1012 Z',
       skirt: 'M410 850 L614 850 L676 1016 Q512 1040 348 1016 Z',
       pleats: 'M410 850 L614 850 L688 1000 Q512 1024 336 1000 Z',
-      tutu: 'M404 850 L620 850 L740 990 Q680 1030 620 1000 Q566 1036 512 1004 Q458 1036 404 1000 Q344 1030 284 990 Z',
     };
     const d = shapes[id] || shapes.skirt;
     const detail = {
       shorts: stroke('M512 870 L512 940', 5) + stroke('M440 870 Q456 920 420 940', 5) + stroke('M402 870 L622 870', 5),
       pleats: stroke('M456 860 L420 1000 M512 860 L512 1012 M568 860 L604 1000', 5),
       skirt: stroke('M410 868 L614 868', 5),
-      tutu: stroke('M330 980 Q420 950 512 990 Q604 950 694 980', 5),
     }[id] || '';
     const shade = id === 'shorts' ? fill('M560 860 L622 860 L636 1012 L590 1012 Z', SHADE) : fill('M560 852 L614 850 L670 1012 L610 1022 Z', SHADE);
     return { mask: svg(fill(d) + shade), line: svg(stroke(d) + detail), fixed: null };
@@ -230,7 +229,6 @@ const PARTS = {
     const body = `M396 690 ${neck} 628 690 L654 738 L612 762 ${hem} L412 762 L370 738 Z`;
     const deco = {
       heart_tee: `<path d="M512 830 C452 786 470 744 512 772 C554 744 572 786 512 830 Z" fill="#ff4fa0" stroke="${LINE}" stroke-width="5"/>`,
-      jersey: `<path d="M412 800 L612 800" stroke="#ffffff" stroke-width="20"/><path d="M412 836 L612 836" stroke="#ffffff" stroke-width="9"/>`,
     }[id] || '';
     return {
       mask: svg(fill(body) + fill('M572 700 L628 690 L654 738 L612 762 L606 822 L572 830 Z', SHADE)),
@@ -541,7 +539,7 @@ const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 //   홍채 가운데 왼 422·오른 602 (512 기준 대칭, 12/14) → 자르는 원은 둘 다 홍채보다 13px 바깥쪽 = 옮기면 눈동자가 같은 만큼 안쪽을 봄
 //   (전엔 406·612 라 왼눈 +16, 오른눈 −10 으로 어긋났음. 그림도 왼눈을 뒤집어 오른눈에 덮어 반짝임까지 대칭 — server/tools/eye-hl-sym.mjs)
 const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
-const TOP_WAIST = new Set(['knit_crop', 'cardigan_ribbon']); // top-<id>_waist.png = 밑단 아래 허리선만 떼어 낸 그림 (원래 fixed 에선 지움)
+const TOP_WAIST = new Set(['knit_crop', 'cardigan_ribbon', 'jersey']); // top-<id>_waist.png = 밑단 아래 허리선만 떼어 낸 그림 (원래 fixed 에선 지움)
 const BOTTOM_HEM = { cargo_mini: 1156, checker_mini: 1126, denim_mini: 1141, frill_tiered: 1123, leather_pleats: 1135, tennis_skirt: 1139, black_onepiece: 1160, slip_dress: 1118 }; // 밑단 y + 여유 (1024 틀, 12/15 행 세기)
 const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
 const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
