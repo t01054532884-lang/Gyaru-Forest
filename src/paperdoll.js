@@ -432,7 +432,11 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   const erase = front && real ? [...(dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]), HAND_ERASE.has(o.hand?.id) && REAL.items[o.hand.id]?.erase].filter(Boolean) : [];
   L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8', erase });
   // 양말·레그: 몸 바로 위, 하의·신발 아래 (니삭스·루즈삭스 위로 치마가 덮음)
-  if (real && o.legs?.id && REAL.items[o.legs.id]) item(2, 'legs', o.legs);
+  const legsOn = !!(real && o.legs?.id && REAL.items[o.legs.id]);
+  // 🧦 옷 그림의 맨살 되살리기(skin)는 다리 소품 아래에 — 원피스·치마 skin 이 다리 위에 그려져 타이츠 테두리에 맨살 점선·발목 맨살 띠가 났음 (관리자팀 12/15 루돌프·눈꽃)
+  const skinUnder = legsOn ? (dress ? [['dressSkin', REAL.items[dress.id]?.skin]] : [['topSkin', REAL.items[top.id]?.skin], ['bottomSkin', REAL.items[bottom.id]?.skin]]) : [];
+  for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s }, color: '#ffffff' });
+  if (legsOn) item(2, 'legs', o.legs);
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
   // 🧦 다리 소품을 신으면 신발 그림의 맨발(skin)을 안 그림 — 맨발이 양말 위를 덮어 '따로 노는' 것처럼 보였음 (제작자 12/15)
@@ -442,15 +446,17 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   const sockTop = shoesW !== shoes ? SHOE_SOCK_TOP[shoes.id] : null;
   // 3·4·5 옷 (실제 그림은 앞 모습 그림을 뒤에서도 씀 — 뒤 모습 옷 그림은 다음)
   // 상의가 드러낸 맨살(배꼽 크롭의 배·어깨·팔)은 하의 아래에 깔아야 하의 허리를 안 덮음 → 상의 skin 만 떼서 하의 전에
-  if (dress) item(4, 'dress', dress);
+  if (dress) item(4, 'dress', legsOn ? { ...dress, noSkin: true } : dress);
   else {
     const topReal = real && REAL.items[top.id];
-    if (topReal?.skin) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin }, color: '#ffffff' });
-    item(3, 'bottom', bottom);
+    if (topReal?.skin && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin }, color: '#ffffff' });
+    item(3, 'bottom', legsOn ? { ...bottom, noSkin: true } : bottom);
     item(4, 'top', topReal?.skin ? { ...top, noSkin: true } : top);
   }
   if (!shoesUnder) item(5, 'shoes', shoesW);
   if (sockTop) for (const l of L) if (l.name === 'shoes') l.top = sockTop;
+  // 치마·쇼츠 그림 밑단 아래에 남은 다리 선 조각(옛 54종 그림 차이 뽑기 찌꺼기)은 다리 소품을 신으면 안 그림 — 타이츠 테두리에 검은 점선 (12/15)
+  if (legsOn) for (const l of L) { const h = BOTTOM_HEM[(l.name === 'bottom' ? bottom : l.name === 'dress' ? dress : null)?.id]; if (h) l.bottom = h; }
   // 목걸이·머플러: 옷 위, 앞머리 아래 (귀걸이는 앞머리 위 — 아래 9번 뒤)
   const neck = front && real && o.neck?.id && REAL.items[o.neck.id] ? o.neck : null;
   if (neck && !CLOTHES_FLAGS[neck.id]?.ear) item(5, 'neck', neck);
@@ -534,6 +540,7 @@ const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 //   홍채 가운데 왼 422·오른 602 (512 기준 대칭, 12/14) → 자르는 원은 둘 다 홍채보다 13px 바깥쪽 = 옮기면 눈동자가 같은 만큼 안쪽을 봄
 //   (전엔 406·612 라 왼눈 +16, 오른눈 −10 으로 어긋났음. 그림도 왼눈을 뒤집어 오른눈에 덮어 반짝임까지 대칭 — server/tools/eye-hl-sym.mjs)
 const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
+const BOTTOM_HEM = { cargo_mini: 1156, checker_mini: 1126, denim_mini: 1141, frill_tiered: 1123, leather_pleats: 1135, tennis_skirt: 1139, black_onepiece: 1160, slip_dress: 1118 }; // 밑단 y + 여유 (1024 틀, 12/15 행 세기)
 const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
 const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
 // 👁️ 렌즈 디자인 (기획 24 5-3): 기본 눈 그림의 실제 홍채 타원 (eyes_basic_fixed 에서 잰 값, 템플릿 좌표 [cx, cy, rx, ry])
@@ -874,11 +881,12 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     // (예전 '별 반짝' 렌즈는 렌즈 디자인 '스타'로 합침 — starEyes 는 코드 얼굴용으로만 남김)
   };
   layers.forEach((l, i) => {
-    if (!l.half && !l.top) return drawLayer(l, i);
+    if (!l.half && !l.top && !l.bottom) return drawLayer(l, i);
     ctx.save(); // 😉 윙크: 뜬 눈 = 그림 왼쪽 절반, 감은 눈 = 오른쪽 절반 (가운데 x 512) · 신발 윗선(top) 아래만
     ctx.beginPath();
     const mid = ox + 512 * s;
     if (l.top) ctx.rect(0, oy + l.top * s, canvas.width, canvas.height);
+    else if (l.bottom) ctx.rect(0, 0, canvas.width, oy + l.bottom * s);
     else if (l.half === 'L') ctx.rect(0, 0, mid, canvas.height); else ctx.rect(mid, 0, canvas.width - mid, canvas.height);
     ctx.clip();
     drawLayer(l, i);
