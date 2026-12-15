@@ -99,7 +99,8 @@ const ZOOM_HAIR = new Set(['high_pony', 'twin', 'bob', 'hime', 'side_pony', 'wol
 export const hasZoomHair = (o) => ZOOM_HAIR.has(o?.hairStyle); // 2배로 그리면 느려서(폰 약 4배) 확대용 앞머리가 있을 때만
 const WEAR_ERASE = new Set(['top', 'bottom', 'dress']);
 // 👕 43번 뒷모습 옷 그림 (12/15, server/tools/back43.mjs) — 뒤에선 이 그림 + 뒷몸 티·쇼츠 지우개(_back_erase) + 앞 그림 맨살·옆선
-const BACK43 = new Set(['sailor_top', 'rudolph_knit', 'cardigan_ribbon', 'santa_crop', 'leopard_tee', 'santa_dress', 'checker_mini', 'check_mini_winter', 'velvet_party']);
+const BACK43 = new Set(['sailor_top', 'rudolph_knit', 'cardigan_ribbon', 'santa_crop', 'leopard_tee', 'santa_dress', 'checker_mini', 'check_mini_winter', 'velvet_party',
+  'cable_knit', 'corset_top', 'fur_coat', 'fur_collar_jacket', 'jersey', 'knit_crop', 'lace_blouse', 'off_shoulder', 'santa_cape', 'short_padding', 'ski_jacket', 'zip_hoodie', 'cargo_mini', 'denim_mini', 'frill_tiered', 'fur_mini', 'leather_pleats', 'low_jeans', 'tennis_skirt', 'tutu', 'black_onepiece', 'knit_onepiece', 'lace_babydoll', 'slip_dress']); // + 44번 뒷모습 24종 (12/15)
 // 뒤에서 다른 옷 그림을 씀: 하트 티 앞 하트 칠이 mask 명암으로 남아 등에 하트가 비침(관리자팀 12/15) → 같은 모양 기본 티
 const BACK_AS = { heart_tee: 'tee' };
 const NO_ERASE = new Set(['tutu']); // 튜튜는 쇼츠를 다 덮어서 지우개 그림이 없음(빈 칸)
