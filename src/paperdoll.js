@@ -106,6 +106,11 @@ const BACK_AS = { heart_tee: 'tee' };
 const NO_ERASE = new Set(['tutu']); // 튜튜는 쇼츠를 다 덮어서 지우개 그림이 없음(빈 칸)
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
+// 🎀 45번 뒷모습 소품 (12/15, server/tools/back45.mjs — 관리자팀 hf45 그림을 앞 자리에 맞춤): 머리 소품 15 + 목도리 3 + 신발 10(+레그워머·부츠·하트 통굽)
+const BACK45 = new Set(['bandana', 'big_ribbon', 'cat_ears', 'flower', 'fur_earmuff', 'hair_clips', 'headband_pearl', 'heart', 'knit_beanie', 'ruby_tiara', 'rudolph_band', 'santa_hat', 'snow_pin', 'tiara', 'tiara_heart',
+  'check_scarf', 'fur_muffler', 'fur_scarf', 'buckle_boots', 'chunky_sneakers', 'clear_heels', 'fur_boots', 'fur_ugg', 'heart_heels', 'long_boots', 'maryjane_platform', 'ribbon_loafer', 'ugg_mini']);
+// 맨살 없음 (신발 뒤는 뒷몸 흰 양말을 맨살로 바꿔 깜 — 아래 socksBare) · 레그워머 부츠는 뒤도 mask2(color2)
+const back45 = (k, id) => ({ mask: `/doll/${k}-${id}_back_mask.png`, fixed: `/doll/${k}-${id}_back_fixed.png`, skin: null, line: null, mask2: null, backArt: true });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
 const BACKVIEW = ['long', 'twin', 'bob', 'bun', 'updo', 'hime', 'side_wave', 'high_pony', 'two_side_up', 'wolf', 'mori_curl', 'side_pony'];
 // 그림이 아직 없는 새 헤어(기획 31) → 대신 보일 지금 머리. 그림이 들어오면 REAL·BACKVIEW 에 넣으면 자동으로 진짜 그림
@@ -122,17 +127,17 @@ const REAL = {
   items: {
     // 기본 옷 9종: GPT 20번 다시 그림(12/14, server/tools/basic-wear-20.sh) — 상의·하의는 지우개(erase)로 몸의 티·쇼츠를 지움
     crop: R3E('top-nana-crop'), tee: R3E('top-basic-tee'), heart_tee: R3E('top-heart-tee'),
-    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), back: BACK43.has(id) ? { ...R3(`${k}-${id}_back`), erase: `/doll/${k}-${id}_back_erase.png`, waist: `/doll/${k}-${id}_back_waist.png`, line: k === 'top' ? null : `/doll/${k}-${id}_back_waist.png`, backArt: true } : null, erase: (WEAR_ERASE.has(k) || HAND_ERASE.has(id)) && !NO_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
+    ...Object.fromEntries(Object.entries(WEAR).flatMap(([k, ids]) => ids.map((id) => [id, { ...R3(`${k}-${id}`), back: BACK43.has(id) ? { ...R3(`${k}-${id}_back`), erase: `/doll/${k}-${id}_back_erase.png`, waist: `/doll/${k}-${id}_back_waist.png`, line: k === 'top' ? null : `/doll/${k}-${id}_back_waist.png`, backArt: true } : BACK45.has(id) ? back45(k, id) : null, erase: (WEAR_ERASE.has(k) || HAND_ERASE.has(id)) && !NO_ERASE.has(id) ? `/doll/${k}-${id}_erase.png` : null }]))),
     shorts: R3E('bottom-nana-shorts'), skirt: R3E('bottom-basic-skirt'), pleats: R3E('bottom-heart-pleats'),
     // 레그워머: mask = 털(옷 색, 크림) · mask2 = 통굽 부츠(color2, 기본 갈색) — split-mask.mjs 로 나눔
-    legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533' }, boots: R3('shoes-basic-boots'), platform: R3('shoes-heart-platform'),
+    legwarmer: { ...R3('shoes-nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_mask2.png', color2: '#8a5533', back: { ...back45('shoes', 'nana-legwarmer'), mask2: '/doll/shoes-nana-legwarmer_back_mask2.png', color2: '#8a5533' } }, boots: { ...R3('shoes-basic-boots'), back: back45('shoes', 'basic-boots') }, platform: { ...R3('shoes-heart-platform'), back: back45('shoes', 'heart-platform') },
   },
   eyes: { basic: R3('eyes_basic'), smile: R3('eyes_smile'), wink: R3('eyes_wink') },
   // 👁️👃👄 얼굴 파츠 (기획 23 추가 2 P-E/P-N/P-L): 그림 오면 avatar FACE_PARTS 의 ready 를 켜면 여기서 자동으로 씀
   //   눈 face-eyes-<id>: 흰자·속눈썹·선만(fixed + skin), 홍채는 기본 눈 홍채 마스크를 FACE_PARTS.eyes iris 자리로 옮겨 렌즈 색으로
   //   코 face-nose-<id>: skin + fixed · 입술 face-lips-<id>: mask(회색 = 립 색) + fixed
   part: (k, id) => ({ ...R3(`face-${k}-${id}`), clip: k === 'eyes' ? `/doll/face-eyes-${id}_clip.png` : null }),
-  acc: { ribbon: { fixed: '/doll/acc_ribbons_fixed.png' }, ribbon_brown: { fixed: '/doll/acc_ribbons_fixed.png' } },
+  acc: { ribbon: { fixed: '/doll/acc_ribbons_fixed.png', back: { fixed: '/doll/acc_ribbons_back_fixed.png', backArt: true } }, ribbon_brown: { fixed: '/doll/acc_ribbons_fixed.png', back: { fixed: '/doll/acc_ribbons_back_fixed.png', backArt: true } } },
   hand: { bear_bag: { fixed: '/doll/hand_bear_bag_fixed.png' } },
 };
 const realBody = () => !!REAL.body;
@@ -434,8 +439,11 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   const dress = real && o.dress?.id && REAL.items[o.dress.id] ? o.dress : null;
   // 뒷모습엔 지우개 안 씀: 뒷몸 기본 티가 앞보다 넓어서 앞 지우개 자리가 안 맞음 (12/15 전수 검수 — 켜 봐도 흰 띠가 남고 테두리만 깨짐 → 뒷모습 옷 그림 요청)
   const bk = (it) => it && REAL.items[it.id]?.back?.erase;
-  const erase = !front && real ? (dress ? [bk(dress)] : [bk(top), bk(bottom)]).filter(Boolean) : front && real ? [...(dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]), HAND_ERASE.has(o.hand?.id) && REAL.items[o.hand.id]?.erase].filter(Boolean) : [];
+  // 👟 45번 신발 뒤 그림은 양말이 없음 → 뒷몸 발의 흰 양말(+양말 윗선)을 지우고 맨살로 깜 (다리 소품을 신으면 그대로)
+  const socksBare = !front && real && !(o.legs?.id && REAL.items[o.legs.id]) && !!REAL.items[shoes.id]?.back?.backArt;
+  const erase = !front && real ? [...(dress ? [bk(dress)] : [bk(top), bk(bottom)]), socksBare && '/doll/body_back_socks_erase.png'].filter(Boolean) : front && real ? [...(dress ? [REAL.items[dress.id].erase] : [REAL.items[top.id]?.erase, REAL.items[bottom.id]?.erase]), HAND_ERASE.has(o.hand?.id) && REAL.items[o.hand.id]?.erase].filter(Boolean) : [];
   L.push({ n: 2, name: 'body', part: real ? REAL.body[front ? 'front' : 'back'] : PARTS.body(null, opt), color: o.skin || '#f6c7a8', erase });
+  if (socksBare) L.push({ n: 2, name: 'socksSkin', part: { skin: '/doll/body_back_socks_skin.png' }, color: '#ffffff' });
   // 양말·레그: 몸 바로 위, 하의·신발 아래 (니삭스·루즈삭스 위로 치마가 덮음)
   const legsOn = !!(real && o.legs?.id && REAL.items[o.legs.id]);
   // 🧦 옷 그림의 맨살 되살리기(skin)는 다리 소품 아래에 — 원피스·치마 skin 이 다리 위에 그려져 타이츠 테두리에 맨살 점선·발목 맨살 띠가 났음 (관리자팀 12/15 루돌프·눈꽃)
@@ -465,7 +473,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 치마·쇼츠 그림 밑단 아래에 남은 다리 선 조각(옛 54종 그림 차이 뽑기 찌꺼기)은 다리 소품을 신으면 안 그림 — 타이츠 테두리에 검은 점선 (12/15)
   if (legsOn) for (const l of L) { const h = BOTTOM_HEM[(l.name === 'bottom' ? bottom : l.name === 'dress' ? dress : null)?.id]; if (h) l.bottom = h; }
   // 목걸이·머플러: 옷 위, 앞머리 아래 (귀걸이는 앞머리 위 — 아래 9번 뒤)
-  const neck = front && real && o.neck?.id && REAL.items[o.neck.id] ? o.neck : null;
+  const neck = real && o.neck?.id && REAL.items[o.neck.id] && (front || REAL.items[o.neck.id].back) ? o.neck : null; // 뒤: 45번 목도리 3종만 (뒷머리 아래)
   if (neck && !CLOTHES_FLAGS[neck.id]?.ear) item(5, 'neck', neck);
   if (front) {
     if (real) {
@@ -505,7 +513,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (neck && CLOTHES_FLAGS[neck.id]?.ear) item(9, 'neck', neck);
   if (o.acc?.id) {
     const p = real && (REAL.acc[o.acc.id] || REAL.items[o.acc.id]);
-    if (p) { if (front || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: p, color: REAL.acc[o.acc.id] || ACC_TRUE.has(o.acc.id) ? '#ffffff' : o.acc.color || '#ffffff', recolor: o.acc.id === 'ribbon' ? o.acc.color || DOLL_EXTRA.ribbon?.color || '#ff4fa0' : null }); } // 🎀 핑크 리본 = 갈색 리본 그림을 고른 색으로 (12/15 전수 검수: 둘 다 갈색이었음)
+    if (p) { if (front || p.back || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: !front && p.back || p, color: REAL.acc[o.acc.id] || ACC_TRUE.has(o.acc.id) ? '#ffffff' : o.acc.color || '#ffffff', recolor: o.acc.id === 'ribbon' ? o.acc.color || DOLL_EXTRA.ribbon?.color || '#ff4fa0' : null }); } // 🎀 핑크 리본 = 갈색 리본 그림을 고른 색으로 (12/15 전수 검수: 둘 다 갈색이었음)
     else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   }
   if (o.hand?.id) {
