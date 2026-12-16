@@ -162,7 +162,7 @@ export function lockedInUse(makeup, unlocks = new Set(), base = null) {
   }
   // 🖌️ 그린 선의 색도 잠긴 색이면 해금 필요 (그림이 바뀐 때만 — 서버 eco_makeup 과 같음)
   if (m.draw && (!b || b.draw !== m.draw)) for (const st of decodeDraw(m.draw)) {
-    const cat = MAKEUP_CATS.find((c) => c.id === (st.t === 'l' ? 'liner' : 'shadow'));
+    const cat = MAKEUP_CATS.find((c) => c.id === (st.t === 'l' ? 'liner' : st.t === 'b' ? 'brow' : 'shadow'));
     if (st.t === 'e' || !isLocked(cat.id, 'color', st.c) || unlocks.has(lockKey(cat.id, 'color', st.c)) || out.some((o) => o.key === lockKey(cat.id, 'color', st.c))) continue;
     out.push({ key: lockKey(cat.id, 'color', st.c), cat, field: 'color', val: st.c, name: cat.colors.find((o) => o.c === st.c)?.n || st.c });
   }
@@ -364,10 +364,13 @@ const eyeG = (i) => {
 // 서버 eco_makeup(schema-54)이 같은 모양 검사 · 바뀐 그림 완료 1번 = makeup_draw 250
 export const DRAW_MAX = 2000;
 export const DRAW_PRICE = 250;
-export const DRAW_SIZES = { l: [0.006, 0.01, 0.016, 0.024, 0.034], s: [0.04, 0.07, 0.11, 0.16, 0.23], e: [0.04, 0.07, 0.11, 0.16, 0.23] }; // 눈 칸 너비 = 1 기준 지름
+export const DRAW_SIZES = { l: [0.006, 0.01, 0.016, 0.024, 0.034], s: [0.04, 0.07, 0.11, 0.16, 0.23], e: [0.04, 0.07, 0.11, 0.16, 0.23], b: [0.012, 0.02, 0.03, 0.045, 0.065] }; // 칸 너비 = 1 기준 지름 (b = 눈썹 펜, 눈썹 칸 기준 · 12/17)
+export const DRAW_BROW_ALPHA = [0.5, 0.75, 0.95]; // 눈썹 펜 진하기
 export const DRAW_ALPHA = [0.35, 0.6, 0.85]; // 섀도 진하기 연하게·보통·진하게
 export const DRAW_CAT = { id: 'draw', icon: '🖌️', name: '직접 그리기', price: DRAW_PRICE };
-const DRAW_RE = /^[lse][0-4][0-2][LRB][0-9a-f]{6}(?:[0-9a-z]{4})+$/;
+// 선 하나 = 도구 크기 진하기 칸 색 점들 · 칸: 대문자 LRB = 눈 칸(왼·오른·둘 다), 소문자 lrb = 눈썹 칸 (12/17 눈썹 그리기)
+//   l 아이라인·s 아이섀도 = 눈 칸만 · b 눈썹 펜 = 눈썹 칸만 · e 지우개 = 둘 다
+const DRAW_RE = /^(?:[ls][0-4][0-2][LRB]|b[0-4][0-2][lrb]|e[0-4][0-2][LRBlrb])[0-9a-f]{6}(?:[0-9a-z]{4})+$/;
 export const cleanDraw = (s) => (typeof s === 'string' && s && s.length <= DRAW_MAX && s.split(',').every((p) => DRAW_RE.test(p)) ? s : '');
 export function decodeDraw(s) {
   if (!cleanDraw(s)) return [];
@@ -385,13 +388,20 @@ export function drawBox(i, eye = EYE_GEO) {
   return { out, R, BW, BH, rect: [out > 0 ? x0 : x0 - BW, y0, BW, BH],
     toFace: (u, v) => [x0 + out * u * BW, y0 + v * BH], fromFace: (x, y) => [(out * (x - x0)) / BW, (y - y0) / BH] };
 }
+// 눈썹 칸 (얼굴 좌표): 눈썹은 코드로 그려서 늘 같은 자리 (drawBrow: 눈 가운데 x, BROW_Y) — 눈썹 앞 55 ~ 꼬리 80, 위 42 ~ 아래 24 (눈 칸과 안 겹치게)
+export function drawBrowBox(i) {
+  const [cx, out] = EYES[i], BW = 135, BH = 66, R = 42;
+  const x0 = cx - out * 55, y0 = BROW_Y - 42;
+  return { out, R, BW, BH, rect: [out > 0 ? x0 : x0 - BW, y0, BW, BH],
+    toFace: (u, v) => [x0 + out * u * BW, y0 + v * BH], fromFace: (x, y) => [(out * (x - x0)) / BW, (y - y0) / BH] };
+}
 // 붓 한 번 (임시 캔버스 t 에): 섀도·지우개는 가장자리 부드럽게(굵기 다르게 4번 겹침 — Safari 도 되게 filter 안 씀)
 function drawStroke(t, st, b) {
   const d = DRAW_SIZES[st.t][st.z] * b.BW;
   const pts = st.pts.map(([u, v]) => b.toFace(u, v));
   t.strokeStyle = t.fillStyle = st.t === 'e' ? '#000000' : st.c;
   t.lineCap = t.lineJoin = 'round';
-  const passes = st.t === 'l' ? [[1, 1]] : [1.4, 1.27, 1.14, 1.01, 0.88, 0.75, 0.62, 0.5].map((k) => [k, 0.17]);
+  const passes = st.t === 'l' ? [[1, 1]] : st.t === 'b' ? [[1.25, 0.3], [1, 0.45], [0.75, 0.6]] /* 눈썹 = 살짝 파우더 */ : [1.4, 1.27, 1.14, 1.01, 0.88, 0.75, 0.62, 0.5].map((k) => [k, 0.17]);
   for (const [k, a] of passes) {
     t.globalAlpha = a;
     t.lineWidth = d * k;
@@ -409,18 +419,20 @@ const drawScratch = {};
 const scratchOf = (k, W, H) => { const c = (drawScratch[k] ||= document.createElement('canvas')); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); return x; };
 // kind 's' = 섀도 층(눈 그림 밑), 'l' = 라인 층(눈 그림 위). 지우개는 그 앞에 그린 내 선만 지움 (정해진 화장은 그대로)
 export function drawStrokes(ctx, draw, kind, eye = EYE_GEO) {
-  const list = decodeDraw(draw).filter((st) => st.t === kind || st.t === 'e');
+  const brow = kind === 'b';
+  const list = decodeDraw(draw).filter((st) => st.t === kind || (st.t === 'e' && (st.m === st.m.toLowerCase()) === brow)); // 지우개는 같은 칸 종류만
   if (!list.some((st) => st.t === kind)) return;
   const T = ctx.getTransform(), W = ctx.canvas.width, H = ctx.canvas.height;
   const layer = scratchOf('layer', W, H), t = scratchOf('stroke', W, H);
-  const boxes = [drawBox(0, eye), drawBox(1, eye)];
+  const boxes = brow ? [drawBrowBox(0), drawBrowBox(1)] : [drawBox(0, eye), drawBox(1, eye)];
   for (const st of list) {
-    for (const i of st.m === 'B' ? [0, 1] : [st.m === 'L' ? 0 : 1]) {
+    const M = st.m.toUpperCase();
+    for (const i of M === 'B' ? [0, 1] : [M === 'L' ? 0 : 1]) {
       t.setTransform(1, 0, 0, 1, 0, 0);
       t.clearRect(0, 0, W, H);
       t.setTransform(T);
       drawStroke(t, st, boxes[i]);
-      layer.globalAlpha = st.t === 's' ? DRAW_ALPHA[st.a] : 1;
+      layer.globalAlpha = st.t === 's' ? DRAW_ALPHA[st.a] : st.t === 'b' ? DRAW_BROW_ALPHA[st.a] : 1;
       layer.globalCompositeOperation = st.t === 'e' ? 'destination-out' : 'source-over';
       layer.drawImage(t.canvas, 0, 0);
     }
@@ -673,6 +685,7 @@ const STAGES = [
       }
     }
   }],
+  ['drawBrow', (ctx, m) => drawStrokes(ctx, m.draw, 'b')], // ✏️ 내가 그린 눈썹 (12/17)
   ['drawShadow', (ctx, m) => drawStrokes(ctx, m.draw, 's')], // 🖌️ 내가 그린 섀도 (기획 42)
   ['eyeBase', (ctx) => {
     ctx.fillStyle = '#ffffff';

@@ -6,6 +6,7 @@
 //   - 🔒 잠긴 옵션(기획 21번 2-3): 미리보기는 무료, [결제] 전에 처음 한 번 100💰 해금 → 계속 사용 (onUnlock(key) → 서버 eco_makeup_unlock)
 import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE, unlockPrice, LENS_DESIGNS, lensDesignUrl, faceArtReady, nailArtReady, drawHand } from './face.js';
 import { DrawEditor } from './makeupDraw.js';
+import { setStageDraw } from './dollStage.js';
 import { StickerMover } from './stickerMove.js';
 
 const UNDO_MAX = 30;
@@ -70,6 +71,7 @@ export class MakeupPanel {
     this.draft = clone(this.base);
     this.undoStack = [];
     this.comparing = false;
+    this.drawMode = false; // 🖌️ 열 때는 일반 설정부터
     this.cb = { onPreview, onDone, onCancel, onUnlock };
     this.el.classList.remove('hidden');
     document.body.classList.add('makeup-open');
@@ -78,6 +80,7 @@ export class MakeupPanel {
   }
 
   close() {
+    if (this.drawMode) { this.drawMode = false; setStageDraw(null); }
     this.el.classList.add('hidden');
     document.body.classList.remove('makeup-open');
   }
@@ -114,7 +117,6 @@ export class MakeupPanel {
     this.preview();
     this.el.querySelector('[data-a=compare]').classList.toggle('on', this.comparing);
     this.el.querySelector('[data-a=compare]').textContent = this.comparing ? '◑ 바르기 전' : '◐ 전/후';
-    if (this.tab === 'draw') this.drawEd?.paint();
   }
 
   clean() {
@@ -180,14 +182,12 @@ export class MakeupPanel {
   }
 
   render() {
-    dispatchEvent(new CustomEvent('garu-mk-tab', { detail: this.tab === 'draw' ? 'shadow' : this.tab })); // 🔍 큰 그림이 이 종류 자리로 확대 (dollStage FOCUS)
+    dispatchEvent(new CustomEvent('garu-mk-tab', { detail: this.tab })); // 🔍 큰 그림이 이 종류 자리로 확대 (dollStage FOCUS)
     const used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow });
     const usedIds = new Set(used.map((u) => u.cat.id));
     const tabs = this.el.querySelector('#mk-tabs');
     // 💅 네일은 마을 네일숍에서 (제작자 12/7) — 화장 창엔 안내만
-    // 🖌️ 직접 그리기 탭 = 아이라인 바로 오른쪽 (12/17 제작자 '폰에서 안 보임' — 전엔 맨 끝), NEW 는 직접 그리기에만
-    const drawTab = `<button class="mk-tab${this.tab === 'draw' ? ' on' : ''}${usedIds.has('draw') ? ' used' : ''}" data-tab="draw"><span class="ic">🖌️</span>직접 그리기<i class="new">NEW</i></button>`;
-    tabs.innerHTML = MAKEUP_CATS.filter((c) => !c.hand).map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}</button>` + (c.id === 'liner' ? drawTab : '')).join('') + '<span class="mk-tab" style="opacity:.75;cursor:default" title="마을 뷰티 거리 네일숍"><span class="ic">💅</span>네일은 네일숍에서</span>';
+    tabs.innerHTML = MAKEUP_CATS.filter((c) => !c.hand).map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}${c.id === 'liner' || c.id === 'brow' ? '<i class="new">🖌️</i>' : ''}</button>`).join('') + '<span class="mk-tab" style="opacity:.75;cursor:default" title="마을 뷰티 거리 네일숍"><span class="ic">💅</span>네일은 네일숍에서</span>';
     const sl = this.tabScroll || 0; // 폰 가로 스크롤 자리 유지 (다시 그려도 안 튀게)
     tabs.scrollLeft = sl;
     tabs.onscroll = () => (this.tabScroll = tabs.scrollLeft);
@@ -195,6 +195,7 @@ export class MakeupPanel {
       const t = e.target.closest('[data-tab]')?.dataset.tab;
       if (t) {
         this.tab = t;
+        if (this.drawMode) { this.drawMode = false; setStageDraw(null); } // 다른 탭 = 그리기 끝
         this.render();
       }
     };
@@ -205,17 +206,19 @@ export class MakeupPanel {
 
   renderBody() {
     this.el.querySelector('#mk-body').onclick = null; // 🖌️ 직접 그리기 화면이 몸통에 단 클릭(붓 크기 data-size)이 다른 탭(스티커 크기)에 남지 않게
-    // 🖌️ 직접 그리기 (기획 42) — 확대 눈가에 그리는 화면
-    if (this.tab === 'draw') return (this.drawEd ||= new DrawEditor(this)).render(this.el.querySelector('#mk-body'));
+    // 🖌️ 직접 그리기 중 (12/17) — 위쪽 얼굴에 그리고, 여기엔 도구만
+    if (this.drawMode) return (this.drawEd ||= new DrawEditor(this)).render(this.el.querySelector('#mk-body'));
     const cat = MAKEUP_CATS.find((c) => c.id === this.tab);
     const v = this.draft[cat.id];
     const body = this.el.querySelector('#mk-body');
     body.innerHTML = `<div class="mk-price">${cat.icon} ${cat.name} · 쓰면 ${cat.price}💰 (몇 번을 바꿔도 1번 · 지우기는 무료) · 🔒 = 처음 한 번 ${cat.id === 'lens' ? '100~150' : UNLOCK_PRICE}💰 해금, 미리보기는 무료</div>`;
-    // 🖌️ 섀도·라인 탭에서 직접 그리기로 바로 (12/17)
-    if (cat.id === 'shadow' || cat.id === 'liner') {
-      const go = Object.assign(document.createElement('button'), { className: 'chip mk-go-draw', textContent: '🖌️ 직접 그리기로 그려 보기 →' });
-      go.style.cssText = 'margin:4px 0 2px;border-color:#ff4fa0;color:#c0306e;font-weight:800';
-      go.onclick = () => { this.tab = 'draw'; this.render(); };
+    // 🖌️ 직접 그리기 버튼 (제작자 12/17: 따로 탭 말고 직접 그리면 좋은 탭 안에) — 아이라인·눈썹 = 크게, 아이섀도 = 작게(설정이 더 편해서)
+    const DRAW_KIND = { liner: 'l', brow: 'b', shadow: 's' }[cat.id];
+    if (DRAW_KIND) {
+      const big = DRAW_KIND !== 's';
+      const go = Object.assign(document.createElement('button'), { className: 'chip mk-go-draw', textContent: big ? `🖌️ 직접 그리기 — 위 얼굴에 ${cat.id === 'brow' ? '눈썹' : '라인'}을 손가락으로` : '🖌️ 섀도도 직접 그리기' });
+      go.style.cssText = big ? 'display:block;width:100%;margin:6px 0 4px;padding:10px;background:#ff4fa0;color:#fff;border:0;font-weight:800;font-size:14px' : 'margin:4px 0 2px;border-color:#ff9ec4;color:#c0306e;font-size:12px';
+      go.onclick = () => (this.drawEd ||= new DrawEditor(this)).start(DRAW_KIND);
       body.appendChild(go);
     }
     // 💅 손에 하는 화장(네일)은 얼굴 대신 손 그림으로 미리보기

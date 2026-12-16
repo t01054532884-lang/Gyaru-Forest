@@ -7,7 +7,7 @@
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
 import { FACE_PARTS, facePart, CLOTHES as CLOTHES_FLAGS } from './avatar.js';
-import { drawFace, FW, FH, withDefault, lensDesignUrl, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT, drawBox } from './face.js';
+import { drawFace, FW, FH, withDefault, lensDesignUrl, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT, drawBox, drawBrowBox } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
@@ -483,7 +483,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       const eyeId = facePart(o, 'eyes'), eyeShape = (expr === 'basic' || expr === 'wink') && !!FACE_PARTS.eyes.list[eyeId]?.white; // 12/13: 보통 눈(기본)도 새 그림
       const half = expr === 'wink' ? 'L' : null;
       const eye = eyeShape && expr === 'basic' ? eyeGeo(eyeId) : null; // 라인·속눈썹·애교살을 실제 눈 자리에 (12/14)
-      L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'drawShadow', 'aegyo'], eye }); // 🖌️ drawShadow = 내가 그린 섀도 (기획 42)
+      L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'drawBrow', 'shadow', 'drawShadow', 'aegyo'], eye }); // 🖌️ drawShadow = 내가 그린 섀도 (기획 42)
       const iris = eyeShape ? FACE_PARTS.eyes.list[eyeId].iris : null;
       if (eyeShape) {
         if (half) L.push({ n: 6, name: 'eyesWink', part: REAL.eyes.wink, half: 'R' }); // 감은 눈만
@@ -625,11 +625,12 @@ const EYE_BOX = {
 export const faceToDoll = (x, y) => [FACE_X + x * FACE_S, FACE_Y + y * FACE_S];
 export const dollToFace = (X, Y) => [(X - FACE_X) / FACE_S, (Y - FACE_Y) / FACE_S];
 // 🖌️ 직접 그리기 눈 칸 (큰 그림 1024 좌표) — 확대 그리기 화면이 손가락 자리 → 눈 칸 0~1 로 바꿀 때 (기획 42)
-export function drawEyeBoxes(outfit) {
+// brow = true: 눈썹 칸 (12/17)
+export function drawEyeBoxes(outfit, brow = false) {
   const eyeId = facePart(outfit || {}, 'eyes');
   const geo = realBody() && FACE_PARTS.eyes.list[eyeId]?.white ? eyeGeo(eyeId) : null;
   return [0, 1].map((i) => {
-    const b = drawBox(i, geo);
+    const b = brow ? drawBrowBox(i) : drawBox(i, geo);
     const [rx, ry, rw, rh] = b.rect;
     return { ...b, rectDoll: [FACE_X + rx * FACE_S, FACE_Y + ry * FACE_S, rw * FACE_S, rh * FACE_S], toDoll: (u, v) => { const [x, y] = b.toFace(u, v); return [FACE_X + x * FACE_S, FACE_Y + y * FACE_S]; }, fromDoll: (X, Y) => b.fromFace((X - FACE_X) / FACE_S, (Y - FACE_Y) / FACE_S), scale: FACE_S };
   });

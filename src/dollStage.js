@@ -30,6 +30,10 @@ function ensure() {
   el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" class="ds-dir" title="앞·뒤 돌려 보기"><b>↻</b><span>뒷모습</span></button><button data-z="1" class="ds-zoom" title="확대 ↔ 전신">🔍</button></div>`;
   document.body.appendChild(el);
   canvas = el.querySelector('canvas');
+  overlay = Object.assign(document.createElement('canvas'), { className: 'ds-draw' });
+  overlay.style.cssText = 'position:absolute;display:none;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;z-index:2';
+  el.appendChild(overlay);
+  bindOverlay();
   el.querySelector('.ds-expr').onclick = (e) => {
     if (e.target.closest('[data-z]')) {
       faceZoom = !faceZoom;
@@ -77,6 +81,99 @@ async function draw() {
   c.imageSmoothingQuality = 'high';
   c.clearRect(0, 0, cw, ch);
   c.drawImage(off, sx * Z, sy * Z, sw * Z, sh * Z, 0, 0, cw, ch);
+  shownCrop = [sx, sy, sw, sh];
+  paintOverlay();
+}
+
+// ── 🖌️ 위쪽 얼굴 화면에 바로 그리기 (제작자 12/17 "토스 아이폰에서 그려지지 않음" → 패널 안 작은 그림 대신 여기서) ──
+// cfg = { crop:[x,y,w,h] 큰 그림 좌표, rects(): [[x,y,w,h]…] 점선 칸, down(X,Y) → true 면 그리기 시작, move(X,Y), up() } · null = 끔
+// 손가락은 touch 이벤트(passive:false + preventDefault)로 직접 받음 — iOS 사파리·토스 웹뷰에서 pointer 가 스크롤에 뺏기지 않게. 마우스만 pointer
+let drawCfg = null, overlay = null, shownCrop = null, drawing = false;
+export function setStageDraw(cfg) {
+  ensure();
+  const was = !!drawCfg;
+  drawCfg = cfg;
+  el.classList.toggle('drawing', !!cfg);
+  overlay.style.display = cfg ? 'block' : 'none';
+  if (cfg) {
+    cropOverride = cfg.crop;
+    faceZoom = true;
+    if (dir !== 'front' || expr !== 'basic') {
+      dir = 'front';
+      expr = 'basic';
+      setDirBtn();
+      el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('on', x.dataset.e === 'basic'));
+    }
+    if (!was) draw();
+    else paintOverlay();
+  } else if (was) {
+    cropOverride = null;
+    draw();
+  }
+}
+// 큰 그림 좌표 → 덧칠 캔버스 픽셀 / 화면 점 → 큰 그림 좌표
+// 캔버스는 object-fit: contain 이라 상자 안에 그림이 가운데로 줄어 들어감 → 실제 그림 자리
+function picRect() {
+  const b = canvas.getBoundingClientRect(), a = canvas.width / canvas.height;
+  const w = Math.min(b.width, b.height * a), h = w / a;
+  return { left: b.left + (b.width - w) / 2, top: b.top + (b.height - h) / 2, width: w, height: h };
+}
+function ovScale() {
+  const r = picRect();
+  return { r, k: (r.width / shownCrop[2]) * (window.devicePixelRatio || 1) };
+}
+function toDoll(cx, cy) {
+  const r = picRect();
+  return [shownCrop[0] + ((cx - r.left) / r.width) * shownCrop[2], shownCrop[1] + ((cy - r.top) / r.height) * shownCrop[3]];
+}
+function paintOverlay() {
+  if (!overlay || !drawCfg || !shownCrop) return;
+  const { r, k } = ovScale(), er = el.getBoundingClientRect();
+  Object.assign(overlay.style, { left: r.left - er.left + 'px', top: r.top - er.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  const W = Math.round(r.width * (window.devicePixelRatio || 1)), H = Math.round(r.height * (window.devicePixelRatio || 1));
+  if (overlay.width !== W || overlay.height !== H) Object.assign(overlay, { width: W, height: H });
+  const g = overlay.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.setTransform(k, 0, 0, k, -shownCrop[0] * k, -shownCrop[1] * k);
+  g.setLineDash([6 / k * 2, 5 / k * 2]);
+  g.strokeStyle = 'rgba(255,79,160,.6)';
+  g.lineWidth = 3 / k;
+  for (const q of drawCfg.rects?.() || []) g.strokeRect(...q);
+  g.setLineDash([]);
+}
+// 손가락 따라 바로 보이는 선 (큰 그림 좌표, 굵기도 큰 그림 px)
+export function stageLive(a, b, w, color) {
+  if (!overlay || !shownCrop) return;
+  const { k } = ovScale(), g = overlay.getContext('2d');
+  g.setTransform(k, 0, 0, k, -shownCrop[0] * k, -shownCrop[1] * k);
+  g.lineCap = g.lineJoin = 'round';
+  g.lineWidth = Math.max(1.5 / k, w);
+  g.strokeStyle = color;
+  g.beginPath();
+  g.moveTo(...a);
+  g.lineTo(...b);
+  g.stroke();
+}
+function bindOverlay() {
+  const start = (x, y) => (drawing = !!(drawCfg && shownCrop && drawCfg.down(...toDoll(x, y))));
+  const go = (x, y) => drawing && drawCfg?.move(...toDoll(x, y));
+  const end = () => {
+    if (!drawing) return;
+    drawing = false;
+    drawCfg?.up();
+  };
+  const opt = { passive: false };
+  overlay.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; start(t.clientX, t.clientY); }, opt);
+  overlay.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) go(t.clientX, t.clientY); }, opt);
+  overlay.addEventListener('touchend', (e) => { e.preventDefault(); end(); }, opt);
+  overlay.addEventListener('touchcancel', end, opt);
+  // 마우스(PC)만 pointer — 손가락·펜은 위 touch 가 받음 (둘 다 받으면 두 번 그려짐)
+  overlay.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; e.preventDefault(); overlay.setPointerCapture?.(e.pointerId); start(e.clientX, e.clientY); });
+  overlay.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') go(e.clientX, e.clientY); });
+  overlay.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(); });
+  overlay.addEventListener('pointercancel', (e) => { if (e.pointerType === 'mouse') end(); });
+  addEventListener('resize', () => paintOverlay());
 }
 // mode: 지금 게임 모드, outfit: game.outfit()
 export function updateDollStage(mode, outfit) {
@@ -94,6 +191,7 @@ export function updateDollStage(mode, outfit) {
     setDirBtn();
   }
   curMode = mode;
+  if (!show || mode !== 'makeup') { if (drawCfg) { drawCfg = null; overlay.style.display = 'none'; el.classList.remove('drawing'); cropOverride = null; } }
   if (!show) return;
   last = outfit;
   // 처음엔 평소 표정 (가방은 늘 평소 표정 = 고른 걸 바로 보여 줌). 메이크업은 눈·렌즈가 보이게 눈 뜬 얼굴부터
