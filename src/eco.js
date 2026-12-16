@@ -42,7 +42,7 @@ export function applyEco(game, r) {
   const s = game.state;
   if (typeof r.coins === 'number') s.coins = r.coins;
   if (r.body && typeof r.body === 'object') s.look = { ...s.look, ...r.body };
-  if (r.makeup && typeof r.makeup === 'object') s.makeup = normalizeMakeup({ ...s.makeup, draw: '', ...r.makeup }); // 🖌️ 서버 결과에 그림이 없으면 지워진 것 // 서버가 예전 모양이어도 맞춤
+  if (r.makeup && typeof r.makeup === 'object') s.makeup = normalizeMakeup({ ...s.makeup, draw: '', stickerAt: null, ...r.makeup }); // 🖌️ 서버 결과에 그림이 없으면 지워진 것 // 서버가 예전 모양이어도 맞춤
 }
 
 // 돈이 바뀌는 행동 하나. 돌려줌: {ok, item?, local?} 또는 {error, msg}

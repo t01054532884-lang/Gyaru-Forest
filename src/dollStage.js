@@ -27,7 +27,7 @@ function ensure() {
   el = document.createElement('div');
   el.id = 'doll-stage';
   el.className = 'hidden';
-  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" title="뒷모습">↻</button><button data-z="1" class="ds-zoom" title="확대 ↔ 전신">🔍</button></div>`;
+  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" class="ds-dir" title="앞·뒤 돌려 보기"><b>↻</b><span>뒷모습</span></button><button data-z="1" class="ds-zoom" title="확대 ↔ 전신">🔍</button></div>`;
   document.body.appendChild(el);
   canvas = el.querySelector('canvas');
   el.querySelector('.ds-expr').onclick = (e) => {
@@ -38,7 +38,7 @@ function ensure() {
     const d = e.target.closest('[data-d]');
     if (d) {
       dir = dir === 'front' ? 'back' : 'front'; // 👗 전신 미리보기: 정면 ↔ 뒷모습
-      d.classList.toggle('on', dir === 'back');
+      setDirBtn();
       return draw();
     }
     const b = e.target.closest('[data-e]');
@@ -47,6 +47,14 @@ function ensure() {
     el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('on', x === b));
     draw();
   };
+}
+// ↻ 돌려 보기 버튼 (제작자 12/17: ↻만 있으면 '새로고침'처럼 보여서 눌렀더니 뒷모습) — 지금 누르면 무엇이 보이는지 글자로
+function setDirBtn() {
+  const d = el?.querySelector('[data-d]');
+  if (!d) return;
+  d.classList.toggle('on', dir === 'back');
+  d.querySelector('span').textContent = dir === 'back' ? '앞모습 보기' : '뒷모습';
+  d.title = dir === 'back' ? '다시 앞모습으로' : '뒷모습 돌려 보기';
 }
 async function draw() {
   if (!last) return;
@@ -81,6 +89,10 @@ export function updateDollStage(mode, outfit) {
   el.classList.toggle('bag', mode === 'bag');
   el.classList.toggle('makeup', mode === 'makeup');
   if (mode === 'makeup' && curMode !== 'makeup') faceZoom = true; // 메이크업 열 때마다 얼굴부터
+  if (show && mode !== curMode) {
+    dir = 'front'; // 메이크업·옷장을 열 때는 늘 앞모습부터 (12/17)
+    setDirBtn();
+  }
   curMode = mode;
   if (!show) return;
   last = outfit;

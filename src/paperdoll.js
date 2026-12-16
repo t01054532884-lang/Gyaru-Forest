@@ -501,6 +501,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(mk.draw && expr === 'basic' ? ['drawLiner'] : []), ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris, eye }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair, zoom: real && ZOOM_HAIR.has(hs) ? hs : null });
+    // 💗 페이스 스티커는 옆머리 위 (제작자 12/17 "하트 3개가 옆머리에 가려 안 보임") — 코드 얼굴은 drawFace 전부라 이미 들어 있음
+    if (real && withDefault(o.makeup).sticker.shape !== 'none') L.push({ n: 8, name: 'face', stages: ['sticker'] });
   } else if (real && REAL.backview[hs]) {
     L.push({ n: 1, name: 'hairBack', part: REAL.backview[hs], color: o.hair });
   } else if (real && REAL['hair_' + hs]) {
@@ -619,6 +621,9 @@ const EYE_BOX = {
   small: [[417.5, 513, 114, 43], [604, 513, 113, 43]], big: [[413.5, 510.5, 140, 60], [607.5, 511, 140, 59]],
   droopy: [[418.5, 511.5, 122, 48], [603, 512.5, 121, 48]], cat: [[419, 511, 119, 44], [600, 510.5, 117, 44]],
 };
+// 💗 얼굴 좌표(512×448) ↔ 큰 그림(1024) 좌표 — 스티커 옮기기 화면 (12/17)
+export const faceToDoll = (x, y) => [FACE_X + x * FACE_S, FACE_Y + y * FACE_S];
+export const dollToFace = (X, Y) => [(X - FACE_X) / FACE_S, (Y - FACE_Y) / FACE_S];
 // 🖌️ 직접 그리기 눈 칸 (큰 그림 1024 좌표) — 확대 그리기 화면이 손가락 자리 → 눈 칸 0~1 로 바꿀 때 (기획 42)
 export function drawEyeBoxes(outfit) {
   const eyeId = facePart(outfit || {}, 'eyes');

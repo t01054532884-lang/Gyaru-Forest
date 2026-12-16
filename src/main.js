@@ -439,6 +439,7 @@ const game = {
       if (total > state.coins) return game.toast('💸 돈이 모자라요! 몇 개 빼고 다시 해 봐요');
       const draft = normalizeMakeup(game.makeupDraft);
       draft.draw = draft.draw || ''; // 🖌️ 그린 눈매를 다 지웠으면 '' 로 보내야 서버도 지움 (기획 42)
+      draft.stickerAt = draft.stickerAt || null; // 💗 스티커 처음 자리 = null (12/17)
       // 바꾼 게 없거나 지우기만이면(영수증 0줄) 서버 연결 전에도 그냥 닫기. 첫 눈썹 무료처럼 0💰라도 바꾼 게 있으면 닉네임부터
       const r = !used.length && !isOnline(game) ? { ok: true, local: true } : await ecoPay(game, 'eco_makeup', { new_makeup: draft }, () => void (state.coins -= total));
       if (r.error) return game.toast(r.msg);

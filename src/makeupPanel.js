@@ -6,6 +6,7 @@
 //   - 🔒 잠긴 옵션(기획 21번 2-3): 미리보기는 무료, [결제] 전에 처음 한 번 100💰 해금 → 계속 사용 (onUnlock(key) → 서버 eco_makeup_unlock)
 import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE, unlockPrice, LENS_DESIGNS, lensDesignUrl, faceArtReady, nailArtReady, drawHand } from './face.js';
 import { DrawEditor } from './makeupDraw.js';
+import { StickerMover } from './stickerMove.js';
 
 const UNDO_MAX = 30;
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -153,6 +154,7 @@ export class MakeupPanel {
     const total = used.reduce((a, u) => a + u.price, 0);
     const out = normalizeMakeup(this.draft);
     out.draw = out.draw || ''; // 🖌️ 다 지웠으면 '' 로 보내야 서버도 지움 (안 보내면 예전 그림 유지)
+    out.stickerAt = out.stickerAt || null; // 💗 처음 자리면 null (서버도 지움)
     this.cb.onDone?.(out, used, total);
   }
 
@@ -283,6 +285,8 @@ export class MakeupPanel {
     if (cat.texture) chips('✨ 질감', Object.entries(cat.texture), v.texture, (c, x) => (c.texture = x));
     if (cat.fade) chips('🌫️ ' + cat.fade, [[false, '끄기'], [true, '켜기']], v.fade, (c, x) => (c.fade = x));
     for (const g of cat.groups || []) chips(g.name, Object.entries(g.opts), v[g.key], (c, x) => (c[g.key] = x), g.key);
+    // 💗 스티커 자리 옮기기 (12/17) — 확대 얼굴에서 끌어 옮김, 무료
+    if (cat.id === 'sticker' && v.shape !== 'none') (this.stickerMv ||= new StickerMover(this)).render(body);
   }
 
   renderSlots() {

@@ -235,6 +235,8 @@ export function normalizeMakeup(m) {
   }
   const dr = cleanDraw(src.draw); // 🖌️ 직접 그리기 (기획 42)
   if (dr) out.draw = dr;
+  const sa = cleanStickerAt(src.stickerAt); // 💗 스티커 자리 (12/17)
+  if (sa && out.sticker.shape !== 'none') out.stickerAt = sa;
   return out;
 }
 // 기본 화장 위에 저장된 화장 얹기 (카테고리 단위)
@@ -521,6 +523,18 @@ function loadArt(p) {
   }
   return a.complete ? Promise.resolve(a) : new Promise((ok) => ((a.onload = () => ok(a)), (a.onerror = () => ok(null))));
 }
+// 💗 페이스 스티커 자리 (제작자 12/17 "옆머리에 가려서 안 보임 → 직접 위치를") — makeup.stickerAt = [x, y] 얼굴 좌표(512×448), 옮기기는 무료
+//   없으면 모양마다 처음 자리. 범위 = 얼굴 안쪽(볼·눈 밑·콧등·입가) — 서버 schema-55 도 같은 범위
+export const STICKER_BOX = [96, 236, 416, 360]; // x0, y0, x1, y1 (얼굴 윤곽 안 — 12/17 격자로 잼)
+// 처음 자리: 예전(볼 바깥 끝)보다 조금 안쪽 = 긴 옆머리에도 볼 위에 보이게 (12/17)
+const STICKER_HOME = { heart: [EYE_R + 24, EYE_Y + 68], star: [EYE_R + 22, EYE_Y + 66], tear: [EYE_R + 26, EYE_Y + 66], hearts: [EYE_L - 14, EYE_Y + 62] };
+export const stickerHome = (shape) => STICKER_HOME[shape] || [EYE_R + 28, EYE_Y + 74];
+export function cleanStickerAt(a) {
+  if (!Array.isArray(a) || a.length !== 2 || !a.every((n) => typeof n === 'number' && isFinite(n))) return null;
+  const [x0, y0, x1, y1] = STICKER_BOX;
+  return [Math.round(Math.max(x0, Math.min(x1, a[0]))), Math.round(Math.max(y0, Math.min(y1, a[1])))];
+}
+export const stickerAt = (m) => m.stickerAt || stickerHome(m.sticker.shape);
 const IMG_STICKERS = ['butterfly', 'ribbon', 'moon', 'cherry', 'clover', 'bolt', 'crown', 'flame'];
 // 쓰는 그림만 불러 두기 (화면이 그리기 전에 await) — makeup 없으면 전부
 export function faceArtReady(makeup) {
@@ -992,20 +1006,6 @@ const STAGES = [
         }
       }
     }
-    // 페이스 스티커
-    const st = m.sticker.shape;
-    if (st === 'heart') heart(ctx, EYE_R + 46, EYE_Y + 66, 22, '#ff3d7f');
-    else if (st === 'star') star(ctx, EYE_R + 44, EYE_Y + 64, 13, '#ffd54a');
-    else if (st === 'tear') {
-      ctx.fillStyle = '#3a2a33';
-      ctx.beginPath();
-      ctx.arc(EYE_R + 26, EYE_Y + 66, 4, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (st === 'hearts') {
-      heart(ctx, EYE_L - 40, EYE_Y + 62, 16, '#ff3d7f');
-      heart(ctx, EYE_L - 58, EYE_Y + 80, 11, '#ff7fbf');
-      heart(ctx, EYE_L - 26, EYE_Y + 84, 9, '#ff9ec4');
-    } else if (IMG_STICKERS.includes(st)) putArt(ctx, `sticker/${st}`, EYE_R + 50, EYE_Y + 72, 60, -0.12);
     // 💎 페이스 주얼 (그림)
     const j = m.jewel.shape;
     if (j === 'rhinestone_line') for (const [x, f] of [[EYE_L, true], [EYE_R, false]]) putArt(ctx, 'jewel/rhinestone_line', x + (f ? -4 : 4), EYE_Y + 62, 84, 0, f);
@@ -1018,6 +1018,23 @@ const STAGES = [
       const [x, y, w, r] = PIERCE_AT[pf] || [];
       if (x) putArt(ctx, `piercing/${pf}`, x, y, w, r);
     }
+  }],
+  // 💗 페이스 스티커 — 따로 단계 (실제 그림 몸은 옆머리 위에 그림, paperdoll 8번 뒤 · 12/17)
+  ['sticker', (ctx, m) => {
+    const st = m.sticker.shape;
+    const [x, y] = stickerAt(m);
+    if (st === 'heart') heart(ctx, x, y, 22, '#ff3d7f');
+    else if (st === 'star') star(ctx, x, y, 13, '#ffd54a');
+    else if (st === 'tear') {
+      ctx.fillStyle = '#3a2a33';
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (st === 'hearts') {
+      heart(ctx, x, y, 16, '#ff3d7f');
+      heart(ctx, x - 18, y + 18, 11, '#ff7fbf');
+      heart(ctx, x + 14, y + 22, 9, '#ff9ec4');
+    } else if (IMG_STICKERS.includes(st)) putArt(ctx, `sticker/${st}`, x, y, 60, -0.12);
   }],
 ];
 export const STAGE_ORDER = STAGES.map(([id]) => id);
