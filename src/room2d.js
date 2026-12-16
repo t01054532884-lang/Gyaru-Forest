@@ -389,12 +389,24 @@ for (const [code, it] of Object.entries(ROOM_ITEMS)) {
 const def = (it) => S.defs.get(it.id);
 // ↻ 4방향 (12/13 승인 기획 3장): rot 0 앞 · 1 앞 뒤집기 · 2 뒷모습 · 3 뒷모습 뒤집기 (저장 rot = 뒤집기 1 + 뒷모습 2)
 // 뒷모습 = props.json 의 back 그림(관리자팀이 <그림>_back 을 넣으면) · 모양이 대칭인 가구는 앞 그림 그대로
-const SYM = new Set(['FUR_Table_Cloud_A', 'FUR_Plant_Monstera_A', 'FUR_Table_Cake_A', 'FUR_Arch_Flower_A', 'FUR_Beanbag_Fur_A', 'FUR_Neon_Stool_Fur_A', 'FUR_BG_Stool_Velvet_A', 'FUR_WX_Ottoman_Fur_A']); // 12/15: 둥근 퍼 빈백·퍼 스툴 3종도 앞뒤가 같아 그림 없이 4방향
+const SYM = new Set(['FUR_Table_Cloud_A', 'FUR_Plant_Monstera_A', 'FUR_Table_Cake_A', 'FUR_Arch_Flower_A', 'FUR_Beanbag_Fur_A', 'FUR_Neon_Stool_Fur_A', 'FUR_BG_Stool_Velvet_A', 'FUR_WX_Ottoman_Fur_A', 'RUG_Zebra_A', 'RUG_Fur_A']); // 12/16: 둥근 러그 2종도 4방향 (관리자팀 E) // 12/15: 둥근 퍼 빈백·퍼 스툴 3종도 앞뒤가 같아 그림 없이 4방향
 export const canBack = (code) => {
   const D = S.defs.get(code);
   return !!D && D.kind !== 'wall' && D.kind !== 'top' && (SYM.has(code) || !!D.backImg);
 };
-const kindOf = (it) => def(it)?.kind;
+// 🪧 글자 있는 벽 소품은 ↔ 뒤집기 막음 — 뒤집으면 글자가 거울처럼 거꾸로 (12/16 관리자팀 C)
+const NO_FLIP = new Set(['WALL_Neon_Merry_A', 'WALL_Poster_Magazine_A']);
+// 🛏️ 침대는 '위에 올리기' 대상이 아님 (12/16 관리자팀 A — 소품이 머리판에 떠 보임). 예전에 침대 위에 둔 소품은 불러올 때만 그대로 둠 (LEGACY)
+const isBed = (h) => /Bed/.test(h.id);
+const canHost = (h) => h?.kind === 'furniture' && !!(def(h)?.surface || def(h)?.surfaceK) && !isBed(h);
+const FOOT_MID = new Set(['xmas_tree_big']); // 그림 밑동이 자리 마름모 가운데에 오는 가구 (나무처럼 둥근 것)
+const GREW = new Set(['FUR_XmasTree_Big_A']); // 칸 수가 커진 물건 (예전 저장 자리 옮겨 주기)
+let LEGACY = false; // toRoom2D 로 저장된 방을 불러오는 동안만 true — 새 규칙(침대 위·막힌 벽 칸)으로 예전 물건이 사라지지 않게
+// 위 소품(top)을 윗면 있는 가구가 없어 바닥에 둔 것 (kind: 'furniture') = 바닥 소품처럼 다룸
+const kindOf = (it) => {
+  const k = def(it)?.kind;
+  return k === 'top' && it.kind === 'furniture' ? 'small' : k;
+};
 // 뒤집으면 가로·세로 칸이 바뀜 (쿼터뷰 좌우 거울 = x·z 축 맞바꿈)
 const dims = (it) => {
   const [w, d] = def(it)?.size || [1, 1];
@@ -428,11 +440,19 @@ export function toRoom2D(layout) {
   const int = (n) => Number.isInteger(n);
   const ok = (it) => it && int(it.uid) && !uids.has(it.uid) && S.defs.has(it.id) && ROOM_ITEMS[it.id]?.art;
   const push = (c) => {
-    if (!valid(c, out)) return;
+    if (!valid(c, out)) {
+      // 🎄 칸이 커진 물건(큰 트리 1×1 → 2×2, 12/16): 저장 자리에서 겹치거나 벽을 넘으면 왼쪽·뒤로 한 칸씩 밀어 봄 → 그래도 안 되면 그 자리 그대로 (안 사라지게)
+      if (c.kind !== 'furniture' || !GREW.has(c.id)) return;
+      const alt = [[-1, 0], [0, -1], [-1, -1]].map(([a, b]) => ({ ...c, x: c.x + a, z: c.z + b })).find((t) => valid(t, out));
+      if (alt) c = alt;
+    }
     out.push(c);
     uids.add(c.uid);
   };
-  for (const it of src) if (ok(it) && it.kind === 'furniture' && int(it.x) && int(it.z)) push({ uid: it.uid, id: it.id, kind: 'furniture', x: it.x, z: it.z, flip: is2 ? !!it.flip : (it.rot | 0) % 2 === 1, back: is2 && (it.rot | 0) >= 2 && canBack(it.id) });
+  LEGACY = true; // 예전 규칙으로 둔 것(침대 위 소품·새로 막힌 벽 칸)은 그대로 불러옴
+  try {
+  const grewLast = [...src].sort((p, q) => GREW.has(p?.id) - GREW.has(q?.id)); // 커진 물건은 맨 나중 → 다른 가구는 제자리, 커진 쪽이 비켜 감
+  for (const it of grewLast) if (ok(it) && it.kind === 'furniture' && int(it.x) && int(it.z)) push({ uid: it.uid, id: it.id, kind: 'furniture', x: it.x, z: it.z, flip: is2 ? !!it.flip : (it.rot | 0) % 2 === 1, back: is2 && (it.rot | 0) >= 2 && canBack(it.id) });
   for (const it of src) {
     if (!ok(it) || it.kind !== 'prop') continue;
     const h = out.find((o) => o.uid === it.on);
@@ -446,7 +466,10 @@ export function toRoom2D(layout) {
       }
     }
   }
-  for (const it of src) if (ok(it) && it.kind === 'wall' && (it.wall === 'back' || it.wall === 'left') && int(it.u) && int(it.v)) push({ uid: it.uid, id: it.id, kind: 'wall', wall: it.wall, u: it.u, v: it.v, flip: !!it.flip });
+  for (const it of src) if (ok(it) && it.kind === 'wall' && (it.wall === 'back' || it.wall === 'left') && int(it.u) && int(it.v)) push({ uid: it.uid, id: it.id, kind: 'wall', wall: it.wall, u: it.u, v: it.v, flip: !!it.flip && !NO_FLIP.has(it.id) });
+  } finally {
+    LEGACY = false;
+  }
   const counted = src.filter((it) => it && it.kind !== undefined).length;
   return { layout: toLayout(out), dropped: Math.max(0, counted - out.length) };
 }
@@ -487,7 +510,7 @@ function starterArt(add) {
   F('rug_zebra', 3, 3);
   F('rug_heart', 1, 6);
   F('rug_fur', 5, 5);
-  const bed = F('bed_heart', 0, 0);
+  F('bed_heart', 0, 0);
   const ns = F('nightstand', 3, 0);
   const van = F('vanity_hollywood', 0, 5, true);
   F('mirror_full', 0, 4);
@@ -503,7 +526,6 @@ function starterArt(add) {
   W('neon_star', 'back', 5, 3);
   W('fairy_lights', 'left', 1, 3);
   W('poster_jelly', 'left', 7, 1);
-  T('plush_bobo', bed, 2, 1);
   T('lamp_heart', ns);
   T('perfume_tray', van, 0, 0);
   T('palette', van, 0, 1);
@@ -569,12 +591,12 @@ function valid(it, list = S.items) {
   if (k === 'wall') {
     const [w, h] = def(it).size;
     if (it.u < 0 || it.v < 0 || it.u + w > N || it.v + h > ROWS) return false;
-    if (!def(it).overDecor) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (S.wallBlock.has(`${it.wall}:${it.u + i}:${it.v + j}`)) return false;
+    if (!def(it).overDecor && !LEGACY) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (S.wallBlock.has(`${it.wall}:${it.u + i}:${it.v + j}`)) return false;
     return !list.some((o) => o !== it && o.uid !== it.uid && kindOf(o) === 'wall' && o.wall === it.wall && o.u < it.u + w && it.u < o.u + def(o).size[0] && o.v < it.v + h && it.v < o.v + def(o).size[1]);
   }
   if (k === 'top') {
     const host = list.find((o) => o.uid === it.on);
-    if (!host || !(def(host)?.surface || def(host)?.surfaceK)) return false;
+    if (!host || !(def(host)?.surface || def(host)?.surfaceK) || (isBed(host) && !LEGACY)) return false;
     const [w, d] = dims(host);
     if (it.dx < 0 || it.dz < 0 || it.dx >= w || it.dz >= d) return false;
     return !list.some((o) => o.uid !== it.uid && kindOf(o) === 'top' && o.on === it.on && o.dx === it.dx && o.dz === it.dz);
@@ -674,7 +696,7 @@ function surfaceOf(h) {
 }
 // 한 물건 그리기. 돌려줌: 대략 화면 사각형 (누르기 판정)
 function drawItem(it, ghost = null) {
-  const D = def(it), k = D?.kind;
+  const D = def(it), k = kindOf(it);
   if (!D || (!D.img && !D.draw && !D.drawWall)) return [0, 0, 0, 0]; // 그림 아직 없음
   ctx.save();
   if (ghost) ctx.globalAlpha = 0.6;
@@ -715,6 +737,7 @@ function drawItem(it, ghost = null) {
       const fit = (k === 'top' ? 0.62 : 0.8) * TW() * (D.scale || 1); // 소품: 긴 변 = 칸 폭 × 0.62(위) / 0.8(바닥)
       const pw = isSmall ? fit * Math.min(1, IMG.width / IMG.height) : (w0 + d0) * TW() / 2 * (D.scale || 1), ph = pw * IMG.height / IMG.width;
       const an = D.anchor ? [D.anchor[0] / IMG.width * pw, D.anchor[1] / IMG.height * ph] : isSmall ? [pw / 2, ph] : [pw * d0 / (w0 + d0), ph];
+      if (FOOT_MID.has(D.art)) an[1] += ((w0 + d0) * TH()) / 4; // 🎄 화분이 자리 가운데에 (맨 앞 꼭짓점 아님)
       ctx.drawImage(IMG, -an[0], -an[1], pw, ph);
       rect = [ax - (it.flip ? pw - an[0] : an[0]), ay - an[1], pw, ph];
     } else {
@@ -1014,7 +1037,7 @@ function hostAt(px, py) {
   let best = null;
   for (const h of S.items) {
     const D = def(h);
-    if (h.kind !== 'furniture' || !(D?.surface || D?.surfaceK)) continue;
+    if (!canHost(h)) continue;
     const [cx, cz] = toCell(px, py + surfaceOf(h));
     const [w, d] = dims(h);
     const dx = Math.floor(cx) - h.x, dz = Math.floor(cz) - h.z;
@@ -1023,7 +1046,7 @@ function hostAt(px, py) {
   return best;
 }
 function placeAt(base, px, py, grab = [0, 0]) {
-  const D = def(base), k = D.kind;
+  const D = def(base), k = kindOf(base);
   if (k === 'wall') {
     const w = wallAt(px, py);
     if (!w) return null;
@@ -1156,6 +1179,7 @@ function commit(fn) {
 function flipSel() {
   const it = S.items.find((i) => i.uid === S.sel);
   if (!it) return;
+  if (NO_FLIP.has(it.id)) return setMsg('글자가 있어서 뒤집을 수 없어요 (뒤집으면 글자가 거꾸로 보여요)');
   if (it.kind === 'prop') return commit(() => (it.flip = !it.flip)); // 위 소품: 좌우만 (칸 그대로)
   const test = { ...it, flip: !it.flip, rot: (it.flip ? 0 : 1) + (it.back ? 2 : 0) };
   if (!valid(test)) return setMsg('뒤집으면 자리가 겹쳐요');
@@ -1241,7 +1265,7 @@ function bind() {
     const cur = S.touchUI && S.sel && S.items.find((i) => i.uid === S.sel);
     if (cur) {
       const k = kindOf(cur);
-      const host = it && it.kind === 'furniture' && (def(it)?.surface || def(it)?.surfaceK);
+      const host = canHost(it);
       if ((k === 'top' && host) || (k !== 'top' && (!it || kindOf(it) === 'rug' || (k === 'wall' && kindOf(it) !== 'wall')))) {
         if (moveSelTo(cur, px, py)) return;
       }
@@ -1308,7 +1332,6 @@ function bind() {
 
 // ── 📱 터치 쉬운 배치 (제작자 12/6: "폰에서도 설치·이동 간편하게") — PC 끌기는 그대로 ──
 // 목록에서 누르면 가운데 근처 빈 칸에 바로 놓고 선택 → 큰 버튼(이동 4방향·뒤집기·넣기·완료) / 초록 칸 톡 = 그리로
-const isBed = (h) => /Bed/.test(h.id);
 function autoPlace(id, trial = false) {
   const D = S.defs.get(id);
   if (!D) return;
@@ -1320,32 +1343,33 @@ function autoPlace(id, trial = false) {
   if (D.kind === 'wall') {
     const [w, h] = D.size;
     for (const wall of ['back', 'left']) for (let u = 0; u <= N - w; u++) for (let v = 0; v <= ROWS - h; v++)
-      tryIt({ uid: -1, id, kind: 'wall', wall, u, v, flip: false }, Math.abs(u + w / 2 - 3) + Math.abs(v + h / 2 - 2) + (wall === 'left' ? 2 : 0));
+      tryIt({ uid: -1, id, kind: 'wall', wall, u, v, flip: false }, Math.abs(u + w / 2 - 3) + Math.abs(v + h / 2 - 2) + (wall === 'left' ? 2 : 0) + (v === 0 ? 3 : 0)); // 맨 아랫줄(흰 벽판)은 나중
   } else if (D.kind === 'top') {
-    const hosts = S.items.filter((h) => h.kind === 'furniture' && (def(h)?.surface || def(h)?.surfaceK));
+    const hosts = S.items.filter(canHost); // 🛏️ 침대 빠짐 (12/16 관리자팀 A)
     const selHost = S.items.find((i) => i.uid === S.sel && hosts.includes(i));
-    // 🛏️ 침대는 맨 나중 (12/16 제작자: 탁상 소품이 침대 위에만 놓임) — 책상·협탁·테이블·선반·화장대가 있으면 그쪽 먼저
     for (const h of hosts) {
       const [w, d] = dims(h);
-      const far = h === selHost ? 0 : isBed(h) ? 40 : 10;
+      const far = h === selHost ? 0 : 10;
       for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) tryIt({ uid: -1, id, kind: 'prop', on: h.uid, dx, dz }, far + dx + dz);
+    }
+    // 윗면 있는 가구가 없음: 그냥 놓기는 안내만 · ✨ 체험은 바닥 빈칸에 (바닥 소품처럼)
+    if (!best && !hosts.length) {
+      if (!trial) return setMsg('책상·협탁·테이블을 놓으면 그 위로 올릴 수 있어요');
+      for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) tryIt({ uid: -1, id, kind: 'furniture', x, z, flip: false, rot: 0 }, Math.hypot(x + 0.5 - 4.2, z + 0.5 - 4.2));
+      if (best) S.trialHint = '책상·협탁·테이블을 놓으면 그 위로 올릴 수 있어요 — 지금은 바닥에 놓아 봤어요';
     }
   } else {
     const [w, d] = D.size;
     for (let x = 0; x <= N - w; x++) for (let z = 0; z <= N - d; z++)
       tryIt({ uid: -1, id, kind: 'furniture', x, z, flip: false, rot: 0 }, Math.hypot(x + w / 2 - 4.2, z + d / 2 - 4.2));
   }
-  if (!best) return setMsg(D.kind === 'top' ? '올릴 자리가 없어요 — 책상·침대·선반을 먼저 놓아요' : '놓을 자리가 없어요');
+  if (!best) return setMsg(D.kind === 'top' ? '올릴 자리가 없어요 — 책상·협탁·테이블을 먼저 놓아요' : '놓을 자리가 없어요');
   commit(() => {
     const it = { ...best, uid: S.uid++, ...(trial ? { trial: true } : {}) };
     S.items.push(it);
     S.sel = it.uid;
   });
-  if (trial) {
-    const host = D.kind === 'top' && S.items.find((h) => h.uid === best.on);
-    if (host && isBed(host)) S.trialHint = '🛏️ 지금은 침대 위예요 — 책상·협탁·테이블을 놓으면 그 위로 끌어 옮길 수 있어요';
-    return true;
-  }
+  if (trial) return true;
   S.embed?.onPlace?.(S.items.at(-1), D);
   setMsg(`${D.name} 놓았어요 — 화살표로 옮기거나 초록 칸을 눌러요`);
 }
@@ -1413,7 +1437,7 @@ function updateCtl(rect) {
     ctlKey = key;
     const arrows = k === 'wall' ? [['left', '⬅️'], ['up', '⬆️'], ['down', '⬇️'], ['right', '➡️']] : [['nw', '↖️'], ['ne', '↗️'], ['sw', '↙️'], ['se', '↘️']];
     ctlEl.innerHTML = `<div class="r2c-arrows">${arrows.map(([d, i]) => `<button data-c="${d}" aria-label="옮기기 ${i}">${i}</button>`).join('')}</div>
-      <div class="r2c-acts"><button data-c="flip" aria-label="뒤집기">↔️</button>${k === 'wall' || k === 'top' ? '' : `<button data-c="rot" aria-label="돌리기"${canBack(it.id) ? '' : ' class="dim" title="뒷모습 그림 준비 중"'}>↻</button>`}<button data-c="put" aria-label="소품함에 넣기">📦</button><button data-c="done" class="ok" aria-label="완료">✅</button></div>`;
+      <div class="r2c-acts"><button data-c="flip" aria-label="뒤집기"${NO_FLIP.has(it.id) ? ' class="dim" title="글자가 있어서 못 뒤집어요"' : ''}>↔️</button>${k === 'wall' || k === 'top' ? '' : `<button data-c="rot" aria-label="돌리기"${canBack(it.id) ? '' : ' class="dim" title="뒷모습 그림 준비 중"'}>↻</button>`}<button data-c="put" aria-label="소품함에 넣기">📦</button><button data-c="done" class="ok" aria-label="완료">✅</button></div>`;
   }
   // 캔버스 좌표 → 화면 (물건 위쪽, 넘치면 아래)
   const sx = cv.clientWidth / VW, sy = cv.clientHeight / VH;
@@ -1526,6 +1550,7 @@ function refreshPanel() {
   const sel = S.items.find((i) => i.uid === S.sel);
   panel.querySelector('#r2-sel').textContent = sel ? `고른 것: ${def(sel).name}` : '물건을 누르면 고르기 · 끌어서 옮기기';
   panel.querySelector('#r2-flip').disabled = panel.querySelector('#r2-del').disabled = !sel;
+  if (sel && NO_FLIP.has(sel.id)) panel.querySelector('#r2-flip').disabled = true;
   const rb = panel.querySelector('#r2-rot');
   rb.disabled = !sel || sel.kind !== 'furniture';
   rb.classList.toggle('dim', !!sel && sel.kind === 'furniture' && !canBack(sel.id)); // 뒷모습 그림 없으면 흐리게 (누르면 안내)

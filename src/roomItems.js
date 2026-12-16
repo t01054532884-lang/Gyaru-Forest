@@ -165,7 +165,7 @@ const R2D = [
   ['clock_heart_gold', 'WALL_Clock_HeartGold_A', 'wall', [1, 1], '하트 벽시계 골드', 200, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.4 }],
   ['butterfly_wall', 'WALL_Butterfly_Sticker_A', 'wall', [2, 2], '나비 스티커 벽', 200, 0, { newLine: 3, openAt: OPEN_2, shear: false, scale: 1.3 }],
   // ❄️ 13번 W 겨울 인테리어 20 (GPT 12/13, server/tools/winter-props.mjs · 가격 임시) — winter: 겨울 시즌(12/15~1/6)에만 상점에 나옴 (가진 건 언제나 놓음)
-  ['xmas_tree_big', 'FUR_XmasTree_Big_A', 'floor', [1, 1], '큰 크리스마스 트리', 600, 0, { newLine: 4, winter: true, light: true, scale: 1.25 }],
+  ['xmas_tree_big', 'FUR_XmasTree_Big_A', 'floor', [2, 2], '큰 크리스마스 트리', 600, 0, { newLine: 4, winter: true, light: true, scale: 0.625 }], // 12/16 2팀: 그림이 1칸보다 커서 2×2 (그림 크기는 그대로 = scale 절반)
   ['fireplace', 'FUR_Fireplace_Ribbon_A', 'floor', [2, 1], '리본 벽난로', 900, 0, { newLine: 4, winter: true, light: true }],
   ['kotatsu', 'FUR_Kotatsu_Check_A', 'floor', [2, 2], '체크 코타츠', 700, 0, { newLine: 4, winter: true, sit: true, surfaceK: 0.6 }],
   ['cocoa_cart', 'FUR_CocoaCart_A', 'floor', [2, 1], '핫초코 카트', 650, 0, { newLine: 4, winter: true }],
