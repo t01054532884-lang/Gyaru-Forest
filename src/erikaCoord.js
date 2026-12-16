@@ -4,7 +4,7 @@
 // 줄마다 ✅ 가짐 / [입어 보기] · [✨ 전부 입어 보기] = 체험 모드(trial.js, 60초) · [🛍️ 안 가진 것 사러 가기]
 //   1차: 옷만 [한 번에 사기] (판매 중인 것만 — 겨울 옷은 시즌에만) · 몸(헤어·피부·얼굴형)·화장 해금·시술비는 가게 길 안내
 import { getSession, rpc } from './auth.js';
-import { CLOTHES, HAIR_STYLES, FACE_SHAPES, BODY_PRICES, COLOR_NAMES, KIND_NAME } from './avatar.js';
+import { CLOTHES, HAIR_STYLES, FACE_SHAPES, BODY_PRICES, COLOR_NAMES, KIND_NAME, clothColorsOf } from './avatar.js';
 import { MAKEUP_CATS, normalizeMakeup, lockedInUse, unlockPrice, usedCosmetics, valueName } from './face.js';
 import { renderDoll } from './paperdoll.js';
 import { isWinter } from './winter.js';
@@ -14,6 +14,7 @@ import { esc } from './phoneKit.js';
 
 // ── 기본 프리셋 erika_v1 (제작자 12/14 새 기준: "이쁜 머리 + 코인 비싼 것/루비 상품, 갸루스럽고 화려하게") ──
 // 옷 = 1년 내내 파는 것 중 칸마다 가장 비싸고 화려한 것 (겨울 한정 없음 → 1/7 에도 안 바꿔도 돼요) · 색 = 아트 가이드 핫핑크·블랙 + 호피
+// 옷 색은 clothColors.js 파는 색 안에서만 (schema-53: 목록 밖 색은 서버가 사기 거절, 12/16)
 // 루비 옷은 아직 게임에 없어요 (루비 = 고급 테마·방 넓히기·곡뿐) → 생기면 여기 넣고 카드에 💎 로 표시
 export const ERIKA_V1 = {
   skin: '#e0a47a', hair: '#fff3c4', hairStyle: 'side_wave', faceShape: 'vline',
@@ -37,7 +38,7 @@ export const ERIKA_V1 = {
     piercing: { shape: 'ear_triple', face: 'nose_stud' },
   },
   top: { id: 'fur_collar_jacket', color: '#2b2230' }, // 퍼 카라 숏재킷 180 · 블랙
-  bottom: { id: 'fur_mini', color: '#ff7fbf' }, // 퍼 미니 140 · 핑크
+  bottom: { id: 'fur_mini', color: '#ffffff' }, // 퍼 미니 140 · 화이트 (핑크는 파는 색이 아님 → 12/16 화이트)
   legs: { id: 'fishnet' }, // 망사 스타킹 70
   shoes: { id: 'long_boots', color: '#2b2230' }, // 니하이 롱부츠 180 · 블랙
   hand: { id: 'leopard_tote' }, // 호피 토트 160
@@ -85,8 +86,12 @@ const onSale = (id) => {
   const c = CLOTHES[id];
   return !!c?.price && !c.hidden && !c.event && (!c.winter || isWinter());
 };
-const owns = (game, id) => (game.state.items || []).some((i) => i.id === id);
 const colorOf = (it) => it?.color || CLOTHES[it?.id]?.color || CLOTHES[it?.id]?.defColor;
+// 색별 상품(clothColors.js)인 옷은 id + 색이 같아야 '가짐' (다른 색으로 가진 옷은 그 색을 따로 살 수 있어요) · 색 고정 옷은 id 만
+const sameColor = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+const owns = (game, id, color) => (game.state.items || []).some((i) => i.id === id && (!clothColorsOf(id) || sameColor(i.color, color)));
+// 그 색을 지금 파는지 (색별 상품이 아니면 늘 OK) — 서버 저장 코디가 '옛 색'이면 한 번에 사기에서 뺌
+const colorOnSale = (id, color) => !clothColorsOf(id) || clothColorsOf(id).some((c) => sameColor(c, color));
 
 // 카드에 보일 줄 만들기
 function rowsOf(game, look) {
@@ -111,7 +116,7 @@ function rowsOf(game, look) {
     const it = look[k];
     if (!it?.id || !CLOTHES[it.id]) continue;
     const c = CLOTHES[it.id];
-    rows.push({ group: 'cloth', key: k, id: it.id, icon: c.icon || '👗', name: c.name, sub: KIND_NAME[c.kind] || '', price: c.price || 0, shop: 'cloth', have: owns(game, it.id), sale: onSale(it.id), winter: !!c.winter, color: colorOf(it), apply: (o) => ({ ...o, [k]: { id: it.id, color: colorOf(it) }, ...(k === 'dress' ? { top: null, bottom: null } : k === 'top' || k === 'bottom' ? { dress: null } : {}) }) });
+    rows.push({ group: 'cloth', key: k, id: it.id, icon: c.icon || '👗', name: c.name, sub: KIND_NAME[c.kind] || '', price: c.price || 0, shop: 'cloth', have: owns(game, it.id, colorOf(it)), sale: onSale(it.id) && colorOnSale(it.id, colorOf(it)), oldColor: !colorOnSale(it.id, colorOf(it)), winter: !!c.winter, color: colorOf(it), apply: (o) => ({ ...o, [k]: { id: it.id, color: colorOf(it) }, ...(k === 'dress' ? { top: null, bottom: null } : k === 'top' || k === 'bottom' ? { dress: null } : {}) }) });
   }
   // 화장 — 종류마다 한 줄 (해금 필요한 옵션·시술비)
   const em = normalizeMakeup(look.makeup || {});
@@ -189,7 +194,7 @@ export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
     const lockCost = rows.reduce((a, r) => a + (r.lockCost || 0), 0);
     const all = rows.every((r) => r.have && !r.locks?.length);
     const sum = `<div class="ec-sum">${source === 'server' ? '지금 에리카가 입은 그대로예요' : '에리카 기본 코디예요'}<br/>옷 <b>💰${rows.filter((r) => r.group === 'cloth').reduce((a, r) => a + r.price, 0).toLocaleString()}</b> · 화장 해금 <b>💰${lockCost.toLocaleString()}</b><br/>안 가진 옷 ${missCloth.length}개 · 해금 ${rows.reduce((a, r) => a + (r.locks?.length || 0), 0)}개</div>`;
-    const row = (r) => `<div class="ec-row"><span class="ic">${esc(r.icon)}</span><span class="nm">${r.swatch || r.color ? `<i class="sw" style="background:${esc(r.swatch || r.color)}"></i>` : ''}${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}${r.group === 'cloth' && !r.sale ? (r.winter ? ' · ❄️ 겨울 시즌(12/15~1/6)에 팔아요' : ' · 지금은 안 팔아요') : ''}</small>` : ''}${r.locks?.length ? `<small class="lock">🔒 해금 ${r.locks.map((l) => esc(l.name)).join(', ')} · 💰${r.lockCost}</small>` : ''}</span>
+    const row = (r) => `<div class="ec-row"><span class="ic">${esc(r.icon)}</span><span class="nm">${r.swatch || r.color ? `<i class="sw" style="background:${esc(r.swatch || r.color)}"></i>` : ''}${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}${r.group === 'cloth' && !r.sale ? (r.oldColor ? ' · 🌟 이 색은 지금 안 팔아요 (꾸미기샵에서 다른 색)' : r.winter ? ' · ❄️ 겨울 시즌(12/15~1/6)에 팔아요' : ' · 지금은 안 팔아요') : ''}</small>` : ''}${r.locks?.length ? `<small class="lock">🔒 해금 ${r.locks.map((l) => esc(l.name)).join(', ')} · 💰${r.lockCost}</small>` : ''}</span>
       <span class="pr">${r.price ? `💰${r.price}` : ''}</span>${r.have && !r.locks?.length ? '<span class="ok">✅ 가짐</span>' : `<button class="t" data-try="${r.group}:${r.key}">입어 보기</button>`}</div>`;
     if (st.view === 'cart') {
       body.innerHTML = `<div class="ec-sec">👗 안 가진 옷 ${missCloth.length}개</div>${missCloth.map(row).join('') || '<div class="ec-sum">옷은 다 가졌어요 ✅</div>'}
