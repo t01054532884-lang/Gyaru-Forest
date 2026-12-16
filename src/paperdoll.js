@@ -7,7 +7,7 @@
 //   지금 부품은 시트를 보고 코드로 그린 SVG (1차). 사람이 그린 SVG 파일이 오면 PARTS 의 함수만 파일 불러오기로 바꾸면 됨
 // - 저장값은 그대로: look(skin·hair·hairStyle) · wear(top·bottom·shoes·acc) · makeup(v2). 서버 변경 없음
 import { FACE_PARTS, facePart, CLOTHES as CLOTHES_FLAGS } from './avatar.js';
-import { drawFace, FW, FH, withDefault, lensDesignUrl, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT } from './face.js';
+import { drawFace, FW, FH, withDefault, lensDesignUrl, faceArtReady, nailArtReady, nailPiece, piercingEar, putArt, PIERCE_AT, drawBox } from './face.js';
 
 export const BIG = { w: 1024, h: 1536, foot: [512, 1480] };
 export const SMALL = { w: 256, h: 256, foot: [128, 240] };
@@ -483,7 +483,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       const eyeId = facePart(o, 'eyes'), eyeShape = (expr === 'basic' || expr === 'wink') && !!FACE_PARTS.eyes.list[eyeId]?.white; // 12/13: 보통 눈(기본)도 새 그림
       const half = expr === 'wink' ? 'L' : null;
       const eye = eyeShape && expr === 'basic' ? eyeGeo(eyeId) : null; // 라인·속눈썹·애교살을 실제 눈 자리에 (12/14)
-      L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'aegyo'], eye });
+      L.push({ n: 6, name: 'face', stages: ['base', 'shading', 'highlight', 'blush', 'brow', 'shadow', 'drawShadow', 'aegyo'], eye }); // 🖌️ drawShadow = 내가 그린 섀도 (기획 42)
       const iris = eyeShape ? FACE_PARTS.eyes.list[eyeId].iris : null;
       if (eyeShape) {
         if (half) L.push({ n: 6, name: 'eyesWink', part: REAL.eyes.wink, half: 'R' }); // 감은 눈만
@@ -498,7 +498,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
       const mk = withDefault(o.makeup);
       const eyeFx = expr === 'basic' ? [...(mk.liner.shape === 'none' ? [] : ['liner']) /* 💄 12/16 2차: 기본 라인도 실제 눈 그림 위에 (예전엔 기본 = 안 그림이라 진하게 해도 안 보였음) */, ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes'])] : []; // 렌즈 링은 홍채와 같이 (아래 renderDoll, 눈 모양으로 잘림)
-      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris, eye }); // 입술 그림이 있으면 립 색은 그 그림 회색에
+      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(mk.draw && expr === 'basic' ? ['drawLiner'] : []), ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris, eye }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair, zoom: real && ZOOM_HAIR.has(hs) ? hs : null });
   } else if (real && REAL.backview[hs]) {
@@ -619,6 +619,16 @@ const EYE_BOX = {
   small: [[417.5, 513, 114, 43], [604, 513, 113, 43]], big: [[413.5, 510.5, 140, 60], [607.5, 511, 140, 59]],
   droopy: [[418.5, 511.5, 122, 48], [603, 512.5, 121, 48]], cat: [[419, 511, 119, 44], [600, 510.5, 117, 44]],
 };
+// 🖌️ 직접 그리기 눈 칸 (큰 그림 1024 좌표) — 확대 그리기 화면이 손가락 자리 → 눈 칸 0~1 로 바꿀 때 (기획 42)
+export function drawEyeBoxes(outfit) {
+  const eyeId = facePart(outfit || {}, 'eyes');
+  const geo = realBody() && FACE_PARTS.eyes.list[eyeId]?.white ? eyeGeo(eyeId) : null;
+  return [0, 1].map((i) => {
+    const b = drawBox(i, geo);
+    const [rx, ry, rw, rh] = b.rect;
+    return { ...b, rectDoll: [FACE_X + rx * FACE_S, FACE_Y + ry * FACE_S, rw * FACE_S, rh * FACE_S], toDoll: (u, v) => { const [x, y] = b.toFace(u, v); return [FACE_X + x * FACE_S, FACE_Y + y * FACE_S]; }, fromDoll: (X, Y) => b.fromFace((X - FACE_X) / FACE_S, (Y - FACE_Y) / FACE_S), scale: FACE_S };
+  });
+}
 function eyeGeo(id) {
   const b = EYE_BOX[id] || EYE_BOX.normal;
   return b.map(([cx, cy, w, h]) => [(cx - FACE_X) / FACE_S, (cy - FACE_Y) / FACE_S, (w / 2 / FACE_S) * 1.03, (h / 2 / FACE_S) * 1.12]);

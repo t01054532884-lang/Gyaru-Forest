@@ -1,7 +1,7 @@
 // 게임 코드에 흩어진 가격을 모아 서버 가격표(SQL)를 만든다.
 // 실행: node server/gen-catalog.mjs > docs/supabase-catalog.sql   (가격이 바뀌면 다시 실행해서 Supabase에 적용)
 import { CLOTHES, HAIR_STYLES, BODY_PRICES } from '../src/avatar.js';
-import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, UNLOCK_KEYS, UNLOCK_PRICE, UNLOCK_PRICES, makeupSchema } from '../src/face.js';
+import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, UNLOCK_KEYS, UNLOCK_PRICE, UNLOCK_PRICES, makeupSchema, DRAW_PRICE } from '../src/face.js';
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
 import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS } from '../src/items.js';
@@ -58,6 +58,8 @@ for (const [cat, o] of Object.entries(MAKEUP_OPTION_PRICES)) for (const [k, p] o
 add('makeup_unlock', 'makeup', UNLOCK_PRICE);
 // 100이 아닌 해금 (렌즈 포인트 디자인 150, 기획 24 5-3): makeup_unlock:<종류>:<칸>:<값> — 서버 eco_makeup_unlock 은 schema-35 부터 이 줄을 먼저 봄
 for (const [k, p] of Object.entries(UNLOCK_PRICES)) add(`makeup_unlock:${k}`, 'makeup', p);
+// 🖌️ 직접 그리기 완료 (기획 42): 그림이 바뀐 완료 1번 = makeup_draw — 서버 eco_makeup(schema-54)
+add('makeup_draw', 'makeup', DRAW_PRICE);
 
 // 메이크업 (레이어 v2): 카테고리 → 그 카테고리 값 묶음 안의 키 목록, 허용 값(스키마), 맨얼굴·기본·지우기 값
 // 서버 eco_makeup 은 new_makeup->카테고리->키 를 비교해 '바뀐 카테고리 수 + 추가금'을 계산하고, 숫자는 스키마 범위로 자름

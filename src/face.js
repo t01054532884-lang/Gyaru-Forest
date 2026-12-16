@@ -160,6 +160,12 @@ export function lockedInUse(makeup, unlocks = new Set(), base = null) {
       out.push({ key: lockKey(cat.id, field, v), cat, field, val: v, name: name || v });
     }
   }
+  // 🖌️ 그린 선의 색도 잠긴 색이면 해금 필요 (그림이 바뀐 때만 — 서버 eco_makeup 과 같음)
+  if (m.draw && (!b || b.draw !== m.draw)) for (const st of decodeDraw(m.draw)) {
+    const cat = MAKEUP_CATS.find((c) => c.id === (st.t === 'l' ? 'liner' : 'shadow'));
+    if (st.t === 'e' || !isLocked(cat.id, 'color', st.c) || unlocks.has(lockKey(cat.id, 'color', st.c)) || out.some((o) => o.key === lockKey(cat.id, 'color', st.c))) continue;
+    out.push({ key: lockKey(cat.id, 'color', st.c), cat, field: 'color', val: st.c, name: cat.colors.find((o) => o.c === st.c)?.n || st.c });
+  }
   return out;
 }
 
@@ -227,6 +233,8 @@ export function normalizeMakeup(m) {
     const known = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined));
     out[id] = cleanCat(id, { ...BARE_MAKEUP[id], ...known });
   }
+  const dr = cleanDraw(src.draw); // 🖌️ 직접 그리기 (기획 42)
+  if (dr) out.draw = dr;
   return out;
 }
 // 기본 화장 위에 저장된 화장 얹기 (카테고리 단위)
@@ -259,6 +267,8 @@ export function usedCosmetics(base, draft, { freeBrow = false } = {}) {
     if (freeBrow && cat.id === 'brow') used.push({ cat, label: valueName(cat, v) + ' · 🎁 첫 눈썹 무료', price: 0, free: true });
     else used.push({ cat, label: valueName(cat, v), price: cat.price + extra });
   }
+  // 🖌️ 그린 눈매: 그림이 바뀐 완료 1번 = 250 (섀도·라인 같이 그려도 1번 · 다 지우기는 무료)
+  if (d.draw && d.draw !== (b.draw || '')) used.push({ cat: DRAW_CAT, label: '나만의 눈매', price: DRAW_PRICE });
   return used;
 }
 
@@ -342,6 +352,80 @@ const eyeG = (i) => {
   const g = EYE_GEO?.[i];
   return g ? { x: g[0], y: g[1], sx: g[2] / 42, sy: g[3] / 52 } : { x: EYES[i][0], y: EYE_Y, sx: 1, sy: 1 };
 };
+
+// ── 🖌️ 아이섀도·아이라인 직접 그리기 (기획 42, 제작자 12/16 확정) ──────────────
+// 저장: makeup.draw = 글자 하나 (2KB 이하) — 선마다 '도구 크기 진하기 눈 색6' + 점(눈 칸 0~1 좌표, 36진수 2글자씩) · 선끼리 ','
+//   도구 l=아이라인 s=아이섀도 e=지우개 · 크기 0~4 · 진하기 0~2(섀도만) · 눈 L/R(한쪽)·B(대칭 = 두 눈) · 색 hex 6자리(지우개 000000)
+//   점 u = 눈 앞머리 쪽 0 → 꼬리 쪽 1 (왼눈·오른눈 거울), v = 위 0 → 아래 1  → 대칭은 같은 점을 두 눈 칸에 그대로
+// 서버 eco_makeup(schema-54)이 같은 모양 검사 · 바뀐 그림 완료 1번 = makeup_draw 250
+export const DRAW_MAX = 2000;
+export const DRAW_PRICE = 250;
+export const DRAW_SIZES = { l: [0.006, 0.01, 0.016, 0.024, 0.034], s: [0.04, 0.07, 0.11, 0.16, 0.23], e: [0.04, 0.07, 0.11, 0.16, 0.23] }; // 눈 칸 너비 = 1 기준 지름
+export const DRAW_ALPHA = [0.35, 0.6, 0.85]; // 섀도 진하기 연하게·보통·진하게
+export const DRAW_CAT = { id: 'draw', icon: '🖌️', name: '직접 그리기', price: DRAW_PRICE };
+const DRAW_RE = /^[lse][0-4][0-2][LRB][0-9a-f]{6}(?:[0-9a-z]{4})+$/;
+export const cleanDraw = (s) => (typeof s === 'string' && s && s.length <= DRAW_MAX && s.split(',').every((p) => DRAW_RE.test(p)) ? s : '');
+export function decodeDraw(s) {
+  if (!cleanDraw(s)) return [];
+  return s.split(',').map((p) => ({ t: p[0], z: +p[1], a: +p[2], m: p[3], c: '#' + p.slice(4, 10), pts: Array.from({ length: (p.length - 10) / 4 }, (_, i) => [parseInt(p.slice(10 + i * 4, 12 + i * 4), 36) / 1295, parseInt(p.slice(12 + i * 4, 14 + i * 4), 36) / 1295]) }));
+}
+const q36 = (v) => Math.round(Math.max(0, Math.min(1, v)) * 1295).toString(36).padStart(2, '0');
+export const encodeStroke = (st) => st.t + st.z + st.a + st.m + (st.t === 'e' ? '000000' : st.c.slice(1).toLowerCase()) + st.pts.map(([u, v]) => q36(u) + q36(v)).join('');
+// 눈 칸 (얼굴 좌표): 눈 앞머리 안쪽 1.25R ~ 꼬리 바깥 1.9R, 눈썹 아래(위 1.5R) ~ 광대 위(아래 1.0R) · R = 눈 가로 반지름
+//   eye = 실제 그림 눈 자리(paperdoll eyeGeo), 없으면 코드 눈
+export function drawBox(i, eye = EYE_GEO) {
+  const g0 = eye?.[i];
+  const g = g0 ? { x: g0[0], y: g0[1], sx: g0[2] / 42 } : { x: EYES[i][0], y: EYE_Y, sx: 1 };
+  const out = EYES[i][1], R = 42 * g.sx, BW = 3.15 * R, BH = 2.5 * R;
+  const x0 = g.x - out * 1.25 * R, y0 = g.y - 1.5 * R;
+  return { out, R, BW, BH, rect: [out > 0 ? x0 : x0 - BW, y0, BW, BH],
+    toFace: (u, v) => [x0 + out * u * BW, y0 + v * BH], fromFace: (x, y) => [(out * (x - x0)) / BW, (y - y0) / BH] };
+}
+// 붓 한 번 (임시 캔버스 t 에): 섀도·지우개는 가장자리 부드럽게(굵기 다르게 4번 겹침 — Safari 도 되게 filter 안 씀)
+function drawStroke(t, st, b) {
+  const d = DRAW_SIZES[st.t][st.z] * b.BW;
+  const pts = st.pts.map(([u, v]) => b.toFace(u, v));
+  t.strokeStyle = t.fillStyle = st.t === 'e' ? '#000000' : st.c;
+  t.lineCap = t.lineJoin = 'round';
+  const passes = st.t === 'l' ? [[1, 1]] : [1.4, 1.27, 1.14, 1.01, 0.88, 0.75, 0.62, 0.5].map((k) => [k, 0.17]);
+  for (const [k, a] of passes) {
+    t.globalAlpha = a;
+    t.lineWidth = d * k;
+    t.beginPath();
+    if (pts.length === 1) { t.arc(pts[0][0], pts[0][1], (d * k) / 2, 0, Math.PI * 2); t.fill(); continue; }
+    pts.forEach(([x, y], j) => (j ? t.lineTo(x, y) : t.moveTo(x, y)));
+    t.stroke();
+  }
+  t.globalAlpha = 1;
+  t.globalCompositeOperation = 'destination-in'; // 눈 칸 밖은 안 칠해짐
+  t.fillRect(...b.rect);
+  t.globalCompositeOperation = 'source-over';
+}
+const drawScratch = {};
+const scratchOf = (k, W, H) => { const c = (drawScratch[k] ||= document.createElement('canvas')); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); return x; };
+// kind 's' = 섀도 층(눈 그림 밑), 'l' = 라인 층(눈 그림 위). 지우개는 그 앞에 그린 내 선만 지움 (정해진 화장은 그대로)
+export function drawStrokes(ctx, draw, kind, eye = EYE_GEO) {
+  const list = decodeDraw(draw).filter((st) => st.t === kind || st.t === 'e');
+  if (!list.some((st) => st.t === kind)) return;
+  const T = ctx.getTransform(), W = ctx.canvas.width, H = ctx.canvas.height;
+  const layer = scratchOf('layer', W, H), t = scratchOf('stroke', W, H);
+  const boxes = [drawBox(0, eye), drawBox(1, eye)];
+  for (const st of list) {
+    for (const i of st.m === 'B' ? [0, 1] : [st.m === 'L' ? 0 : 1]) {
+      t.setTransform(1, 0, 0, 1, 0, 0);
+      t.clearRect(0, 0, W, H);
+      t.setTransform(T);
+      drawStroke(t, st, boxes[i]);
+      layer.globalAlpha = st.t === 's' ? DRAW_ALPHA[st.a] : 1;
+      layer.globalCompositeOperation = st.t === 'e' ? 'destination-out' : 'source-over';
+      layer.drawImage(t.canvas, 0, 0);
+    }
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(layer.canvas, 0, 0);
+  ctx.restore();
+}
 
 // ── 아이브로우 (모양·두께·높이·진하기·질감·앞머리 흐림) ──
 // cx: 눈 가운데, out: -1 왼쪽 눈 / 1 오른쪽 눈, by: 눈썹 기준 높이
@@ -572,6 +656,7 @@ const STAGES = [
       }
     }
   }],
+  ['drawShadow', (ctx, m) => drawStrokes(ctx, m.draw, 's')], // 🖌️ 내가 그린 섀도 (기획 42)
   ['eyeBase', (ctx) => {
     ctx.fillStyle = '#ffffff';
     for (const [cx] of EYES) {
@@ -667,6 +752,7 @@ const STAGES = [
       }
     }
   }],
+  ['drawLiner', (ctx, m) => drawStrokes(ctx, m.draw, 'l')], // 🖌️ 내가 그린 아이라인 (기획 42)
   ['lashes', (ctx, m) => {
     const s = m.lashes.shape;
     const n = (EYE_GEO ? { basic: 3, volume: 6, doll: 7, fox: 6, cluster: 5, zigzag: 8, gyarufull: 8, colortip: 7 } : { basic: 3, volume: 6, doll: 8, fox: 6, cluster: 5, zigzag: 9, gyarufull: 11, colortip: 8 })[s] || 3;

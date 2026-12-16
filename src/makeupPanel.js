@@ -5,6 +5,7 @@
 //   - 진하기 슬라이더 · 3단계(두께·높이) · 질감 · 앞머리 흐림 · 전/후 비교 · 되돌리기(30) · 화장 저장 3칸
 //   - 🔒 잠긴 옵션(기획 21번 2-3): 미리보기는 무료, [결제] 전에 처음 한 번 100💰 해금 → 계속 사용 (onUnlock(key) → 서버 eco_makeup_unlock)
 import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE, unlockPrice, LENS_DESIGNS, lensDesignUrl, faceArtReady, nailArtReady, drawHand } from './face.js';
+import { DrawEditor } from './makeupDraw.js';
 
 const UNDO_MAX = 30;
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -112,6 +113,7 @@ export class MakeupPanel {
     this.preview();
     this.el.querySelector('[data-a=compare]').classList.toggle('on', this.comparing);
     this.el.querySelector('[data-a=compare]').textContent = this.comparing ? '◑ 바르기 전' : '◐ 전/후';
+    if (this.tab === 'draw') this.drawEd?.paint();
   }
 
   clean() {
@@ -149,7 +151,9 @@ export class MakeupPanel {
     setTimeout(() => (this.paying = false), 1500);
     const used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow });
     const total = used.reduce((a, u) => a + u.price, 0);
-    this.cb.onDone?.(normalizeMakeup(this.draft), used, total);
+    const out = normalizeMakeup(this.draft);
+    out.draw = out.draw || ''; // 🖌️ 다 지웠으면 '' 로 보내야 서버도 지움 (안 보내면 예전 그림 유지)
+    this.cb.onDone?.(out, used, total);
   }
 
   // 💾 화장 저장 3칸: 저장된 칸 누르면 불러오기(지금과 다른 카테고리만 결제), 💾 = 지금 화장 저장
@@ -173,12 +177,12 @@ export class MakeupPanel {
   }
 
   render() {
-    dispatchEvent(new CustomEvent('garu-mk-tab', { detail: this.tab })); // 🔍 큰 그림이 이 종류 자리로 확대 (dollStage FOCUS)
+    dispatchEvent(new CustomEvent('garu-mk-tab', { detail: this.tab === 'draw' ? 'shadow' : this.tab })); // 🔍 큰 그림이 이 종류 자리로 확대 (dollStage FOCUS)
     const used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow });
     const usedIds = new Set(used.map((u) => u.cat.id));
     const tabs = this.el.querySelector('#mk-tabs');
     // 💅 네일은 마을 네일숍에서 (제작자 12/7) — 화장 창엔 안내만
-    tabs.innerHTML = MAKEUP_CATS.filter((c) => !c.hand).map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}${c.id === 'brow' ? '<i class="new">NEW</i>' : ''}</button>`).join('') + '<span class="mk-tab" style="opacity:.75;cursor:default" title="마을 뷰티 거리 네일숍"><span class="ic">💅</span>네일은 네일숍에서</span>';
+    tabs.innerHTML = MAKEUP_CATS.filter((c) => !c.hand).map((c) => `<button class="mk-tab${this.tab === c.id ? ' on' : ''}${usedIds.has(c.id) ? ' used' : ''}" data-tab="${c.id}"><span class="ic">${c.icon}</span>${c.name}${c.id === 'brow' ? '<i class="new">NEW</i>' : ''}</button>`).join('') + `<button class="mk-tab${this.tab === 'draw' ? ' on' : ''}${usedIds.has('draw') ? ' used' : ''}" data-tab="draw"><span class="ic">🖌️</span>직접 그리기<i class="new">NEW</i></button>` + '<span class="mk-tab" style="opacity:.75;cursor:default" title="마을 뷰티 거리 네일숍"><span class="ic">💅</span>네일은 네일숍에서</span>';
     const sl = this.tabScroll || 0; // 폰 가로 스크롤 자리 유지 (다시 그려도 안 튀게)
     tabs.scrollLeft = sl;
     tabs.onscroll = () => (this.tabScroll = tabs.scrollLeft);
@@ -195,6 +199,8 @@ export class MakeupPanel {
   }
 
   renderBody() {
+    // 🖌️ 직접 그리기 (기획 42) — 확대 눈가에 그리는 화면
+    if (this.tab === 'draw') return (this.drawEd ||= new DrawEditor(this)).render(this.el.querySelector('#mk-body'));
     const cat = MAKEUP_CATS.find((c) => c.id === this.tab);
     const v = this.draft[cat.id];
     const body = this.el.querySelector('#mk-body');
