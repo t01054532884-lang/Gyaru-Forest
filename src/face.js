@@ -237,6 +237,8 @@ export function normalizeMakeup(m) {
   if (dr) out.draw = dr;
   const sa = cleanStickerAt(src.stickerAt); // 💗 스티커 자리 (12/17)
   if (sa && out.sticker.shape !== 'none') out.stickerAt = sa;
+  const sz = src.stickerSize; // 💗 스티커 크기 1 = 크게, 2 = 아주 크게 (없으면 보통 · 무료 · 12/17)
+  if ((sz === 1 || sz === 2) && out.sticker.shape !== 'none') out.stickerSize = sz;
   return out;
 }
 // 기본 화장 위에 저장된 화장 얹기 (카테고리 단위)
@@ -534,6 +536,7 @@ export function cleanStickerAt(a) {
   const [x0, y0, x1, y1] = STICKER_BOX;
   return [Math.round(Math.max(x0, Math.min(x1, a[0]))), Math.round(Math.max(y0, Math.min(y1, a[1])))];
 }
+export const STICKER_SIZES = [[0, '보통', 1], [1, '크게', 1.4], [2, '아주 크게', 1.8]];
 export const stickerAt = (m) => m.stickerAt || stickerHome(m.sticker.shape);
 const IMG_STICKERS = ['butterfly', 'ribbon', 'moon', 'cherry', 'clover', 'bolt', 'crown', 'flame'];
 // 쓰는 그림만 불러 두기 (화면이 그리기 전에 await) — makeup 없으면 전부
@@ -1023,6 +1026,8 @@ const STAGES = [
   ['sticker', (ctx, m) => {
     const st = m.sticker.shape;
     const [x, y] = stickerAt(m);
+    const k = STICKER_SIZES[m.stickerSize || 0][2];
+    if (k !== 1) { ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y); } // 자리(가운데)는 그대로 크기만
     if (st === 'heart') heart(ctx, x, y, 22, '#ff3d7f');
     else if (st === 'star') star(ctx, x, y, 13, '#ffd54a');
     else if (st === 'tear') {

@@ -3,7 +3,7 @@
 // - 저장 = makeup.stickerAt [x, y] (얼굴 512×448 좌표) · 옮기기는 무료 (스티커 값은 모양을 바꿨을 때만)
 // - 되돌리기·전/후·완료는 메이크업 패널 것을 같이 씀
 import { renderDoll, faceToDoll, dollToFace } from './paperdoll.js';
-import { drawFace, FW, FH, STICKER_BOX, stickerAt, cleanStickerAt, normalizeMakeup } from './face.js';
+import { drawFace, FW, FH, STICKER_BOX, STICKER_SIZES, stickerAt, cleanStickerAt, normalizeMakeup } from './face.js';
 
 const PAD = 56; // 점선 칸 둘레 여유 (얼굴 좌표)
 const CSS = `
@@ -31,12 +31,15 @@ export class StickerMover {
     const moved = !!this.panel.draft.stickerAt;
     const d = document.createElement('div');
     d.className = 'sec';
-    d.innerHTML = `<div class="sec-title">📍 자리 옮기기 <span class="sm-hint">· 무료</span></div>
+    const sz = this.panel.draft.stickerSize || 0;
+    d.innerHTML = `<div class="sec-title">📏 크기 <span class="sm-hint">· 무료</span></div><div class="sm-row">${STICKER_SIZES.map(([i, n]) => `<button class="chip${sz === i ? ' on' : ''}" data-size="${i}">${n}</button>`).join('')}</div>
+      <div class="sec-title">📍 자리 옮기기 <span class="sm-hint">· 무료</span></div>
       <div class="sm-wrap"><canvas width="${C[2] * 2}" height="${C[3] * 2}"></canvas></div>
       <div class="sm-row"><button class="chip" data-home="1"${moved ? '' : ' disabled'}>↺ 처음 자리로</button><span class="sm-hint">스티커를 손가락으로 끌어 옮겨요 · 점선 칸 안(얼굴 안쪽)까지 · 머리카락보다 위에 붙어요</span></div>`;
     body.appendChild(d);
     this.cv = d.querySelector('canvas');
     d.querySelector('[data-home]').onclick = () => this.commit(null);
+    d.querySelectorAll('[data-size]').forEach((b) => (b.onclick = () => this.setSize(+b.dataset.size)));
     this.bind();
     this.paint();
   }
@@ -121,6 +124,18 @@ export class StickerMover {
     cv.onpointerdown = down;
     cv.onpointermove = move;
     cv.onpointerup = cv.onpointercancel = up;
+  }
+
+  setSize(i) {
+    const p = this.panel;
+    if ((p.draft.stickerSize || 0) === i) return;
+    p.undoStack.push(JSON.parse(JSON.stringify(p.draft)));
+    if (p.undoStack.length > 30) p.undoStack.shift();
+    if (i) p.draft.stickerSize = i;
+    else delete p.draft.stickerSize;
+    p.comparing = false;
+    p.preview();
+    p.render();
   }
 
   commit(at) {
