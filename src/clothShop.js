@@ -3,6 +3,7 @@
 // 결제는 부르는 쪽 onBuy(id, color) → 서버 eco_buy (돈은 브라우저에서 안 바꿈)
 // 열기: shop.open({ outfit:()=>지금 겉모습, coins:()=>n, owned:(id, color?)=>bool(이미 있음 · 색 있는 옷은 그 색), onBuy(id,color)→{ok}|{error,msg}, onClose() })
 import { CLOTHES, KIND_NAME, COLOR_NAMES, shopColor, clothColorsOf, colorName } from './avatar.js';
+import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
 import { renderDoll } from './paperdoll.js';
 import { thumbUrl } from './clothThumb.js';
@@ -56,6 +57,7 @@ export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => c.ki
 export class ClothShop {
   constructor() {
     this.el = null;
+    addEventListener('garu-ad-done', () => this.isOpen && this.render()); // 📺 광고 코인 → 가진 돈 다시
   }
 
   get isOpen() {
@@ -131,7 +133,7 @@ export class ClothShop {
     const list = shopList(this.kind);
     side.innerHTML = `
       <div class="cs-head"><b>🛍️ 미나 꾸미기샵</b><button class="soft" data-a="close">✕</button></div>
-      <div style="font-size:12px;color:#9a6a80">눌러서 입어 보고, 마음에 들면 [사기] · 산 옷은 가방(🎒)에 들어가요</div>
+      <div style="font-size:12px;color:#9a6a80">눌러서 입어 보고, 마음에 들면 [사기] · 산 옷은 가방(🎒)에 들어가요 · 가진 돈 ${coins}💰</div>${adButtonHtml('shop')}
       <div class="cs-tabs">${KINDS.map((k) => `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_ICON[k]} ${KIND_NAME[k]}</button>`).join('')}</div>
       <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
         ${allHave(id, it) ? '<span class="tag">있음</span>' : ''}

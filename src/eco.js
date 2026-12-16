@@ -19,6 +19,8 @@ const ECO_ERR = {
   wrong_step: '📐 방은 순서대로만 넓힐 수 있어요',
   ruby_not_ready: RUBY_SHOWN ? '💎 루비 결제는 곧 열려요' : '지금은 💰 코인으로 살 수 있어요', // 📱 iOS 앱은 루비 말 안 함
   need_online: '서버에 연결되면 할 수 있어요',
+  limit: '오늘 이 광고 보상은 다 받았어요 · 내일 또 만나요 🌙', // 📺 기획 44
+  expired: '광고 시간이 지났어요 · 다시 눌러 봐요',
   color: '이 색은 이제 안 팔아요 · 다른 색을 골라 주세요', // 🎨 기획 41: 목록 밖 색 (schema-53)
 };
 export const ecoErrText = (e) => ECO_ERR[e] || '잠시 뒤 다시 해 주세요 🥲';
@@ -85,6 +87,10 @@ export const loadProgress = () => rawCall('load_progress', {}).then((r) => (r?.e
 export const claimAttendance = () => rawCall('claim_attendance', {});
 // 🌞 하루 첫 활동 보상 (18번 G, schema-13): kind = 'room_save' | 'harvest' | 'story' → {amount, boosts_added, week_days, week_bonus}
 export const claimDailyFirst = (kind) => rawCall('claim_daily_first', { kind });
+// 📺 광고 보상 (기획 44, schema-58): place = 'shop' | 'boost' | 'daily2x', plat = 'toss' | 'ios' | 'web'
+export const adStart = (place, plat) => rawCall('ad_start', { place, plat });
+export const adClaim = (nonce) => rawCall('ad_claim', { nonce });
+export const adToday = () => rawCall('ad_today', {});
 export const claimFirst = (kind) => rawCall('claim_first', { kind });
 // 💤 꿀잠 보너스 (기획 24-4-2, schema-33 초안 — 적용 전엔 error) → {ok, coins, amount, streak}
 export const claimSleepBonus = (streak) => rawCall('eco_sleep_bonus', { streak });

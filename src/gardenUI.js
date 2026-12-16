@@ -4,6 +4,7 @@
 // - 납품은 가방에 있는 개수까지만 (서버가 다시 확인)
 // - 튜토리얼 5단계(심기→물→영양제)·6단계(수확→납품)는 이 화면 안 말풍선·반짝 버튼으로 안내
 import { getSession, rpc } from './auth.js';
+import { adButtonHtml } from './adReward.js';
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { gi, itemIcon } from './icons.js';
 import { tierPay, tierRate } from './items.js';
@@ -51,6 +52,7 @@ async function call(fn, body = {}) {
 export class GardenUI {
   constructor(game) {
     this.game = game;
+    addEventListener('garu-ad-done', (e) => e.detail === 'boost' && this.isOpen && this.refresh()); // 📺 광고 영양제 → 다시
     this.st = null;
     this.sel = -1;
     this.selling = false;
@@ -287,7 +289,7 @@ export class GardenUI {
         : `<button class="soft gd-act" disabled>🛒 영양제</button><small>오늘은 더 못 사. 수확 10번마다 1개 생겨 ✨</small>`;
     }
     sh.innerHTML = `<div class="gd-title">${cIc(p.crop)} ${c.name} · 다 자라기까지 <span data-rem="${i}">${fmt(rem)}</span></div>
-      <div class="gd-row">${water}</div><div class="gd-row">${boost}</div>`;
+      <div class="gd-row">${water}</div><div class="gd-row">${boost}</div>${(st.boosts || 0) > 0 ? '' : adButtonHtml('boost', 'soft gd-act')}`; // 📺 영양제가 없을 때 광고 보고 +1 (기획 44)
   }
 
   // 서버 호출 공통: 연타 막기 + 오류 문구 + 상태 새로 받기

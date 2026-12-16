@@ -40,6 +40,8 @@ import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
 import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus } from './eco.js';
+import { initAds } from './ads.js';
+import { initAdReward, offerDaily2x } from './adReward.js';
 import { loadServerFeatures } from './features.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { MenuBar } from './menubar.js';
@@ -503,6 +505,7 @@ const game = {
     if (!st.error) applyEco(game, st);
     game.changed();
     game.toast(`🌞 오늘 첫 활동 +${r.amount}💰 · 🧪+${r.boosts_added || 1}${r.week_bonus ? ` · 이번 주 5일 달성! 🎉` : ` · 이번 주 ${r.week_days || 1}/5일`}`);
+    offerDaily2x(r.amount, r.boosts_added || 1); // 📺 광고 보고 한 번 더 (기획 44, 광고 있는 판만)
     fx('coin', player.position.clone().setY(1.2));
   },
   // ☕ 순자 카페 출석 도장 (하루 80, 7일째 +250)
@@ -1239,6 +1242,7 @@ game.roomBar.update(cur.id);
 game.nickUI = new NickUI(game);
 game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
 game.makeupPanel = new MakeupPanel(game);
+initAds().then(() => initAdReward(game)); // 📺 보상형 광고 (기획 44) — 광고 없는 판은 버튼 안 보임
 game.nailShop = new NailShop();
 game.clothShop = new ClothShop();
 game.fancyShop = new FancyShop();

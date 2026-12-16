@@ -7,6 +7,7 @@
 import { MAKEUP_CATS, BARE_MAKEUP, normalizeMakeup, usedCosmetics, drawBrowIcon, isLocked, lockedInUse, lockKey, UNLOCK_PRICE, unlockPrice, LENS_DESIGNS, lensDesignUrl, faceArtReady, nailArtReady, drawHand } from './face.js';
 import { DrawEditor } from './makeupDraw.js';
 import { setStageDraw } from './dollStage.js';
+import { adButtonHtml } from './adReward.js';
 import { StickerMover } from './stickerMove.js';
 
 const UNDO_MAX = 30;
@@ -38,6 +39,7 @@ export class MakeupPanel {
     this.el = document.getElementById('makeup');
     this.el.innerHTML = `
       <div class="closet-head">💄 세라 메이크업 <span>발라보고 마음에 들면 결제</span></div>
+      <div class="mk-ad"></div>
       <div id="mk-tabs"></div>
       <div id="mk-body"></div>
       <div class="mk-slots"></div>
@@ -183,6 +185,7 @@ export class MakeupPanel {
 
   render() {
     dispatchEvent(new CustomEvent('garu-mk-tab', { detail: this.tab })); // 🔍 큰 그림이 이 종류 자리로 확대 (dollStage FOCUS)
+    this.el.querySelector('.mk-ad').innerHTML = adButtonHtml('shop'); // 📺 광고 보고 100💰 (기획 44)
     const used = usedCosmetics(this.base, this.draft, { freeBrow: this.freeBrow });
     const usedIds = new Set(used.map((u) => u.cat.id));
     const tabs = this.el.querySelector('#mk-tabs');

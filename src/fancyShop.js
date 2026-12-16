@@ -3,6 +3,7 @@
 // 산 것은 방 [🎀 꾸미기·소품함]에 들어감. 결제는 부르는 쪽 onBuy(code) → 서버 eco_buy
 // 열기: shop.open({ coins:()=>n, owned:(code)=>n, wished:(code)=>bool, onWish(code), onBuy(code)→{ok}|{error,msg}, onClose() })
 import { ROOM_ITEMS, isOpen } from './roomItems.js';
+import { adButtonHtml } from './adReward.js';
 import { itemThumb } from './room2d.js';
 import { themeOf } from './themes.js';
 // 🎁 테마 보너스 소품 (제작자 12/14): 상점에도 보이되 가격 대신 '🎁 ○○ 테마를 사면 받아요' · 직접 구매·찜은 막음 (서버도 'bonus' 라 eco_buy 로 못 삼)
@@ -46,6 +47,7 @@ const KIND_NAME = { floor: '가구', rug: '러그', wall: '벽 장식', top: '�
 export class FancyShop {
   constructor() {
     this.el = null;
+    addEventListener('garu-ad-done', () => this.isOpen && this.render()); // 📺 광고 코인 → 가진 돈 다시
   }
 
   get isOpen() {
@@ -92,7 +94,7 @@ export class FancyShop {
     const side = this.el.querySelector('.fs-side');
     side.innerHTML = `
       <div class="fs-head"><b>🎀 루루 팬시숍</b><button class="soft" data-a="close">✕</button></div>
-      <div style="font-size:12px;color:#9a6a80">그림을 눌러 구경하고 [사기] · 산 건 내 방 [🎀 꾸미기·소품함]에서 놓아요 · 가진 돈 ${coins}💰</div>
+      <div style="font-size:12px;color:#9a6a80">그림을 눌러 구경하고 [사기] · 산 건 내 방 [🎀 꾸미기·소품함]에서 놓아요 · 가진 돈 ${coins}💰</div>${adButtonHtml('shop')}
       <div class="fs-tabs">${FANCY_KINDS.map(([k, n]) => `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="fs-grid">${list.length ? list.map(([code, d]) => {
         const n = this.cb.owned?.(code) || 0;
