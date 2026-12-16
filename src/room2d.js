@@ -2017,5 +2017,5 @@ export async function runRoom2d() {
   makeNana();
   const crowd = +new URLSearchParams(location.search).get('crowd') || 0;
   if (crowd > 1) makeCrowd(Math.min(16, crowd));
-  window.__room2d = { S, save, undo, valid, render, G: () => G, toRoom2D, autoPlace, dims, canBack, rotateSel, flipSel, cv: () => cv, iso, TW, TH, wallPt }; // 2팀 소품 점검(12/16)도 씀
+  window.__room2d = { S, save, undo, valid, render, G: () => G, toRoom2D, autoPlace, dims, canBack, rotateSel, flipSel, cv: () => cv, iso, TW, TH, wallPt, setTheme: (id) => room2d.setTheme(id), applySize }; // setTheme·applySize: 테마별 벽 칸 점검(12/16) // 2팀 소품 점검(12/16)도 씀
 }
