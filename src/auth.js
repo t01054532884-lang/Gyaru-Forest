@@ -173,6 +173,40 @@ export async function signInToss({ switchAccount = false } = {}) {
   return { linked: true };
 }
 
+// ── 🍎 Apple 로그인 — iOS 앱 안 기본 Apple 창 (기획 43 안 A, 2팀 12/17) ──
+// 네이티브 플러그인(native/apple-login, jsName 'GaruAppleLogin')이 Face ID 창을 띄우고 identityToken 을 줌
+// → Supabase /token?grant_type=id_token 로 바로 로그인 (처음이면 새 계정, 이미 Apple 로 쓰던 계정이면 그 계정)
+// nonce: Apple 에는 sha256(원래 값), Supabase 에는 원래 값 (토큰 재사용 막기)
+// 시작 화면(startLogin.js)에서만 씀 = 기기에 계정이 없을 때. 게스트 계정에 붙이기는 지금처럼 ⚙️ 설정 → linkProvider('apple')
+export async function signInAppleNative() {
+  if (!NATIVE) return signInProvider('apple'); // 웹·점검용: 예전 방식(Supabase 로그인 창)
+  const raw = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const hashed = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const { registerPlugin } = await import('@capacitor/core');
+  const Apple = registerPlugin('GaruAppleLogin');
+  let r;
+  try {
+    r = await Apple.authorize({ nonce: hashed });
+  } catch (e) {
+    if (/cancel|1001/i.test(String(e?.code || e?.message || ''))) return { cancel: true };
+    throw new Error('Apple 로그인을 하지 못했어요. 잠시 뒤 다시 해 주세요');
+  }
+  if (!r?.identityToken) return { cancel: true };
+  const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=id_token`, { method: 'POST', headers: base(), body: JSON.stringify({ provider: 'apple', id_token: r.identityToken, nonce: raw }) });
+  if (!res.ok) throw new Error('Apple 로그인을 하지 못했어요. 잠시 뒤 다시 해 주세요');
+  store(toSession(await res.json()));
+  return { session: true };
+}
+
+// 기기에 저장된 계정(토큰)이 있나 — 시작 화면을 건너뛸지 (만료돼도 refresh 로 이어지니 있기만 하면 됨)
+export const hasSavedSession = () => {
+  try {
+    return !!JSON.parse(localStorage.getItem(LS))?.refresh_token;
+  } catch {
+    return false;
+  }
+};
+
 // 내 계정 정보: { guest, providers: ['kakao', 'apple', 'toss'] }
 export async function myAccount() {
   const s = await getSession();

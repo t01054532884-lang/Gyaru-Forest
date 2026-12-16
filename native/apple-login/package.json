@@ -1,0 +1,10 @@
+{
+  "name": "garu-apple-login",
+  "version": "1.0.0",
+  "private": true,
+  "description": "갸루 빌리지 iOS: 앱 안 기본 Apple 로그인 창 (기획 43 안 A) — Capacitor 8 로컬 플러그인",
+  "files": ["ios/", "Package.swift"],
+  "capacitor": {
+    "ios": { "src": "ios" }
+  }
+}
