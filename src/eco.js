@@ -19,6 +19,7 @@ const ECO_ERR = {
   wrong_step: '📐 방은 순서대로만 넓힐 수 있어요',
   ruby_not_ready: RUBY_SHOWN ? '💎 루비 결제는 곧 열려요' : '지금은 💰 코인으로 살 수 있어요', // 📱 iOS 앱은 루비 말 안 함
   need_online: '서버에 연결되면 할 수 있어요',
+  color: '이 색은 이제 안 팔아요 · 다른 색을 골라 주세요', // 🎨 기획 41: 목록 밖 색 (schema-53)
 };
 export const ecoErrText = (e) => ECO_ERR[e] || '잠시 뒤 다시 해 주세요 🥲';
 
@@ -66,7 +67,8 @@ export async function pay(game, fn, body, local) {
   if (r.error) {
     if (typeof r.coins === 'number') game.state.coins = r.coins; // 서버 돈이 기준
     game.changed();
-    return { ...r, msg: ecoErrText(r.error) };
+    // 🎨 기획 41: 색 있는 옷을 같은 색으로 또 사면 owned = '이미 가진 색'
+    return { ...r, msg: r.error === 'owned' && body?.color && String(body?.sku || '').startsWith('cloth:') ? '이미 가진 색이에요 ✅' : ecoErrText(r.error) };
   }
   applyEco(game, r);
   game.changed();

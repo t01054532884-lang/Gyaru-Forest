@@ -15,7 +15,7 @@ import { FancyShop } from './fancyShop.js';
 import { MapView } from './mapView.js';
 import { ProfileCard } from './profileCard.js';
 import { GardenUI } from './gardenUI.js';
-import { setFaceScale } from './avatar.js';
+import { setFaceScale, clothColorsOf } from './avatar.js';
 // 💇 schema-47(올림머리 무료 1회) 적용되면 true 로 — 적용 전에 켜면 영수증은 0💰인데 서버는 값을 받음
 const FREE_UPDO_LIVE = true; // schema-47 적용됨 (관리자팀 12/14)
 import { setDollCamera } from './doll3d.js';
@@ -347,10 +347,13 @@ const game = {
       kind,
       outfit: () => game.outfit(),
       coins: () => state.coins,
-      owned: (id) => state.items.some((i) => i.id === id),
+      owned: (id, color) => state.items.some((i) => i.id === id && (color == null || i.color === color)), // 🎨 기획 41: 색 있는 옷은 색까지
       onBuy: async (id, color) => {
         const c = CLOTHES[id];
         if (!c?.price) return { error: 'bad', msg: '파는 옷이 아니에요' };
+        const cols = clothColorsOf(id); // 🎨 기획 41: 목록 밖 색·같은 색 또 사기는 서버도 거절 (schema-53)
+        if (cols && !cols.includes(color)) return { error: 'color', msg: '이 색은 이제 안 팔아요 · 다른 색을 골라 주세요' };
+        if (cols && state.items.some((i) => i.id === id && i.color === color)) return { error: 'owned', msg: '이미 가진 색이에요 ✅' };
         if (state.coins < c.price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
         const r = await ecoPay(game, 'eco_buy', { sku: `cloth:${id}`, qty: 1, color }, () => void (state.coins -= c.price));
         if (r.error) return r;
