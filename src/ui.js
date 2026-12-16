@@ -1,4 +1,4 @@
-import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, REMOVABLE } from './avatar.js';
+import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, REMOVABLE } from './avatar.js';
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
@@ -437,7 +437,7 @@ export class UI {
           color: it.color,
           badge: worn ? '착용' : '',
           on: worn,
-          info: `${c.name} · ${KIND_NAME[c.kind]}${hasColorPick(c) ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (REMOVABLE.has(c.kind) ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
+          info: `${c.name} · ${KIND_NAME[c.kind]}${hasColorPickOld(c) ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (REMOVABLE.has(c.kind) ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
           fn: () => g.equip(it.uid),
         });
       }

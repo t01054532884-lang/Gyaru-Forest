@@ -2,7 +2,7 @@
 // 왼쪽 = 지금 내 모습에 고른 옷을 입힌 큰 그림(무료 미리보기), 오른쪽 = 종류 탭 · 옷 그림 카드(썸네일 = 실제 입은 그림) · 색 · [사기]
 // 결제는 부르는 쪽 onBuy(id, color) → 서버 eco_buy (돈은 브라우저에서 안 바꿈)
 // 열기: shop.open({ outfit:()=>지금 겉모습, coins:()=>n, owned:(id)=>bool(액세서리 이미 있음), onBuy(id,color)→{ok}|{error,msg}, onClose() })
-import { CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
+import { CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick, shopColor } from './avatar.js';
 import { isWinter } from './winter.js';
 import { renderDoll } from './paperdoll.js';
 import { thumbUrl } from './clothThumb.js';
@@ -89,7 +89,7 @@ export class ClothShop {
     if (!id) return this.render();
     const c = CLOTHES[id];
     const keep = this.pick && hasColorPick(CLOTHES[this.pick.id]) ? this.pick.color : null;
-    this.pick = { id, color: !hasColorPick(c) ? c.color || '#ffffff' : keep || CLOTH_COLORS.find((x) => x === '#ff7fbf') || CLOTH_COLORS[0] };
+    this.pick = { id, color: !hasColorPick(c) ? shopColor(c) : keep || CLOTH_COLORS.find((x) => x === '#ff7fbf') || CLOTH_COLORS[0] };
     this.confirm = false;
     this.render();
     this.drawDoll();
@@ -133,7 +133,7 @@ export class ClothShop {
       <div class="cs-msg"></div>`;
     // 썸네일: 지금 고른 색(액세서리는 제 색)으로 — 다 만들어지면 이모지 자리에 넣음
     for (const [id, it] of list) {
-      const col = !hasColorPick(it) ? it.color || '#ffffff' : p && hasColorPick(CLOTHES[p.id]) && CLOTHES[p.id]?.kind === it.kind ? p.color : '#ff7fbf';
+      const col = !hasColorPick(it) ? shopColor(it) : p && hasColorPick(CLOTHES[p.id]) && CLOTHES[p.id]?.kind === it.kind ? p.color : '#ff7fbf';
       thumbUrl(id, col).then((u) => {
         const box = u && this.el?.querySelector(`[data-pic="${id}"]`);
         if (box) box.innerHTML = `<img src="${u}" alt="">`;

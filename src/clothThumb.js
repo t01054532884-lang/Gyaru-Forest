@@ -1,11 +1,14 @@
 // 👚 옷 썸네일 (제작자 12/11 "옷 아이콘이 실제 옷이랑 다름 → 아이콘 = 입은 모습 = 이름")
 // 종이인형 실제 그림(renderDoll only)에서 그 옷 한 겹만 그 색으로 그려, 그림이 있는 칸만 잘라 정사각 썸네일로.
+// 🛍️ 제품만 (제작자 12/16 "카드에 다리 선 스케치·깨진 점"): 옷 그림의 맨살(skin)은 빼고, 몸 선 자리(body_fixed 의 짙은 선)에 있는 칸은
+//   제품 칠에 붙은 것만 남기고, 가장 큰 덩어리의 2% 보다 작은 조각은 버림 → cleanProduct (모든 종류)
 // thumbUrl(id, color) → Promise<dataURL> (같은 옷·색은 한 번만 만듦). 그림이 없으면 null → 부르는 쪽이 이모지로
 import { renderDoll } from './paperdoll.js';
 import { CLOTHES } from './avatar.js';
 
 const LAYER = { top: 'top', bottom: 'bottom', dress: 'dress', shoes: 'shoes', legs: 'legs', acc: 'acc', neck: 'neck', hand: 'hand' };
 const cache = new Map();
+const CLEAN = new Set(['top', 'bottom', 'dress', 'shoes', 'legs', 'acc', 'neck', 'hand']);
 let work = Promise.resolve(); // 큰 캔버스를 한 번에 하나씩만 (폰 메모리)
 
 export function thumbUrl(id, color, px = 128) {
@@ -24,10 +27,12 @@ async function make(id, c, col, px) {
   const big = document.createElement('canvas');
   big.width = 512; // 큰 그림 1024×1536 의 절반 — 썸네일엔 충분
   big.height = 768;
-  const outfit = { [c.kind]: { id, color: col } };
+  const outfit = { [c.kind]: { id, color: col, noSkin: true } };
   await renderDoll(big, outfit, { size: 'big', only: [LAYER[c.kind]] });
   const g = big.getContext('2d', { willReadFrequently: true });
-  const d = g.getImageData(0, 0, big.width, big.height).data;
+  const img = g.getImageData(0, 0, big.width, big.height);
+  if (CLEAN.has(c.kind)) cleanProduct(img, await bodyLines(big.width, big.height));
+  const d = img.data;
   let x0 = big.width, y0 = big.height, x1 = -1, y1 = -1;
   for (let y = 0; y < big.height; y += 2) {
     for (let x = 0; x < big.width; x += 2) {
@@ -39,13 +44,9 @@ async function make(id, c, col, px) {
       }
     }
   }
-  big.width = big.height = 0;
-  if (x1 < 0) return null;
-  // 다시 그려서 자르기 (위에서 크기를 0으로 지워 메모리 반납했으니 작은 캔버스에 한 번 더)
-  const src = document.createElement('canvas');
-  src.width = 512;
-  src.height = 768;
-  await renderDoll(src, outfit, { size: 'big', only: [LAYER[c.kind]] });
+  if (x1 < 0) { big.width = big.height = 0; return null; }
+  g.putImageData(img, 0, 0); // 깨끗이 한 그림을 그대로 잘라 씀
+  const src = big;
   const w = x1 - x0 + 2, h = y1 - y0 + 2, side = Math.max(w, h) * 1.12;
   const out = document.createElement('canvas');
   out.width = out.height = px;
@@ -53,4 +54,34 @@ async function make(id, c, col, px) {
   out.getContext('2d').drawImage(src, x0, y0, w, h, (px - w * k) / 2, (px - h * k) / 2, w * k, h * k);
   src.width = src.height = 0;
   return out.toDataURL('image/png');
+}
+
+// 몸 선 자리: 앞 몸 그림(body_fixed)의 짙은 선을 썸네일 크기로, 2칸 넓혀서
+let lineMap = null;
+async function bodyLines(W, H) {
+  if (lineMap && lineMap.W === W) return lineMap.m;
+  const im = new Image(); im.src = '/doll/body_fixed.png'; await im.decode();
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data; c.width = c.height = 0;
+  const raw = new Uint8Array(W * H), m = new Uint8Array(W * H);
+  for (let p = 0; p < W * H; p++) if (d[p * 4 + 3] > 60 && Math.max(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]) < 140) raw[p] = 1;
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { if (!raw[y * W + x]) continue; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) m[(y + dy) * W + x + dx] = 1; }
+  lineMap = { W, m }; return m;
+}
+// 제품만 남기기: 몸 선 자리가 아닌 칸 = 제품 칠. 몸 선 자리 칸은 제품 칠에서 R 칸 안일 때만 남김 → 다리·몸 선 스케치가 빠짐
+function cleanProduct(img, bl, R = 7) {
+  const { width: W, height: H, data: d } = img, N = W * H;
+  const fill = new Uint8Array(N), on = new Uint8Array(N);
+  for (let p = 0; p < N; p++) { if (d[p * 4 + 3] <= 24) continue; on[p] = 1; if (!bl[p]) fill[p] = 1; }
+  const a = new Uint8Array(N), near = new Uint8Array(N);
+  for (let y = 0; y < H; y++) { let last = -1e9; for (let x = 0; x < W; x++) { if (fill[y * W + x]) last = x; if (x - last <= R) a[y * W + x] = 1; } last = 1e9; for (let x = W - 1; x >= 0; x--) { if (fill[y * W + x]) last = x; if (last - x <= R) a[y * W + x] = 1; } }
+  for (let x = 0; x < W; x++) { let last = -1e9; for (let y = 0; y < H; y++) { if (a[y * W + x]) last = y; if (y - last <= R) near[y * W + x] = 1; } last = 1e9; for (let y = H - 1; y >= 0; y--) { if (a[y * W + x]) last = y; if (last - y <= R) near[y * W + x] = 1; } }
+  for (let p = 0; p < N; p++) if (on[p] && !fill[p] && !near[p]) { on[p] = 0; d[p * 4 + 3] = 0; }
+  // 깨진 점: 가장 큰 덩어리의 2% 보다 작은 조각 버림
+  const lab = new Int32Array(N).fill(-1), q = new Int32Array(N), comps = [];
+  for (let s = 0; s < N; s++) { if (!on[s] || lab[s] >= 0) continue; let h = 0, t = 0; q[t++] = s; lab[s] = comps.length;
+    while (h < t) { const p = q[h++], x = p % W; for (const r of [p - 1, p + 1, p - W, p + W, p - W - 1, p - W + 1, p + W - 1, p + W + 1]) { if (r < 0 || r >= N || !on[r] || lab[r] >= 0 || Math.abs((r % W) - x) > 1) continue; lab[r] = comps.length; q[t++] = r; } }
+    comps.push(t); }
+  const min = Math.max(0, ...comps) * 0.02;
+  for (let p = 0; p < N; p++) if (on[p] && comps[lab[p]] < min) d[p * 4 + 3] = 0;
 }

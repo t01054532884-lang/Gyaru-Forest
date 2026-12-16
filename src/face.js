@@ -542,18 +542,19 @@ const STAGES = [
     for (const [cx, out] of EYES) drawBrow(ctx, cx, out, m.brow, BROW_Y, small ? CAT.brow.small : null);
   }],
   ['shadow', (ctx, m) => {
-    const { shape, color, dir, pearl } = m.shadow, a = m.shadow.amount / 100;
+    // 💄 제작자 12/16 "발라도 차이가 거의 안 보임" → 진하기 ×1.45 · 크기 ×1.3 (실제 그림 눈꺼풀·앞머리에 가려지는 몫까지)
+    const { shape, color, dir, pearl } = m.shadow, a = Math.min(1.45, (m.shadow.amount / 100) * 1.45);
     if (shape === 'none') return;
-    const D = { lid: [8, -28, 66, 44], wide: [18, -22, 86, 34], up: [4, -40, 54, 58], tail: [30, -22, 60, 40] }[dir] || [8, -28, 66, 44];
+    const D = ({ lid: [8, -28, 66, 44], wide: [18, -22, 86, 34], up: [4, -40, 54, 58], tail: [30, -22, 60, 40] }[dir] || [8, -28, 66, 44]).map((v, i) => (i >= 2 ? v * 1.3 : v));
     for (const [cx, out] of EYES) {
       const [dx, dy, rx, ry] = D;
       if (shape === 'grad3') {
-        softBlob(ctx, cx + out * dx, EYE_Y + dy - 10, rx * 1.15, ry * 1.2, mix(color, '#ffffff', 0.55), 0.55 * a); // 베이스
-        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx * 0.85, ry * 0.8, color, 0.7 * a); // 메인
-        softBlob(ctx, cx + out * (dx + 26), EYE_Y - 8, 30, 24, mix(color, '#000000', 0.35), 0.75 * a); // 포인트 (꼬리 쪽)
+        softBlob(ctx, cx + out * dx, EYE_Y + dy - 10, rx * 1.15, ry * 1.2, mix(color, '#ffffff', 0.55), Math.min(1, 0.55 * a)); // 베이스
+        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx * 0.85, ry * 0.8, color, Math.min(1, 0.7 * a)); // 메인
+        softBlob(ctx, cx + out * (dx + 26), EYE_Y - 8, 39, 31, mix(color, '#000000', 0.35), Math.min(1, 0.75 * a)); // 포인트 (꼬리 쪽)
       } else {
-        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx, ry, color, (shape === 'deep' ? 0.85 : 0.5) * a);
-        if (shape === 'deep') softBlob(ctx, cx + out * 30, EYE_Y - 10, 36, 30, color, 0.7 * a);
+        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx, ry, color, Math.min(1, (shape === 'deep' ? 0.85 : 0.5) * a));
+        if (shape === 'deep') softBlob(ctx, cx + out * 30, EYE_Y - 10, 47, 39, color, Math.min(1, 0.7 * a));
       }
       if (pearl !== 'nopearl') {
         const rnd = rngOf(cx === EYE_L ? 3 : 5);
@@ -597,7 +598,7 @@ const STAGES = [
   ['liner', (ctx, m) => {
     const s = m.liner.shape;
     const k = { thin: 0.7, mid: 1, bold: 1.4 }[m.liner.weight] || 1;
-    const lw = ({ none: 5, basic: 8, cat: 9, gyaru: 11, tight: 9, puppy: 9, double: 9, graphic: 8 }[s] || 8) * (s === 'none' ? 1 : k) * (EYE_GEO ? 0.75 : 1);
+    const lw = ({ none: 5, basic: 8, cat: 9, gyaru: 11, tight: 9, puppy: 9, double: 9, graphic: 8 }[s] || 8) * (s === 'none' ? 1 : k) * (EYE_GEO ? (s === 'none' ? 0.75 : 1.25) : 1); // 💄 12/16: 실제 그림 눈 선 위에서 안 보여서 굵게 (0.75 → 1.25)
     const ink = s === 'none' ? INK : m.liner.color;
     const glitter = s !== 'none' && ink === '#d8c8ff';
     ctx.strokeStyle = ink;
@@ -622,7 +623,7 @@ const STAGES = [
       const wing = (tipX, tipY, back) => {
         ctx.beginPath();
         ctx.moveTo(X(34), Y(-30));
-        ctx.lineTo(X(34) + out * (tipX - 34) * 0.8, Y(-30) + (tipY + 30) * 0.8);
+        ctx.lineTo(X(34) + out * (tipX - 34) * 1.15, Y(-30) + (tipY + 30) * 1.15); // 💄 12/16 꼬리 길게 (0.8 → 1.15)
         ctx.lineTo(X(40), Y(back));
         if (s === 'graphic') {
           ctx.lineWidth = 3 * k;

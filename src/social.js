@@ -4,7 +4,7 @@
 import { on as featureOn } from './features.js';
 import * as THREE from 'three';
 import { getSession, reportUser, blockUser, unblockUser, myBlocks } from './auth.js';
-import { CLOTHES, COLOR_NAMES, hasColorPick } from './avatar.js';
+import { CLOTHES, COLOR_NAMES, hasColorPickOld as hasColorPick } from './avatar.js';
 import { MAP_INFO } from './maps.js';
 
 const NICKS = 'garu-blocked-nicks'; // 차단한 사람 닉네임 (차단 목록에 이름 보여 주려고 이 기기에만)
