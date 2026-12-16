@@ -2585,6 +2585,7 @@ function tick() {
 }
 window.__splashStep?.(40); // 게임 코드까지 불러옴
 tick();
+import('./startLogin.js').then((m) => m.maybeShowStart()); // 🔑 iOS·토스 시작 화면 로그인 — 기기에 계정이 없을 때만 (기획 43, 2팀 12/17)
 
 // ── 시작 ──────────────────────────────────────
 if (SHOT) game.tutPrompt = () => {}; // 📸 스크린샷 장면(test·admin ?shot=): 튜토리얼 안내 안 띄움 (2팀 shotMode.js)
