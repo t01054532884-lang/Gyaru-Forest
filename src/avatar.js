@@ -3,6 +3,7 @@ import { mat, heartGeometry } from './util.js';
 import { drawFace, withDefault, FW, FH } from './face.js';
 import { CHAR2D } from './paperdoll.js';
 import { buildDoll3D, animateDoll } from './doll3d.js';
+import { CLOTH_COLOR_TABLE } from './clothColors.js';
 
 // 4번째 태닝은 나나 기본 피부 — #b9784c → #c98b5e 한 단계 밝게 (예전에 고른 #b9784c 저장도 그대로 그려짐, 칩 표시만 안 됨)
 export const SKIN = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#c98b5e', '#8a5533'];
@@ -18,8 +19,14 @@ export const COLOR_NAMES = {
   '#ffe38a': '레몬',
   '#ff4d6d': '체리',
   '#e8d5b5': '베이지',
+  // 🎨 기획 41 새 4색 (12/16) — 기존 hex 는 그대로 (산 옷 색이 안 변하게)
+  '#ff3d9a': '핫핑크',
+  '#cfd3dc': '실버',
+  '#8a5533': '브라운',
+  '#f7efe0': '아이보리',
 };
 export const CLOTH_COLORS = Object.keys(COLOR_NAMES);
+// 라벤더·민트·레몬 = 판매 중단 (이미 산 옷은 '🌟 옛 색'으로 계속 입기)
 
 // price: 처음 만들 땐 무료, 이후 헤어살롱에서 바꿀 때 가격
 export const HAIR_STYLES = {
@@ -141,12 +148,18 @@ function shapeHead(geo, shapeId, R) {
 export const KIND_NAME = { top: '상의', bottom: '하의', dress: '원피스', shoes: '신발', legs: '양말', acc: '머리 장식', neck: '목·귀', hand: '가방' };
 // 벗을 수 있는 칸 (상의·하의·신발은 다른 옷으로만 갈아입기). 원피스를 입으면 상의·하의는 안 보임
 export const REMOVABLE = new Set(['acc', 'hand', 'dress', 'legs', 'neck']);
-// 🎨 옷마다 붙은 색 고르기(10색)는 없앰 (제작자 12/16 — 로딩이 길고 오류) → 색은 상품마다 하나. 색별 상품(핑크·화이트 ○○)은 기획팀 표가 오면 따로 추가
-//   예전 조건(제 색 없는 옷 = 색 고르기)은 hasColorPickOld 로 남겨 둠 (이미 산 옷 색 이름 보여 주기용)
+// 🎨 옷 색별 상품 (기획 41, 제작자 12/16): 10색 고르기 대신 옷마다 2~3색 = 색마다 상품 하나 (src/clothColors.js = 서버 cloth_colors)
+//   clothColorsOf(id) → [hex…] | null(무늬·색 고정 = 1개) · 첫 색 = 대표
+export const clothColorsOf = (id) => CLOTH_COLOR_TABLE[id] || null;
+// 이미 산 옷 색이 지금 목록 밖이면 '🌟 옛 색' (다시 살 수는 없고 계속 입기)
+export const isOldColor = (id, color) => !!CLOTH_COLOR_TABLE[id] && !!color && !CLOTH_COLOR_TABLE[id].includes(color);
+// 색 이름을 앞에 붙인 상품 이름: '핫핑크 크롭 숏패딩'
+export const colorName = (id, color) => (CLOTH_COLOR_TABLE[id] && COLOR_NAMES[color] ? COLOR_NAMES[color] + ' ' : '') + (CLOTHES[id]?.name || '');
+// 예전 조건(제 색 없는 옷 = 색 고르기) — 이미 산 옷 색 이름 보여 주기용
 export const hasColorPickOld = (c) => !!c && !c.color && !c.fixedColor && !c.event;
-export const hasColorPick = () => false;
-// 상품 색: 제 색 → 무늬·이벤트 옷은 흰색(색 안 입힘) → 나머지는 지금까지 기본이던 핑크
-export const shopColor = (c) => c?.color || (c?.fixedColor || c?.event ? '#ffffff' : '#ff7fbf');
+export const hasColorPick = (c) => !!c && !!CLOTH_COLOR_TABLE[Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)];
+// 상품 기본 색: 색 표 첫 색 → 제 색 → 무늬·이벤트 옷은 흰색(색 안 입힘)
+export const shopColor = (c, id = Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)) => CLOTH_COLOR_TABLE[id]?.[0] || c?.color || (c?.fixedColor || c?.event ? '#ffffff' : '#ff7fbf');
 export const CLOTHES = {
   tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
   heart_tee: { kind: 'top', name: '하트 티', price: 80, icon: '👚' },

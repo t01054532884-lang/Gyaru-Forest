@@ -1,4 +1,4 @@
-import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick, shopColor } from './avatar.js';
+import { BODY_PRICES, CLOTHES, KIND_NAME, COLOR_NAMES, hasColorPick, shopColor, clothColorsOf, colorName } from './avatar.js';
 import { isWinter } from './winter.js';
 import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 선택지 숨김
 import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS, tierPay, tierRate } from './items.js';
@@ -150,7 +150,9 @@ function kindMenu(npc, game, kind) {
 function colorMenu(npc, game, id) {
   const c = CLOTHES[id];
   if (!hasColorPick(c)) return tryOn(npc, game, id, shopColor(c)); // 무늬·색 고정 옷(산타·호피)은 색 고르기 없음
-  const opts = CLOTH_COLORS.map((col) => ({ label: COLOR_NAMES[col], swatch: col, fn: () => tryOn(npc, game, id, col) }));
+  // 🎨 기획 41: 옷마다 2~3색 = 색마다 상품 (이미 가진 색은 못 삼)
+  const has = (col) => game.state.items.some((i) => i.id === id && i.color === col);
+  const opts = clothColorsOf(id).map((col) => ({ label: has(col) ? `✔ ${colorName(id, col)}` : colorName(id, col), swatch: col, disabled: has(col), fn: () => tryOn(npc, game, id, col) }));
   opts.push({ label: '↩ 다른 거 볼래', fn: () => kindMenu(npc, game, c.kind) });
   game.ui.dialog(npc.def.name, `${c.name}, 무슨 색으로 할래? (${c.price}💰)`, opts, { grid: true });
 }
@@ -164,7 +166,7 @@ function tryOn(npc, game, id, color) {
     if (!hasColorPick(c)) kindMenu(npc, game, c.kind);
     else colorMenu(npc, game, id);
   };
-  game.ui.dialog(npc.def.name, `어때? 잘 어울린다~ 💕 (${c.name}${!hasColorPick(c) ? '' : ' · ' + COLOR_NAMES[color]} · ${c.price}💰)`, [
+  game.ui.dialog(npc.def.name, `어때? 잘 어울린다~ 💕 (${colorName(id, color)} · ${c.price}💰)`, [
     { label: `💳 살래 (${c.price}💰)`, disabled: game.state.coins < c.price, fn: () => { game.previewOutfit?.(null); buy(npc, game, id, color); } },
     { label: game.isWished?.(`cloth:${id}`) ? '💔 찜 빼기' : '💗 찜', fn: async () => { await game.toggleWish?.(`cloth:${id}`, c.name); tryOn(npc, game, id, color); } },
     { label: !hasColorPick(c) ? '↩ 다른 거 볼래' : '🎨 다른 색', fn: back },
@@ -181,7 +183,7 @@ async function buy(npc, game, id, color) {
   else game.addItem(id, color);
   game.fx('harvest', game.player.position);
   game.changed();
-  shopMenu(npc, game, `${c.name} 득템! 가방(🎒)에서 눌러서 바로 입어봐 💕`);
+  shopMenu(npc, game, `${colorName(id, color)} 득템! 가방(🎒)에서 눌러서 바로 입어봐 💕`);
 }
 
 // ── 순자 할머니: 튜토리얼 + 퀘스트 ─────────────

@@ -1,4 +1,4 @@
-import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, REMOVABLE } from './avatar.js';
+import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, clothColorsOf, isOldColor, REMOVABLE } from './avatar.js';
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
@@ -216,7 +216,7 @@ export class UI {
     this.closetKind = kind;
     // 💇 무료 다시 고르기 (튜토리얼 중·24시간) = 처음 만들기 화면을 다시 — 기본 옷 선물은 한 번만
     this.closetRepick = show && kind === 'first' && !!this.game.state.lookChosen;
-    if (show) this.firstOutfit = kind === 'first' && !this.closetRepick ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' } : null;
+    if (show) this.firstOutfit = kind === 'first' && !this.closetRepick ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ffffff' } : null; // 🎨 기획 41: 시작 옷도 허용 색만 (부츠 = 블랙·화이트·브라운)
     this.nameDraft = null;
     if (!show) this.firstOutfit = null;
     $('closet').classList.toggle('hidden', !show);
@@ -302,9 +302,10 @@ export class UI {
     if (kind === 'first' && fo) {
       // 👗 코디 3개 중 하나 (13번 6장 ①) — 누르면 기본 옷 색·머리가 한 번에
       const PRESETS = [
-        ['🎀 리본 핑크', { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ff7fbf' }, { hair: '#ffe38a', hairStyle: 'twin' }],
+        ['🎀 리본 핑크', { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ffffff' }, { hair: '#ffe38a', hairStyle: 'twin' }],
         ['🖤 블랙 갸루', { top: '#2b2230', bottom: '#2b2230', shoes: '#ffffff' }, { hair: '#fff3c4', hairStyle: HAIR_STYLES.hime.ready === false ? 'long' : 'hime' }], // 기획 31: 블랙 갸루 = 히메컷 (그림 오면 자동)
-        ['✨ Y2K 반짝이', { top: '#c9a0ff', bottom: '#9ad8ff', shoes: '#ffb3d9' }, { hair: '#ffb3d9', hairStyle: 'bob' }],
+        ['✨ Y2K 반짝이', { top: '#ffffff', bottom: '#ff7fbf', shoes: '#8a5533' }, // 🎨 기획 41: 라벤더 티·하늘 치마 → 허용 색 (화이트 티·핑크 치마·브라운 부츠)
+        { hair: '#ffb3d9', hairStyle: 'bob' }],
       ];
       const row = section('👗 오늘의 코디 (하나 골라 봐)');
       for (const [name, clothes, hair] of PRESETS) {
@@ -332,9 +333,9 @@ export class UI {
         note.className = 'first-note';
         note.innerHTML = '🎁 <b>기본 옷 선물!</b> 색을 고르면 완성할 때 가방에 넣어줄게요';
         body.appendChild(note);
-        swatches('👕 기본 티셔츠', CLOTH_COLORS, () => fo.top, (c) => (fo.top = c));
-        swatches('👗 기본 치마', CLOTH_COLORS, () => fo.bottom, (c) => (fo.bottom = c));
-        swatches('👢 기본 부츠', CLOTH_COLORS, () => fo.shoes, (c) => (fo.shoes = c));
+        swatches('👕 기본 티셔츠', clothColorsOf('tee'), () => fo.top, (c) => (fo.top = c)); // 🎨 기획 41: 허용 색만
+        swatches('👗 기본 치마', clothColorsOf('skirt'), () => fo.bottom, (c) => (fo.bottom = c));
+        swatches('👢 기본 부츠', clothColorsOf('boots'), () => fo.shoes, (c) => (fo.shoes = c));
       }
       const warn = document.createElement('p');
       warn.className = 'hint';
@@ -428,16 +429,24 @@ export class UI {
     if (this.bagTab === 'clothes') {
       const order = { top: 0, bottom: 1, dress: 2, shoes: 3, legs: 4, acc: 5, neck: 6, hand: 7 };
       const items = [...s.items].sort((a, b) => order[CLOTHES[a.id].kind] - order[CLOTHES[b.id].kind]);
-      for (const it of items) {
-        const c = CLOTHES[it.id];
-        const worn = s.wear[c.kind] === it.uid;
+      // 🎨 기획 41: 같은 옷 여러 색은 한 칸에 색 점으로 묶음 · 목록 밖 색은 '🌟 옛 색'
+      const groups = new Map();
+      for (const it of items) { const k = clothColorsOf(it.id) ? it.id : it.uid; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); }
+      for (const list of groups.values()) {
+        const c = CLOTHES[list[0].id];
+        const wornIt = list.find((it) => s.wear[c.kind] === it.uid);
+        const it = wornIt || list[0];
+        const worn = !!wornIt;
+        const many = list.length > 1;
+        const cname = (x) => (isOldColor(x.id, x.color) ? '🌟 옛 색 ' : '') + (COLOR_NAMES[x.color] || '');
         entries.push({
           icon: c.icon,
           thumb: [it.id, it.color || c.color || c.defColor], // 제작자 12/11: 아이콘 = 실제 입은 그림
-          color: it.color,
-          badge: worn ? '착용' : '',
+          color: many ? null : it.color,
+          dots: many ? list.map((x) => ({ uid: x.uid, color: x.color, on: x === it, old: isOldColor(x.id, x.color) })) : null,
+          badge: isOldColor(it.id, it.color) ? '🌟 옛 색' : worn ? '착용' : '',
           on: worn,
-          info: `${c.name} · ${KIND_NAME[c.kind]}${hasColorPickOld(c) ? ' · ' + (COLOR_NAMES[it.color] || '') : ''} — ${worn ? (REMOVABLE.has(c.kind) ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
+          info: `${c.name} · ${KIND_NAME[c.kind]}${hasColorPickOld(c) || clothColorsOf(it.id) ? ' · ' + list.map(cname).join(' / ') : ''} — ${many ? '색 점을 눌러 그 색으로 입기 · ' : ''}${worn ? (REMOVABLE.has(c.kind) ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
           fn: () => g.equip(it.uid),
         });
       }
@@ -466,6 +475,7 @@ export class UI {
           `<span class="emo">${e.icon}</span>` +
           (e.color ? `<span class="dot" style="background:${e.color}"></span>` : '') +
           (e.count ? `<span class="cnt">${e.count}</span>` : '') +
+          (e.dots ? `<span class="cdots" style="position:absolute;left:2px;right:2px;bottom:2px;display:flex;gap:3px;justify-content:center;z-index:2">${e.dots.map((d) => `<i data-uid="${d.uid}" title="${d.old ? '옛 색' : ''}" style="width:13px;height:13px;border-radius:50%;background:${d.color};border:2px solid ${d.on ? '#ff4fa0' : '#fff'};box-shadow:0 0 0 1px #c9a0b8;font-size:8px;line-height:10px;font-style:normal;text-align:center">${d.old ? '🌟' : ''}</i>`).join('')}</span>` : '') +
           (e.badge ? `<span class="badge">${e.badge}</span>` : '');
         if (e.color) cell.style.background = `linear-gradient(160deg, #ffffff 35%, ${e.color})`;
         if (e.thumb) thumbUrl(...e.thumb).then((u) => {
@@ -473,7 +483,9 @@ export class UI {
           if (emo) emo.innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:contain">`;
         });
         cell.onmouseenter = () => (info.textContent = e.info);
-        cell.onclick = () => {
+        cell.onclick = (ev) => {
+          const dot = ev?.target?.closest?.('[data-uid]'); // 🎨 기획 41: 묶인 칸의 색 점 = 그 색으로 입기
+          if (dot) { info.textContent = e.info; const di = s.items.find((x) => String(x.uid) === dot.dataset.uid); return di && g.equip(di.uid); }
           info.textContent = e.info;
           if (e.eat) {
             // 먹을 수 있는 칸: 정보 아래 [먹기] 버튼 (실수로 먹지 않게 한 번 더 누름)
