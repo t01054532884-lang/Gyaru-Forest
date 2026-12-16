@@ -553,7 +553,8 @@ const STAGES = [
         softBlob(ctx, cx + out * dx, EYE_Y + dy, rx * 0.85, ry * 0.8, color, Math.min(1, 0.7 * a)); // 메인
         softBlob(ctx, cx + out * (dx + 26), EYE_Y - 8, 39, 31, mix(color, '#000000', 0.35), Math.min(1, 0.75 * a)); // 포인트 (꼬리 쪽)
       } else {
-        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx, ry, color, Math.min(1, (shape === 'deep' ? 0.85 : 0.5) * a));
+        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx, ry, color, Math.min(1, (shape === 'deep' ? 0.85 : 0.65) * a)); // 💄 12/16 2차: 은은 0.5 → 0.65
+        if (shape === 'soft') softBlob(ctx, cx + out * (dx + 6), EYE_Y + dy + 10, rx * 0.7, ry * 0.55, color, Math.min(1, 0.4 * a)); // 눈꺼풀 가까이 한 겹 더 (앞머리에 덜 가려지게)
         if (shape === 'deep') softBlob(ctx, cx + out * 30, EYE_Y - 10, 47, 39, color, Math.min(1, 0.7 * a));
       }
       if (pearl !== 'nopearl') {
@@ -598,7 +599,7 @@ const STAGES = [
   ['liner', (ctx, m) => {
     const s = m.liner.shape;
     const k = { thin: 0.7, mid: 1, bold: 1.4 }[m.liner.weight] || 1;
-    const lw = ({ none: 5, basic: 8, cat: 9, gyaru: 11, tight: 9, puppy: 9, double: 9, graphic: 8 }[s] || 8) * (s === 'none' ? 1 : k) * (EYE_GEO ? (s === 'none' ? 0.75 : 1.25) : 1); // 💄 12/16: 실제 그림 눈 선 위에서 안 보여서 굵게 (0.75 → 1.25)
+    const lw = ({ none: 5, basic: EYE_GEO ? 5 : 8, cat: 9, gyaru: 11, tight: 9, puppy: 9, double: 9, graphic: 8 }[s] || 8) * (s === 'none' ? 1 : k) * (EYE_GEO ? (s === 'none' ? 0.75 : 1.25) : 1); // 💄 12/16: 실제 그림 눈 선 위에서 안 보여서 굵게 (0.75 → 1.25)
     const ink = s === 'none' ? INK : m.liner.color;
     const glitter = s !== 'none' && ink === '#d8c8ff';
     ctx.strokeStyle = ink;
@@ -633,6 +634,7 @@ const STAGES = [
       };
       if (s === 'cat' || s === 'gyaru' || s === 'graphic') wing(s === 'gyaru' ? 70 : 64, s === 'gyaru' ? -30 : -42, -12);
       if (s === 'puppy') wing(66, -4, -14); // 처진: 꼬리가 아래로
+      if (s === 'basic' && EYE_GEO) wing(44, -34, -24); // 💄 12/16 2차: 기본 라인도 눈꼬리 짧은 꼬리 (실제 그림 눈 선과 구분되게)
       if (s === 'double') {
         wing(64, -42, -12);
         ctx.lineWidth = 4 * k;

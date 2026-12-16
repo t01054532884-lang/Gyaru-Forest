@@ -449,7 +449,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 🧦 옷 그림의 맨살 되살리기(skin)는 다리 소품 아래에 — 원피스·치마 skin 이 다리 위에 그려져 타이츠 테두리에 맨살 점선·발목 맨살 띠가 났음 (관리자팀 12/15 루돌프·눈꽃)
   const skinUnder = legsOn ? (dress ? [['dressSkin', REAL.items[dress.id]?.skin]] : [['topSkin', REAL.items[top.id]?.skin], ['bottomSkin', REAL.items[bottom.id]?.skin]]) : [];
   for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s, line: name === 'topSkin' && TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' });
-  if (legsOn) { item(2, 'legs', o.legs); const bt = BOOT_SOCK_CUT[shoes.id]; if (bt) L[L.length - 1].bottom = bt; } // 👢 부츠 속 양말은 부츠 윗선 조금 아래까지만 (부츠 옆으로 삐져나옴, 제작자 12/16)
+  if (legsOn) { item(2, 'legs', o.legs); const bt = BOOT_SOCK_CUT[shoes.id]; if (bt) { L[L.length - 1].bottom = bt; L[L.length - 1].bootW = BOOT_SOCK_W[shoes.id]; } } // 👢 부츠 속 양말은 부츠 윗선 조금 아래까지만 (부츠 옆으로 삐져나옴, 제작자 12/16)
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
   // 🧦 다리 소품을 신으면 신발 그림의 맨발(skin)을 안 그림 — 맨발이 양말 위를 덮어 '따로 노는' 것처럼 보였음 (제작자 12/15)
@@ -497,7 +497,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       if (lipsId !== FACE_PARTS.lips.def) L.push({ n: 6, name: 'lips', part: { ...REAL.part('lips', lipsId), skin: null }, color: withDefault(o.makeup).lip.color });
       // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
       const mk = withDefault(o.makeup);
-      const eyeFx = expr === 'basic' ? [...(['basic', 'none'].includes(mk.liner.shape) ? [] : ['liner']), ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes'])] : []; // 렌즈 링은 홍채와 같이 (아래 renderDoll, 눈 모양으로 잘림)
+      const eyeFx = expr === 'basic' ? [...(mk.liner.shape === 'none' ? [] : ['liner']) /* 💄 12/16 2차: 기본 라인도 실제 눈 그림 위에 (예전엔 기본 = 안 그림이라 진하게 해도 안 보였음) */, ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes'])] : []; // 렌즈 링은 홍채와 같이 (아래 renderDoll, 눈 모양으로 잘림)
       L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'mole', 'point'], iris, eye }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair, zoom: real && ZOOM_HAIR.has(hs) ? hs : null });
@@ -558,6 +558,8 @@ const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
 const TOP_WAIST = new Set(['knit_crop', 'cardigan_ribbon', 'jersey']); // top-<id>_waist.png = 밑단 아래 허리선만 떼어 낸 그림 (원래 fixed 에선 지움)
 const BOTTOM_HEM = { cargo_mini: 1156, checker_mini: 1126, denim_mini: 1141, frill_tiered: 1123, leather_pleats: 1135, tennis_skirt: 1139, black_onepiece: 1160, slip_dress: 1118 }; // 밑단 y + 여유 (1024 틀, 12/15 행 세기)
 // 부츠 윗선(앞 그림 칼럼별 맨 위 중 가장 낮은 곳) + 약 20px — 이 아래 양말은 부츠 안이라 안 그림 (12/16 다리 소품 6 × 신발 13 시트)
+// 👢 부츠 윗선(top)부터 cut 까지는 양말을 부츠 폭 안에서만 (넓은 양말이 부츠 윗선 옆으로 각지게 삐져나옴, 관리자 12/16 2차) — 부츠 mask 그림에서 잰 값, 3px 안쪽
+const BOOT_SOCK_W = { long_boots: [1202, 387, 483, 539, 636], buckle_boots: [1151, 371, 454, 540, 653], fur_boots: [1275, 364, 486, 537, 659], ugg_mini: [1335, 386, 473, 550, 637], fur_ugg: [1327, 376, 447, 564, 632] };
 const BOOT_SOCK_CUT = { long_boots: 1220, buckle_boots: 1185, boots: 1188, fur_boots: 1312, ugg_mini: 1368, fur_ugg: 1364, legwarmer: 1206, platform: 1308 };
 const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
 const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
@@ -950,6 +952,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     ctx.beginPath();
     const mid = ox + 512 * s;
     if (l.top) ctx.rect(0, oy + l.top * s, canvas.width, canvas.height);
+    else if (l.bottom && l.bootW) { const [t, a, b, c, d] = l.bootW; ctx.rect(0, 0, canvas.width, oy + t * s); ctx.rect(ox + a * s, oy + t * s, (b - a) * s, (l.bottom - t) * s); ctx.rect(ox + c * s, oy + t * s, (d - c) * s, (l.bottom - t) * s); }
     else if (l.bottom) ctx.rect(0, 0, canvas.width, oy + l.bottom * s);
     else if (l.half === 'L') ctx.rect(0, 0, mid, canvas.height); else ctx.rect(mid, 0, canvas.width - mid, canvas.height);
     ctx.clip();
