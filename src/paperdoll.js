@@ -449,7 +449,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 🧦 옷 그림의 맨살 되살리기(skin)는 다리 소품 아래에 — 원피스·치마 skin 이 다리 위에 그려져 타이츠 테두리에 맨살 점선·발목 맨살 띠가 났음 (관리자팀 12/15 루돌프·눈꽃)
   const skinUnder = legsOn ? (dress ? [['dressSkin', REAL.items[dress.id]?.skin]] : [['topSkin', REAL.items[top.id]?.skin], ['bottomSkin', REAL.items[bottom.id]?.skin]]) : [];
   for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s, line: name === 'topSkin' && TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' });
-  if (legsOn) item(2, 'legs', o.legs);
+  if (legsOn) { item(2, 'legs', o.legs); const bt = BOOT_SOCK_CUT[shoes.id]; if (bt) L[L.length - 1].bottom = bt; } // 👢 부츠 속 양말은 부츠 윗선 조금 아래까지만 (부츠 옆으로 삐져나옴, 제작자 12/16)
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
   // 🧦 다리 소품을 신으면 신발 그림의 맨발(skin)을 안 그림 — 맨발이 양말 위를 덮어 '따로 노는' 것처럼 보였음 (제작자 12/15)
@@ -557,6 +557,8 @@ const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
 const TOP_WAIST = new Set(['knit_crop', 'cardigan_ribbon', 'jersey']); // top-<id>_waist.png = 밑단 아래 허리선만 떼어 낸 그림 (원래 fixed 에선 지움)
 const BOTTOM_HEM = { cargo_mini: 1156, checker_mini: 1126, denim_mini: 1141, frill_tiered: 1123, leather_pleats: 1135, tennis_skirt: 1139, black_onepiece: 1160, slip_dress: 1118 }; // 밑단 y + 여유 (1024 틀, 12/15 행 세기)
+// 부츠 윗선(앞 그림 칼럼별 맨 위 중 가장 낮은 곳) + 약 20px — 이 아래 양말은 부츠 안이라 안 그림 (12/16 다리 소품 6 × 신발 13 시트)
+const BOOT_SOCK_CUT = { long_boots: 1220, buckle_boots: 1185, boots: 1188, fur_boots: 1312, ugg_mini: 1368, fur_ugg: 1364, legwarmer: 1206, platform: 1308 };
 const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
 const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
 // 👁️ 렌즈 디자인 (기획 24 5-3): 기본 눈 그림의 실제 홍채 타원 (eyes_basic_fixed 에서 잰 값, 템플릿 좌표 [cx, cy, rx, ry])

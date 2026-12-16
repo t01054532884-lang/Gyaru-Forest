@@ -141,8 +141,12 @@ function shapeHead(geo, shapeId, R) {
 export const KIND_NAME = { top: '상의', bottom: '하의', dress: '원피스', shoes: '신발', legs: '양말', acc: '머리 장식', neck: '목·귀', hand: '가방' };
 // 벗을 수 있는 칸 (상의·하의·신발은 다른 옷으로만 갈아입기). 원피스를 입으면 상의·하의는 안 보임
 export const REMOVABLE = new Set(['acc', 'hand', 'dress', 'legs', 'neck']);
-// 색 고르기가 있는 옷: 제 색(color)이 있는 소품·무늬 고정(fixedColor)·이벤트 세트는 색 고르기 없음
-export const hasColorPick = (c) => !!c && !c.color && !c.fixedColor && !c.event;
+// 🎨 옷마다 붙은 색 고르기(10색)는 없앰 (제작자 12/16 — 로딩이 길고 오류) → 색은 상품마다 하나. 색별 상품(핑크·화이트 ○○)은 기획팀 표가 오면 따로 추가
+//   예전 조건(제 색 없는 옷 = 색 고르기)은 hasColorPickOld 로 남겨 둠 (이미 산 옷 색 이름 보여 주기용)
+export const hasColorPickOld = (c) => !!c && !c.color && !c.fixedColor && !c.event;
+export const hasColorPick = () => false;
+// 상품 색: 제 색 → 무늬·이벤트 옷은 흰색(색 안 입힘) → 나머지는 지금까지 기본이던 핑크
+export const shopColor = (c) => c?.color || (c?.fixedColor || c?.event ? '#ffffff' : '#ff7fbf');
 export const CLOTHES = {
   tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
   heart_tee: { kind: 'top', name: '하트 티', price: 80, icon: '👚' },

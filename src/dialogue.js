@@ -1,4 +1,4 @@
-import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick } from './avatar.js';
+import { BODY_PRICES, CLOTHES, KIND_NAME, CLOTH_COLORS, COLOR_NAMES, hasColorPick, shopColor } from './avatar.js';
 import { isWinter } from './winter.js';
 import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 선택지 숨김
 import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS, tierPay, tierRate } from './items.js';
@@ -138,7 +138,7 @@ function kindMenu(npc, game, kind) {
       label: ownedAcc ? `✔ ${c.icon} ${c.name} (가방에 있음)` : `${c.icon} ${c.name} · ${c.price}💰`,
       disabled: ownedAcc || s.coins < c.price,
       fn: () => {
-        if (!hasColorPick(c)) tryOn(npc, game, id, c.color || '#ffffff');
+        if (!hasColorPick(c)) tryOn(npc, game, id, shopColor(c));
         else colorMenu(npc, game, id);
       },
     });
@@ -149,7 +149,7 @@ function kindMenu(npc, game, kind) {
 
 function colorMenu(npc, game, id) {
   const c = CLOTHES[id];
-  if (!hasColorPick(c)) return tryOn(npc, game, id, c.color || '#ffffff'); // 무늬·색 고정 옷(산타·호피)은 색 고르기 없음
+  if (!hasColorPick(c)) return tryOn(npc, game, id, shopColor(c)); // 무늬·색 고정 옷(산타·호피)은 색 고르기 없음
   const opts = CLOTH_COLORS.map((col) => ({ label: COLOR_NAMES[col], swatch: col, fn: () => tryOn(npc, game, id, col) }));
   opts.push({ label: '↩ 다른 거 볼래', fn: () => kindMenu(npc, game, c.kind) });
   game.ui.dialog(npc.def.name, `${c.name}, 무슨 색으로 할래? (${c.price}💰)`, opts, { grid: true });
