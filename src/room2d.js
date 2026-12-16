@@ -678,7 +678,8 @@ function drawItem(it, ghost = null) {
   if (!D || (!D.img && !D.draw && !D.drawWall)) return [0, 0, 0, 0]; // 그림 아직 없음
   ctx.save();
   if (ghost) ctx.globalAlpha = 0.6;
-  if (it.trial) ctx.globalAlpha = 0.6 + 0.12 * Math.sin(performance.now() / 300); // ✨ 체험 중: 반투명 + 숨쉬기
+  // ✨ 체험 중: 거의 원래 색 + 아주 살짝 숨쉬기 — 구분은 '✨ 체험 중' 리본으로 (12/16 제작자: 너무 연해서 써 보라는 건지 모르겠다)
+  if (it.trial) ctx.globalAlpha = 0.93 + 0.07 * Math.sin(performance.now() / 300);
   const IMG = it.back && D.backImg ? D.backImg : D.img;
   let rect;
   if (k === 'wall') {
@@ -1307,6 +1308,7 @@ function bind() {
 
 // ── 📱 터치 쉬운 배치 (제작자 12/6: "폰에서도 설치·이동 간편하게") — PC 끌기는 그대로 ──
 // 목록에서 누르면 가운데 근처 빈 칸에 바로 놓고 선택 → 큰 버튼(이동 4방향·뒤집기·넣기·완료) / 초록 칸 톡 = 그리로
+const isBed = (h) => /Bed/.test(h.id);
 function autoPlace(id, trial = false) {
   const D = S.defs.get(id);
   if (!D) return;
@@ -1322,9 +1324,11 @@ function autoPlace(id, trial = false) {
   } else if (D.kind === 'top') {
     const hosts = S.items.filter((h) => h.kind === 'furniture' && (def(h)?.surface || def(h)?.surfaceK));
     const selHost = S.items.find((i) => i.uid === S.sel && hosts.includes(i));
+    // 🛏️ 침대는 맨 나중 (12/16 제작자: 탁상 소품이 침대 위에만 놓임) — 책상·협탁·테이블·선반·화장대가 있으면 그쪽 먼저
     for (const h of hosts) {
       const [w, d] = dims(h);
-      for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) tryIt({ uid: -1, id, kind: 'prop', on: h.uid, dx, dz }, (h === selHost ? 0 : 10) + dx + dz);
+      const far = h === selHost ? 0 : isBed(h) ? 40 : 10;
+      for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) tryIt({ uid: -1, id, kind: 'prop', on: h.uid, dx, dz }, far + dx + dz);
     }
   } else {
     const [w, d] = D.size;
@@ -1337,7 +1341,11 @@ function autoPlace(id, trial = false) {
     S.items.push(it);
     S.sel = it.uid;
   });
-  if (trial) return true;
+  if (trial) {
+    const host = D.kind === 'top' && S.items.find((h) => h.uid === best.on);
+    if (host && isBed(host)) S.trialHint = '🛏️ 지금은 침대 위예요 — 책상·협탁·테이블을 놓으면 그 위로 끌어 옮길 수 있어요';
+    return true;
+  }
   S.embed?.onPlace?.(S.items.at(-1), D);
   setMsg(`${D.name} 놓았어요 — 화살표로 옮기거나 초록 칸을 눌러요`);
 }
@@ -1882,7 +1890,8 @@ export const room2d = {
       refreshPanel();
       return false;
     }
-    if (embed.trial) setMsg('✨ 체험 중 — 끌거나 화살표로 옮기고 ↔️·↻ 로 돌려 봐요 (저장은 구매 후에)');
+    if (embed.trial) setMsg(S.trialHint || '✨ 체험 중 — 끌거나 화살표로 옮기고 ↔️·↻ 로 돌려 봐요 (저장은 구매 후에)');
+    S.trialHint = null;
     refreshPanel();
     return true;
   },
@@ -1983,5 +1992,5 @@ export async function runRoom2d() {
   makeNana();
   const crowd = +new URLSearchParams(location.search).get('crowd') || 0;
   if (crowd > 1) makeCrowd(Math.min(16, crowd));
-  window.__room2d = { S, save, undo, valid, render, G: () => G, toRoom2D };
+  window.__room2d = { S, save, undo, valid, render, G: () => G, toRoom2D, autoPlace, dims, canBack, rotateSel, flipSel, cv: () => cv, iso, TW, TH, wallPt }; // 2팀 소품 점검(12/16)도 씀
 }
