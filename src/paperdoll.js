@@ -108,6 +108,8 @@ const BACK_AS = { heart_tee: 'tee' };
 const NO_ERASE = new Set(['tutu']); // 튜튜는 쇼츠를 다 덮어서 지우개 그림이 없음(빈 칸)
 // 🔁 뒷모습 그림 없이 앞 그림을 좌우 뒤집어 뒤에 씀 (49 D5 · 앞뒤가 같은 모양): 롱 퍼 럭스 = 레그워머는 뒤도 같은 퍼, 클러치 = 반대 손에 든 모양
 //   헌팅캡(얼굴 트임)·볼레로(앞 트임·리본)는 뒤집으면 틀려서 뒷모습 그림을 따로 받음
+// 👕 앞 그림 안쪽에 흰 티가 같이 그려진 짧은 겉옷 — 뒷모습 그림은 겉옷 등판만이라 아래 등이 맨몸 바탕(연보라)으로 보였음 (49 D5 볼레로)
+const TEE_UNDER_BACK = new Set(['fur_bolero']);
 const FLIP_BACK = new Set(['fur_warmer_lux', 'fur_clutch']);
 const HELD = new Set(['mittens', 'hotpack', 'phone_deco', 'gem_strap', 'fur_clutch']); // fur_clutch = 49 W5 손에 든 클러치 (뒷모습 그림 오면 머리 위) // 손에 끼거나 든 소품 (뒷모습에서도 머리 위) — 나머지 손 소품은 멘 가방
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
@@ -115,7 +117,7 @@ const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_ski
 // 🎀 45번 뒷모습 소품 (12/15, server/tools/back45.mjs — 관리자팀 hf45 그림을 앞 자리에 맞춤): 머리 소품 15 + 목도리 3 + 신발 10(+레그워머·부츠·하트 통굽)
 const BACK45 = new Set(['bandana', 'big_ribbon', 'cat_ears', 'flower', 'fur_earmuff', 'hair_clips', 'headband_pearl', 'heart', 'knit_beanie', 'ruby_tiara', 'rudolph_band', 'santa_hat', 'snow_pin', 'tiara', 'tiara_heart',
   'check_scarf', 'fur_muffler', 'fur_scarf', 'buckle_boots', 'chunky_sneakers', 'clear_heels', 'fur_boots', 'fur_ugg', 'heart_heels', 'long_boots', 'maryjane_platform', 'ribbon_loafer', 'ugg_mini',
-  'xmas_star_band', 'sunglasses', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', ...WEAR.hand.filter((id) => !FLIP_BACK.has(id))]); // 🔁 FLIP_BACK(클러치)은 뒷모습 그림 없음 // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
+  'xmas_star_band', 'sunglasses', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', 'leopard_trapper', 'fur_bolero', ...WEAR.hand.filter((id) => !FLIP_BACK.has(id))]); // 🔁 FLIP_BACK(클러치)은 뒷모습 그림 없음 · 49 W3 헌팅캡·W4 볼레로 뒷모습 (05dbfff) // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
 // 맨살 없음 (신발 뒤는 뒷몸 흰 양말을 맨살로 바꿔 깜 — 아래 socksBare) · 레그워머 부츠는 뒤도 mask2(color2)
 const back45 = (k, id) => ({ mask: `/doll/${k}-${id}_back_mask.png`, fixed: `/doll/${k}-${id}_back_fixed.png`, skin: null, line: null, mask2: null, backArt: true });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
@@ -506,6 +508,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     if (tb && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: tb.skin, line: tb.waist }, color: '#ffffff' });
     else if (topReal?.skin && !legsOn) L.push({ n: 3, name: 'topSkin', part: { skin: topReal.skin, line: TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' }); // 👚 크롭 밑단 아래 허리선(맨배 테두리)도 하의 아래로 — 치마 위 검은 끈 (12/15 E)
     item(3, 'bottom', legsOn ? { ...bottom, noSkin: true } : bottom);
+    if (!front && TEE_UNDER_BACK.has(top.id)) item(4, 'top', { id: 'tee', color: '#ffffff', noSkin: true }); // 👕 앞 그림에 흰 티가 같이 그려진 겉옷은 뒤에서도 기본 티 뒷모습을 밑에 깜
     item(4, 'top', topReal?.skin || tb ? { ...top, noSkin: true } : top);
   }
   // 🔗 벨트 (기획 49 D1 · 새 칸 belt): 골반에 비스듬히 = 하의·상의·원피스 위 (긴 바지도 바지 허리 위), 신발·목걸이·가방 아래
