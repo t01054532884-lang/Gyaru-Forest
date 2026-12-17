@@ -32,6 +32,7 @@
       #splash .sp-fill{position:absolute;left:3px;top:3px;bottom:3px;width:4%;border-radius:99px;background:linear-gradient(90deg,#ff9cc9,#ff4fa0);transition:width .4s ease}
       #splash .sp-heart{position:absolute;top:50%;left:4%;transform:translate(-50%,-55%);font-size:24px;transition:left .4s ease;animation:sp-beat .9s ease-in-out infinite;filter:drop-shadow(0 2px 0 #fff)}
       #splash .sp-tip{min-height:2.6em;max-width:300px;text-align:center;font-size:15px;line-height:1.35;opacity:.9}
+      #splash .sp-tip-ic{width:22px;height:22px;object-fit:contain;vertical-align:-5px;margin-right:4px}
       #splash .sp-spark{position:absolute;font-size:20px;color:#fff;animation:sp-tw 1.8s ease-in-out infinite;text-shadow:0 0 8px #ff9cc9}
       @keyframes sp-bob{50%{transform:translateY(-8px) rotate(-1.5deg)}}
       @keyframes sp-beat{50%{transform:translate(-50%,-55%) scale(1.2)}}
@@ -50,13 +51,15 @@
     </div>
     <script>
       (function () {
-        var tips = ['💡 방은 꾸미기·소품함에서 끌어다 놓으면 돼요', '💡 세라 메이크업에서는 발라 보기가 무료예요', '💡 모닥불 옆에 앉아 있으면 기력이 차요', '💡 밤 10시 전에 자면 꿀잠 보너스!', '💡 가든 작물은 나갔다 와도 알아서 자라요', '💡 친구 방에 놀러 가서 방명록을 남겨 보세요', '💡 네일숍에서는 손끝을 크게 보면서 골라요'];
+        var tips = ['방은 꾸미기·소품함에서 끌어다 놓으면 돼요', '세라 메이크업에서는 발라 보기가 무료예요', '모닥불 옆에 앉아 있으면 기력이 차요', '밤 10시 전에 자면 꿀잠 보너스!', '가든 작물은 나갔다 와도 알아서 자라요', '친구 방에 놀러 가서 방명록을 남겨 보세요', '네일숍에서는 손끝을 크게 보면서 골라요'];
         var el = document.getElementById('splash');
         // 🖼 타이틀 그림: 1/6까지 크리스마스판(12월부터), 그 뒤 일반판(벚꽃 밤거리) · 화면이 세로면 tall
         var d = new Date(), xmas = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
         var tall = window.innerHeight > window.innerWidth;
         el.style.backgroundImage = 'url(/title/title-city' + (xmas ? '-xmas' : '') + (tall ? '-tall' : '-wide') + '.webp)';
-        el.querySelector('.sp-tip').textContent = tips[Math.floor(Math.random() * tips.length)];
+        var tipEl = el.querySelector('.sp-tip'), tipIc = new Image(); // 💡 → ui-tip 그림 (관리자팀 12/18)
+        tipIc.className = 'sp-tip-ic'; tipIc.src = '/icons/ui-tip.webp'; tipIc.alt = ''; tipIc.draggable = false;
+        tipEl.appendChild(tipIc); tipEl.appendChild(document.createTextNode(tips[Math.floor(Math.random() * tips.length)]));
         var p = 4, done = false, t0 = Date.now();
         function show(v) {
           el.querySelector('.sp-fill').style.width = 'calc(' + v + '% - 6px)';
