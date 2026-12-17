@@ -2,7 +2,7 @@ import { on as featureOn } from './features.js'; // 하단 바 4칸(phone) 때 �
 // 🎀 방 구경 화면 · 방 툴바 · 📒 방명록 · ⚙️ 방 설정 (기획 10번 4번, server-api 7번)
 // 화면은 game.mode = 'panel' 동안 열려 있고, Esc 는 game.panel.close()
 import { CHAR2D } from './paperdoll.js';
-import { gi } from './icons.js'; // 🖼️ 방 툴바 그림 (14번 10)
+import { gi, giSoon } from './icons.js'; // 🖼️ 방 툴바 그림 (14번 10)
 import { listRooms, roomsOnline, myFavorites, setFavorite, myInterestTags, readGuestbook, writeGuestbook, hideGuestbook, setRoomInfo, setRoomOptions, ROOM_TAGS, GB_STICKERS, VIS_TEXT, errText } from './roomNet.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -302,7 +302,7 @@ export class RoomBar {
     if (!inRoom) return;
     const photo = CHAR2D ? `<button data-a="photo">${gi('ui-photo', '📸')} 사진</button>` : ''; // 2D 방에서만
     this.el.innerHTML = this.game.roomOwner
-      ? `<button data-a="gb">📒 방명록</button><button data-a="hi">👋 인사 스티커</button><button data-a="vote">${gi('ui-vote', '🏆')} 투표</button>` + photo
-      : '<button data-a="decor" class="main">🎀 꾸미기·소품함</button>' + (featureOn('phone') ? `<button data-a="closet">${gi('ui-closet', '👗')} 옷장</button>` : '') + photo + (featureOn('phone') ? '' : `<button data-a="garden">${gi('ui-garden', '🌷')} 가든</button>`) + '<button data-a="gb">📒 방명록</button><button data-a="info">' + gi('ui-settings', '⚙️') + ' 방 설정</button>';
+      ? `<button data-a="gb">${giSoon('ui-guestbook', '')} 방명록</button><button data-a="hi">👋 인사 스티커</button><button data-a="vote">${gi('ui-vote', '🏆')} 투표</button>` + photo
+      : `<button data-a="decor" class="main">${gi('ui-bag', '')} 꾸미기·소품함</button>` + (featureOn('phone') ? `<button data-a="closet">${gi('ui-closet', '👗')} 옷장</button>` : '') + photo + (featureOn('phone') ? '' : `<button data-a="garden">${gi('ui-garden', '🌷')} 가든</button>`) + '<button data-a="gb">' + giSoon('ui-guestbook', '') + ' 방명록</button><button data-a="info">' + gi('ui-settings', '⚙️') + ' 방 설정</button>';
   }
 }

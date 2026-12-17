@@ -3,7 +3,8 @@ import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
 import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀, schema-50 · iOS 앱은 숨김)
-import { gi, iconUrl, itemIcon, bbqIcon, buffIcon } from './icons.js'; // 🖼️ 14번 그림 아이콘
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+import { gi, giSoon, iconUrl, itemIcon, bbqIcon, buffIcon } from './icons.js'; // 🖼️ 14번 그림 아이콘
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
 export function nameError(v) {
@@ -92,9 +93,10 @@ export class UI {
   updateClock() {
     const s = this.game.state;
     const map = this.game.mapId;
-    const txt = map === 'room' ? `${this.game.roomVisText()} · 👥 ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
+    // 첫 10분 HUD 이모지 → 그림·글자 (관리자팀 12/18): 공개 범위는 글자만(앞 이모지 뺌) · 사람 수는 ui-friends 그림
+    const txt = map === 'room' ? `${esc(String(this.game.roomVisText() || '').replace(/^\S+\s/, ''))} · ${gi('ui-friends', '')} ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
     if (txt !== this.lastClock) {
-      $('hud-clock').textContent = txt;
+      $('hud-clock').innerHTML = txt;
       $('hud-clock').classList.toggle('late', map === 'camp' && s.time >= 24 * 60);
       $('hud-clock').classList.toggle('hidden', !txt);
       this.lastClock = txt;
@@ -226,7 +228,7 @@ export class UI {
     $('closet').classList.toggle('hidden', !show);
     document.body.classList.toggle('closet-open', show);
     const titles = {
-      first: ['👗 내 캐릭터 만들기', '튜토리얼 끝날 때까지(최대 24시간) 무료로 몇 번이든 바꿀 수 있어요 💗'], // 기획 45 4-A-3: 실제 규칙과 같게
+      first: [gi('ui-closet', '') + ' 내 캐릭터 만들기', '튜토리얼 끝날 때까지(최대 24시간) 무료로 몇 번이든 바꿀 수 있어요'], // 첫 10분 화면 이모지 → 그림·글자 (관리자팀 12/18) // 기획 45 4-A-3: 실제 규칙과 같게
       hair: ['💇 헤어살롱 레나', '염색 · 헤어스타일'],
       skin: ['☀️ 태닝샵 썬샤인', '피부톤'],
       face: ['💉 뷰티클리닉', '얼굴형'],
@@ -288,7 +290,8 @@ export class UI {
           b.title = '준비 중이에요';
           b.style.opacity = '0.5';
         } else {
-          b.textContent = (v.isNew ? '🆕 ' : '') + v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
+          b.textContent = v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
+          if (v.isNew) b.insertAdjacentHTML('afterbegin', '<span class="new-tag">NEW</span>'); // 🆕 이모지 대신 글자 딱지
           b.onclick = () => { L[key] = id; rerender(); };
         }
         row.appendChild(b);
@@ -299,19 +302,19 @@ export class UI {
       for (const k of ['eyes', 'nose', 'lips']) {
         const P = FACE_PARTS[k];
         const soon = !Object.values(P.list).some((v, i) => v.ready && Object.keys(P.list)[i] !== P.def);
-        chips(`${P.icon} ${P.title}${paid ? ` (${BODY_PRICES[k]}💰)` : ''}${soon ? ' · 준비 중' : ''}`, P.list, k, null, (o) => facePart(o, k));
+        chips(`${paid ? P.icon + ' ' : ''}${P.title}${paid ? ` (${BODY_PRICES[k]}💰)` : ''}${soon ? ' · 준비 중' : ''}`, P.list, k, null, (o) => facePart(o, k));
       }
     };
 
     if (kind === 'first' && fo) {
       // 👗 코디 3개 중 하나 (13번 6장 ①) — 누르면 기본 옷 색·머리가 한 번에
       const PRESETS = [
-        ['🎀 리본 핑크', { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ffffff' }, { hair: '#ffe38a', hairStyle: 'twin' }],
-        ['🖤 블랙 갸루', { top: '#2b2230', bottom: '#2b2230', shoes: '#ffffff' }, { hair: '#fff3c4', hairStyle: HAIR_STYLES.hime.ready === false ? 'long' : 'hime' }], // 기획 31: 블랙 갸루 = 히메컷 (그림 오면 자동)
-        ['✨ Y2K 반짝이', { top: '#ffffff', bottom: '#ff7fbf', shoes: '#8a5533' }, // 🎨 기획 41: 라벤더 티·하늘 치마 → 허용 색 (화이트 티·핑크 치마·브라운 부츠)
+        ['리본 핑크', { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ffffff' }, { hair: '#ffe38a', hairStyle: 'twin' }],
+        ['블랙 갸루', { top: '#2b2230', bottom: '#2b2230', shoes: '#ffffff' }, { hair: '#fff3c4', hairStyle: HAIR_STYLES.hime.ready === false ? 'long' : 'hime' }], // 기획 31: 블랙 갸루 = 히메컷 (그림 오면 자동)
+        ['Y2K 반짝이', { top: '#ffffff', bottom: '#ff7fbf', shoes: '#8a5533' }, // 🎨 기획 41: 라벤더 티·하늘 치마 → 허용 색 (화이트 티·핑크 치마·브라운 부츠)
         { hair: '#ffb3d9', hairStyle: 'bob' }],
       ];
-      const row = section('👗 오늘의 코디 (하나 골라 봐)');
+      const row = section(gi('ui-closet', '') + ' 오늘의 코디 (하나 골라 봐)');
       for (const [name, clothes, hair] of PRESETS) {
         const b = document.createElement('button');
         const on = fo.top === clothes.top && fo.bottom === clothes.bottom && fo.shoes === clothes.shoes;
@@ -332,7 +335,7 @@ export class UI {
       swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
       const more = document.createElement('button');
       more.className = 'chip closet-more' + (this.closetMore ? ' on' : '');
-      more.textContent = this.closetMore ? '✨ 더 꾸미기 접기 ▲' : '✨ 더 꾸미기 (얼굴·피부·옷 색) ▼';
+      more.textContent = this.closetMore ? '더 꾸미기 접기 ▲' : '더 꾸미기 (얼굴·피부·옷 색) ▼';
       more.onclick = () => { this.closetMore = !this.closetMore; this.renderCloset(); };
       body.appendChild(more);
     }
@@ -343,17 +346,17 @@ export class UI {
       if (fo) {
         const note = document.createElement('div');
         note.className = 'first-note';
-        note.innerHTML = '🎁 <b>기본 옷 선물!</b> 색을 고르면 완성할 때 가방에 넣어줄게요';
+        note.innerHTML = giSoon('gift-box-closed', '') + ' <b>기본 옷 선물!</b> 색을 고르면 완성할 때 가방에 넣어줄게요';
         body.appendChild(note);
-        swatches('👕 기본 티셔츠', clothColorsOf('tee'), () => fo.top, (c) => (fo.top = c)); // 🎨 기획 41: 허용 색만
-        swatches('👗 기본 치마', clothColorsOf('skirt'), () => fo.bottom, (c) => (fo.bottom = c));
-        swatches('👢 기본 부츠', clothColorsOf('boots'), () => fo.shoes, (c) => (fo.shoes = c));
+        swatches('기본 티셔츠', clothColorsOf('tee'), () => fo.top, (c) => (fo.top = c)); // 🎨 기획 41: 허용 색만
+        swatches('기본 치마', clothColorsOf('skirt'), () => fo.bottom, (c) => (fo.bottom = c));
+        swatches('기본 부츠', clothColorsOf('boots'), () => fo.shoes, (c) => (fo.shoes = c));
       }
     }
     if (kind === 'first') {
       const warn = document.createElement('p');
       warn.className = 'hint';
-      warn.textContent = '💇 튜토리얼이 끝날 때까지(또는 처음 고른 뒤 24시간) 몇 번이든 무료로 다시 고를 수 있어요. 그 뒤엔 뷰티클리닉·태닝샵·헤어살롱에서 바꿔요';
+      warn.textContent = '튜토리얼이 끝날 때까지(또는 처음 고른 뒤 24시간) 몇 번이든 무료로 다시 고를 수 있어요. 그 뒤엔 뷰티클리닉·태닝샵·헤어살롱에서 바꿔요';
       body.appendChild(warn);
     } else if (kind === 'hair') {
       swatches(`머리색 (염색 ${BODY_PRICES.hair}💰)`, HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
@@ -377,7 +380,7 @@ export class UI {
     const done = $('closet-done');
     if (kind === 'first') {
       rc.classList.add('hidden');
-      done.textContent = '완성! 내 룸으로 ✨';
+      done.textContent = '완성! 내 룸으로';
       done.disabled = !!this.nameError();
       return;
     }

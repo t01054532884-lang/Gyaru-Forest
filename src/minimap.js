@@ -2,6 +2,10 @@
 import { MAP_INFO, MAP_ORDER, MAP_COUNTED } from './maps.js';
 import { PLAZA_SERVER } from './config.js';
 import { shopIcon, ICON_BG } from './mapView.js';
+import { gi } from './icons.js';
+// 미니맵 이름 앞 그림 (이모지 대신 · 관리자팀 12/18) — id 가 없으면 이름으로
+const MAP_ICON = { room: 'ui-home', plaza: 'ui-village', camp: 'map-icon-camp-fire', '내 방': 'ui-home', '마을': 'ui-village', '힐링캠프': 'map-icon-camp-fire' };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // 맵마다 지금 있는 사람 수 (실패하면 null → 숫자 안 보임). 30초 동안은 다시 안 물어봄
 const countCache = new Map();
@@ -57,7 +61,7 @@ export class Minimap {
       if (im) ctx.drawImage(im, px - 14.5, py - 14.5, 29, 29);
       else ctx.fillText(e, px, py + 1);
     }
-    $('minimap-name').textContent = `${map.emoji} ${map.name}`;
+    $('minimap-name').innerHTML = `${gi(MAP_ICON[map.id] || MAP_ICON[map.name], '')} ${esc(map.name)}`; // 이모지 → 그림 (관리자팀 12/18)
     this.frame = 0;
   }
 

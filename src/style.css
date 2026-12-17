@@ -1125,3 +1125,7 @@ body.hammock-open #btn-settings, body.hammock-open #chat, body.fish-open #chat, 
 body.dialog-open #chat,
 body:has(#fancy-shop) #btn-settings, body:has(#fancy-shop) #chat, body:has(#theme-shop) #btn-settings, body:has(#theme-shop) #chat { display: none !important; }
 #closet .closet-more { display: block; width: 100%; margin: 10px 0 4px; padding: 10px; font-weight: bold; border-style: dashed; } /* ✨ 더 꾸미기 (기획 45 4-A-3) */
+/* 첫 10분 이모지 → 그림·글자 (1팀 12/18) */
+#closet .chip .new-tag { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 999px; background: #ff3d9a; color: #fff; font-size: 10px; font-weight: 900; line-height: 16px; vertical-align: 1px; }
+#minimap-name img.gi { width: 1.25em; height: 1.25em; vertical-align: -0.3em; }
+.first-note img.gi { width: 1.6em; height: 1.6em; vertical-align: -0.45em; }
