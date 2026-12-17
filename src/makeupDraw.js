@@ -12,7 +12,9 @@ import { MAKEUP_CATS, DRAW_SIZES, DRAW_MAX, DRAW_PRICE, encodeStroke, decodeDraw
 //   꼬리 = 굵기가 줄어드는 짧은 선 3개(같은 저장 모양 · 서버 검사 그대로) · 새 꼬리를 끌면 그쪽 예전 꼬리는 바뀜
 // - 섀도·눈썹·지우개 = 드러내기 붓: 칸 밖을 문지르면 안 칠해짐(끊었다가 다시 들어오면 이어 칠함) · 손떨림 보정(lazy brush 6px)
 // - 그릴 때 확대: 한쪽 눈 칸 중심으로 약 2배 ([반대쪽 눈] · [확대 끄기]) · 칠할 곳 반짝 표시 = dollStage
-const TAIL_FROM = [0.71, 0.6]; // 눈꼬리 = 눈 칸에서 눈 가운데 + 눈 가로 반지름 (drawBox: 앞 1.25R · 너비 3.15R · 위 1.5R · 높이 2.5R)
+import { EYE_LIDS } from './eyeLids.js';
+import { facePart } from './avatar.js';
+const TAIL_FROM = [0.71, 0.6]; // 그림 눈꺼풀 곡선이 없을 때: 눈 칸에서 눈 가운데 + 눈 가로 반지름 (drawBox: 앞 1.25R · 너비 3.15R · 위 1.5R · 높이 2.5R)
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const TOOLS = [['l', '아이라인 꼬리'], ['b', '눈썹'], ['s', '아이섀도'], ['e', '지우개']];
@@ -43,6 +45,15 @@ export class DrawEditor {
     this.sym = true;
     this.zoom = true; // 그릴 때 한쪽 눈 2배
     this.side = 1; // 확대해서 볼 눈 (0 왼 · 1 오른 — 화면에서 오른쪽에 보이는 눈)
+  }
+
+  // 눈꼬리 점 (눈 칸 0~1): 실제 그림 눈이면 윗눈꺼풀 곡선 마지막 점(eyeLids.js) — 고양이 눈·처진 눈도 맞음 (3팀 제안 12/18)
+  tailFrom(i = this.side) {
+    const o = this.panel.game.outfit?.() || {}, b = this.boxes().eye[i];
+    const L = EYE_LIDS[facePart(o, 'eyes')]?.[i]?.[0];
+    if (!b || !L || L.length < 4) return TAIL_FROM;
+    const [u, v] = b.fromFace(L[L.length - 2], L[L.length - 1]);
+    return u > 0.4 && u < 0.95 && v > 0.2 && v < 0.95 ? [u, v] : TAIL_FROM;
   }
 
   get draw() {
@@ -132,11 +143,12 @@ export class DrawEditor {
     };
     setStageDraw({
       crop: this.crop(),
+      fadeHair: 0.35, // 그리는 동안만 앞머리 35%
       rects: () => { const B = this.boxes(), t = tool(); return [...(t !== 'b' ? B.eye : []), ...(t === 'b' || t === 'e' ? B.brow : [])].map((b) => b.rectDoll); },
-      dots: () => (tool() === 'l' && !tail ? this.boxes().eye.map((b) => b.toDoll(...TAIL_FROM)) : []),
+      dots: () => (tool() === 'l' && !tail ? this.boxes().eye.map((b, i) => b.toDoll(...this.tailFrom(i))) : []),
       live: (g, k) => {
         if (!tail) return;
-        const segs = this.tailStrokes(tail.end, 'B');
+        const segs = this.tailStrokes(tail.end, 'B', tail.from);
         g.lineCap = 'round';
         g.strokeStyle = this.color.l;
         for (const sg of segs) {
@@ -151,7 +163,8 @@ export class DrawEditor {
         if (t === 'l') {
           const i = B.eye.findIndex((b) => inside(b, X, Y));
           if (i < 0) { this.panel.game.toast('눈꼬리의 반짝이는 점 근처에서 끌어요'); return false; }
-          tail = { i, box: B.eye[i], end: this.tailEnd(B.eye[i], X, Y) };
+          const from = this.tailFrom(i);
+          tail = { i, box: B.eye[i], from, end: this.tailEnd(B.eye[i], X, Y, from) };
           stageRepaint();
           return true;
         }
@@ -172,7 +185,7 @@ export class DrawEditor {
       },
       move: (X, Y) => {
         if (tail) {
-          tail.end = this.tailEnd(tail.box, X, Y);
+          tail.end = this.tailEnd(tail.box, X, Y, tail.from);
           return stageRepaint();
         }
         if (!brush) return;
@@ -215,17 +228,17 @@ export class DrawEditor {
   }
 
   // 꼬리 끝 (눈 칸 0~1): 눈꼬리보다 바깥쪽 · 너무 길면 자름
-  tailEnd(b, X, Y) {
+  tailEnd(b, X, Y, from = TAIL_FROM) {
     let [u, v] = b.fromDoll(X, Y);
-    u = Math.max(TAIL_FROM[0] + 0.05, Math.min(1, u));
+    u = Math.max(from[0] + 0.05, Math.min(1, u));
     v = Math.max(0.2, Math.min(0.9, v));
-    const dx = u - TAIL_FROM[0], dy = v - TAIL_FROM[1], L = Math.hypot(dx, dy), M = 0.27;
-    return L > M ? [TAIL_FROM[0] + (dx * M) / L, TAIL_FROM[1] + (dy * M) / L] : [u, v];
+    const dx = u - from[0], dy = v - from[1], L = Math.hypot(dx, dy), M = 0.27;
+    return L > M ? [from[0] + (dx * M) / L, from[1] + (dy * M) / L] : [u, v];
   }
 
   // 꼬리 = 눈꼬리에서 끝까지 3토막, 굵기 크게 → 작게 (끝 뾰족)
-  tailStrokes(end, m) {
-    const z = this.size.l, [x0, y0] = TAIL_FROM, P = (k) => [x0 + (end[0] - x0) * k, y0 + (end[1] - y0) * k];
+  tailStrokes(end, m, from = TAIL_FROM) {
+    const z = this.size.l, [x0, y0] = from, P = (k) => [x0 + (end[0] - x0) * k, y0 + (end[1] - y0) * k];
     return [[0, 0.45, z], [0.4, 0.8, Math.max(0, z - 1)], [0.75, 1, Math.max(0, z - 2)]].map(([a, b, zz]) => ({ t: 'l', z: zz, a: 0, m, c: this.color.l, pts: [P(a), P(b)] }));
   }
 
@@ -233,7 +246,7 @@ export class DrawEditor {
   commitTail(tl) {
     const m = this.sym ? 'B' : tl.i === 0 ? 'L' : 'R';
     const keep = decodeDraw(this.draw).filter((s) => s.t !== 'l' || (m !== 'B' && s.m !== m && s.m !== 'B'));
-    const next = [...keep, ...this.tailStrokes(tl.end, m)].map(encodeStroke).join(',');
+    const next = [...keep, ...this.tailStrokes(tl.end, m, tl.from)].map(encodeStroke).join(',');
     if (next.length > DRAW_MAX) return this.panel.game.toast('저장 공간이 가득 찼어요 — 지우개·되돌리기로 비워요');
     const p = this.panel;
     // 되돌리기 1번 = 꼬리 + (켰다면) 기본 라인
@@ -248,6 +261,19 @@ export class DrawEditor {
     p.comparing = false;
     p.preview();
     p.render();
+  }
+
+  // 점 하나 더하기 (너무 가까우면 건너뜀 — 저장 공간 아끼기) → 더했으면 true
+  addPt(st, box, X, Y, setLast, last) {
+    let [u, v] = box.fromDoll(X, Y);
+    u = Math.max(0, Math.min(1, u));
+    v = Math.max(0, Math.min(1, v));
+    const gap = st.t === 'l' ? 0.008 : st.t === 'b' ? 0.012 : 0.018;
+    if (last && Math.hypot(u - last[0], v - last[1]) < gap) return false;
+    if (st.pts.length >= 160) return false;
+    st.pts.push([u, v]);
+    setLast([u, v]);
+    return true;
   }
 
   // 그림 바꾸기 = 메이크업 패널 되돌리기 기록 + 미리보기 + 영수증

@@ -1,6 +1,6 @@
 // 🎎 큰 정면 그림 1024×1536 무대 — ?char=2d 일 때 꾸미기(옷장)·메이크업 화면 옆 빈 곳에 띄움 (기획 15번 2장)
 // 패널(메이크업·옷장)은 그대로 쓰고, 3D 확대 대신 이 그림이 미리보기가 됨. 표정 버튼(기본·웃음·윙크)
-import { renderDoll, BIG, CHAR2D, hasZoomHair } from './paperdoll.js';
+import { renderDoll, BIG, CHAR2D, hasZoomHair, layersOf } from './paperdoll.js';
 
 let el = null, canvas = null, last = null, expr = null, dir = 'front', seq = 0, curMode = '', curModeShown = '', faceZoom = true;
 // 💄 메이크업은 얼굴만 크게 (제작자 12/11 "화장할 때 얼굴만 확대해서 변화가 보이게") — 큰 그림 좌표의 머리 부분
@@ -69,7 +69,22 @@ async function draw() {
   const off = document.createElement('canvas');
   off.width = BIG.w * Z;
   off.height = BIG.h * Z;
-  await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir, zoom });
+  const fade = zoom && drawCfg?.fadeHair;
+  if (fade) {
+    // 🖌️ 그리는 동안만 앞머리를 흐리게 (관리자팀 12/18: 게임 그림 순서는 그대로, 아이라인 꼬리가 앞머리에 가려서) — 앞머리 아래 · 앞머리(흐리게) · 앞머리 위 3번 그림
+    const names = layersOf(last, { dir, expr: expr || undefined }).map((l) => l.name), k = names.indexOf('hairFront');
+    if (k < 0) await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir, zoom });
+    else {
+      await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir, zoom, only: names.slice(0, k) });
+      const part = (only) => { const c = document.createElement('canvas'); c.width = off.width; c.height = off.height; return renderDoll(c, last, { size: 'big', expr: expr || undefined, dir, zoom, only }).then(() => c); };
+      const [hair, top] = await Promise.all([part(['hairFront']), names.length > k + 1 ? part(names.slice(k + 1)) : null]);
+      const o = off.getContext('2d');
+      o.globalAlpha = fade;
+      o.drawImage(hair, 0, 0);
+      o.globalAlpha = 1;
+      if (top) o.drawImage(top, 0, 0);
+    }
+  } else await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir, zoom });
   if (my !== seq) return; // 더 새 요청이 있음
   el.querySelector('.ds-zoom').classList.toggle('on', zoom);
   const [sx, sy, sw, sh] = zoom ? cropOverride || FOCUS[focus] || FACE_CROP : [0, 0, BIG.w, BIG.h];
@@ -92,7 +107,7 @@ let drawCfg = null, overlay = null, shownCrop = null, drawing = false;
 export function setStageDraw(cfg) {
   ensure();
   const was = !!drawCfg;
-  const cropChanged = !!(cfg && drawCfg && String(cfg.crop) !== String(drawCfg.crop));
+  const cropChanged = !!(cfg && drawCfg && (String(cfg.crop) !== String(drawCfg.crop) || cfg.fadeHair !== drawCfg.fadeHair));
   drawCfg = cfg;
   el.classList.toggle('drawing', !!cfg);
   overlay.style.display = cfg ? 'block' : 'none';

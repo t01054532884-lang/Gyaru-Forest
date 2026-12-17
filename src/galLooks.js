@@ -2,7 +2,7 @@
 // ⚠️ 데이터 담당 = 3팀 (관리자팀 12/18). 1팀은 화면만 — 값은 3팀이 그림 시트(A1)와 맞춰 바꿔 주세요
 //   칸 이름·값은 face.js MAKEUP_CATS 그대로 (팔레트 안의 색만). 여기 없는 칸(렌즈·눈썹·스티커 등)은 지금 화장 그대로 둠
 //   섀도 '눈 아래' = shadow.low ('low' 눈 밑도 · 같은 색·진하기 — 기획 48 확정 따로 값 없음) · 애굣살 색 = aegyo.tone (beige·champ·pink) · 펄 = aegyo.glow (pearl·nopearl) — 3팀 12/18
-//   icon = public/icons/look-<id>.webp (그림 세션 A3) — 없으면 글자만
+//   icon = public/icons/ui-look-<id>.webp (그림 세션 A3, 47234dc · 가로로 긴 그림 48px) — 없으면 글자만
 export const GAL_LOOKS = [
   {
     id: 'gyaru', name: '갸루 기본',
