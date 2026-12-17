@@ -302,7 +302,7 @@ export class Garden2D {
     if (!h) return;
     if (h.kind === 'pot') this.ui.select(h.i);
     else if (h.kind === 'expand') this.ui.expand();
-    else this.ui.game.toast('🔒 ➕ 칸부터 차례로 열려요');
+    else this.ui.game.toast('열 수 있는 칸부터 차례로 열려요');
   }
 }
 

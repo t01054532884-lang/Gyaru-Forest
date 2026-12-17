@@ -933,7 +933,7 @@ const game = {
     const [r, online] = await Promise.all([getRoom(owner), roomsOnline()]);
     if (!r) {
       game.mode = 'play';
-      return game.toast('🔒 들어갈 수 없는 방이에요 (친구만·비공개이거나 없어진 방)');
+      return game.toast('들어갈 수 없는 방이에요 (친구만·비공개이거나 없어진 방)');
     }
     if ((online[owner] || 0) >= 8) {
       game.mode = 'play';
@@ -989,7 +989,7 @@ const game = {
   // ── 맵 이동 (미니맵 → 월드맵 → 5초 뒤 텔레포트) ──
   openWorldMap() {
     if (game.mode !== 'play') return;
-    if (state.tut < TUT_DONE) return game.toast('🔒 튜토리얼을 마치면 다른 맵으로 갈 수 있어요');
+    if (state.tut < TUT_DONE) return game.toast('튜토리얼을 마치면 다른 맵으로 갈 수 있어요');
     game.mode = 'worldmap';
     moveTarget = null;
     travel.open(cur.id);
@@ -1551,7 +1551,7 @@ function attachRoomNet(n) {
     if (s.code === 4001 || !game.roomOwner || cur.id !== 'room') return;
     if (++enterFails >= 2) {
       enterFails = 0;
-      game.toast('🔒 방 공개 범위가 바뀌었어요 — 마을로 갈게요');
+      game.toast('방 공개 범위가 바뀌었어요 — 마을로 갈게요');
       game.goVillage(true);
     }
   });
@@ -2434,7 +2434,7 @@ function renderChecklist() {
     };
   }
   const coins = left.reduce((a, r) => a + (r[3] || 0), 0);
-  checkEl.innerHTML = `<div class="ck-head">처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}${coins ? ` · 💰${coins}` : ''}<button data-x title="숨기기">✕</button></div>` +
+  checkEl.innerHTML = `<div class="ck-head"><span class="ck-title">처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}${coins ? ` <b class="ck-sum">+${coins}💰</b>` : ''}</span><button data-x title="숨기기">✕</button></div>` +
     CHECKLIST.map(([t, k, go, coin]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}"><i class="ck-box"></i>${t}${coin && !done(k) ? ` <b class="ck-coin">+${coin}💰</b>` : ''}</button>`).join('');
   // 45번 4-A-2 #5: 튜토리얼 끝나고 처음 한 번은 펼쳐서 보여 주기 (💰 보상 숫자 같이)
   if (!state.checklistShown) {

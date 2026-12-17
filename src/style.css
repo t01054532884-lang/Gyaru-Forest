@@ -1137,3 +1137,5 @@ body:has(#fancy-shop) #btn-settings, body:has(#fancy-shop) #chat, body:has(#them
 img.face-ic { width: 32px; height: 32px; object-fit: contain; vertical-align: middle; margin-right: 4px; pointer-events: none; }
 #doll-stage.makeup .ds-zoom { display: flex; align-items: center; justify-content: center; padding: 0; } /* ui-zoom 그림 (69892c8) */
 #doll-stage .ds-zoom img.face-ic { width: 30px; height: 30px; margin: 0; }
+#checklist .ck-title { flex: 1; min-width: 0; white-space: nowrap; } /* 처음 해 보기 제목 한 줄 (12/18) */
+#checklist .ck-sum { color: #d68a00; font-size: 13px; margin-left: 4px; }

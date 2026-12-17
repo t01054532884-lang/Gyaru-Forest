@@ -140,7 +140,7 @@ export class FeedUI {
       not_ready: '🛠️ 이달의 룸 투표는 서버 준비 중이에요',
       already: '🏆 이 방엔 오늘 이미 투표했어요',
       no_votes: '🏆 오늘 3표를 다 썼어요. 내일 또 투표해요!',
-      not_public: '🔒 공개 방만 투표할 수 있어요',
+      not_public: '공개 방만 투표할 수 있어요',
       mine: '내 방에는 투표할 수 없어요',
       login: '✏️ 닉네임을 정하면 투표할 수 있어요',
     };

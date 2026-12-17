@@ -149,7 +149,7 @@ export class MakeupPanel {
   }
 
   pay() {
-    if (lockedInUse(this.draft, this.unlocks, this.base).length) return this.game.toast('🔒 잠긴 화장품은 먼저 해금해요 (미리보기는 무료)');
+    if (lockedInUse(this.draft, this.unlocks, this.base).length) return this.game.toast('잠긴 화장품은 먼저 해금해요 (미리보기는 무료)');
     // 연타 막기: 결제 처리 중엔 다시 안 받음 (서버도 행 잠금으로 1번만)
     if (this.paying) return;
     this.paying = true;

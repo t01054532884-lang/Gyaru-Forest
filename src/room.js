@@ -1039,7 +1039,7 @@ export class RoomEditor {
 
   choose(id) {
     const d = ROOM_ITEMS[id];
-    if ((this.map.owned[id] || 0) <= 0) return this.game.toast(`🔒 ${d.name} · ${d.price}💰 — 루루 팬시숍에서 살 수 있어요 (곧 열려요)`);
+    if ((this.map.owned[id] || 0) <= 0) return this.game.toast(`${d.name} · ${d.price}💰 — 루루 팬시숍에서 살 수 있어요 (곧 열려요)`);
     if (d.kind === 'floor' || d.kind === 'wallpaper') {
       if (this.map.room[d.kind] === id) return;
       this.snapshot();
