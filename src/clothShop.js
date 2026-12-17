@@ -10,6 +10,11 @@ import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
 import { isGyaruXmas, gyaruRow } from './gyaruXmas.js';
 import { renderDoll } from './paperdoll.js';
+import { RUBY_SETS, CLOTH_RUBY_READY, setQuote } from './rubySets.js';
+import { RUBY_SHOWN } from './platform.js';
+// 🎁 루비 세트 카드 (기획 49 7-3): 갸루 윈터 줄 맨 위 · 옷 루비 1.0.4 전엔 숨김 (개발 서버 ?rubybuy=1 로 미리 보기)
+const DEV_RUBY = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('rubybuy');
+const setsShown = () => (RUBY_SHOWN && (CLOTH_RUBY_READY || DEV_RUBY) ? Object.entries(RUBY_SETS).filter(([, st]) => !st.gx || isGyaruXmas()) : []);
 import { thumbUrl } from './clothThumb.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -57,6 +62,22 @@ const CSS = `
 #cloth-shop .cs-act button,#cloth-shop .soft{border:none;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;background:#ffe3ef;color:#c0306e}
 #cloth-shop .cs-act .main{flex:1;background:#ff4fa0;color:#fff}
 #cloth-shop .cs-act .main:disabled{background:#f3b6cf}
+#cloth-shop .cs-set{display:flex;gap:10px;align-items:center;border:2px solid #ff4fa0;border-radius:16px;padding:8px;margin:0 0 8px;background:linear-gradient(135deg,#1c1018,#3a1530);color:#fff}
+#cloth-shop .cs-set.on{box-shadow:0 0 0 3px #ffc4dd}
+#cloth-shop .cs-set>img{width:72px;height:72px;object-fit:contain;flex:0 0 72px;cursor:pointer}
+#cloth-shop .cs-set .st-b{flex:1;min-width:0}
+#cloth-shop .cs-set .st-n{font-weight:800;font-size:15px}
+#cloth-shop .cs-set .st-items{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;font-size:12px}
+#cloth-shop .cs-set .st-items span{background:rgba(255,255,255,.14);border-radius:999px;padding:2px 8px}
+#cloth-shop .cs-set .st-items span.have{background:#ffc4dd;color:#7a1f4f}
+#cloth-shop .cs-set .st-items span.have::after{content:' · 가짐';font-weight:800}
+#cloth-shop .cs-set .st-p{font-size:12px;color:#ffc4dd}
+#cloth-shop .cs-set .st-p s{opacity:.7;margin-right:4px}
+#cloth-shop .cs-set .st-act{display:flex;flex-direction:column;gap:4px}
+#cloth-shop .cs-set .st-act button{border:none;border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer;background:#ff4fa0;color:#fff;min-height:40px;white-space:nowrap}
+#cloth-shop .cs-set .st-act button.soft{background:#fff;color:#c0306e}
+#cloth-shop .cs-set .st-act button:disabled{background:#7a5a6a;color:#eee}
+@media (max-width:420px){#cloth-shop .cs-set{flex-wrap:wrap}#cloth-shop .cs-set .st-act{flex-direction:row;width:100%}#cloth-shop .cs-set .st-act button{flex:1}}
 #cloth-shop .cs-msg{min-height:18px;color:#7a3a5a;font-size:13px;margin-top:8px}
 #cloth-shop .cs-msg:not(:empty){background:#fff;border:2px solid #ffc4dd;border-radius:14px;padding:7px 10px}
 @media (max-width:640px){#cloth-shop .cs-box{flex-direction:column;padding:10px;max-height:96vh}#cloth-shop .cs-doll{flex:0 0 auto;height:30vh}#cloth-shop .cs-doll canvas{max-height:28vh;width:auto}#cloth-shop .cs-grid{grid-template-columns:repeat(3,1fr)}}
@@ -65,7 +86,7 @@ const CSS = `
 // 가게에서 파는 것 (가격 있고 숨김 아닌 것) — 종류별
 // 🖤 'gx' = 갸루 크리스마스 줄 (12/20~2/28 맨 앞 탭, 1/7부터 이름 '갸루 윈터') — 46번 옷 6 모아 보기 (각 종류 탭에도 그대로 나옴)
 const tabsNow = () => { const ks = KINDS.filter((k) => k !== 'belt' || shopList(k).length); return isGyaruXmas() ? ['gx', ...ks] : ks; };
-export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => (kind === 'gx' ? c.gyaruXmas : c.kind === kind) && c.price && !c.hidden && (!c.winter || isWinter()) && (!c.gyaruXmas || isGyaruXmas())); // ❄️ 겨울 옷은 시즌에만 · 🖤 갸루 크리스마스 옷은 12/20~2/28
+export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => (kind === 'gx' ? c.gyaruXmas || c.gxRow : c.kind === kind) && c.price && !c.hidden && (!c.winter || isWinter()) && (!c.gyaruXmas || isGyaruXmas())); // ❄️ 겨울 옷은 시즌에만 · 🖤 갸루 크리스마스 옷은 12/20~2/28
 
 export class ClothShop {
   constructor() {
@@ -77,10 +98,12 @@ export class ClothShop {
     return !!this.el;
   }
 
-  open({ outfit, coins, owned, onBuy, onClose, kind = isGyaruXmas() ? 'gx' : 'top' } = {}) {
+  open({ outfit, coins, owned, onBuy, onClose, rubyBuy, kind = isGyaruXmas() ? 'gx' : 'top' } = {}) {
     if (this.el) return;
     if (!document.getElementById('cloth-shop-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'cloth-shop-css', textContent: CSS }));
-    this.cb = { outfit, coins, owned, onBuy, onClose };
+    this.cb = { outfit, coins, owned, onBuy, onClose, rubyBuy };
+    this.setPick = null; // 세트 입어 보기 (세트 id)
+    this.setAsk = null; // [💎 결제하기] 한 번 더 묻는 세트 id
     this.kind = kind;
     this.pick = null; // { id, color }
     this.busy = false;
@@ -115,6 +138,8 @@ export class ClothShop {
     const pat = pattern && patternsOf(id)?.includes(pattern) ? pattern : null;
     this.cardPat[id] = pat;
     this.pick = { id, color: pat ? '#ffffff' : col, pattern: pat };
+    this.setPick = null;
+    this.setAsk = null;
     this.confirm = false;
     this.render();
     this.drawDoll();
@@ -126,6 +151,7 @@ export class ClothShop {
     const o = { ...(this.cb.outfit?.() || {}) };
     if (p) o[CLOTHES[p.id].kind] = { id: p.id, color: p.color, pattern: p.pattern || undefined };
     if (p && ['top', 'bottom'].includes(CLOTHES[p.id].kind)) o.dress = null; // 원피스 입은 채 상·하의 입어 보기
+    if (this.setPick) for (const it of RUBY_SETS[this.setPick]?.items || []) if (CLOTHES[it.id]) o[CLOTHES[it.id].kind] = { id: it.id, color: it.color }; // 🎁 세트 통째로 입어 보기
     // 🧦 발목 레그워머는 부츠 속에 가려짐(paperdoll BOOT_SOCK_CUT) → 입어 볼 때만 낮은 신발로 (관리자팀 12/18 · 창 닫으면 원래 옷 그대로)
     if (p && ANKLE_LEGS.has(p.id) && (!o.shoes?.id || COVER_SHOES.has(o.shoes.id))) o.shoes = { id: 'maryjane_platform', color: '#1c1018' };
     const token = (this.drawTok = (this.drawTok || 0) + 1);
@@ -157,6 +183,7 @@ export class ClothShop {
       <div class="cs-tabs">${tabsNow().map((k) => k === 'gx'
         ? `<button data-k="gx" class="gx${k === this.kind ? ' on' : ''}"><img class="gx-ic" src="/icons/ui-shop-${gyaruRow().icon === 'winter' ? 'gwinter' : 'gxmas'}.webp" alt="">${gyaruRow().name}</button>`
         : `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_NAME[k]}</button>`).join('')}</div>
+      ${this.kind === 'gx' ? this.setCards() : ''}
       <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
         ${allHave(id, it) ? '<span class="tag">있음</span>' : ''}
         <div class="pic" data-pic="${id}"></div>${dots(id)}<div class="nm">${esc(nameOf(id, cardCol(id), cardPat(id)))}</div><div class="pr">${it.price + (cardPat(id) ? PATTERN_PLUS : 0)}💰</div></button>`).join('')}</div>
@@ -178,9 +205,13 @@ export class ClothShop {
     side.onclick = (e) => {
       const dot = e.target.closest('[data-dot]');
       if (dot) return this.choose(dot.dataset.dot, dot.dataset.c, dot.dataset.pat || null); // 🎨 카드 색 점 = 그 색 상품 · 🐆 무늬 점 = 그 무늬 상품
-      const b = e.target.closest('button');
-      if (!b) return;
+      const b = e.target.closest('button, [data-a=settry]'); // 세트 그림을 눌러도 입어 보기
+      if (!b || b.disabled) return;
       if (b.dataset.a === 'close') return this.close();
+      if (b.dataset.a === 'settry') return this.trySet(b.dataset.v);
+      if (b.dataset.a === 'setask') return ((this.setAsk = b.dataset.v), this.trySet(b.dataset.v), this.msg(`💎 ${this.quote(b.dataset.v).price} 루비를 써요. 진짜 루비라 한 번 더 눌러 줘`));
+      if (b.dataset.a === 'setno') return ((this.setAsk = null), this.render());
+      if (b.dataset.a === 'setbuy') return this.buySet(b.dataset.v);
       if (b.dataset.a === 'buy') return this.ask();
       if (b.dataset.a === 'ok') return this.buy();
       if (b.dataset.a === 'back') return ((this.confirm = false), this.render());
@@ -191,6 +222,50 @@ export class ClothShop {
       }
       if (b.dataset.id) return this.choose(b.dataset.id, null, this.cardPat?.[b.dataset.id] || null);
     };
+  }
+
+  // 🎁 세트 카드: 가진 옷은 '가짐' · 낼 값 = 없는 옷 몫 합 (사기 전에 보여 줌, 기획 49 7-3)
+  quote(id) {
+    return setQuote(RUBY_SETS[id], (cid, col) => this.cb.owned?.(cid, CLOTHES[cid]?.fixedColor ? null : col));
+  }
+
+  setCards() {
+    return setsShown().map(([id, st]) => {
+      const q = this.quote(id);
+      const price = !q.missing ? `옷 ${q.items.length}벌을 이미 다 가졌어요` : q.skipped ? `<s>💎 ${st.ruby}</s>이미 가진 옷 ${q.skipped}개 빠짐 · 💎 ${q.price}` : `옷 ${q.items.length}벌 한 번에 · 💎 ${q.price}`;
+      const btns = !q.missing ? '<button disabled>✔ 다 가졌어요</button>'
+        : !this.cb.rubyBuy ? '<button disabled>💎 준비 중</button>'
+        : this.setAsk === id ? `<button data-a="setbuy" data-v="${id}" ${this.busy ? 'disabled' : ''}>💎 ${q.price} 결제하기</button><button class="soft" data-a="setno" data-v="${id}">그만두기</button>`
+        : `<button data-a="setask" data-v="${id}">💎 ${q.price} 구매</button>`;
+      return `<div class="cs-set${this.setPick === id ? ' on' : ''}"><img src="${st.icon}" alt="" data-a="settry" data-v="${id}" draggable="false" onerror="this.remove()">
+        <div class="st-b"><div class="st-n">${esc(st.name)}</div>
+        <div class="st-items">${q.items.map((it) => `<span class="${it.have ? 'have' : ''}">${esc(colorName(it.id, it.color) || CLOTHES[it.id]?.name || it.id)}</span>`).join('')}</div>
+        <div class="st-p">${price}</div></div>
+        <div class="st-act"><button class="soft" data-a="settry" data-v="${id}">입어 보기</button>${btns}</div></div>`;
+    }).join('');
+  }
+
+  trySet(id) {
+    if (!RUBY_SETS[id]) return;
+    this.setPick = id;
+    this.pick = null;
+    this.confirm = false;
+    this.render();
+    this.drawDoll();
+  }
+
+  async buySet(id) {
+    if (this.busy || !this.cb.rubyBuy) return;
+    const q = this.quote(id);
+    if (!q.missing) return ((this.setAsk = null), this.render());
+    this.busy = true;
+    this.render();
+    const r = await this.cb.rubyBuy('set:' + id, q.price);
+    this.busy = false;
+    if (!this.el) return;
+    this.setAsk = null;
+    this.render();
+    this.msg(r?.ok ? `${RUBY_SETS[id].name} 득템! 💎 ${r.spent ?? q.price} 썼어 · 가방에서 입어 봐` : r?.msg || '사지 못했어');
   }
 
   msg(t) {

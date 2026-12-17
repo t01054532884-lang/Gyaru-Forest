@@ -42,7 +42,7 @@ import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
-import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus } from './eco.js';
+import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus, notDeployed } from './eco.js';
 import { initAds } from './ads.js';
 import { initAdReward, offerDaily2x, refreshAdCounts } from './adReward.js';
 import { initAttendance7 } from './attendance7.js';
@@ -384,6 +384,15 @@ const game = {
         fx('harvest', player.position.clone().setY(1.2));
         game.changed();
         return { ok: true };
+      },
+      // 🎁 루비 세트 (기획 49 7-3 · schema-67 ruby_shop_buy set:) — 서버만 (이 기기에서 흉내 안 냄) · 결과 items 를 가방에
+      rubyBuy: async (sku) => {
+        const r = await ecoPay(game, 'ruby_shop_buy', { sku }, () => ({ error: 'need_online' }));
+        if (r.error) return notDeployed(r) ? { error: 'ruby_not_ready', msg: '💎 루비 결제는 곧 열려요' } : r.error === 'owned' ? { ...r, msg: '이미 다 가진 세트예요 ✅' } : r.error === 'need_online' ? { ...r, msg: '💎 루비 구매는 서버에 연결되면 할 수 있어요' } : r;
+        for (const it of r.items || []) game.addServerItem(it);
+        fx('harvest', player.position.clone().setY(1.2));
+        game.changed();
+        return r;
       },
       onClose: () => {
         game.talkingTo = null;

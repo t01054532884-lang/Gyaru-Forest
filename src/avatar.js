@@ -175,6 +175,7 @@ export const hasColorPickOld = (c) => !!c && !c.color && !c.fixedColor && !c.eve
 export const hasColorPick = (c) => !!c && !!CLOTH_COLOR_TABLE[Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)];
 // 상품 기본 색: 색 표 첫 색 → 제 색 → 무늬·이벤트 옷은 흰색(색 안 입힘)
 export const shopColor = (c, id = Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)) => CLOTH_COLOR_TABLE[id]?.[0] || c?.color || (c?.fixedColor || c?.event ? '#ffffff' : '#ff7fbf');
+const FUR49_WAIT = !(import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('fur49')); // 🐾 49번 겨울 퍼 상점 진열 대기 (개발 서버 ?fur49=1 로 미리 보기)
 export const CLOTHES = {
   tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
   heart_tee: { kind: 'top', name: '하트 티', price: 80, icon: '👚' },
@@ -266,6 +267,14 @@ export const CLOTHES = {
   xmas_fur_warmer: { kind: 'legs', name: '호피 퍼 레그워머', price: 110, icon: '🐆', fixedColor: true, gyaruXmas: true, overShoe: 1413 },
   xmas_star_band: { kind: 'acc', name: '실버 별 머리띠', price: 100, icon: '⭐', fixedColor: true, gyaruXmas: true },
   xmas_ornament_ear: { kind: 'acc', name: '오너먼트 귀걸이', price: 90, icon: '🎄', fixedColor: true, gyaruXmas: true },
+  // 🐾 기획 49 7-2 겨울 퍼 묶음 (그림 ada4156 · 가격 = 49번 4장 표, 제작자 확정 전 제안값) — gxRow = 시즌(12/20~2/28)엔 '갸루 윈터' 줄에도 보임 · 시즌 뒤에도 각 칸 탭에서 계속 팜
+  //   롱 퍼 럭스 = 💎20 루비 전용(47번: 옷 루비는 1.0.4부터) → price 0 + hidden 으로 숨김 · 세트 C(💎30) = 럭스·헌팅캡·클러치 (상점 카드 /icons/set-winter_fur.webp)
+  //   ⏳ FUR49_WAIT: 3팀 D5 검수(그림 세션 고침: 레그워머 발 지우기·럭스 정강이·뒷모습) 통과 전엔 상점에서 숨김 → 통과하면 false 로 (관리자팀 12/18)
+  fur_warmer: { kind: 'legs', name: '퍼 레그워머', price: 150, icon: '🐾', gxRow: true, overShoe: 1442, hidden: FUR49_WAIT },
+  fur_warmer_lux: { kind: 'legs', name: '롱 퍼 럭스', price: 0, ruby: 20, icon: '🐆', fixedColor: true, gyaruXmas: true, hidden: true, overShoe: 1422 },
+  leopard_trapper: { kind: 'acc', name: '호피 퍼 헌팅캡', price: 140, icon: '🧢', fixedColor: true, gxRow: true, hidden: FUR49_WAIT },
+  fur_bolero: { kind: 'top', name: '퍼 볼레로', price: 170, icon: '🧥', gxRow: true, hidden: FUR49_WAIT },
+  fur_clutch: { kind: 'hand', name: '퍼 클러치', price: 140, icon: '👛', gxRow: true, hidden: FUR49_WAIT },
   skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },
   pleats: { kind: 'bottom', name: '플리츠 미니', price: 80, icon: '👗' },
   tutu: { kind: 'bottom', name: '프릴 튜튜', price: 120, icon: '🩰' },

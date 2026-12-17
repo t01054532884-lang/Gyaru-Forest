@@ -49,6 +49,9 @@ export const CLOTH_COLOR_TABLE = {
   snow_tights: ['#ffffff','#2b2230'],
   mini_bag_heart: ['#ff3d9a','#2b2230','#cfd3dc'],
   fur_bag: ['#ffffff','#2b2230','#ff3d9a'],
+  fur_warmer: ['#8a5533','#e8d5b5','#2b2230','#ffffff'], // 🐾 49번 겨울 퍼 (schema-67) — 브라운·베이지·블랙·화이트 4색 (기존 팔레트 hex)
+  fur_bolero: ['#8a5533','#e8d5b5','#2b2230','#ffffff'], // 기획 49 7-3: 볼레로·클러치도 4색
+  fur_clutch: ['#8a5533','#e8d5b5','#2b2230','#ffffff'],
   chain_bag: ['#2b2230','#cfd3dc','#ffffff'],
   plush_bag_bunny: ['#ffffff','#ffb3d9','#8a5533'],
   phone_deco: ['#ff3d9a','#cfd3dc','#2b2230'],

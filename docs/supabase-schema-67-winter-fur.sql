@@ -19,15 +19,18 @@ insert into public.catalog (sku, kind, price) values
 on conflict (sku) do update set kind = excluded.kind, price = excluded.price;
 
 -- 팔 수 있는 색 (cloth_colors 에 덧붙임 — 다른 옷 값은 그대로)
-update public.catalog_meta set value = value || '{"fur_warmer":["#8a5533","#e8d5b5","#2b2230","#ffffff"],"fur_bolero":["#8a5533","#e8d5b5","#ffffff"],"fur_clutch":["#8a5533","#ffffff","#e8d5b5"]}'::jsonb
+update public.catalog_meta set value = value || '{"fur_warmer":["#8a5533","#e8d5b5","#2b2230","#ffffff"],"fur_bolero":["#8a5533","#e8d5b5","#2b2230","#ffffff"],"fur_clutch":["#8a5533","#e8d5b5","#2b2230","#ffffff"]}'::jsonb
   where key = 'cloth_colors';
 
 -- ════════ B) 루비 상품 (U4 · 1.0.4) ════════
 -- 롱 퍼 럭스 💎20 (옷 1벌) · 세트 C 💎30 = 롱 퍼 럭스 + 호피 퍼 헌팅캡 + 퍼 클러치(브라운). 롱 퍼 럭스·헌팅캡은 색 고정 = #ffffff 로 저장 (코인 옷과 같은 규칙)
+-- 🧮 기획 49 7-3 (b93eb1e): 세트는 옷마다 몫 — 럭스 💎20 · 헌팅캡 💎5 · 클러치 브라운 💎5 (합 30 = ruby_shop 'set:winter_fur')
+--    낼 값 = 아직 없는 옷 몫의 합 · 0 이면 owned · ruby_shop 의 세트 값(30)은 '파는 중' 표시·화면 값으로만 씀
+--    확인: node server/tools/check-ruby-sets.mjs (몫 합 = 세트 값 · src/rubySets.js 와 같음)
 -- ruby_shop 은 다른 상품 값을 지우지 않게 덧붙임
 update public.catalog_meta set value = value || '{"cloth:fur_warmer_lux":20,"set:winter_fur":30}'::jsonb where key = 'ruby_shop';
 insert into public.catalog_meta (key, value) values
-  ('ruby_sets', '{"winter_fur":[{"id":"fur_warmer_lux","color":"#ffffff"},{"id":"leopard_trapper","color":"#ffffff"},{"id":"fur_clutch","color":"#8a5533"}]}'::jsonb)
+  ('ruby_sets', '{"winter_fur":[{"id":"fur_warmer_lux","color":"#ffffff","ruby":20},{"id":"leopard_trapper","color":"#ffffff","ruby":5},{"id":"fur_clutch","color":"#8a5533","ruby":5}]}'::jsonb)
 on conflict (key) do update set value = excluded.value;
 
 -- ruby_shop_buy: schema-64 그대로 + 'set:<id>' 칸 (위 ruby_sets). 다른 칸(room·cloth·bubble)은 한 글자도 안 바뀜
@@ -35,7 +38,7 @@ create or replace function public.ruby_shop_buy(sku text, color text default nul
 language plpgsql security definer set search_path = public as $$
 declare r player_economy; v_ruby integer; v_res jsonb; v_item jsonb := null; v_cid text; v_code text;
         v_allowed jsonb; v_col text; v_pat text := nullif(pattern, ''); v_acc text;
-        v_set jsonb; v_add jsonb := '[]'::jsonb; v_e jsonb; v_uid bigint;
+        v_set jsonb; v_add jsonb := '[]'::jsonb; v_e jsonb; v_uid bigint; v_sum integer := 0;
 begin
   if auth.uid() is null then return jsonb_build_object('error', 'login'); end if;
   if sku is null or sku !~ '^(room|cloth|bubble|set):[A-Za-z0-9_]{1,60}$' then return jsonb_build_object('error', 'not_for_sale'); end if;
@@ -44,7 +47,8 @@ begin
   if sku like 'bubble:%' then return jsonb_build_object('error', 'not_ready'); end if;
   if v_pat is not null and sku not like 'cloth:%' then return jsonb_build_object('error', 'pattern'); end if;
   r := eco_row(); -- 행 잠금
-  -- 🎁 49번 세트 (set:<id>): catalog_meta 'ruby_sets' 의 옷들을 한 번에 — 이미 가진 옷(같은 id·색, 무늬 없음)은 빼고 줌 · 다 가졌으면 owned · 값은 그대로
+  -- 🎁 49번 세트 (set:<id>): catalog_meta 'ruby_sets' 의 옷들을 한 번에 — 이미 가진 옷(같은 id·색, 무늬 없음)은 빼고 줌 · 다 가졌으면 owned
+  --    값 = 없는 옷의 몫(ruby) 합 (기획 49 7-3) · 화면이 본 값보다 서버 값이 싸질 수만 있음(그 사이 옷을 얻음) → 그대로 진행, spent 로 실제 쓴 값을 돌려줌
   if sku like 'set:%' then
     if v_pat is not null or nullif(color, '') is not null then return jsonb_build_object('error', 'pattern'); end if;
     v_set := (select value -> substr(sku, 5) from catalog_meta where key = 'ruby_sets');
@@ -53,16 +57,18 @@ begin
     for v_e in select e from jsonb_array_elements(v_set) e loop
       v_col := lower(coalesce(v_e ->> 'color', '#ffffff'));
       if not exists (select 1 from jsonb_array_elements(r.items) i where i->>'id' = v_e->>'id' and lower(i->>'color') = v_col and coalesce(i->>'pattern', '') = '') then
+        if coalesce((v_e ->> 'ruby')::int, -1) < 0 then return jsonb_build_object('error', 'not_for_sale'); end if; -- 몫이 빠진 표 = 팔지 않음
         v_add := v_add || jsonb_build_array(jsonb_build_object('uid', v_uid, 'id', v_e->>'id', 'color', v_col));
+        v_sum := v_sum + (v_e ->> 'ruby')::int;
         v_uid := v_uid + 1;
       end if;
     end loop;
     if jsonb_array_length(v_add) = 0 then return jsonb_build_object('error', 'owned'); end if;
-    v_res := _ruby_spend(auth.uid(), v_ruby, sku);
+    v_res := _ruby_spend(auth.uid(), v_sum, sku);
     if v_res ? 'error' then return v_res; end if;
     update player_economy set items = items || v_add, next_uid = v_uid, updated_at = now() where user_id = auth.uid();
-    insert into eco_log (user_id, sku, qty, delta) values (auth.uid(), sku || ':ruby', jsonb_array_length(v_add), 0);
-    return jsonb_build_object('ok', true, 'ruby', v_res -> 'ruby', 'items', v_add);
+    insert into eco_log (user_id, sku, qty, delta) values (auth.uid(), sku || ':ruby:' || v_sum, jsonb_array_length(v_add), 0);
+    return jsonb_build_object('ok', true, 'ruby', v_res -> 'ruby', 'items', v_add, 'spent', v_sum);
   end if;
   if sku like 'cloth:%' then
     v_cid := substr(sku, 7);
