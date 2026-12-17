@@ -1,3 +1,4 @@
+import { isGyaruXmas } from './gyaruXmas.js';
 // 🎀 리본룸 방 아이템 목록 — 기획 docs/plan/10-리본룸-전환.md 3번 표 (가격은 첫 제안값, 관리자팀 승인)
 // 순수 데이터만 (three·DOM 없음): server/gen-catalog.mjs 가 import 해서 서버 가격표를 만든다.
 // kind: furniture(바닥 칸) · prop(가구 배치 지점 위) · wall(벽 8×4칸) · floor · wallpaper
@@ -219,7 +220,7 @@ export function inWinter(now = Date.now()) {
   return md >= 1215 || md <= 106;
 }
 // theme = 고급 테마 보너스 소품 → 상점·위시 목록엔 늘 안 나옴 (가진 사람은 소품함에서 놓을 수 있음)
-export const isOpen = (d, now = Date.now()) => !d?.theme && (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now));
+export const isOpen = (d, now = Date.now()) => !d?.theme && (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now)) && (!d?.gyaruXmas || isGyaruXmas(new Date(now))); // 🖤 갸루 크리스마스 소품 12/20~2/28
 const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
 export const ART2CODE = {};
 for (const [art, code, kind2d, size2d, name, price, start, fit] of R2D) {

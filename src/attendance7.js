@@ -36,13 +36,34 @@ export function rewardHtml(rw, short = false) {
   const cl = rw.cloth && typeof rw.cloth === 'object' ? rw.cloth : null;
   if (cl) p.push(`<span class="th" data-thc="${esc(cl.id)}" data-col="${esc(cl.color || '')}"${short ? '' : ' data-named="1"'} title="${esc(clothName(cl))}"></span>${short ? '' : esc(clothName(cl))}`);
   if (rw.room) for (const [k, n] of Object.entries(rw.room)) p.push(`<span class="th" data-thr="${esc(k)}"${short ? '' : ' data-named="1"'} title="${esc(ROOM_ITEMS[k]?.name || '소품')}"></span>${short ? '' : esc(ROOM_ITEMS[k]?.name || '소품')}${n > 1 ? ` ×${n}` : ''}`);
-  if (rw.boosts) p.push(`🧪${rw.boosts}`);
+  if (rw.boosts) p.push(`${stk('boost', '영양제 ')}${rw.boosts}`);
   if (rw.coins) p.push(`💰${rw.coins}`);
-  if (rw.cloth_coins) p.push(`(가진 옷이라 💰${rw.cloth_coins})`);
+  if (rw.cloth_coins) p.push(`이미 가진 옷이라 💰${rw.cloth_coins}으로 줄게`); // 기획팀 12/18 문구
   return p.join(short ? ' ' : ' · ');
+}
+// 🖼️ 스티커 그림 (제작자 12/18 재강조: 출석판·졸업 선물에 이모지·도형 금지 → 그림)
+//   지금 있는 그림: 입술 도장 = sticker-lip · 별 = group-badge-star (관리자팀 그림 세션이 att7-* 를 넣으면 그걸 씀)
+//   파일이 아직 없으면 data-alt 글자로 바뀜 (이모지 안 씀)
+const STK = {
+  stamp: '/ui/att7-stamp.webp', stamp0: '/ui/sticker-lip.webp',
+  star: '/ui/att7-star.webp', star0: '/ui/group-badge-star.webp',
+  boost: '/ui/att7-boost.webp', cal: '/ui/att7-calendar.webp', newb: '/ui/att7-new.webp', gift: '/ui/att7-gift.webp',
+};
+const stk = (k, alt = '', cls = '') => `<img class="stk ${cls}" src="${STK[k]}" data-k="${k}" data-alt="${esc(alt)}" alt="" draggable="false">`;
+function stkFallback(root) {
+  root.querySelectorAll('img.stk').forEach((i) => {
+    const miss = () => {
+      const k0 = STK[i.dataset.k + '0'];
+      if (k0 && !i.dataset.tried) { i.dataset.tried = '1'; i.src = k0; return; } // 새 스티커 없으면 지금 있는 그림
+      i.replaceWith(document.createTextNode(i.dataset.alt || ''));
+    };
+    if (i.complete && !i.naturalWidth) miss();
+    i.addEventListener('error', miss);
+  });
 }
 // 썸네일 채우기 (그림이 없는 옷 — 예: 아직 안 들어온 46번 산타 미니 — 은 이름 글자로)
 export function hydrate(el) {
+  stkFallback(el);
   el.querySelectorAll('[data-thc]').forEach((s) => {
     const id = s.dataset.thc;
     const none = () => (s.outerHTML = s.dataset.named ? '' : `<em class="thn">${esc(clothName({ id }))}</em>`); // 그림 없음 → 이름 글자 (옆에 이름이 있으면 빈칸)
@@ -66,7 +87,10 @@ const CSS = `
 #att7 .c b{font-size:12px;color:#b3306e}
 #att7 .c span{font-size:13px;line-height:1.25;word-break:keep-all}
 #att7 .c.done{background:#ffe3f0;border-color:#ff8cc4;opacity:.75}
-#att7 .c.done::after{content:'💋';position:absolute;right:-6px;top:-8px;font-size:20px;transform:rotate(14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+#att7 .c .stamp{position:absolute;right:-8px;top:-10px;width:30px;height:30px;object-fit:contain;transform:rotate(14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+#att7 .stk{height:1.25em;width:auto;vertical-align:-0.25em;margin:0 .08em}
+#att7 h3 .stk{height:1.4em}
+#att7 button .stk{height:1.3em}
 #att7 .c.now{border-color:#ff4fa0;background:#fff;box-shadow:0 0 0 3px #ffd0e6;animation:a7p 1.2s ease-in-out infinite}
 #att7 .c.big{grid-column:span 2;background:linear-gradient(135deg,#1c1018,#3a1a2e);border-color:#111;color:#fff}
 #att7 .c.big b{color:#ffd36b}
@@ -105,10 +129,10 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
   if (c) call = c;
   // 📅 출석판 열기 (자동·다시 보기 같이)
   game.openAttendance7 = async (auto = false) => {
-    if (!isOnline(game)) return auto ? null : game.toast('📅 출석판은 로그인하면 볼 수 있어요');
+    if (!isOnline(game)) return auto ? null : game.toast('출석판은 로그인하면 볼 수 있어요');
     const st = await call('attendance7_state');
     ready = !st.error;
-    if (st.error) return auto ? null : game.toast('📅 출석판은 곧 열려요');
+    if (st.error) return auto ? null : game.toast('출석판은 곧 열려요');
     if (auto && st.today_done) return;
     const prev = game.mode;
     game.mode = 'panel';
@@ -116,13 +140,13 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
     const today = st.today_done ? -1 : st.day; // 오늘 찍을 칸
     const cells = table.map((rw, i) => {
       const cls = i < st.day ? 'done' : i === today ? 'now' : '';
-      return `<div class="c ${cls}${i === 6 ? ' big' : ''}"><b>${i === 6 ? '⭐ 7일' : `${i + 1}일`}</b><span>${rewardHtml(rw, i !== 6)}</span></div>`;
+      return `<div class="c ${cls}${i === 6 ? ' big' : ''}">${cls === 'done' ? stk('stamp', '', 'stamp') : ''}<b>${i === 6 ? `${stk('star')}7일` : `${i + 1}일`}</b><span>${rewardHtml(rw, i !== 6)}</span></div>`;
     }).join('');
-    const el = modal(`<h3>📅 7일 출석판${st.kind === 'new' ? ' · 🐣 신규 판' : ''}</h3>
-      <div class="sub">${st.today_done ? `오늘 도장은 찍었어요 💋 · ${st.day}/7칸 · 내일 또 만나요` : `오늘 = ${st.day + 1}일째 💗 · 놓친 날이 있어도 이어져요`}</div>
+    const el = modal(`<h3>${stk('cal')}7일 출석판${st.kind === 'new' ? ` · ${stk('newb')}신규 판` : ''}</h3>
+      <div class="sub">${st.today_done ? `오늘 도장은 찍었어요 · ${st.day}/7칸 · 내일 또 만나요` : `오늘 = ${st.day + 1}일째 · 놓친 날이 있어도 이어져요`}</div>
       <div class="grid">${cells}</div>
       <div class="msg"></div>
-      <div class="row">${st.today_done ? '' : '<button class="main" data-a="stamp">💋 도장 찍기</button>'}<button data-a="close">${st.today_done ? '닫기' : '나중에'}</button></div>`);
+      <div class="row">${st.today_done ? '' : `<button class="main" data-a="stamp">${stk('stamp')}도장 찍기</button>`}<button data-a="close">${st.today_done ? '닫기' : '나중에'}</button></div>`);
     hydrate(el);
     const close = () => {
       el.remove();
@@ -136,7 +160,7 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
       b.disabled = true;
       const r = await call('claim_attendance7');
       if (r.error) {
-        el.querySelector('.msg').textContent = r.error === 'already' ? '오늘 도장은 벌써 찍었어요 💋' : '잠시 뒤 다시 눌러 주세요 🥲';
+        el.querySelector('.msg').textContent = r.error === 'already' ? '오늘 도장은 벌써 찍었어요' : '잠시 뒤 다시 눌러 주세요';
         b.disabled = r.error === 'already';
         return;
       }
@@ -145,10 +169,12 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
       const cell = el.querySelectorAll('.c')[r.stamped - 1];
       cell?.classList.remove('now');
       cell?.classList.add('done');
-      el.querySelector('.msg').innerHTML = `💋 ${r.stamped}일째 도장! ${rewardHtml(r.reward)}${r.stamped === 7 ? ' · 🎉 한 판 완성! 내일부터 새 판' : ''}`;
+      cell?.insertAdjacentHTML('afterbegin', stk('stamp', '', 'stamp'));
+      if (cell) stkFallback(cell);
+      el.querySelector('.msg').innerHTML = `${stk('stamp')}${r.stamped}일째 도장! ${rewardHtml(r.reward)}${r.stamped === 7 ? ' · 한 판 완성! 내일부터 새 판' : ''}`;
       hydrate(el.querySelector('.msg'));
       b.remove();
-      el.querySelector('[data-a="close"]').textContent = '고마워요 💕';
+      el.querySelector('[data-a="close"]').textContent = '고마워요';
       game.changed?.();
     };
   };
@@ -176,11 +202,11 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
     if (!picks.length) return done();
     game.mode = 'panel';
     let sel = picks[0];
-    const el = modal(`<h3>🎁 졸업 선물!</h3>
-      <div class="sub">첫 10분 다 했어 💗 신입 갸루 세트에서 하나 골라 봐<br>💰 ${meta.coins || 0} · 🧪 영양제 ${meta.boosts || 0}개도 같이!</div>
+    const el = modal(`<h3>${stk('gift')}졸업 선물!</h3>
+      <div class="sub">첫 10분 다 했어! 신입 갸루 세트에서 하나 골라 봐<br>💰${meta.coins || 0} · ${stk('boost')}영양제 ${meta.boosts || 0}개도 같이!</div>
       <div class="picks">${picks.map((id) => `<button class="pk${id === sel ? ' on' : ''}" data-p="${id}"><span class="th big" data-thc="${esc(id)}" data-col="${esc(meta.picks[id])}"></span>${esc(CLOTHES[id].name)}</button>`).join('')}</div>
       <div class="msg"></div>
-      <div class="row"><button class="main" data-a="get">🎁 받기</button></div>`);
+      <div class="row"><button class="main" data-a="get">받기</button></div>`);
     hydrate(el);
     el.onclick = async (e) => {
       const p = e.target.closest('[data-p]')?.dataset.p;
@@ -201,14 +227,14 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
       const r = await call('claim_graduation', { pick: sel });
       if (r.error && r.error !== 'already') {
         b.disabled = false;
-        el.querySelector('.msg').textContent = '잠시 뒤 다시 눌러 주세요 🥲';
+        el.querySelector('.msg').textContent = '잠시 뒤 다시 눌러 주세요';
         return;
       }
       game.claims = { ...(game.claims || {}), 'first:tutorial_done': true };
       await game.resyncEconomy?.();
-      el.querySelector('.msg').innerHTML = r.error ? '선물은 벌써 받았어요 💕' : `🎉 ${rewardHtml(r.reward)} 받았어! 옷은 [옷장]에 있어`;
+      el.querySelector('.msg').innerHTML = r.error ? '선물은 벌써 받았어요' : `${rewardHtml(r.reward)} 받았어! 옷은 [옷장]에 있어`;
       hydrate(el.querySelector('.msg'));
-      el.querySelector('.row').innerHTML = '<button class="main" data-a="next">💕 고마워</button>';
+      el.querySelector('.row').innerHTML = '<button class="main" data-a="next">고마워</button>';
       game.changed?.();
     };
   };
