@@ -395,7 +395,7 @@ export const canBack = (code) => {
   return !!D && D.kind !== 'wall' && D.kind !== 'top' && (SYM.has(code) || !!D.backImg);
 };
 // 🪧 글자 있는 벽 소품은 ↔ 뒤집기 막음 — 뒤집으면 글자가 거울처럼 거꾸로 (12/16 관리자팀 C)
-const NO_FLIP = new Set(['WALL_Neon_Merry_A', 'WALL_Poster_Magazine_A']);
+const NO_FLIP = new Set(['WALL_Neon_Merry_A', 'WALL_Poster_Magazine_A', 'WALL_Neon_MerryGyaru_A']);
 // 🛏️ 침대는 '위에 올리기' 대상이 아님 (12/16 관리자팀 A — 소품이 머리판에 떠 보임). 예전에 침대 위에 둔 소품은 불러올 때만 그대로 둠 (LEGACY)
 const isBed = (h) => /Bed/.test(h.id);
 const canHost = (h) => h?.kind === 'furniture' && !!(def(h)?.surface || def(h)?.surfaceK) && !isBed(h);

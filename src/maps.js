@@ -9,6 +9,7 @@ import { mat, mesh, rng, signTexture } from './util.js';
 import { createNPC, SORA } from './npcs.js';
 import { STAR, FISHING } from './items.js';
 import { isWinter, winterArt, lightStringArt } from './winter.js';
+import { isGyaruXmas } from './gyaruXmas.js';
 import { addShibuya, signpostArt } from './shibuya.js';
 import { gi } from './icons.js';
 import { natureProp, isCityVillage } from './world.js'; // 🌲 14번 ⑥ 소나무 그림 // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
@@ -288,6 +289,28 @@ export function plazaMap(root, world, npcs) {
       tr.update(t);
       for (const s of strs) s.update(t);
     };
+    // 🖤 46번: 큰 트리 옆에 블랙 갸루 트리 · 'MERRY GYARU' 네온 (방 소품 그림 그대로) — 갸루 크리스마스(12/20~)이면서 겨울 장식 기간(~1/6)일 때만 = 1/6에 같이 치움
+    if (isGyaruXmas()) {
+      const art = (file, w, ratio) => {
+        const t = new THREE.TextureLoader().load(`/room2d/props/${file}.webp`);
+        t.colorSpace = THREE.SRGBColorSpace;
+        const h = w * ratio, geo = new THREE.PlaneGeometry(w, h);
+        geo.translate(0, h / 2, 0);
+        return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.45 }));
+      };
+      const BT = [TR[0] + 2.1, TR[1] - 0.7]; // 큰 트리 오른쪽 뒤 (왼쪽은 메이크업 가게)
+      const bt = art('xmas_black_tree', 1.9, 440 / 276);
+      bt.position.set(BT[0], 0, BT[1]);
+      root.add(bt);
+      m.colliders.push({ x: BT[0], z: BT[1], r: 0.7 });
+      // 네온은 트리 앞 검은 기둥 두 개 위에
+      const NX = TR[0] + 0.9, NZ = TR[1] + 2.3; // 두 트리 앞 광장 바닥 (서 있는 네온 간판 · 분수에 안 가리게)
+      const neon = art('xmas_neon_sign', 2.3, 235 / 380);
+      neon.position.set(NX, 0.95, NZ);
+      root.add(neon);
+      for (const dx of [-0.85, 0.85]) root.add(mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 6), '#2b1b2b', NX + dx, 0.55, NZ - 0.02));
+      m.colliders.push({ x: NX, z: NZ, r: 0.4 });
+    }
     addTarget(m, { type: 'wish', pos: new THREE.Vector3(TR[0], 0, TR[1] + 1.2), r: 1.4, obj: tr.group, label: () => '🎄 소원 빌기', act: (g) => g.xmasWish() });
   }
   // 🏠 마을 집 = 내 방(홈피) 들어가는 문 (제작자 12/13: '내 방'은 홈피만. 자는 건 내 방 침대에서)

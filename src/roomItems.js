@@ -191,6 +191,13 @@ const R2D = [
   ['wall_garland_lights', 'WALL_Garland_Lights_A', 'wall', [2, 1], '전구 가랜드', 180, 0, { newLine: 4, winter: true, shear: false, scale: 1.7, light: true }],
   ['wall_snow_window', 'WALL_Snow_Window_A', 'wall', [2, 2], '눈 스프레이 창문', 250, 0, { newLine: 4, winter: true, shear: false, scale: 1.3, overDecor: true }],
   ['wall_wreath', 'WALL_Wreath_Ribbon_A', 'wall', [1, 1], '리본 리스', 120, 0, { newLine: 4, winter: true, shear: false, scale: 1.3 }],
+  // 🖤 46번 갸루 크리스마스 소품 6 (관리자팀 그림 a28f205 · server/tools/xmas-props-46.mjs · 가격 = 기획 46 2-3) — gyaruXmas: 12/20~2/28 팬시숍 (가진 건 언제나 놓음) · 트리·선물 더미는 뒷모습 있음
+  ['xmas_black_tree', 'FUR_XmasTree_Black_A', 'floor', [2, 2], '블랙 갸루 트리', 650, 0, { newLine: 4, gyaruXmas: true, light: true, scale: 0.625 }],
+  ['xmas_gift_pile', 'SMALL_Gift_Pile_Leopard_A', 'small', [1, 1], '호피 선물 상자 더미', 250, 0, { newLine: 4, gyaruXmas: true }],
+  ['xmas_neon_sign', 'WALL_Neon_MerryGyaru_A', 'wall', [2, 1], "'MERRY GYARU' 네온", 400, 0, { newLine: 4, gyaruXmas: true, shear: false, scale: 1.7, light: true }],
+  ['xmas_silver_wreath', 'WALL_Wreath_Silver_A', 'wall', [1, 1], '실버 리스', 200, 0, { newLine: 4, gyaruXmas: true, shear: false, scale: 1.3 }],
+  ['xmas_disco_ornament', 'PROP_Disco_Ornament_A', 'top', [1, 1], '미러볼 오너먼트', 120, 0, { newLine: 4, gyaruXmas: true }],
+  ['xmas_santa_boot', 'PROP_Santa_Boot_A', 'top', [1, 1], '산타 부츠 화분', 150, 0, { newLine: 4, gyaruXmas: true }],
   // 🎁 테마 보너스 소품 (기획 30번 2·5번 표) — theme: 테마 id. 가격 0 · isOpen false (찜·추천에 안 나옴), 팬시숍엔 '🎁 ○○ 테마를 사면 받아요'로만 보임 (제작자 12/14)
   //   제작자 12/14 규칙: 고급 테마 = 4~5개 · 코인 테마 = 기본 0개 (주더라도 1~2개)
   ['neon_bed_leopard', 'FUR_Neon_Bed_Leopard_A', 'floor', [3, 2], '네온 호피 침대', 0, 0, { theme: 'neon_gyaru', sit: true }],

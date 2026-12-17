@@ -1988,6 +1988,110 @@
    ],
    "src": "garu-app/docs/art-ref/white-xmas-props/wx_fireplace.png",
    "theme": "white_xmas"
+  },
+  {
+   "id": "xmas_black_tree",
+   "name": "블랙 갸루 트리",
+   "kind": "floor",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_black_tree.webp",
+   "w": 276,
+   "h": 440,
+   "anchor": [
+    138,
+    436
+   ],
+   "src": "docs/art-ref/room/xmas/xmas_black_tree.png",
+   "back": "props/xmas_black_tree_back.webp"
+  },
+  {
+   "id": "xmas_gift_pile",
+   "name": "호피 선물 상자 더미",
+   "kind": "small",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_gift_pile.webp",
+   "w": 296,
+   "h": 320,
+   "anchor": [
+    148,
+    316
+   ],
+   "src": "docs/art-ref/room/xmas/xmas_gift_pile.png",
+   "back": "props/xmas_gift_pile_back.webp"
+  },
+  {
+   "id": "xmas_neon_sign",
+   "name": "'MERRY GYARU' 네온",
+   "kind": "wall",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/xmas_neon_sign.webp",
+   "w": 380,
+   "h": 235,
+   "anchor": [
+    190,
+    231
+   ],
+   "src": "docs/art-ref/room/xmas/xmas_neon_sign.png"
+  },
+  {
+   "id": "xmas_silver_wreath",
+   "name": "실버 리스",
+   "kind": "wall",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_silver_wreath.webp",
+   "w": 231,
+   "h": 280,
+   "anchor": [
+    116,
+    276
+   ],
+   "src": "docs/art-ref/room/xmas/xmas_silver_wreath.png"
+  },
+  {
+   "id": "xmas_disco_ornament",
+   "name": "미러볼 오너먼트",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_disco_ornament.webp",
+   "w": 227,
+   "h": 250,
+   "anchor": [
+    114,
+    246
+   ],
+   "src": "docs/art-ref/room/xmas/xmas_disco_ornament.png"
+  },
+  {
+   "id": "xmas_santa_boot",
+   "name": "산타 부츠 화분",
+   "kind": "top",
+   "cells": [
+    1,
+    1
+   ],
+   "file": "props/xmas_santa_boot.webp",
+   "w": 151,
+   "h": 280,
+   "anchor": [
+    76,
+    276
+   ],
+   "src": "docs/art-ref/room/xmas/xmas_santa_boot.png"
   }
  ]
 }
