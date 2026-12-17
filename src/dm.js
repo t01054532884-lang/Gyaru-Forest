@@ -150,7 +150,7 @@ export class DmApp {
     shown.sort((a, b) => b.pinned - a.pinned || at(b) - at(a));
     const row = (t) => `<button class="dm-row${t.unread ? ' unread' : ''}${t.hidden ? ' is-hidden' : ''}" data-t="${esc(t.id)}">
       <span class="dm-av${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${avOf(t)}</span>
-      <span class="dm-mid"><b>${t.pinned ? '📌 ' : ''}${esc(t.title)}${this.isOfficial(t.other?.uid) ? ' <i class="off-badge">공식 ✔</i>' : ''}${t.kind === 'group' ? ` <small>${t.group?.member_count || ''}</small>` : ''}</b>
+      <span class="dm-mid"><b>${t.pinned ? '<img class="gp-bi" src="/icons/ui-pin.webp" alt="고정" draggable="false">' : ''}${esc(t.title)}${this.isOfficial(t.other?.uid) ? ' <i class="off-badge">공식 ✔</i>' : ''}${t.kind === 'group' ? ` <small>${t.group?.member_count || ''}</small>` : ''}</b>
         <small>${t.readonly_reason ? '읽기만 할 수 있어요 · ' : ''}${esc(previewText(t.last))}</small></span>
       <span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small>${t.unread ? `<i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i>` : ''}</span></button>`;
     el.innerHTML = shown.length
@@ -598,8 +598,8 @@ export class DmApp {
     el.innerHTML = `<div class="dm-tray hidden"></div>
       <form class="dm-form" autocomplete="off">
         <button type="button" class="dm-plus" data-a="plus" title="더 보내기">＋</button>
-        <button type="button" data-a="shot" title="내 방 사진">📸</button>
-        ${on('dm_photo') ? '<button type="button" data-a="photo" title="내 폰 사진">📷</button>' : ''}
+        <button type="button" data-a="shot" title="내 방 사진"><img class="gp-bi" src="/icons/ui-photo.webp" alt="방 사진" draggable="false"></button>
+        ${on('dm_photo') ? '<button type="button" data-a="photo" title="내 폰 사진"><img class="gp-bi" src="/icons/ui-camera.webp" alt="폰 사진" draggable="false"></button>' : ''}
         <button type="button" data-a="sticker" title="스티커">😊</button>
         <textarea rows="1" maxlength="${MAX_TEXT}" placeholder="메시지…" enterkeyhint="send"></textarea>
         <button class="dm-send" title="보내기">↑</button>

@@ -188,7 +188,7 @@ export class PeopleApp {
     const sub = this.fsub || 'list';
     const subs = [['list', `친구 ${fd.list.filter((f) => !f.official).length}`], ['in', `받은 신청 ${fd.incoming.length}`], ['out', `보낸 신청 ${fd.outgoing.length}`], ['find', '＋ 찾기']];
     let html = on('friendInvite')
-      ? '<div class="fi-box"><button class="gp-wide main fi-share" data-a="fi-share">💌 친구 초대하기</button><button class="fi-renew" data-a="fi-renew" title="예전 링크는 막고 새 링크 만들기">🔄 새 링크</button><button class="fi-renew" data-a="fi-code" title="링크 대신 코드로 알려 주기">🔢 내 코드</button><small>링크를 받은 친구가 [친구 하기]를 누르면 바로 친구가 돼요</small></div>'
+      ? '<div class="fi-box"><button class="gp-wide main fi-share" data-a="fi-share"><img class="gp-bi" src="/icons/ui-invite.webp" alt="" draggable="false">친구 초대하기</button><button class="fi-renew" data-a="fi-renew" title="예전 링크는 막고 새 링크 만들기"><img class="gp-bi" src="/icons/ui-refresh.webp" alt="" draggable="false">새 링크</button><button class="fi-renew" data-a="fi-code" title="링크 대신 코드로 알려 주기"><img class="gp-bi" src="/icons/ui-code.webp" alt="" draggable="false">내 코드</button><small>링크를 받은 친구가 [친구 하기]를 누르면 바로 친구가 돼요</small></div>'
       : '';
     html += `<div class="gp-seg sm">${subs.map(([id, n]) => `<button data-sub="${id}" class="${sub === id ? 'on' : ''}">${n}${id === 'in' && fd.incoming.length ? ' •' : ''}</button>`).join('')}</div>`;
     if (sub === 'list') {

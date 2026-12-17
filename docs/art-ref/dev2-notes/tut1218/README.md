@@ -19,8 +19,9 @@
 - 하단 바 위 단추 줄(꾸미기·소품함 🎀 등)
 - 홈피 카드
 
-그림 기다림:
-- B1 gift-box-closed / B2 gift-box-open / B4 fx-confetti: 지금은 방 소품 선물 더미 그림을 대신 써요
-- kok-finger: 지금은 핑크 화살표 도형
-- ui-boost: 지금은 '영양제' 글자
-- 표정 단추 그림 3개 (기본·웃음·윙크)
+그림 (12/18 그림 세션 도착 → main에 들어와 있음, 코드 변경 없이 바로 쓰임):
+- gift-box-closed / gift-box-open / fx-confetti / kok-finger / ui-boost / ui-newcloth: 시트의 "그림 기다림" 표시는 캡처 당시 기준이에요. 지금은 새 그림으로 보여요
+- 폰 DM·친구 화면에도 새 그림 붙임: ui-pin(고정), ui-photo·ui-camera(사진 단추), ui-invite·ui-refresh·ui-code(친구 초대)
+
+아직 그림이 없는 것:
+- 표정 단추 그림 3개 (기본·웃음·윙크), DM 스티커 단추 😊
