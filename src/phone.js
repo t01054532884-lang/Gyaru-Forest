@@ -72,7 +72,7 @@ export class Phone {
     el.id = 'gphone';
     el.className = 'hidden';
     el.innerHTML = `<div class="gp-shell" role="dialog" aria-label="갸루 폰">
-      <div class="gp-status"><span class="gp-time"></span><b>갸루 폰</b><span>📶 🔋</span></div>
+      <div class="gp-status"><span class="gp-time"></span><b>갸루 폰</b><span class="gp-charm"><img src="/icons/ui-like.webp" alt="" draggable="false"></span></div>
       <div class="gp-screen"></div>
       <button class="gp-handle" aria-label="폰 닫기"><i></i></button></div>`;
     document.body.appendChild(el);

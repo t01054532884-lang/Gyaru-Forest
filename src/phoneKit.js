@@ -107,8 +107,17 @@ export function emptyCard({ img, title, sub = '', btns = [], sm = false }) {
   return `<div class="gp-empty card${sm ? ' sm' : ''}">${img ? `<img class="ge-ic" src="${esc(img)}" alt="" draggable="false">` : ''}<b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${btns.length ? `<div class="ge-btns">${btns.map((b) => `<button class="gp-wide${b.main ? ' main' : ''}" data-a="${esc(b.a)}">${b.label}</button>`).join('')}</div>` : ''}</div>`;
 }
 
+// 머리줄 앞 이모지 → 그림 (제작자 12/18: 폰 안 화면도 새 폰 그림 스타일 · 이모지 대신 그림)
+const HEAD_ART = { '💬': 'ui-dm', '👭': 'ui-friends', '🔔': 'ui-noti', '🎀': 'ui-official', '🖼️': 'ui-photo', '📸': 'ui-photo', '📷': 'ui-story', '📔': 'ui-haru', '⚙️': 'ui-settings', '✏️': 'ui-dm', '💌': 'ui-dm' };
+function headArt(title) {
+  const m = /^(\S+)\s/.exec(title);
+  const art = m && HEAD_ART[m[1]];
+  return art ? `<img class="gp-head-ic" src="/icons/${art}.webp" alt="" draggable="false">${title.slice(m[0].length)}` : title;
+}
+
 // 앱 화면 머리 (← 제목 오른쪽버튼)
 export function head(title, { back = true, right = '' } = {}) {
+  title = headArt(title);
   return `<div class="gp-head">${back ? '<button class="gp-back" data-nav="back" aria-label="뒤로">‹</button>' : '<span class="gp-back-sp"></span>'}<b class="gp-title">${title}</b><span class="gp-head-r">${right}</span></div>`;
 }
 

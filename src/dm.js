@@ -99,7 +99,7 @@ export class DmApp {
     await this.loadOfficial(); // 운영자면 💌 문의함 버튼 (한 번 받으면 기억)
     const pick = arg.pickFor; // 사진첩에서 '💬 DM으로 보내기'
     const s = this.screen;
-    s.innerHTML = `${head(pick ? '📸 누구에게 보낼까요?' : '💬 DM', { right: pick ? '' : `${this.meOfficial ? '<button class="gp-ib" data-a="inbox" title="💌 문의함 (운영자)">💌<i class="dm-inbox-dot hidden"></i></button>' : ''}<button class="gp-ib" data-a="settings" title="DM 설정">⚙️</button><button class="gp-ib" data-a="new" title="새 대화">✏️</button>` })}
+    s.innerHTML = `${head(pick ? '📸 누구에게 보낼까요?' : '💬 DM', { right: pick ? '' : `${this.meOfficial ? '<button class="gp-ib" data-a="inbox" title="💌 문의함 (운영자)">💌<i class="dm-inbox-dot hidden"></i></button>' : ''}<button class="gp-ib" data-a="settings" title="DM 설정"><img class="gp-ib-ic" src="/icons/ui-settings.webp" alt="설정" draggable="false"></button><button class="gp-ib" data-a="new" title="새 대화"><span class="gp-ib-new">＋</span></button>` })}
       <div class="gp-search"><input type="search" placeholder="🔍 검색" value="${esc(this.query)}" maxlength="12" /></div>
       <div class="dm-list"><div class="gp-empty">불러오는 중…</div></div>`;
     s.querySelector('[data-a=settings]')?.addEventListener('click', () => this.phone.push('dm', { settings: true }));

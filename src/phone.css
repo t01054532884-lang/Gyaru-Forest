@@ -329,3 +329,38 @@ body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
 
 /* 👗 공식 DM 맨 위 안내의 에리카 코디 버튼 */
 .dm-coord { margin-top: 6px; border: 2px solid #ff7fbf; background: #fff; color: #d6337f; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+/* 📱 12/18 새 폰 그림(ui-phone) 스타일 — 핑크 유광 몸체 · 진핑크 테두리 · 하트 참 · 반짝이 배경 (제작자: 폰 안 화면이 예전 검은 폰 틀이 남아 있음) */
+.gp-shell {
+  border: 7px solid #ff9fcb; border-radius: 40px; background: #fff7fb;
+  box-shadow: 0 0 0 2.5px #e2609c, inset 0 0 0 2px #ffd9eb, 0 18px 40px rgba(170, 40, 110, 0.32);
+}
+.gp-status { background: linear-gradient(180deg, #ffb4d6, #ffcfe5); color: #a8235f; font-weight: 700; }
+.gp-status b { color: #fff; text-shadow: 0 1px 0 #e2609c, 0 0 6px rgba(226, 96, 156, 0.6); letter-spacing: 1px; }
+.gp-charm img { width: 18px; height: 18px; display: block; filter: drop-shadow(0 1px 0 rgba(226, 96, 156, 0.6)); }
+.gp-screen {
+  background-color: #fff7fb;
+  background-image:
+    radial-gradient(circle at 18px 22px, rgba(255, 159, 203, 0.32) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 64px 70px, rgba(255, 159, 203, 0.24) 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 92px 30px, rgba(255, 255, 255, 0.9) 0 1.4px, transparent 2px);
+  background-size: 110px 96px;
+}
+.gp-head { background: linear-gradient(180deg, #ffe1f0, #fff4fa); border-bottom: 2px solid #ffc4df; box-shadow: 0 2px 0 rgba(255, 255, 255, 0.8); }
+.gp-title { color: #c2185b; font-weight: 700; }
+.gp-head-ic { width: 26px; height: 26px; object-fit: contain; flex: none; }
+.gp-back { width: 32px; height: 32px; margin-right: 4px; font-size: 24px; line-height: 26px; border-radius: 50%; background: #fff; border: 2px solid #ffc2de; box-shadow: 0 2px 0 #ffd6ea; color: #e2609c; padding: 0; }
+.gp-ib-ic { width: 24px; height: 24px; object-fit: contain; vertical-align: middle; }
+.gp-ib-new { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #ff9fcb, #ff5fa8); color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 2px 0 #e2609c; }
+.gp-handle { background: linear-gradient(180deg, #ffcfe5, #ffb4d6); }
+.gp-handle i { background: #fff; opacity: 0.95; box-shadow: 0 1px 0 #e2609c; }
+.gp-home { background: transparent; }
+.gp-screen.app-dm .dm-room { background: transparent; }
+.dm-compose { background: #fff4fa; border-top: 2px solid #ffc4df; }
+.dm-list, .pp-body, .noti { background: transparent; }
+.gp-tabs { background: transparent; }
+.pp-acts .pp-ic { width: 22px; height: 22px; object-fit: contain; display: block; margin: auto; }
+.pp-on { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; background: #3fd07a; box-shadow: 0 0 0 2px #fff; vertical-align: 1px; }
+@media (max-width: 760px) {
+  .gp-shell { border-width: 5px 5px 0; border-radius: 30px 30px 0 0; box-shadow: 0 0 0 2px #e2609c, 0 -4px 20px rgba(170, 40, 110, 0.25); }
+}
