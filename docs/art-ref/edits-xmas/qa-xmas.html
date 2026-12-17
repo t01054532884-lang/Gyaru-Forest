@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>qa-xmas</title>
+<style>body{margin:0;background:#fff;font:14px sans-serif}canvas{display:block}</style></head>
+<body><div id="log">ready</div>
+<script type="module">
+// 46번 크리스마스 옷 조합 시트 (dev 서버에서 /docs/art-ref/edits-xmas/qa-xmas.html → 콘솔 await sheet(id) 가 dataURL): 아직 등록 전인 46번 크리스마스 옷을 '같은 칸의 기존 옷 자리'에 끼워 진짜 renderDoll 로 그림
+import { renderDoll, imgCache } from '/src/paperdoll.js';
+import { SKIN, HAIR_STYLES } from '/src/avatar.js';
+const ITEMS = {
+  xmas_black_santa: { slot: 'dress', host: 'santa_dress', file: 'dress-xmas_black_santa', name: '블랙 산타 미니 원피스' },
+  xmas_silver_crop: { slot: 'top', host: 'santa_crop', file: 'top-xmas_silver_crop', name: '실버 글리터 산타 크롭', extra: { bottom: { id: 'leather_pleats', color: '#222222' } } },
+  xmas_pink_coat: { slot: 'top', host: 'fur_coat', file: 'top-xmas_pink_coat', name: '핫핑크 퍼 산타 코트', extra: { bottom: { id: 'leather_pleats', color: '#222222' } } },
+  xmas_fur_warmer: { slot: 'legs', host: 'leg_warmer_knit', file: 'legs-xmas_fur_warmer', name: '호피 퍼 레그워머 (낮은 신발)', extra: { shoes: { id: 'maryjane_platform', color: '#1a1a1a' } } },
+  xmas_star_band: { slot: 'acc', host: 'tiara', file: 'acc-xmas_star_band', name: '실버 별 머리띠' },
+  xmas_ornament_ear: { slot: 'acc', host: 'gem_earring', file: 'acc-xmas_ornament_ear', name: '오너먼트 귀걸이' },
+};
+const HAIRS = Object.keys(HAIR_STYLES);
+const HAIR_COLORS = ['#f2d27a', '#2a1a14', '#e85aa0', '#c8c8d0', '#8a5533'];
+const load = (src) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+function seed(it) {
+  for (const k of ['mask', 'skin', 'fixed', 'erase']) {
+    const key = `/doll/${it.file.split('-')[0]}-${it.host}_${k}.png`;
+    imgCache.delete(key); imgCache.set(key, load(`/doll/${it.file}_${k}.png?v=${Date.now()}`));
+  }
+}
+window.sheet = async (id, { hairs = HAIRS, skins = SKIN, cw = 220 } = {}) => {
+  const it = ITEMS[id];
+  const ch = cw * 1.5, head = 40, lab = 22;
+  const c = document.createElement('canvas'); c.width = cw * hairs.length; c.height = head + (ch + lab) * skins.length;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#222'; g.font = 'bold 24px sans-serif'; g.fillText(`${it.name} (${id}) — 헤어 ${hairs.length} × 피부 ${skins.length} · 진짜 renderDoll`, 10, 28);
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1536;
+  for (let si = 0; si < skins.length; si++) for (let hi = 0; hi < hairs.length; hi++) {
+    seed(it);
+    const outfit = { skin: skins[si], hair: HAIR_COLORS[(hi + si) % HAIR_COLORS.length], hairStyle: hairs[hi], top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#ffffff' }, shoes: { id: 'chunky_sneakers', color: '#ffffff' }, ...(it.extra || {}), [it.slot]: { id: it.host, color: '#ffffff' } };
+    const x = cv.getContext('2d'); x.clearRect(0, 0, 1024, 1536);
+    await renderDoll(cv, outfit, { size: 'big' });
+    const y = head + si * (ch + lab);
+    g.drawImage(cv, hi * cw, y, cw, ch);
+    g.fillStyle = '#555'; g.font = '14px sans-serif'; g.fillText(`${hairs[hi]} · 피부${si + 1}`, hi * cw + 6, y + ch + 16);
+  }
+  return c.toDataURL('image/jpeg', 0.85);
+};
+window.ITEMS = ITEMS;
+document.getElementById('log').textContent = 'loaded ' + HAIRS.length + ' hairs';
+</script></body></html>
