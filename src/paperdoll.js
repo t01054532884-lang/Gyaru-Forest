@@ -609,7 +609,7 @@ const BOOT_SOCK_CUT = { long_boots: 1220, buckle_boots: 1185, boots: 1188, fur_b
 const LONG_SLEEVE = new Set(['knit_onepiece', 'fur_collar_jacket', 'short_padding', 'cable_knit', 'rudolph_knit', 'ski_jacket', 'fur_coat', 'jersey']);
 // 규칙: 같은 줄에서 소매(왼쪽 옷)와 몸통 옷(오른쪽 옷) 사이 빈틈에 보이는 몸 = 지움. 소매 끝 밖(손목·손)은 그대로 → 손이 떠 보이지 않음
 const armMasks = new Map();
-function armMaskOf(dir, body, cloth, key) {
+function armMaskOf(dir, body, cloth, clothSkin, key) {
   if (armMasks.has(key)) return armMasks.get(key);
   const W = BIG.w, H = BIG.h;
   const alphaOf = (ims) => {
@@ -619,7 +619,7 @@ function armMaskOf(dir, body, cloth, key) {
     for (const im of ims) if (im) g.drawImage(im, 0, 0, W, H);
     return g.getImageData(0, 0, W, H).data;
   };
-  const bd = alphaOf(body), cd = alphaOf(cloth);
+  const bd = alphaOf(body), cd = alphaOf(cloth), sd = alphaOf([clothSkin]); // sd = 옷 그림의 맨살(_skin) — 12/18 팔 이음매 메움으로 빈틈에 맨살이 들어간 옷도 같이 지움
   const out = document.createElement('canvas');
   out.width = W; out.height = H;
   const g = out.getContext('2d');
@@ -630,7 +630,7 @@ function armMaskOf(dir, body, cloth, key) {
       if (cd[(y * W + x) * 4 + 3] <= 100) continue;
       const gap = x - last - 1;
       if (last >= 0 && gap > 0 && gap < 130 && !(last < W / 2 && x > W / 2)) {
-        for (let k = last + 1; k < x; k++) if (bd[(y * W + k) * 4 + 3] > 100) g.fillRect(k, y, 1, 1);
+        for (let k = last + 1; k < x; k++) if (bd[(y * W + k) * 4 + 3] > 100 || sd[(y * W + k) * 4 + 3] > 100) g.fillRect(k, y, 1, 1);
       }
       last = x;
     }
@@ -961,10 +961,12 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed), clip: await loadSvg(l.part.clip), irisFixed: await loadSvg(l.part.irisFixed), trim: await loadSvg(l.part.trim),
     ...(l.pattern ? { pat: await loadSvg(`/doll/pattern-${l.pattern}.png`) } : {}),
     ...(zoom && big && l.zoom ? { zoomMask: await loadSvg(`/doll/face_zoom_${l.zoom}_mask.png`), zoomFixed: await loadSvg(`/doll/face_zoom_${l.zoom}_fixed.png`), zoomCut: await loadSvg(`/doll/face_zoom_${l.zoom}_cut.png`) } : {}) } : null)));
+  let armGap = null; // 소매·몸통 사이 빈틈 (몸 + 그 옷의 맨살에서 지움)
+  const gapCut = (l, tk) => { if (armGap?.layer === l) { const kx = tk.getContext('2d'); kx.globalCompositeOperation = 'destination-out'; kx.drawImage(armGap.mask, 0, 0, tk.width, tk.height); kx.globalCompositeOperation = 'source-over'; } return tk; };
   if (bodyL?.armErase) {
     const ck = layers.find((l) => (l.name === 'dress' || l.name === 'top') && l.part);
     const ix = layers.indexOf(ck), cim = imgs[ix], bp = bodyL.part;
-    if (cim) bodyErase.push(armMaskOf(dir, await Promise.all([bp.skin, bp.fixed].map(loadSvg)), [cim.mask, cim.fixed, cim.skin], `${dir}:${ck.part.fixed || ck.part.mask}`));
+    if (cim) { armGap = { layer: ck, mask: armMaskOf(dir, await Promise.all([bp.skin, bp.fixed].map(loadSvg)), [cim.mask, cim.fixed], cim.skin, `${dir}:${ck.part.fixed || ck.part.mask}`) }; bodyErase.push(armGap.mask); }
   }
   const lensMk = withDefault(outfit?.makeup).lens;
   const lensImg = layers.some((l) => l.name === 'eyes') && (expr === 'basic' || expr === 'wink') && lensDesignUrl(lensMk.shape)
@@ -1039,7 +1041,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     const zcut = !!(im.zoomMask && im.zoomCut); // 확대 앞머리 자르개는 앞머리만 지워야 해서 따로 그림
     const dctx = backCloth || zcut ? scratch(canvas.width, canvas.height) : ctx;
     if (im.skin) {
-      const tk = tint(im.skin, skin, TW, TH);
+      const tk = gapCut(l, tint(im.skin, skin, TW, TH));
       if (l.skinBottom) { const h = Math.min(TH, Math.round(l.skinBottom * s)); if (h > 0) dctx.drawImage(tk, 0, 0, TW, h, ox, oy, TW, h); } // 👢 롱부츠 위로 맨다리 안 그림
       else dctx.drawImage(tk, ox, oy);
     }
@@ -1110,7 +1112,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (zcut) ctx.drawImage(dctx.canvas, 0, 0);
     if (backCloth) {
       // 무늬 칠(fixed)은 빼고 바탕색만, 무늬 자리 구멍(하트 모양으로 비운 곳)은 옷 평균색으로 메움, 선은 바깥 테두리 띠만
-      if (im.fixed && l.name !== 'shoes') { const fab = fabricOf(im.fixed, im.mask); if (fab) { const f = scratch2(canvas.width, canvas.height); f.drawImage(im.fixed, ox, oy, TW, TH); if (im.mask) f.drawImage(im.mask, ox, oy, TW, TH); for (let k = 0; k < 4; k++) f.drawImage(f.canvas, 0, 0); /* 반투명 무늬(체크)도 꽉 차게 */ f.globalCompositeOperation = 'source-in'; f.fillStyle = fab; f.fillRect(0, 0, canvas.width, canvas.height); dctx.clearRect(0, 0, canvas.width, canvas.height); if (im.skin) dctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy); dctx.drawImage(f.canvas, 0, 0); if (im.mask) dctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy); if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy); } } // 순서: 맨살 → 바탕색 → 염색 부분(털 장식 등)
+      if (im.fixed && l.name !== 'shoes') { const fab = fabricOf(im.fixed, im.mask); if (fab) { const f = scratch2(canvas.width, canvas.height); f.drawImage(im.fixed, ox, oy, TW, TH); if (im.mask) f.drawImage(im.mask, ox, oy, TW, TH); for (let k = 0; k < 4; k++) f.drawImage(f.canvas, 0, 0); /* 반투명 무늬(체크)도 꽉 차게 */ f.globalCompositeOperation = 'source-in'; f.fillStyle = fab; f.fillRect(0, 0, canvas.width, canvas.height); dctx.clearRect(0, 0, canvas.width, canvas.height); if (im.skin) dctx.drawImage(gapCut(l, tint(im.skin, skin, TW, TH)), ox, oy); dctx.drawImage(f.canvas, 0, 0); if (im.mask) dctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy); if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy); } } // 순서: 맨살 → 바탕색 → 염색 부분(털 장식 등)
       fillHoles(dctx);
       if (l.name === 'shoes') flatShoe(dctx);
       ctx.drawImage(dctx.canvas, 0, 0);
