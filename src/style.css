@@ -1121,3 +1121,4 @@ body.settings-open #btn-settings, body.people-open #btn-settings, body.people-op
 body.hammock-open #btn-settings, body.hammock-open #chat, body.fish-open #chat, body.camp-open #btn-settings,
 body.dialog-open #chat,
 body:has(#fancy-shop) #btn-settings, body:has(#fancy-shop) #chat, body:has(#theme-shop) #btn-settings, body:has(#theme-shop) #chat { display: none !important; }
+#closet .closet-more { display: block; width: 100%; margin: 10px 0 4px; padding: 10px; font-weight: bold; border-style: dashed; } /* ✨ 더 꾸미기 (기획 45 4-A-3) */

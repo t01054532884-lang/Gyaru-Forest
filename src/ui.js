@@ -219,13 +219,14 @@ export class UI {
     this.closetKind = kind;
     // 💇 무료 다시 고르기 (튜토리얼 중·24시간) = 처음 만들기 화면을 다시 — 기본 옷 선물은 한 번만
     this.closetRepick = show && kind === 'first' && !!this.game.state.lookChosen;
+    if (show) this.closetMore = false; // ✨ 더 꾸미기 접힘 (기획 45 4-A-3)
     if (show) this.firstOutfit = kind === 'first' && !this.closetRepick ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ffffff' } : null; // 🎨 기획 41: 시작 옷도 허용 색만 (부츠 = 블랙·화이트·브라운)
     this.nameDraft = null;
     if (!show) this.firstOutfit = null;
     $('closet').classList.toggle('hidden', !show);
     document.body.classList.toggle('closet-open', show);
     const titles = {
-      first: ['👗 내 캐릭터 만들기', '한 번 정하면 샵에서만 바꿀 수 있어요'],
+      first: ['👗 내 캐릭터 만들기', '튜토리얼 끝날 때까지(최대 24시간) 무료로 몇 번이든 바꿀 수 있어요 💗'], // 기획 45 4-A-3: 실제 규칙과 같게
       hair: ['💇 헤어살롱 레나', '염색 · 헤어스타일'],
       skin: ['☀️ 태닝샵 썬샤인', '피부톤'],
       face: ['💉 뷰티클리닉', '얼굴형'],
@@ -326,11 +327,19 @@ export class UI {
     }
     if (kind === 'first') {
       // 이름 칸 없음: 닉네임은 ✏️ 닉네임 정하기(nick.js)에서 따로
+      // 기획 45 4-A-3: 첫 화면 = 코디 3개 + 머리만. 얼굴·피부·기본 옷 색은 [✨ 더 꾸미기]로 접기 (광고로 온 첫 화면이 무겁지 않게)
+      chips('헤어스타일', HAIR_STYLES, 'hairStyle');
+      swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
+      const more = document.createElement('button');
+      more.className = 'chip closet-more' + (this.closetMore ? ' on' : '');
+      more.textContent = this.closetMore ? '✨ 더 꾸미기 접기 ▲' : '✨ 더 꾸미기 (얼굴·피부·옷 색) ▼';
+      more.onclick = () => { this.closetMore = !this.closetMore; this.renderCloset(); };
+      body.appendChild(more);
+    }
+    if (kind === 'first' && this.closetMore) {
       chips('얼굴형', FACE_SHAPES, 'faceShape');
       faceParts(false);
       swatches('피부톤', SKIN, () => L.skin, (c) => (L.skin = c));
-      swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
-      chips('헤어스타일', HAIR_STYLES, 'hairStyle');
       if (fo) {
         const note = document.createElement('div');
         note.className = 'first-note';
@@ -340,6 +349,8 @@ export class UI {
         swatches('👗 기본 치마', clothColorsOf('skirt'), () => fo.bottom, (c) => (fo.bottom = c));
         swatches('👢 기본 부츠', clothColorsOf('boots'), () => fo.shoes, (c) => (fo.shoes = c));
       }
+    }
+    if (kind === 'first') {
       const warn = document.createElement('p');
       warn.className = 'hint';
       warn.textContent = '💇 튜토리얼이 끝날 때까지(또는 처음 고른 뒤 24시간) 몇 번이든 무료로 다시 고를 수 있어요. 그 뒤엔 뷰티클리닉·태닝샵·헤어살롱에서 바꿔요';
