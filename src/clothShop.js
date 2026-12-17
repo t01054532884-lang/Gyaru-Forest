@@ -5,6 +5,7 @@
 import { CLOTHES, KIND_NAME, COLOR_NAMES, shopColor, clothColorsOf, colorName } from './avatar.js';
 import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
+import { isGyaruXmas } from './gyaruXmas.js';
 import { renderDoll } from './paperdoll.js';
 import { thumbUrl } from './clothThumb.js';
 
@@ -52,7 +53,7 @@ const CSS = `
 `;
 
 // 가게에서 파는 것 (가격 있고 숨김 아닌 것) — 종류별
-export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => c.kind === kind && c.price && !c.hidden && (!c.winter || isWinter())); // ❄️ 겨울 옷은 시즌에만
+export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => c.kind === kind && c.price && !c.hidden && (!c.winter || isWinter()) && (!c.gyaruXmas || isGyaruXmas())); // ❄️ 겨울 옷은 시즌에만 · 🖤 갸루 크리스마스 옷은 12/20~2/28
 
 export class ClothShop {
   constructor() {
