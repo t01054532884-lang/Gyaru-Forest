@@ -115,7 +115,10 @@ export class UI {
   renderQuest() {
     const obj = this.game.objective();
     const el = $('quest');
-    el.innerHTML = obj ? `📜 ${obj.text}${obj.skip ? ' <button class="q-skip">건너뛰기</button>' : ''}` : '';
+    // 토스 검토(12/17): 진행 카드가 작고 배경과 겹쳐 안 읽힘 → '필수 1/3' 같은 단계는 분홍 칸으로 따로, 본문은 크게·진하게 (style.css #quest)
+    const m = obj && /^(\S*\s*\d+\/\d+)\s*·\s*([\s\S]*)$/.exec(obj.text);
+    const body = m ? `<span class="q-step">${m[1]}</span><span class="q-text">${m[2]}</span>` : `<span class="q-text">📜 ${obj?.text || ''}</span>`;
+    el.innerHTML = obj ? `${body}${obj.skip ? '<button class="q-skip">건너뛰기</button>' : ''}` : '';
     const sk = el.querySelector('.q-skip');
     if (sk) sk.onclick = () => this.game.tutSkip();
     el.classList.toggle('hidden', !obj);

@@ -716,7 +716,12 @@ body.decor-preview #decor-top, body.decor-preview #decor-panel, body.decor-previ
 }
 /* 리본룸: 기력은 제작자 결정 전까지 화면에서만 숨김 (코드 남김) */
 body.ribbon #hud .energy, body.ribbon .energy-help { display: none; }
-#quest .q-skip { margin-left: 6px; border: 1.5px solid var(--pink2); background: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; color: #b06a8c; vertical-align: 1px; }
+/* 📜 진행 카드 — 토스 검토(12/17) '작고 배경과 겹쳐 안 읽힘': 불투명 흰 바탕 · 진한 글자 · 폰에서도 14px · 단계는 분홍 칸 */
+#quest { background: #fff; border-color: #ff8cc4; color: #3a1a2e; font-weight: 700; line-height: 1.4; word-break: keep-all; box-shadow: 0 4px 12px rgba(120, 30, 80, 0.22); }
+#quest .q-step { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #ff4fa0; color: #fff; font-weight: 800; font-size: 0.92em; vertical-align: 1px; }
+#quest .q-text { color: #3a1a2e; }
+#quest .q-skip { margin-left: 6px; border: 1.5px solid #ff8cc4; background: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; color: #b3306e; vertical-align: 1px; }
+@media (max-width: 760px) { #quest { font-size: 14px !important; max-width: calc(100vw - 150px); padding: 8px 12px; } }
 /* 🎀 방 툴바 (내 방: 꾸미기·방명록·방 설정 / 남의 방: 방명록·인사 스티커) */
 #room-bar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; display: flex; gap: 8px; }
 #room-bar button { background: #fff8ef; border: 3px solid var(--pink2); border-radius: 999px; padding: 7px 14px; font-size: 15px; box-shadow: 0 3px 0 rgba(255, 79, 160, 0.25); white-space: nowrap; }

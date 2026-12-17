@@ -29,7 +29,7 @@ const STYLE = `
 #kok-bub .kb-foot{display:flex;align-items:center;gap:8px;font-size:11px;color:#b07a96}
 #kok-bub .kb-foot span{flex:1}
 #kok-bub button{border:none;background:none;color:#b07a96;font-size:12px;font-weight:700;cursor:pointer;padding:4px 2px}
-#kok-goal{position:fixed;z-index:59;left:10px;top:calc(var(--kok-goal-top,150px));max-width:min(300px,calc(100vw - 20px));background:#fff;border:2px solid #ffb3d6;border-radius:16px;padding:8px 10px;box-shadow:0 4px 14px rgba(120,40,90,.2);font-size:13px;font-weight:700;color:#5a2a44}
+#kok-goal{position:fixed;z-index:59;left:10px;top:calc(var(--kok-goal-top,150px));max-width:min(300px,calc(100vw - 20px));background:#fff;border:2px solid #ffb3d6;border-radius:16px;padding:8px 10px;box-shadow:0 4px 14px rgba(120,40,90,.2);font-size:14px;font-weight:700;color:#3a1a2e;line-height:1.4;word-break:keep-all}
 #kok-goal .kg-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 #kok-goal button{border:none;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;background:#ffe3f0;color:#b3306e}
 #kok-goal button.main{background:#ff4fa0;color:#fff}
