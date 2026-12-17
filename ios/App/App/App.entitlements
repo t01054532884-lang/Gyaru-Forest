@@ -2,8 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- 🍎 Sign in with Apple (기획 43). Apple Developer 앱 ID 에 이 권한을 켠 뒤에
-	     App 타깃 빌드 설정 CODE_SIGN_ENTITLEMENTS = App/App.entitlements 를 넣어요 (그전에 넣으면 서명 실패) -->
+	<!-- 🍎 Sign in with Apple (기획 43). App 타깃 CODE_SIGN_ENTITLEMENTS = App/App.entitlements 로 연결됨 (12/18 — Apple 앱 ID 권한 켠 뒤, 관리자팀 확인) -->
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>
