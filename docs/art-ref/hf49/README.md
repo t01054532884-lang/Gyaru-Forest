@@ -55,3 +55,11 @@ node $E/tools/chroma-icon.cjs $E/raw/set-winter_fur.png $E/set-winter_fur.png pu
   - 볼레로: 등판 퍼 + 짧은 퍼 소매만 (앞 트임·리본·흰 티 없음). 회색 퍼 = mask라서 볼레로 5색을 따라가요.
 - 3팀 등록: `BACK45`에 `leopard_trapper`, `fur_bolero` 추가 (볼레로는 BACK43 아님 = erase·waist 파일 없음).
 - 확인: `sheets/sheet-back-trapper-bolero.jpg` — 헤어 12 × (핑크 볼레로·밝은 피부 / 블랙·어두운 피부 / 화이트·실버 헤어) 뒷모습 + 앞모습 한 줄. 검수 페이지에서 니트 비니·리본 카디건 자리에 끼워 진짜 renderDoll로 그렸어요.
+
+## W1 퍼 레그워머 뒷모습 (12/18, 0크레딧)
+- 3팀 `belt49/fur_warmer-back-holes.jpg`: 자동 뒷모습이 리본(fixed)을 빼면 구멍(부츠·맨살이 비침)과 하트 참이 남았어요.
+- `tools/warmer-back49.cjs` → `public/doll/legs-fur_warmer_back_{mask,fixed}.png` (BACK45 방식, 퍼 = mask라서 색을 따라가요, skin 없음).
+  - 핫핑크 리본 픽셀을 줄마다 찾고 ±7px 넓혀 지웠어요. 매듭 줄(y<1240)은 바깥쪽 30px을 더 넓혀 하트 참까지 지웠어요.
+  - 지운 자리는 다리 안쪽으로 60~150px 옮긴 자리의 mask·fixed를 복사해 퍼 결로 메웠어요. 원래만큼 불투명한 자리만 골라서 구멍이 안 생겨요. 메운 곳은 28994px이고, 못 메운 곳은 8px이에요.
+- 3팀 등록: `BACK45`에 `fur_warmer` 추가.
+- 확인: `sheets/sheet-back-fur_warmer.jpg` — 베이지·브라운·블랙·핑크 × 신발 7(롱부츠·하트 힐·청키·어그 미니·메리제인·버클·클리어 힐) 뒷모습(overShoe 1536). 리본·참·구멍 없이 퍼만 보여요. 밑단 퍼 끝 사이 작은 틈은 앞모습과 같아요.
