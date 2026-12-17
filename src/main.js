@@ -746,6 +746,8 @@ const game = {
     }
     // ③ 🏘️ 빌리지 구경: 아래 [빌리지] → [마을 가기] → 주민 코디 → 지도 (👆 콕 가이드)
     const kok = (o) => game.kok?.show({ step: CHAPTER(state.tut), total: 4, onSkip: () => game.tutSkip(), ...o });
+    if (state.tut >= TUT_DONE) return; // 졸업 뒤엔 콕 안내 없음 (12/18: 10단계에서도 '빌리지에서 이어서 하자'가 뜨던 것)
+    if (state.tut >= 6 && document.getElementById('erika-coord')) return; // 코디 카드가 떠 있으면 닫힌 뒤에 (erikaCoord close → tutPrompt) — 콕이 카드 위에 겹치던 것 (2팀 12/18)
     if (state.tut === 6 && cur.id === 'plaza') return game.tutEvent('village');
     if (state.tut >= 6 && cur.id !== 'plaza') {
       // ③④ 도중에 방에서 다시 시작해도 (게임은 늘 방에서 시작) 빌리지로 안내

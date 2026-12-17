@@ -44,7 +44,7 @@ export function showGiftBox({ title = '선물', items = [], button = '받기', n
     el.id = 'giftbox';
     el.innerHTML = `<div class="gb-card">
       <div class="gb-title">${esc(title)}</div>
-      <div class="gb-box" role="button" aria-label="선물 상자 열기"><img class="bx" src="/icons/gift-box-closed.webp" alt="" draggable="false" /><div class="gb-burst"></div></div>
+      <div class="gb-box" role="button" aria-label="선물 상자 열기"><img class="bx" src="/room2d/props/gift_pile.webp" alt="" draggable="false" /><div class="gb-burst"></div></div>
       <div class="gb-tap">상자를 눌러 열어 봐!</div>
       <div class="gb-items">${items.map((it, i) => `<div class="gb-it" style="animation-delay:${0.15 + i * 0.12}s">${it.img ? `<img src="${esc(it.img)}" alt="" data-alt="${esc(it.alt || '')}" />` : `<div class="em">${esc(it.alt || '')}</div>`}<span>${esc(it.name)}</span></div>`).join('')}</div>
       ${note ? `<div class="gb-note">${esc(note)}</div>` : ''}
@@ -53,9 +53,10 @@ export function showGiftBox({ title = '선물', items = [], button = '받기', n
     document.body.appendChild(el);
     const box = el.querySelector('.gb-box');
     const bx = box.querySelector('img.bx');
-    const noBox = () => { bx.onerror = null; bx.src = '/room2d/props/gift_pile.webp'; }; // B1 그림 전엔 방 소품 '선물 더미'
-    bx.onerror = noBox;
-    if (bx.complete && !bx.naturalWidth) noBox(); // 이미 실패한 채로 캐시돼 있으면 error 가 안 옴
+    // 처음엔 방 소품 '선물 더미'를 바로 보여 주고, B1 닫힌 상자 그림이 있으면 불러진 뒤 바꿔 끼움 (없는 그림 = 빈 칸이 잠깐 보이던 것 고침)
+    const cl = new Image();
+    cl.onload = () => { if (!box.classList.contains('open')) bx.src = cl.src; };
+    cl.src = '/icons/gift-box-closed.webp';
     el.querySelectorAll('.gb-it img').forEach((i) => (i.onerror = () => i.replaceWith(Object.assign(document.createElement('div'), { className: 'em', textContent: i.dataset.alt || '' })))); // 그림 없으면 글자
     let opened = false;
     const open = () => {

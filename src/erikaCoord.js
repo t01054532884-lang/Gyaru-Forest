@@ -109,7 +109,7 @@ function rowsOf(game, look) {
     if (!look[k]) continue;
     const [emo, lab] = ic.split(' ');
     const soon = k === 'hairStyle' && HAIR_STYLES[look[k]]?.ready === false; // 그림 오기 전 머리 = 헤어살롱에서 '🔒 준비 중' (안 팔아요)
-    rows.push({ group: 'body', key: k, icon: emo, name: name === lab || name.endsWith('색') ? lab : `${lab} · ${name}`, sub: soon ? '🔒 그림 준비 중 — 헤어살롱에 나오면 살 수 있어요' : '', soon, price, shop, have: L[k] === look[k], swatch: k === 'hair' || k === 'skin' ? look[k] : null, apply: (o) => ({ ...o, [k]: look[k] }) });
+    rows.push({ group: 'body', key: k, icon: emo, name: name === lab || name.endsWith('색') ? lab : `${lab} · ${name}`, sub: soon ? '그림 준비 중 — 헤어살롱에 나오면 살 수 있어요' : '', soon, price, shop, have: L[k] === look[k], swatch: k === 'hair' || k === 'skin' ? look[k] : null, apply: (o) => ({ ...o, [k]: look[k] }) });
   }
   // 옷 (판매 중인 것만 사기 · 시즌 밖이면 표시만)
   for (const k of SLOTS) {
@@ -147,6 +147,7 @@ const CSS = `
 #erika-coord .ec-sec{margin:10px 0 4px;font-weight:800;font-size:13px;color:#ff8ac4}
 #erika-coord .ec-row{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px dashed #3a2a33;font-size:13px}
 #erika-coord .ec-row .ic{width:24px;text-align:center}
+#erika-coord .ec-hic{width:26px;height:26px;object-fit:contain;vertical-align:-7px;margin-right:6px}
 #erika-coord .ec-row .nm{flex:1;min-width:0}
 #erika-coord .ec-row .nm small{display:block;opacity:.65;font-size:11px}
 #erika-coord .ec-row .pr{white-space:nowrap;font-size:12px;opacity:.85}
@@ -170,13 +171,14 @@ export async function openErikaCoord(game, phone, { view = 'list', look: given =
   if (!document.getElementById('erika-coord-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'erika-coord-css', textContent: CSS }));
   el = document.createElement('div');
   el.id = 'erika-coord';
-  el.innerHTML = `<div class="ec-box"><div class="ec-head"><b>👗 ${esc(title || '에리카의 이번 시즌 코디')}</b><button class="ec-x" data-a="close" aria-label="닫기">✕</button></div><div class="ec-body">불러오는 중…</div></div>`;
+  el.innerHTML = `<div class="ec-box"><div class="ec-head"><b><img class="ec-hic" src="/icons/ui-closet.webp" alt="" draggable="false">${esc(title || '에리카의 이번 시즌 코디')}</b><button class="ec-x" data-a="close" aria-label="닫기">✕</button></div><div class="ec-body">불러오는 중…</div></div>`;
   document.body.appendChild(el);
   const st = { view, msg: '' };
   const close = () => {
     el?.remove();
     el = null;
     removeEventListener('keydown', onKey, true);
+    setTimeout(() => game.tutPrompt?.(), 300); // 첫 10분 ③④ 다음 안내 (카드 위엔 안 띄움)
   };
   const onKey = (e) => {
     if (e.code === 'Escape' && el) {
@@ -196,21 +198,21 @@ export async function openErikaCoord(game, phone, { view = 'list', look: given =
     const lockCost = rows.reduce((a, r) => a + (r.lockCost || 0), 0);
     const all = rows.every((r) => r.have && !r.locks?.length);
     const sum = `<div class="ec-sum">${source === 'server' ? '지금 에리카가 입은 그대로예요' : source === 'resident' ? `${esc(who)}의 오늘 코디예요` : '에리카 기본 코디예요'}<br/>옷 <b>💰${rows.filter((r) => r.group === 'cloth').reduce((a, r) => a + r.price, 0).toLocaleString()}</b> · 화장 해금 <b>💰${lockCost.toLocaleString()}</b><br/>안 가진 옷 ${missCloth.length}개 · 해금 ${rows.reduce((a, r) => a + (r.locks?.length || 0), 0)}개</div>`;
-    const row = (r) => `<div class="ec-row"><span class="ic">${esc(r.icon)}</span><span class="nm">${r.swatch || r.color ? `<i class="sw" style="background:${esc(r.swatch || r.color)}"></i>` : ''}${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}${r.group === 'cloth' && !r.sale ? (r.oldColor ? ' · 🌟 이 색은 지금 안 팔아요 (꾸미기샵에서 다른 색)' : r.winter ? ' · ❄️ 겨울 시즌(12/15~1/6)에 팔아요' : ' · 지금은 안 팔아요') : ''}</small>` : ''}${r.locks?.length ? `<small class="lock">🔒 해금 ${r.locks.map((l) => esc(l.name)).join(', ')} · 💰${r.lockCost}</small>` : ''}</span>
-      <span class="pr">${r.price ? `💰${r.price}` : ''}</span>${r.have && !r.locks?.length ? '<span class="ok">✅ 가짐</span>' : `<button class="t" data-try="${r.group}:${r.key}">입어 보기</button>`}</div>`;
+    const row = (r) => `<div class="ec-row"><span class="nm">${r.swatch || r.color ? `<i class="sw" style="background:${esc(r.swatch || r.color)}"></i>` : ''}${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}${r.group === 'cloth' && !r.sale ? (r.oldColor ? ' · 🌟 이 색은 지금 안 팔아요 (꾸미기샵에서 다른 색)' : r.winter ? ' · ❄️ 겨울 시즌(12/15~1/6)에 팔아요' : ' · 지금은 안 팔아요') : ''}</small>` : ''}${r.locks?.length ? `<small class="lock">🔒 해금 ${r.locks.map((l) => esc(l.name)).join(', ')} · 💰${r.lockCost}</small>` : ''}</span>
+      <span class="pr">${r.price ? `💰${r.price}` : ''}</span>${r.have && !r.locks?.length ? '<span class="ok">가짐</span>' : `<button class="t" data-try="${r.group}:${r.key}">입어 보기</button>`}</div>`;
     if (st.view === 'cart') {
-      body.innerHTML = `<div class="ec-sec">👗 안 가진 옷 ${missCloth.length}개</div>${missCloth.map(row).join('') || '<div class="ec-sum">옷은 다 가졌어요 ✅</div>'}
-        ${buyable.length ? `<div class="ec-foot"><button class="main" data-a="buyall">🛍️ 옷 ${buyable.length}개 한 번에 사기 · 💰${buyable.reduce((a, r) => a + r.price, 0).toLocaleString()}</button><button data-go="cloth">🧭 ${esc(SHOPS.cloth.label)} 가기</button></div>` : ''}
-        <div class="ec-sec">💇 몸·화장은 가게에서</div>
-        ${missOther.length ? Object.entries(groupBy(missOther, (r) => r.shop)).map(([shop, rs]) => `<div class="ec-row"><span class="ic">🧭</span><span class="nm">${esc(SHOPS[shop].label)}<small>${rs.map((r) => esc(r.name.split(' · ')[0])).join(' · ')}${rs.some((r) => r.locks?.length) ? ' — 🔒 해금은 화장대에서 열어요' : ''}</small></span><button class="t" data-go="${shop}">가게로 가기</button></div>`).join('') : '<div class="ec-sum">몸·화장도 다 똑같아요 ✅</div>'}
+      body.innerHTML = `<div class="ec-sec">안 가진 옷 ${missCloth.length}개</div>${missCloth.map(row).join('') || '<div class="ec-sum">옷은 다 가졌어요</div>'}
+        ${buyable.length ? `<div class="ec-foot"><button class="main" data-a="buyall">옷 ${buyable.length}개 한 번에 사기 · 💰${buyable.reduce((a, r) => a + r.price, 0).toLocaleString()}</button><button data-go="cloth">${esc(SHOPS.cloth.label)} 가기</button></div>` : ''}
+        <div class="ec-sec">몸·화장은 가게에서</div>
+        ${missOther.length ? Object.entries(groupBy(missOther, (r) => r.shop)).map(([shop, rs]) => `<div class="ec-row"><span class="nm">${esc(SHOPS[shop].label)}<small>${rs.map((r) => esc(r.name.split(' · ')[0])).join(' · ')}${rs.some((r) => r.locks?.length) ? ' — 🔒 해금은 화장대에서 열어요' : ''}</small></span><button class="t" data-go="${shop}">가게로 가기</button></div>`).join('') : '<div class="ec-sum">몸·화장도 다 똑같아요 ✅</div>'}
         <div class="ec-foot"><button data-a="list">‹ 코디 목록</button></div>
         ${st.msg ? `<div class="ec-msg">${st.msg}</div>` : ''}`;
     } else {
       body.innerHTML = `<div class="ec-top"><canvas width="512" height="768"></canvas>${sum}</div>
-        <div class="ec-sec">💇 몸·헤어</div>${rows.filter((r) => r.group === 'body').map(row).join('')}
-        <div class="ec-sec">👗 옷·잡화</div>${rows.filter((r) => r.group === 'cloth').map(row).join('')}
-        <div class="ec-sec">💄 화장·네일</div>${rows.filter((r) => r.group === 'makeup').map(row).join('')}
-        <div class="ec-foot"><button class="main" data-a="tryall">✨ 전부 입어 보기</button><button data-a="cart">🛍️ 안 가진 것 사러 가기</button></div>
+        <div class="ec-sec">몸·헤어</div>${rows.filter((r) => r.group === 'body').map(row).join('')}
+        <div class="ec-sec">옷·잡화</div>${rows.filter((r) => r.group === 'cloth').map(row).join('')}
+        <div class="ec-sec">화장·네일</div>${rows.filter((r) => r.group === 'makeup').map(row).join('')}
+        <div class="ec-foot"><button class="main" data-a="tryall">전부 입어 보기</button><button data-a="cart">안 가진 것 사러 가기</button></div>
         ${all ? `<div class="ec-done">💕 ${esc(who)}랑 커플 코디 완성!</div>` : ''}
         ${st.msg ? `<div class="ec-msg">${st.msg}</div>` : ''}`;
       renderDoll(body.querySelector('canvas'), look, { size: 'big' }).catch(() => {});
@@ -262,7 +264,7 @@ function tryOn(game, phone, rows, look, ctx = {}) {
   game.tutEvent?.('tryon'); // 👆 튜토리얼 ② 입어 보기 (기획 45)
   const missing = rows.filter((r) => r.group === 'cloth' && !r.have && r.sale);
   startTrial({
-    kind: 'outfit', id: ctx.look ? 'resident' : 'erika', name: rows.length > 1 ? `${who} 코디` : rows[0]?.name || `${who} 코디`, label: `👗 ${rows.length > 1 ? `${who} 코디` : rows[0]?.name || ''} 입어 보는 중`,
+    kind: 'outfit', id: ctx.look ? 'resident' : 'erika', name: rows.length > 1 ? `${who} 코디` : rows[0]?.name || `${who} 코디`, label: `${rows.length > 1 ? `${who} 코디` : rows[0]?.name || ''} 입어 보는 중`,
     ms: 60000,
     buyLabel: missing.length ? `옷 ${missing.length}개 사기` : '',
     onBuy: missing.length ? async () => ({ ok: true, msg: (await buyClothes(game, missing)).replace(/<[^>]+>/g, '') }) : null,

@@ -489,7 +489,7 @@ function save() {
   S.dirty = true;
   if (!S.standalone) return;
   localStorage.setItem(KEY + '-v2', JSON.stringify(toLayout()));
-  setMsg('💾 저장됨 (이 브라우저)');
+  setMsg('저장됨 (이 브라우저)');
 }
 function load() {
   try {
@@ -630,7 +630,7 @@ function noSpot() {
   st.querySelector('.r2-nospot')?.remove();
   const el = document.createElement('div');
   el.className = 'r2-nospot';
-  el.textContent = '🚫 설치 구역이 아니에요';
+  el.textContent = '설치 구역이 아니에요';
   st.appendChild(el);
   setTimeout(() => el.remove(), 1600);
 }
@@ -782,7 +782,7 @@ function drawItem(it, ghost = null) {
     const [rx, ry, rw] = rect;
     ctx.save();
     ctx.font = `800 ${Math.round(TW() * 0.2)}px Jua, sans-serif`;
-    const t = '✨ 체험 중', tw = ctx.measureText(t).width + 18, th = TW() * 0.3;
+    const t = '체험 중', tw = ctx.measureText(t).width + 18, th = TW() * 0.3;
     const cx = rx + rw / 2, cy = Math.max(th, ry - th * 0.2);
     ctx.fillStyle = '#ff4fa0';
     ctx.beginPath();
@@ -1207,7 +1207,7 @@ function flipSel() {
 function rotateSel() {
   const it = S.items.find((i) => i.uid === S.sel);
   if (!it || it.kind !== 'furniture') return;
-  if (!canBack(it.id)) return setMsg('↻ 뒷모습 그림 준비 중이에요 — 지금은 ↔️ 뒤집기만 돼요');
+  if (!canBack(it.id)) return setMsg('뒷모습 그림 준비 중이에요 — 지금은 뒤집기만 돼요');
   const r = ((it.flip ? 1 : 0) + (it.back ? 2 : 0) + 1) % 4;
   const test = { ...it, flip: r % 2 === 1, back: r >= 2 };
   if (!valid(test)) return setMsg('돌리면 자리가 겹쳐요');
@@ -1221,7 +1221,7 @@ function rotateSel() {
       if (backCh) [t.dx, t.dz] = [w - 1 - t.dx, d - 1 - t.dz]; // 뒤로 돌리면 위 소품도 반대편으로
     }
   });
-  setMsg(['↙️ 앞', '↘️ 앞 (뒤집기)', '↗️ 뒷모습', '↖️ 뒷모습 (뒤집기)'][r]);
+  setMsg(['앞', '앞 (뒤집기)', '뒷모습', '뒷모습 (뒤집기)'][r]);
 }
 function deleteSel() {
   if (!S.sel) return;
@@ -1237,7 +1237,7 @@ function undo() {
   S.sel = null;
   save();
   refreshPanel();
-  setMsg('↩️ 되돌림');
+  setMsg('되돌렸어요');
 }
 function bind() {
   cv.addEventListener('pointermove', (e) => {
@@ -1451,9 +1451,9 @@ function updateCtl(rect) {
   const key = it.uid + k + canBack(it.id);
   if (key !== ctlKey) {
     ctlKey = key;
-    const arrows = k === 'wall' ? [['left', '⬅️'], ['up', '⬆️'], ['down', '⬇️'], ['right', '➡️']] : [['nw', '↖️'], ['ne', '↗️'], ['sw', '↙️'], ['se', '↘️']];
+    const arrows = k === 'wall' ? [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']] : [['nw', '↖\uFE0E'], ['ne', '↗\uFE0E'], ['sw', '↙\uFE0E'], ['se', '↘\uFE0E']]; // 글자 화살표 (이모지 말고, 제작자 12/18)
     ctlEl.innerHTML = `<div class="r2c-arrows">${arrows.map(([d, i]) => `<button data-c="${d}" aria-label="옮기기 ${i}">${i}</button>`).join('')}</div>
-      <div class="r2c-acts"><button data-c="flip" aria-label="뒤집기"${NO_FLIP.has(it.id) ? ' class="dim" title="글자가 있어서 못 뒤집어요"' : ''}>↔️</button>${k === 'wall' || k === 'top' ? '' : `<button data-c="rot" aria-label="돌리기"${canBack(it.id) ? '' : ' class="dim" title="뒷모습 그림 준비 중"'}>↻</button>`}<button data-c="put" aria-label="소품함에 넣기">📦</button><button data-c="done" class="ok" aria-label="완료">✅</button></div>`;
+      <div class="r2c-acts"><button data-c="flip" aria-label="뒤집기"${NO_FLIP.has(it.id) ? ' class="dim" title="글자가 있어서 못 뒤집어요"' : ''}>뒤집기</button>${k === 'wall' || k === 'top' ? '' : `<button data-c="rot" aria-label="돌리기"${canBack(it.id) ? '' : ' class="dim" title="뒷모습 그림 준비 중"'}>돌리기</button>`}<button data-c="put" aria-label="소품함에 넣기">넣기</button><button data-c="done" class="ok" aria-label="완료">완료</button></div>`;
   }
   // 캔버스 좌표 → 화면 (물건 위쪽, 넘치면 아래)
   const sx = cv.clientWidth / VW, sy = cv.clientHeight / VH;
@@ -1516,7 +1516,7 @@ function refreshTut() {
   if (!el) return;
   const t = S.embed?.hint?.() || '';
   el.hidden = !t;
-  el.textContent = t ? '📌 ' + t : '';
+  el.textContent = t || '';
 }
 // ✨ 추천 자리에 한 번에 놓기 (기획 45 4-A-2 #2): 가진 것 중 아직 안 놓은 물건을 미리 정한 자리에 (없으면 빈자리) — 저장은 직접
 // 자리는 8칸 방 기준 (침대 0,0 · 러그 3,4 · 문은 오른쪽 벽). 막히면 autoPlace 가 가까운 빈자리를 찾음
@@ -1829,6 +1829,8 @@ const CSS = `
     #r2-act button:disabled{opacity:.4}
     #r2-reco{display:block;margin:6px 12px 0;width:calc(100% - 24px);padding:8px;border-radius:999px;border:2px dashed #ff8cc1;background:#fff;color:#e0287a;font:700 14px Jua,sans-serif}
     #r2-reco[hidden]{display:none}
+    #r2-side .r2-hic{width:26px;height:26px;object-fit:contain;vertical-align:-7px;margin-right:6px}
+    #r2-act .r2-bic{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:3px}
     #r2-tut{margin:6px 12px 0;padding:7px 10px;border-radius:12px;background:#fff0f6;border:2px solid #ff8cc1;color:#b0245f;font:700 13px/1.35 Jua,sans-serif}
     #r2-tut[hidden]{display:none}
     @media (hover:none) and (pointer:coarse){#r2-act kbd{display:none}}
@@ -1872,13 +1874,13 @@ async function build(standalone) {
   ctx = cv.getContext('2d');
   panel = document.createElement('div');
   panel.id = 'r2-side';
-  panel.innerHTML = `<div class="hd"><b>${standalone ? '🏠 2D 쿼터뷰 방 시험' : '🎨 방 꾸미기'}</b><div style="font-size:12px;color:#8a6a7a;margin-top:4px">${standalone ? '소품 고르고 방을 눌러 놓기 · 바닥 누르면 나나가 걸어가요' : '소품 고르고 방을 눌러 놓기 · 끌어서 옮기기 · 손님은 저장한 모습을 봐요'}</div></div>
+  panel.innerHTML = `<div class="hd"><b><img class="r2-hic" src="/icons/ui-home.webp" alt="" draggable="false">${standalone ? '2D 쿼터뷰 방 시험' : '방 꾸미기'}</b><div style="font-size:12px;color:#8a6a7a;margin-top:4px">${standalone ? '소품 고르고 방을 눌러 놓기 · 바닥 누르면 나나가 걸어가요' : '소품 고르고 방을 눌러 놓기 · 끌어서 옮기기 · 손님은 저장한 모습을 봐요'}</div></div>
     <div id="r2-tut" hidden></div>
     <button id="r2-reco" hidden>추천 자리에 한 번에 놓기</button>
     <div id="r2-tabs">${KINDS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>
     <div id="r2-list"></div>
     <div id="r2-sel"></div>
-    <div id="r2-act">${standalone ? '' : '<button id="r2-save" class="main">💾 저장</button><button id="r2-exit">나가기</button>'}<button id="r2-flip">↔️ 뒤집기<kbd> (F)</kbd></button><button id="r2-rot">↻ 돌리기<kbd> (R)</kbd></button><button id="r2-del">🗑️ 치우기<kbd> (Del)</kbd></button><button id="r2-undo">↩️ 되돌리기<kbd> (Ctrl+Z)</kbd></button>${standalone ? '<button id="r2-reset">처음 방으로</button>' : ''}</div>
+    <div id="r2-act">${standalone ? '' : '<button id="r2-save" class="main"><img class="r2-bic" src="/icons/ui-roomsave.webp" alt="" draggable="false">저장</button><button id="r2-exit">나가기</button>'}<button id="r2-flip">뒤집기<kbd> (F)</kbd></button><button id="r2-rot">돌리기<kbd> (R)</kbd></button><button id="r2-del">치우기<kbd> (Del)</kbd></button><button id="r2-undo">되돌리기<kbd> (Ctrl+Z)</kbd></button>${standalone ? '<button id="r2-reset">처음 방으로</button>' : ''}</div>
     <div id="r2-msg"></div>`;
   root.append(stage, panel);
   // 게임 위 레이어는 body 맨 앞 (뒤에 오는 HUD·창들이 모두 그 위에 보이게 — 3D 캔버스는 위치 없는 요소라 레이어 아래). 꾸미기 땐 HUD 위로(.edit)
@@ -1998,7 +2000,7 @@ export const room2d = {
       refreshPanel();
       return false;
     }
-    if (embed.trial) setMsg(S.trialHint || '✨ 체험 중 — 끌거나 화살표로 옮기고 ↔️·↻ 로 돌려 봐요 (저장은 구매 후에)');
+    if (embed.trial) setMsg(S.trialHint || '체험 중 — 끌거나 화살표로 옮기고 [뒤집기]·[돌리기]로 돌려 봐요 (저장은 구매 후에)');
     S.trialHint = null;
     refreshPanel();
     return true;
@@ -2072,7 +2074,7 @@ export async function roomSnapshot(people = []) {
   return { canvas: c, size: [VW, VH], cellToPx: (x, z) => iso(x, z), tile: TW() };
 }
 async function saveEdit() {
-  if (S.items.some((i) => i.trial)) return setMsg('✨ 체험 중인 물건이 있어서 저장할 수 없어요 — [구매하기]하거나 체험을 끝내요'), { ok: false };
+  if (S.items.some((i) => i.trial)) return setMsg('체험 중인 물건이 있어서 저장할 수 없어요 — [구매하기]하거나 체험을 끝내요'), { ok: false };
   const btn = panel.querySelector('#r2-save');
   btn.disabled = true;
   setMsg('저장하는 중…');
@@ -2081,8 +2083,8 @@ async function saveEdit() {
   btn.disabled = false;
   if (res?.ok) {
     S.dirty = false;
-    setMsg('💾 저장했어요 — 손님 화면에도 바로 보여요');
-  } else if (res?.conflict) setMsg('⚠️ 다른 기기에서 먼저 저장했어요. 나갔다가 다시 꾸며 주세요');
+    setMsg('저장했어요 — 손님 화면에도 바로 보여요');
+  } else if (res?.conflict) setMsg('다른 기기에서 먼저 저장했어요. 나갔다가 다시 꾸며 주세요');
   else setMsg(res?.message || '저장 못 했어요');
   return res;
 }

@@ -30,7 +30,9 @@ const CSS = `
 #map-view{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35)}
 #map-view .mv-box{display:flex;flex-direction:column;gap:8px;background:#fff7fb;border:3px solid #ff9ec4;border-radius:22px;padding:12px;width:min(560px,96vw);max-height:96vh;box-sizing:border-box}
 #map-view .mv-head{display:flex;align-items:center;justify-content:space-between}
-#map-view .mv-head b{font-size:18px;color:#e0307e}
+#map-view .mv-head b{font-size:18px;color:#e0307e;display:flex;align-items:center;gap:6px}
+#map-view .mv-hic{width:28px;height:28px;object-fit:contain}
+#map-view .mv-bic{width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:4px}
 #map-view canvas{width:100%;height:auto;max-height:66vh;aspect-ratio:1;object-fit:contain;border-radius:16px;background:#8fdcff;cursor:pointer;touch-action:manipulation}
 #map-view .mv-info{min-height:40px;display:flex;align-items:center;gap:8px;font-size:14px;color:#7a3a5a;background:#fff;border:2px dashed #ffc4dd;border-radius:14px;padding:6px 10px}
 #map-view .mv-info span{flex:1}
@@ -71,10 +73,10 @@ export class MapView {
     this.P = (x, z) => [ox + (x - mm.x0) * sc, oz + (z - mm.z0) * sc];
     const el = document.createElement('div');
     el.id = 'map-view';
-    el.innerHTML = `<div class="mv-box"><div class="mv-head"><b>${esc(map.emoji || '🗺️')} ${esc(map.name || '지도')}</b><button data-a="close">✕</button></div>
+    el.innerHTML = `<div class="mv-box"><div class="mv-head"><b><img class="mv-hic" src="/icons/ui-map.webp" alt="" draggable="false">${esc(map.name || '지도')}</b><button data-a="close">✕</button></div>
       <canvas width="${SIZE}" height="${SIZE}"></canvas>
-      <div class="mv-info"><span>가고 싶은 가게나 사람을 눌러 봐요 💖</span></div>
-      <div class="mv-act"><button data-a="world">🌍 다른 맵으로</button><button data-a="close">닫기</button></div></div>`;
+      <div class="mv-info"><span>가고 싶은 가게나 사람을 눌러 봐요</span></div>
+      <div class="mv-act"><button data-a="world">다른 맵으로</button><button data-a="close">닫기</button></div></div>`;
     document.body.appendChild(el);
     this.el = el;
     this.cv = el.querySelector('canvas');
@@ -125,8 +127,8 @@ export class MapView {
     this.sel = best;
     const info = this.el.querySelector('.mv-info');
     info.innerHTML = best
-      ? `<span><b>${esc(best.label)}</b></span><button class="main" data-a="go">🧭 길 안내</button>`
-      : '<span>가고 싶은 가게나 사람을 눌러 봐요 💖</span>';
+      ? `<span><b>${esc(best.label)}</b></span><button class="main" data-a="go"><img class="mv-bic" src="/icons/ui-move.webp" alt="" draggable="false">길 안내</button>`
+      : '<span>가고 싶은 가게나 사람을 눌러 봐요</span>';
     this.draw();
   }
 

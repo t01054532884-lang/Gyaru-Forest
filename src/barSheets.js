@@ -5,12 +5,14 @@ import { esc } from './phoneKit.js';
 import { on } from './features.js';
 import { openStoryBrowse } from './storyBrowse.js'; // 👀 스토리 구경하기 (제작자 12/14)
 
-function openSheet(game, { title, items, note = '' }) {
+// icon · it.img: 그림 아이콘 이름 (public/icons/<이름>.webp) — 있으면 이모지 대신 그림 (제작자 12/18)
+const art = (n) => `<img class="bs-art" src="/icons/${n}.webp" alt="" draggable="false">`;
+function openSheet(game, { title, items, note = '', icon = '' }) {
   document.querySelector('.bar-sheet-bg')?.remove();
   const el = document.createElement('div');
   el.className = 'bar-sheet-bg';
-  el.innerHTML = `<div class="bar-sheet" role="dialog" aria-label="${esc(title)}"><div class="bar-sheet-title">${esc(title)}</div>
-    <div class="bar-sheet-grid">${items.map((it, i) => `<button data-i="${i}"${it.tut ? ` data-tut="${it.tut}"` : ''} class="${it.soon ? 'soon' : ''}"><span class="ic">${it.ic}</span><b>${esc(it.label)}</b><small>${esc(it.sub || '')}</small></button>`).join('')}</div>
+  el.innerHTML = `<div class="bar-sheet" role="dialog" aria-label="${esc(title)}"><div class="bar-sheet-title">${icon ? art(icon) : ''}${esc(title)}</div>
+    <div class="bar-sheet-grid">${items.map((it, i) => `<button data-i="${i}"${it.tut ? ` data-tut="${it.tut}"` : ''} class="${it.soon ? 'soon' : ''}"><span class="ic">${it.img ? art(it.img) : it.ic}</span><b>${esc(it.label)}</b><small>${esc(it.sub || '')}</small></button>`).join('')}</div>
     ${note ? `<p class="bar-sheet-note">${esc(note)}</p>` : ''}<button class="bar-sheet-x">닫기</button></div>`;
   const close = () => {
     el.remove();
@@ -39,12 +41,13 @@ function openSheet(game, { title, items, note = '' }) {
 export function openVillageSheet(game) {
   const inVillage = game.mapId !== 'room';
   openSheet(game, {
-    title: '🏘️ 빌리지',
+    title: '빌리지',
+    icon: 'ui-village',
     items: [
-      { tut: 'village.go', ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '갸루 빌리지 거리로', fn: () => (inVillage ? game.toast('🏘️ 지금 마을에 있어요') : game.goVillage()) },
-      { tut: 'village.visit', ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
-      { tut: 'village.feed', ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', fn: () => game.feed.openFeed() },
-      { tut: 'village.month', ic: '🏆', label: '이달의 룸', sub: '이번 달 인기 방', fn: () => game.feed.openMonthRoom() },
+      { tut: 'village.go', img: 'ui-walk', ic: '🚶', label: '마을 가기', sub: inVillage ? '지금 마을에 있어요' : '갸루 빌리지 거리로', fn: () => (inVillage ? game.toast('지금 마을에 있어요') : game.goVillage()) },
+      { tut: 'village.visit', img: 'ui-neighbors', ic: '💞', label: '이웃 둘러보기', sub: '이웃 방 구경 가기', fn: () => (game.needNick ? game.nickUI.open() : game.openVisit()) },
+      { tut: 'village.feed', img: 'ui-news', ic: '📰', label: '새 소식', sub: '친구·모임 새 기록', fn: () => game.feed.openFeed() },
+      { tut: 'village.month', img: 'ui-monthroom', ic: '🏆', label: '이달의 룸', sub: '이번 달 인기 방', fn: () => game.feed.openMonthRoom() },
     ],
   });
 }
