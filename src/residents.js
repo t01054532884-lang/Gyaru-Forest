@@ -177,11 +177,12 @@ function badgeTags(res) {
       if (!c) continue;
       const ctx = c.getContext('2d');
       const font = '"Jua", "Malgun Gothic", sans-serif';
-      const text = n.def.tagName, sub = n.def.role || '';
+      const text = n.def.tagName, sub = (n.def.sub ? n.def.sub() : n.def.role) || ''; // 47번 벨라 = 판마다 (centerNpc shopSub)
       const H = 156, W = Math.round((H * img.naturalWidth) / img.naturalHeight), x = (512 - W) / 2;
       ctx.clearRect(0, 0, 512, 160);
       ctx.drawImage(img, x, 2, W, H);
-      const cx = x + W * 0.585, room = W * 0.68; // 글자 자리 = 호피 칸 오른쪽 분홍 칸
+      // 글자 자리 = 리본(왼쪽 위 ~0.33W) 오른쪽 분홍 칸 0.34W~0.92W — 긴 이름('갸루 상점 · 벨라')이 리본에 덮이던 것 (12/18)
+      const cx = x + W * 0.63, room = W * 0.56;
       const fit = (px, str) => {
         ctx.font = `${px}px ${font}`;
         const k = Math.min(1, room / ctx.measureText(str).width);
