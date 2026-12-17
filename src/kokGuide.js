@@ -12,7 +12,11 @@ const STYLE = `
 .kok-blk{position:fixed;z-index:60;background:rgba(0,0,0,.45);touch-action:none}
 #kok-ring{position:fixed;z-index:61;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 6px #ff4fa0,0 0 18px 6px rgba(255,79,160,.7);animation:kokRing 1.2s ease-in-out infinite}
 @keyframes kokRing{50%{box-shadow:0 0 0 3px #fff,0 0 0 9px #ff8ac4,0 0 26px 10px rgba(255,79,160,.45)}}
-#kok-finger{position:fixed;z-index:62;pointer-events:none;font-size:40px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:kokTap .8s ease-in-out infinite}
+#kok-finger{position:fixed;z-index:62;pointer-events:none;width:44px;height:44px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:kokTap .8s ease-in-out infinite}
+#kok-finger img{width:100%;height:100%;object-fit:contain;display:block}
+#kok-finger.down img{transform:scaleY(-1)}
+#kok-finger .ar{display:block;width:0;height:0;margin:6px auto 0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:28px solid #ff3d9a;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 2px #fff)}
+#kok-finger.down .ar{transform:scaleY(-1)}
 #kok-finger.down{animation-name:kokTapDown}
 @keyframes kokTap{50%{transform:translateY(-10px) scale(.92)}}
 @keyframes kokTapDown{50%{transform:translateY(10px) scale(.92)}}
@@ -35,7 +39,7 @@ const STYLE = `
 #kok-goal button.main{background:#ff4fa0;color:#fff}
 #kok-goal .kg-menu{margin-top:6px;display:flex;flex-direction:column;gap:4px}
 `;
-const PRAISE = ['꺄 완전 잘했어 💖', '센스 미쳤다 ✨', '역시 갸루 재능 있어~', '오케이 완벽!'];
+const PRAISE = ['꺄 완전 잘했어!', '센스 미쳤다!', '역시 갸루 재능 있어~', '오케이 완벽!'];
 
 export class KokGuide {
   constructor(game) {
@@ -110,8 +114,11 @@ export class KokGuide {
       }
     }
     this.ring = add('', { id: 'kok-ring' });
-    this.finger = add('👆', { id: 'kok-finger' });
-    this.bub = add(`<div class="kb-face"><canvas width="512" height="768"></canvas></div><div class="kb-main"><div class="kb-name">🎀 에리카 · 공식 운영자</div><div class="kb-text">${esc(o.text || '')}</div>
+    this.finger = add('<img src="/icons/kok-finger.webp" alt="" draggable="false" />', { id: 'kok-finger' }); // 45a C1 갸루 손가락 (없으면 화살표)
+    const fi = this.finger.querySelector('img');
+    fi.onerror = () => fi.replaceWith(Object.assign(document.createElement('i'), { className: 'ar' }));
+    if (fi.complete && !fi.naturalWidth) fi.onerror(); // 이미 실패해 캐시된 경우
+    this.bub = add(`<div class="kb-face"><canvas width="512" height="768"></canvas></div><div class="kb-main"><div class="kb-name">에리카 · 공식 운영자</div><div class="kb-text">${esc(o.text || '')}</div>
       <div class="kb-foot"><span>${o.step ? `${o.step}/${o.total || '?'}` : ''}</span>${o.onSkip !== null ? '<button data-k="skip">건너뛰기 ›</button>' : ''}</div></div>`, { id: 'kok-bub' });
     this.bub.onclick = (e) => {
       if (e.target.closest('[data-k=skip]')) this.skip();
@@ -143,7 +150,6 @@ export class KokGuide {
     Object.assign(this.ring.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
     // 손가락: 대상이 화면 아래쪽이면 위에서 👇, 위쪽이면 아래에서 👆
     const low = y + h / 2 > H * 0.55;
-    this.finger.textContent = low ? '👇' : '👆';
     this.finger.classList.toggle('down', low);
     Object.assign(this.finger.style, { left: `${x + w / 2 - 20}px`, top: low ? `${y - 50}px` : `${y + h + 6}px` });
     // 말풍선: 대상 반대쪽
@@ -186,20 +192,20 @@ export class KokGuide {
     g.id = 'kok-goal';
     if (qb?.height) g.style.setProperty('--kok-goal-top', `${Math.round(qb.bottom + 6)}px`);
     g.innerHTML = `${o.step ? `${o.step}/${o.total || '?'} ` : ''}${esc(o.text || '')}
-      <div class="kg-row"><button class="main" data-k="show">📍 보여 줘</button>${o.onSkip !== null ? '<button data-k="skip">건너뛰기</button>' : ''}<button data-k="more">⋯</button></div>`;
+      <div class="kg-row"><button class="main" data-k="show">보여 줘</button>${o.onSkip !== null ? '<button data-k="skip">건너뛰기</button>' : ''}<button data-k="more">⋯</button></div>`;
     g.onclick = (e) => {
       const k = e.target.closest('[data-k]')?.dataset.k;
       if (k === 'show') return this.reshow();
       if (k === 'skip') return this.skip();
       if (k === 'more') {
         if (g.querySelector('.kg-menu')) return g.querySelector('.kg-menu').remove();
-        g.insertAdjacentHTML('beforeend', '<div class="kg-menu"><button data-k="quit">🚪 튜토리얼 그만하기</button></div>');
+        g.insertAdjacentHTML('beforeend', '<div class="kg-menu"><button data-k="quit">튜토리얼 그만하기</button></div>');
       }
       if (k === 'quit') {
         const f = o.onQuit;
         this.hide();
         f?.();
-        this.game.toast?.('나중에 ? 버튼에서 다시 볼 수 있어요 💗');
+        this.game.toast?.('나중에 ? 버튼에서 다시 볼 수 있어요');
       }
     };
     document.body.appendChild(g);

@@ -8,7 +8,7 @@ import { buildAvatar } from './avatar.js';
 import { renderDoll } from './paperdoll.js';
 import { isWinter } from './winter.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { TUT_DONE, GRAD_GIFT } from './tutorial.js';
+import { TUT_DONE } from './tutorial.js';
 import { isOnline } from './eco.js';
 
 const MK = {
@@ -28,32 +28,33 @@ const LOOKS = {
 };
 // 도시 마을 자리 (world.js CITY: 분수 -7,15 · 스폰 = 모모 동상 앞 -4.9,9.6 · 트리 = 분수 왼쪽 뒤 · 갸루 대로 |x|<3)
 export const RESIDENTS = [
-  { id: 'res_yuna', key: 'yuna', name: '유나', style: '히메 갸루', home: [-4.6, 0, 16.4], wander: 2.2, lines: ['오늘 분수 앞 조명 완전 예쁘지 않아? ✨', '블랙에 실버 하나면 끝이야 🖤', '체인 백은 진리… 뭐든 다 어울려'] },
-  { id: 'res_chika', key: 'chika', name: '치카', style: '호피 갸루', home: [0.6, 0, 3.2], wander: 3.2, lines: ['이 호피 티 오늘 새로 샀어~ 🐆', '데님 미니엔 양털 부츠가 국룰!', '갸루 대로는 걸을 때마다 런웨이야 💅'] },
-  { id: 'res_momo', key: 'momo', name: '모모', style: '핑크 Y2K', home: [-3.2, 0, 10.8], wander: 1.6, greeter: true, lines: ['어서 와~ 갸루 빌리지 처음이지? 💗', '핑크는 많을수록 좋아 🎀', '하트 미니백 완전 Y2K 감성이지?'] },
-  { id: 'res_ria', key: 'ria', name: '리아', style: '겨울 갸루', home: [-9.2, 0, 12.6], wander: 1.4, lines: isWinter() ? ['크리스마스엔 블랙 산타가 진리 🖤🎅', '트리 앞에서 소원 빌었어? 🎄', '퍼 코트 하나면 눈 와도 안 추워~'] : ['시즌 바뀌면 나도 옷 바꿔 입어 ✨', '하이 포니는 활동하기 딱이야!', '핫핑크 집업 완전 내 최애'] },
+  { id: 'res_yuna', key: 'yuna', name: '유나', style: '히메 갸루', home: [-4.6, 0, 16.4], wander: 2.2, lines: ['오늘 분수 앞 조명 완전 예쁘지 않아?', '블랙에 실버 하나면 끝이야', '체인 백은 진리… 뭐든 다 어울려'] },
+  { id: 'res_chika', key: 'chika', name: '치카', style: '호피 갸루', home: [0.6, 0, 3.2], wander: 3.2, lines: ['이 호피 티 오늘 새로 샀어~', '데님 미니엔 양털 부츠가 국룰!', '갸루 대로는 걸을 때마다 런웨이야'] },
+  { id: 'res_momo', key: 'momo', name: '모모', style: '핑크 Y2K', home: [-3.2, 0, 10.8], wander: 1.6, greeter: true, lines: ['어서 와~ 갸루 빌리지 처음이지?', '핑크는 많을수록 좋아', '하트 미니백 완전 Y2K 감성이지?'] },
+  { id: 'res_ria', key: 'ria', name: '리아', style: '겨울 갸루', home: [-9.2, 0, 12.6], wander: 1.4, lines: isWinter() ? ['크리스마스엔 블랙 산타가 진리', '트리 앞에서 소원 빌었어?', '퍼 코트 하나면 눈 와도 안 추워~'] : ['시즌 바뀌면 나도 옷 바꿔 입어', '하이 포니는 활동하기 딱이야!', '핫핑크 집업 완전 내 최애'] },
 ];
 const TIPS = [
-  '👗 미나 꾸미기샵에선 사기 전에 입어 볼 수 있어!',
-  '🌷 가든에서 꽃 키워서 납품하면 코인이 쏠쏠해 💰',
-  '💄 세라 메이크업샵 첫 눈썹은 무료래~',
-  '🗺️ 오른쪽 위 지도를 누르면 가게랑 사람이 다 보여',
-  '🎀 이웃 방 구경 가면 꾸미기 아이디어가 막 떠올라!',
-  '📱 폰 → 🎀 공식 갸루 앱에서 에리카 코디도 볼 수 있어',
+  '미나 꾸미기샵에선 사기 전에 입어 볼 수 있어!',
+  '가든에서 꽃 키워서 납품하면 코인이 쏠쏠해 💰',
+  '세라 메이크업샵 첫 눈썹은 무료래~',
+  '오른쪽 위 지도를 누르면 가게랑 사람이 다 보여',
+  '이웃 방 구경 가면 꾸미기 아이디어가 막 떠올라!',
+  '폰 → 공식 갸루 앱에서 에리카 코디도 볼 수 있어',
 ];
 export const isResident = (def) => !!def?.resident;
-export const residentDefs = () => RESIDENTS.map((r) => ({ ...r, resident: true, tagName: `🏠 주민 · ${r.name}`, role: r.style, look: LOOKS[r.key] }));
+export const residentDefs = () => RESIDENTS.map((r) => ({ ...r, resident: true, tagName: `주민 · ${r.name}`, role: r.style, look: LOOKS[r.key] }));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // 👋 말 걸기 (dialogue.js talkTo → 여기)
 export function residentTalk(npc, game, msg) {
   const r = npc.def;
+  game.kok?.hide(); // 👆 콕 가이드 말풍선이 대화 창을 가리지 않게
   if (r.greeter && canGraduate(game)) return graduation(game);
-  game.ui.dialog(`🏠 ${r.name}`, msg || pick(r.lines), [
-    { label: '👋 인사', fn: () => residentTalk(npc, game, `${pick(['반가워~ 💗', '안녕안녕! 오늘 코디 귀엽다 ✨', '하이~ 같이 놀자 🎀'])}\n(${r.name}는 빌리지에 사는 주민이에요)`) },
-    { label: '💡 팁', fn: () => residentTalk(npc, game, pick(TIPS)) },
-    { label: '📸 같이 찍기', fn: () => { game.endTalk(); photoWith(game, r); } },
-    { label: '👗 코디 보기', fn: () => { game.endTalk(); openLook(game, r); } },
+  game.ui.dialog(`주민 · ${r.name}`, msg || pick(r.lines), [
+    { label: '인사', fn: () => residentTalk(npc, game, `${pick(['반가워~', '안녕안녕! 오늘 코디 귀엽다!', '하이~ 같이 놀자!'])}\n(${r.name}는 빌리지에 사는 주민이에요)`) },
+    { label: '팁', fn: () => residentTalk(npc, game, pick(TIPS)) },
+    { label: '같이 찍기', fn: () => { game.endTalk(); photoWith(game, r); } },
+    { label: '코디 보기', fn: () => { game.endTalk(); openLook(game, r); } },
   ], { grid: true });
 }
 export function openLook(game, r) {
@@ -75,7 +76,7 @@ async function photoWith(game, r) {
   c.fillStyle = g;
   c.fillRect(0, 0, W, H);
   c.font = '64px sans-serif';
-  for (let i = 0; i < 14; i++) c.fillText(pick(['💖', '✨', '🎀', '⭐', '🌸']), (i * 137) % W, 80 + ((i * 251) % (H - 120)));
+  for (let i = 0; i < 14; i++) heart(c, (i * 137) % W, 80 + ((i * 251) % (H - 120)), 14 + (i % 3) * 8, ['#ff3d9a', '#ffffff', '#2b2230'][i % 3]); // 장식 하트 (이모지 ✕)
   const doll = async (look, x) => {
     const d = document.createElement('canvas');
     d.width = 1024;
@@ -90,16 +91,16 @@ async function photoWith(game, r) {
   c.fillStyle = '#e0287a';
   c.font = 'bold 44px Jua, sans-serif';
   c.textAlign = 'center';
-  c.fillText(`${game.state.name || '나'} 💗 ${r.name}`, W / 2, H - 88);
+  c.fillText(`${game.state.name || '나'} × ${r.name}`, W / 2, H - 88);
   c.font = '30px Jua, sans-serif';
   c.fillStyle = '#8a6a7a';
-  c.fillText('갸루 빌리지에서 📸', W / 2, H - 40);
+  c.fillText('갸루 빌리지에서', W / 2, H - 40);
   const url = cv.toDataURL('image/jpeg', 0.86);
   const el = document.createElement('div');
   el.id = 'res-photo';
   el.style.cssText = 'position:fixed;inset:0;z-index:99970;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(60,20,50,.6);font-family:Jua,sans-serif';
   el.innerHTML = `<img src="${url}" alt="같이 찍은 사진" style="width:min(80vw,360px);border-radius:18px;box-shadow:0 0 0 4px #fff,0 8px 24px rgba(0,0,0,.3)" />
-    <div style="display:flex;gap:8px"><button data-a="save" style="border:0;border-radius:999px;padding:10px 18px;background:#ff4fa0;color:#fff;font:700 16px Jua,sans-serif">📱 폰에 저장</button><button data-a="x" style="border:0;border-radius:999px;padding:10px 18px;background:#fff;color:#c0306e;font:700 16px Jua,sans-serif">닫기</button></div>`;
+    <div style="display:flex;gap:8px"><button data-a="save" style="border:0;border-radius:999px;padding:10px 18px;background:#ff4fa0;color:#fff;font:700 16px Jua,sans-serif">폰에 저장</button><button data-a="x" style="border:0;border-radius:999px;padding:10px 18px;background:#fff;color:#c0306e;font:700 16px Jua,sans-serif">닫기</button></div>`;
   document.body.appendChild(el);
   el.onclick = (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
@@ -108,7 +109,7 @@ async function photoWith(game, r) {
       l.download = `gyaru-village-${r.key}.jpg`;
       l.href = url;
       l.click();
-      game.toast('📱 내려받았어요');
+      game.toast('내려받았어요');
     }
     if (a === 'x' || e.target === el) el.remove();
   };
@@ -118,42 +119,46 @@ async function photoWith(game, r) {
 //   튜토리얼 ④ 차례이거나, ④를 건너뛰었지만 아직 못 받았을 때 (gradPending) — 받으면 gradGot
 export const canGraduate = (game) => !game.state.gradGot && (game.state.tut === 9 || (game.state.tut >= TUT_DONE && !!game.state.gradPending));
 async function graduation(game) {
-  const done = () => {
-    if (game.state.tut === 9) game.tutEvent('graduate');
-  };
   game.mode = 'dialog';
-  game.ui.dialog('🏠 모모', '첫 10분 다 했다! 완전 잘했어 💗\n이거 졸업 선물이야 🎁 열어 봐!', [
-    { label: '🎁 열기', fn: async () => {
+  game.ui.dialog('주민 · 모모', '첫 10분 다 했다! 완전 잘했어\n이거 졸업 선물이야. 열어 봐!', [
+    { label: '열기', fn: async () => {
       game.endTalk();
       game.mode = 'dialog';
       const { showGiftBox } = await import('./giftBox.js');
-      await showGiftBox({ title: '🎓 졸업 선물 · 모모', items: [{ emoji: '💰', name: `코인 ${GRAD_GIFT.coins}` }, { emoji: '🧪', name: `영양제 ${GRAD_GIFT.boosts}` }, { emoji: '👗', name: '옷 1개 고르기' }], button: '👗 옷 고르러 가기' });
-      game.mode = 'dialog';
-      game.ui.dialog('🏠 모모', '셋 중에 하나 골라! 상점에도 있는 옷이야 💗', GRAD_GIFT.pick.map(([id, color, label]) => ({ label, fn: () => { game.endTalk(); claimGrad(game, id, color, label, done); } })));
+      await showGiftBox({ title: '졸업 선물 · 모모', items: [{ img: '/ui/ui-coin.png', alt: '코인', name: '코인' }, { img: '/icons/ui-boost.webp', alt: '영양제', name: '영양제' }, { img: '/icons/ui-newcloth.webp', alt: '옷', name: '옷 1개 고르기' }], button: '옷 고르러 가기' });
+      game.mode = 'play';
+      giveGrad(game);
     } },
     ...(game.state.tut === 9 ? [{ label: '건너뛰기', fn: () => { game.endTalk(); game.tutSkip(); } }] : [{ label: '나중에', fn: () => game.endTalk() }]),
   ]);
 }
-async function claimGrad(game, id, color, label, done) {
-  // 서버: 1팀 game.claimGraduation(id, color) = claim_first('tutorial_done') + 고른 옷 → { ok } / { error } (나오기 전엔 아래 안내)
-  if (!isOnline(game)) {
-    game.state.gradPending = true;
+// 서버 지급 = 1팀 game.graduationGift (옷 고르기 창 → claim_graduation). 받았으면 claims 'first:tutorial_done'
+function giveGrad(game) {
+  const s = game.state;
+  const after = () => {
+    const got = !!game.claims?.['first:tutorial_done'];
+    s.gradGot = got;
+    s.gradPending = !got;
     game.changed();
-    done();
-    return game.toast('✏️ 닉네임을 정하면 모모한테 졸업 선물을 받을 수 있어요 (모모한테 다시 말 걸기)');
-  }
-  const r = game.claimGraduation ? await game.claimGraduation(id, color).catch(() => ({ error: 'net' })) : { error: 'not_ready' };
-  if (r?.error && r.error !== 'already') {
-    game.state.gradPending = true;
-    game.changed();
-    done();
-    return game.toast(r.error === 'not_ready' ? '🎁 졸업 선물 준비 중이에요 — 조금 뒤 모모한테 다시 말 걸어 줘!' : '🎁 선물을 받지 못했어요 — 모모한테 다시 말 걸어 봐요');
-  }
-  game.state.gradGot = true;
-  game.state.gradPending = false;
-  game.changed();
-  game.toast(r?.error === 'already' ? '🎁 졸업 선물은 이미 받았어요' : `🎉 졸업 선물! 💰${GRAD_GIFT.coins} · 🧪${GRAD_GIFT.boosts} · ${label} — 👗 옷장에서 입어 봐`);
-  done();
+    if (!got) game.toast(isOnline(game) ? '졸업 선물은 조금 뒤에 모모한테 다시 받아 줘' : '닉네임을 정하면 모모한테 졸업 선물을 받을 수 있어요');
+    if (s.tut === 9) game.tutEvent('graduate');
+  };
+  if (!game.graduationGift) return after();
+  game.graduationGift(after);
+}
+
+function heart(c, x, y, s, col) {
+  c.save();
+  c.translate(x, y);
+  c.scale(s / 16, s / 16);
+  c.beginPath();
+  c.moveTo(0, 5);
+  c.bezierCurveTo(-14, -5, -6, -16, 0, -8);
+  c.bezierCurveTo(6, -16, 14, -5, 0, 5);
+  c.fillStyle = col;
+  c.globalAlpha = 0.7;
+  c.fill();
+  c.restore();
 }
 
 // 서버 주간 코디 (catalog_meta 'resident_looks') + 혼잡하면 2명만

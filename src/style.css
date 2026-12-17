@@ -907,6 +907,8 @@ body.dialog-open #chat, body.dialog-open #checklist, body.dialog-open #quest, bo
 #checklist .ck-row { display: none; width: 100%; text-align: left; border: none; background: #fff; border-radius: 10px; padding: 6px 8px; margin-top: 4px; font-size: 13px; }
 #checklist.open .ck-row { display: block; }
 #checklist .ck-row.done { opacity: 0.55; }
+#checklist .ck-box { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border: 2px solid #ff8cc1; border-radius: 4px; background: #fff; } /* 45번: 이모지 ✅⬜ 대신 */
+#checklist .ck-row.done .ck-box { background: #ff3d9a; border-color: #ff3d9a; box-shadow: inset 0 0 0 2px #fff; }
 #checklist .ck-coin { color: #d68a00; font-size: 12px; white-space: nowrap; } /* 45번: 보상 💰 숫자 (2팀) */
 body.decor-open #checklist, body.photo-open #checklist, body.closet-open #checklist, body.bag-open #checklist, body.makeup-open #checklist { display: none; }
 @media (max-width: 760px) { #checklist { top: auto; bottom: 200px; width: 220px; } }

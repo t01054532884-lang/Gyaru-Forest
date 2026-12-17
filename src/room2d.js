@@ -1547,7 +1547,7 @@ function recoPlace() {
   S.sel = null;
   refreshPanel();
   refreshTut();
-  setMsg(`✨ ${n}개 놓았어요 — 마음에 안 들면 끌어서 옮기고 [💾 저장]`);
+  setMsg(`${n}개 놓았어요 — 마음에 안 들면 끌어서 옮기고 [저장]`);
 }
 // 남은 개수 (꾸미기: 가진 수 − 놓은 수)
 const left = (id) => (S.embed?.owned?.[id] || 0) - S.items.filter((i) => i.id === id).length;
@@ -1862,7 +1862,7 @@ async function build(standalone) {
   panel.id = 'r2-side';
   panel.innerHTML = `<div class="hd"><b>${standalone ? '🏠 2D 쿼터뷰 방 시험' : '🎨 방 꾸미기'}</b><div style="font-size:12px;color:#8a6a7a;margin-top:4px">${standalone ? '소품 고르고 방을 눌러 놓기 · 바닥 누르면 나나가 걸어가요' : '소품 고르고 방을 눌러 놓기 · 끌어서 옮기기 · 손님은 저장한 모습을 봐요'}</div></div>
     <div id="r2-tut" hidden></div>
-    <button id="r2-reco" hidden>✨ 추천 자리에 한 번에 놓기</button>
+    <button id="r2-reco" hidden>추천 자리에 한 번에 놓기</button>
     <div id="r2-tabs">${KINDS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>
     <div id="r2-list"></div>
     <div id="r2-sel"></div>

@@ -217,7 +217,7 @@ export class PhotoMode {
     }
     // 저장하면 창을 닫고 알려 줌 (12/17 둘러보기: 저장 뒤 창이 그대로라 나갈 곳을 못 찾음)
     this.close();
-    this.game.toast?.('💾 저장했어요! 📱 폰 → 🖼️ 사진첩에서 다시 볼 수 있어요');
+    this.game.toast?.('저장했어요! 폰 → 사진첩에서 다시 볼 수 있어요');
     this.onSaved?.();
   }
 

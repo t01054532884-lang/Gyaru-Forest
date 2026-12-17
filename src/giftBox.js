@@ -1,11 +1,13 @@
 // 🎁 선물 상자 여는 연출 (기획 45 4-A-2 #1 — 튜토리얼 ① 선물 3개 · ④ 졸업 선물 같이 씀) · 2팀
 // 흔들 → 뚜껑 펑 → 받은 물건 그림 카드 → [받기]
-// showGiftBox({ title, items: [{ name, img? , emoji? }], button?, note? }) → Promise (받기 누르면 끝)
+// showGiftBox({ title, items: [{ name, img? }], button?, note? }) → Promise (받기 누르면 끝)
+// 화면 글·그림에 이모지 ✕ (제작자 12/18) — 상자 = 45a B1/B2 그림 (아직 없으면 방 소품 '선물 더미' 그림), 반짝이 = B4 (없으면 CSS 하트·점)
 const CSS = `
 #giftbox{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;background:rgba(60,20,50,.55);backdrop-filter:blur(3px);font-family:Jua,sans-serif}
 #giftbox .gb-card{width:min(92vw,380px);padding:18px 16px 16px;border-radius:26px;background:#fff8fb;border:3px solid #ff8cc1;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center}
 #giftbox .gb-title{color:#e0287a;font-size:20px;margin-bottom:6px}
-#giftbox .gb-box{position:relative;width:120px;height:120px;margin:10px auto 4px;font-size:92px;line-height:120px;cursor:pointer;animation:gbShake .5s ease-in-out infinite}
+#giftbox .gb-box{position:relative;width:140px;height:140px;margin:10px auto 4px;cursor:pointer;animation:gbShake .5s ease-in-out infinite}
+#giftbox .gb-box img.bx{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 4px 6px rgba(120,40,90,.3))}
 #giftbox .gb-box.open{animation:gbPop .35s ease-out forwards}
 #giftbox .gb-tap{color:#8a6a7a;font-size:14px}
 #giftbox .gb-items{display:none;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 10px}
@@ -13,13 +15,15 @@ const CSS = `
 #giftbox.opened .gb-box,#giftbox.opened .gb-tap{display:none}
 #giftbox .gb-it{width:96px;padding:8px 4px 6px;border-radius:16px;background:#fff;border:2px solid #ffc2dd;opacity:0;transform:scale(.4);animation:gbIn .4s ease-out forwards}
 #giftbox .gb-it img{width:70px;height:70px;object-fit:contain;display:block;margin:0 auto}
-#giftbox .gb-it .em{font-size:48px;line-height:70px;height:70px}
+#giftbox .gb-it .em{height:70px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#e0287a}
 #giftbox .gb-it span{display:block;font-size:13px;color:#5a3a4a;margin-top:4px;word-break:keep-all}
 #giftbox .gb-note{font-size:13px;color:#8a6a7a;margin-bottom:10px;white-space:pre-line}
 #giftbox .gb-ok{display:none;width:100%;padding:12px;border:0;border-radius:999px;background:#ff4fa0;color:#fff;font:700 17px Jua,sans-serif}
 #giftbox.opened .gb-ok{display:block}
-#giftbox .gb-burst{position:absolute;inset:-30px;pointer-events:none;font-size:26px}
-#giftbox .gb-burst i{position:absolute;left:50%;top:50%;font-style:normal;animation:gbFly .7s ease-out forwards}
+#giftbox .gb-burst{position:absolute;inset:-30px;pointer-events:none}
+#giftbox .gb-burst i{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:var(--c);animation:gbFly .7s ease-out forwards}
+#giftbox .gb-burst img{position:absolute;left:50%;top:50%;width:300px;margin:-150px 0 0 -150px;animation:gbConf .8s ease-out forwards}
+@keyframes gbConf{from{transform:scale(.3);opacity:1}to{transform:scale(1.2);opacity:0}}
 @keyframes gbShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 @keyframes gbPop{60%{transform:scale(1.35)}100%{transform:scale(0);opacity:0}}
 @keyframes gbIn{to{opacity:1;transform:scale(1)}}
@@ -29,7 +33,7 @@ const CSS = `
 let styled = false;
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function showGiftBox({ title = '🎁 선물', items = [], button = '🎁 받기', note = '' } = {}) {
+export function showGiftBox({ title = '선물', items = [], button = '받기', note = '' } = {}) {
   if (!styled) {
     styled = true;
     document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
@@ -40,23 +44,32 @@ export function showGiftBox({ title = '🎁 선물', items = [], button = '🎁 
     el.id = 'giftbox';
     el.innerHTML = `<div class="gb-card">
       <div class="gb-title">${esc(title)}</div>
-      <div class="gb-box" role="button" aria-label="선물 상자 열기">🎁<div class="gb-burst"></div></div>
-      <div class="gb-tap">상자를 눌러 열어 봐! 💗</div>
-      <div class="gb-items">${items.map((it, i) => `<div class="gb-it" style="animation-delay:${0.15 + i * 0.12}s">${it.img ? `<img src="${esc(it.img)}" alt="" />` : `<div class="em">${esc(it.emoji || '🎀')}</div>`}<span>${esc(it.name)}</span></div>`).join('')}</div>
+      <div class="gb-box" role="button" aria-label="선물 상자 열기"><img class="bx" src="/icons/gift-box-closed.webp" alt="" draggable="false" /><div class="gb-burst"></div></div>
+      <div class="gb-tap">상자를 눌러 열어 봐!</div>
+      <div class="gb-items">${items.map((it, i) => `<div class="gb-it" style="animation-delay:${0.15 + i * 0.12}s">${it.img ? `<img src="${esc(it.img)}" alt="" data-alt="${esc(it.alt || '')}" />` : `<div class="em">${esc(it.alt || '')}</div>`}<span>${esc(it.name)}</span></div>`).join('')}</div>
       ${note ? `<div class="gb-note">${esc(note)}</div>` : ''}
       <button class="gb-ok">${esc(button)}</button>
     </div>`;
     document.body.appendChild(el);
     const box = el.querySelector('.gb-box');
+    const bx = box.querySelector('img.bx');
+    const noBox = () => { bx.onerror = null; bx.src = '/room2d/props/gift_pile.webp'; }; // B1 그림 전엔 방 소품 '선물 더미'
+    bx.onerror = noBox;
+    if (bx.complete && !bx.naturalWidth) noBox(); // 이미 실패한 채로 캐시돼 있으면 error 가 안 옴
+    el.querySelectorAll('.gb-it img').forEach((i) => (i.onerror = () => i.replaceWith(Object.assign(document.createElement('div'), { className: 'em', textContent: i.dataset.alt || '' })))); // 그림 없으면 글자
     let opened = false;
     const open = () => {
       if (opened) return;
       opened = true;
       const burst = el.querySelector('.gb-burst');
-      burst.innerHTML = ['✨', '💖', '🎀', '⭐', '✨', '💗', '🌸', '✨'].map((s, i) => {
+      // 반짝이: B4 fx-confetti 그림 (없으면 핫핑크·실버·블랙 점이 퍼짐)
+      burst.innerHTML = ['#ff3d9a', '#cfd3dc', '#2b2230', '#ff8cc1', '#ff3d9a', '#cfd3dc', '#2b2230', '#ff8cc1'].map((c, i) => {
         const a = (i / 8) * Math.PI * 2;
-        return `<i style="--x:${Math.round(Math.cos(a) * 110)}px;--y:${Math.round(Math.sin(a) * 110)}px">${s}</i>`;
-      }).join('');
+        return `<i style="--c:${c};--x:${Math.round(Math.cos(a) * 110)}px;--y:${Math.round(Math.sin(a) * 110)}px"></i>`;
+      }).join('') + '<img src="/icons/fx-confetti.webp" alt="" onerror="this.remove()" />';
+      const op = new Image(); // B2 열린 상자 그림이 있으면 펑 하기 전에 바꿔 끼움
+      op.onload = () => (bx.src = op.src);
+      op.src = '/icons/gift-box-open.webp';
       box.classList.add('open');
       setTimeout(() => el.classList.add('opened'), 330);
     };

@@ -705,7 +705,7 @@ const game = {
     game.changed();
     if (state.tut >= TUT_DONE) return setTimeout(() => game.tutFinish(), 700);
     setTimeout(() => {
-      game.toast(`${skipped ? '⏭️ 건너뛰었어요' : '✅ 잘했어요'} · 다음: ${stepText(state.tut)}`);
+      game.toast(`${skipped ? '건너뛰었어요' : '잘했어요'} · 다음: ${stepText(state.tut)}`);
       game.tutPrompt();
     }, 600);
   },
@@ -722,8 +722,8 @@ const game = {
     if (game.mode !== 'play') return;
     if (state.tut === 1) {
       game.mode = 'dialog';
-      return game.ui.dialog('🎀 내 룸', '어서 와! 여기가 너의 룸이야 💗\n먼저 내 모습(피부·머리·기본 옷 색)을 골라 볼까? 처음 한 번은 무료야', [
-        { label: '👗 내 모습 고르기', fn: () => { game.endTalk(); game.openCloset('first'); } },
+      return game.ui.dialog('내 룸', '어서 와! 여기가 너의 룸이야!\n먼저 내 모습(피부·머리·기본 옷 색)을 골라 볼까? 처음 한 번은 무료야', [
+        { label: '내 모습 고르기', fn: () => { game.endTalk(); game.openCloset('first'); } },
         { label: '나중에', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
@@ -731,16 +731,16 @@ const game = {
     if (state.tut === 2 && cur.id === 'room' && !game.roomOwner) return openGift(0);
     if (state.tut === 3 && cur.id === 'room' && !game.roomOwner) {
       game.mode = 'dialog';
-      return game.ui.dialog('🎀 꾸미기', `${stepBubble(3)} 💗\n위 [🎀 꾸미기]를 눌러 하트 책상을 놓고, 하트 스탠드를 책상 위에 올려 봐`, [
-        { label: '🎀 꾸미기 열기', fn: () => { game.endTalk(); game.openDecor(); } },
+      return game.ui.dialog('꾸미기', `${stepBubble(3)}\n위 [꾸미기]를 눌러 하트 책상을 놓고, 하트 스탠드를 책상 위에 올려 봐`, [
+        { label: '꾸미기 열기', fn: () => { game.endTalk(); game.openDecor(); } },
         { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
     // ② 👗 옷 입기 (45번 2장): 에리카 코디에서 아무 옷 하나 입어 보기 (체험 · 무료) — 📸 방 사진은 처음 해 보기로 옮김
     if (state.tut === 5) {
       game.mode = 'dialog';
-      return game.ui.dialog('👗 첫 10분 2/4 · 옷 입기', `${stepBubble(5)}\n에리카 코디에서 [입어 보기]를 눌러 봐 — 60초 동안 입어 볼 수 있어`, [
-        { label: '👗 에리카 코디 보기', fn: () => { game.endTalk(); game.openErikaCoord?.(); } },
+      return game.ui.dialog('첫 10분 2/4 · 옷 입기', `${stepBubble(5)}\n에리카 코디에서 [입어 보기]를 눌러 봐 — 60초 동안 입어 볼 수 있어`, [
+        { label: '에리카 코디 보기', fn: () => { game.endTalk(); game.openErikaCoord?.(); } },
         { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
@@ -750,10 +750,10 @@ const game = {
     if (state.tut >= 6 && cur.id !== 'plaza') {
       // ③④ 도중에 방에서 다시 시작해도 (게임은 늘 방에서 시작) 빌리지로 안내
       const t = state.tut;
-      return kok({ target: 'bar.village', text: t === 6 ? stepBubble(6) : '빌리지에서 이어서 하자! 🏘️', onTap: () => setTimeout(() => state.tut === t && cur.id !== 'plaza' && kok({ target: 'village.go', text: '[🚶 마을 가기]를 눌러!' }), 250) });
+      return kok({ target: 'bar.village', text: t === 6 ? stepBubble(6) : '빌리지에서 이어서 하자!', onTap: () => setTimeout(() => state.tut === t && cur.id !== 'plaza' && kok({ target: 'village.go', text: '[마을 가기]를 눌러!' }), 250) });
     }
     if (cur.id !== 'plaza') return;
-    if (state.tut === 7) return kok({ target: () => npcRect('res_momo'), dim: false, text: `${stepBubble(7)} 💗 (가까이 가서 누르고 → [👗 코디 보기])` });
+    if (state.tut === 7) return kok({ target: () => npcRect('res_momo'), dim: false, text: `${stepBubble(7)} (가까이 가서 누르고 → [코디 보기])` });
     if (state.tut === 8) return kok({ target: document.getElementById('minimap-btn'), dim: false, text: stepBubble(8) });
     // ④ 🎁 졸업 선물: 모모 머리 위 → 말 걸면 residents.js 가 상자 + 옷 고르기
     if (state.tut === 9) return kok({ target: () => npcRect('res_momo'), dim: false, text: `${stepBubble(9)} (모모한테 가서 말 걸기)` });
@@ -765,18 +765,18 @@ const game = {
     const show = () => {
       game.mode = 'dialog';
       const inV = cur.id === 'plaza'; // v6: 보통 빌리지에서 모모 졸업 선물로 끝남
-      game.ui.dialog('🎉 첫 10분 졸업! ✨', `${inV ? '이제 빌리지를 마음껏 돌아다녀 봐! 가게·이웃·광장이 기다리고 있어 🏘️' : '이제 마을에 나가 볼까? 가게·이웃·광장이 기다리고 있어 🏘️'}\n왼쪽 [✨ 처음 해 보기]에 📸 방 사진·정원·눈썹·쇼핑·이웃 구경도 있어. 하면 💰 보상도 받아`, inV ? [
-        { label: '✨ 좋아!', fn: () => game.endTalk() },
+      game.ui.dialog('첫 10분 졸업!', `${inV ? '이제 빌리지를 마음껏 돌아다녀 봐! 가게·이웃·광장이 기다리고 있어' : '이제 마을에 나가 볼까? 가게·이웃·광장이 기다리고 있어'}\n왼쪽 [처음 해 보기]에 방 사진·정원·눈썹·쇼핑·이웃 구경도 있어. 하면 💰 보상도 받아`, inV ? [
+        { label: '좋아!', fn: () => game.endTalk() },
       ] : [
-        { label: '🏘️ 마을 구경', fn: () => { game.endTalk(); game.goVillage(); } },
-        { label: '✨ 방에 더 있을래', fn: () => game.endTalk() },
+        { label: '마을 구경', fn: () => { game.endTalk(); game.goVillage(); } },
+        { label: '방에 더 있을래', fn: () => game.endTalk() },
       ]);
     };
     const t0 = Date.now();
     const wait = () => {
       if (game.photo?.el) game.photo.close(); // 저장은 이미 끝남 (onSaved → 여기)
       if (game.mode === 'play' && !document.body.classList.contains('photo-open')) return game.graduationGift(show); // 🎁 졸업 선물 먼저 (받았거나 서버 준비 전이면 바로 축하 창) — 2팀 ④ 모모 연출이 오면 그쪽으로
-      if (Date.now() - t0 > 10 * 60 * 1000) return game.toast('🎉 다 했어 ✨ 이제 하고 싶은 거 골라서 해 봐! (✨ 처음 해 보기)');
+      if (Date.now() - t0 > 10 * 60 * 1000) return game.toast('다 했어! 이제 하고 싶은 거 골라서 해 봐! (처음 해 보기)');
       setTimeout(wait, 400); // 꾸미기·옷장 등은 닫을 때까지 (닫으면 바로 축하 창)
     };
     setTimeout(wait, 900);
@@ -2377,14 +2377,14 @@ function askShareOnce() {
 // 🎁 튜토리얼 ② 선물 3개 — 하나씩 열면 안에 든 것 보여 주기 (시작 지급 세트 그대로, 상자만)
 function openGift(n) {
   if (n >= GIFTS.length) {
-    game.toast('🎀 선물 다 열었어! [🎀 꾸미기]에서 놓아 봐');
+    game.toast('선물 다 열었어! [꾸미기]에서 놓아 봐');
     return game.tutAdvance();
   }
   const [title, inside] = GIFTS[n];
   if (n > 0) return openGiftBox(n, title, inside); // 상자 창의 [🎁 다음 선물]로 바로 이어서 (묻는 창 한 번만)
   game.mode = 'dialog';
-  game.ui.dialog(`${title} (${n + 1}/3)`, n === 0 ? `${stepBubble(2)}\n이사 선물이 3개 도착했어 💗` : '다음 선물도 열어 볼까?', [
-    { label: '🎁 열기', fn: () => { game.endTalk(); openGiftBox(n, title, inside); } },
+  game.ui.dialog(`${title} (${n + 1}/3)`, n === 0 ? `${stepBubble(2)}\n이사 선물이 3개 도착했어!` : '다음 선물도 열어 볼까?', [
+    { label: '열기', fn: () => { game.endTalk(); openGiftBox(n, title, inside); } },
     { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
   ]);
 }
@@ -2393,9 +2393,9 @@ function openGiftBox(n, title, inside) {
   import('./giftBox.js').then(({ showGiftBox, START_GIFT_ITEMS }) => {
     game.mode = 'dialog';
     const last = n === GIFTS.length - 1;
-    return showGiftBox({ title: `${title} (${n + 1}/${GIFTS.length})`, items: START_GIFT_ITEMS[n] || [], button: last ? '🎀 꾸미러 가기' : '🎁 다음 선물', note: last ? '[🎀 꾸미기]에서 [✨ 추천 자리에 한 번에 놓기]로\n받은 걸 한 번에 놓을 수도 있어' : '' })
+    return showGiftBox({ title: `${title} (${n + 1}/${GIFTS.length})`, items: START_GIFT_ITEMS[n] || [], button: last ? '꾸미러 가기' : '다음 선물', note: last ? '[꾸미기]에서 [추천 자리에 한 번에 놓기]로\n받은 걸 한 번에 놓을 수도 있어' : '' })
       .then(() => { if (game.mode === 'dialog') game.mode = 'play'; openGift(n + 1); });
-  }).catch(() => { game.toast(`✨ ${inside} 받았어!`); setTimeout(() => openGift(n + 1), 500); });
+  }).catch(() => { game.toast(`${inside} 받았어!`); setTimeout(() => openGift(n + 1), 500); });
 }
 // ✨ 처음 해 보기 체크리스트 (튜토리얼 뒤, 다 하면 사라짐) — 보상은 그 행동의 claim_first
 let checkEl = null;
@@ -2417,7 +2417,7 @@ function renderChecklist() {
       }
       if (e.target.closest('.ck-head')) return checkEl.classList.toggle('open');
       if (!go || game.mode !== 'play') return;
-      if (go === 'photo') return cur.id === 'room' && !game.roomOwner ? game.openPhoto() : (game.goRoom(), game.toast('🏠 내 방에서 위 [📸 사진]을 눌러 봐'));
+      if (go === 'photo') return cur.id === 'room' && !game.roomOwner ? game.openPhoto() : (game.goRoom(), game.toast('내 방에서 위 [사진]을 눌러 봐'));
       if (go === 'garden') return game.gardenUI?.open();
       if (go === 'makeup') return game.openMakeup();
       if (go === 'roominfo') return game.roomInfoUI?.open(game.myRoomInfo);
@@ -2426,8 +2426,8 @@ function renderChecklist() {
     };
   }
   const coins = left.reduce((a, r) => a + (r[3] || 0), 0);
-  checkEl.innerHTML = `<div class="ck-head">✨ 처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}${coins ? ` · 💰${coins}` : ''}<button data-x title="숨기기">✕</button></div>` +
-    CHECKLIST.map(([t, k, go, coin]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}">${done(k) ? '✅' : '⬜'} ${t}${coin && !done(k) ? ` <b class="ck-coin">+${coin}💰</b>` : ''}</button>`).join('');
+  checkEl.innerHTML = `<div class="ck-head">처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}${coins ? ` · 💰${coins}` : ''}<button data-x title="숨기기">✕</button></div>` +
+    CHECKLIST.map(([t, k, go, coin]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}"><i class="ck-box"></i>${t}${coin && !done(k) ? ` <b class="ck-coin">+${coin}💰</b>` : ''}</button>`).join('');
   // 45번 4-A-2 #5: 튜토리얼 끝나고 처음 한 번은 펼쳐서 보여 주기 (💰 보상 숫자 같이)
   if (!state.checklistShown) {
     state.checklistShown = true;
