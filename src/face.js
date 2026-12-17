@@ -222,6 +222,8 @@ function cleanCat(id, v) {
   if (cat.texture) out.texture = typeof v.texture === 'string' && Object.hasOwn(cat.texture, v.texture) ? v.texture : b.texture;
   if (cat.fade) out.fade = v.fade === true;
   for (const g of cat.groups || []) out[g.key] = typeof v[g.key] === 'string' && Object.hasOwn(g.opts, v[g.key]) ? v[g.key] : b[g.key];
+  // ⬇️ 언더 섀도 (기획 48 #4 · 데이터·패널은 1팀): { color: hex, amount: 0~100 } 일 때만, 없으면 꺼짐 (옛 저장 그대로) — 서버 mk_norm 은 아직 모름
+  if (id === 'shadow' && v.under && typeof v.under === 'object' && /^#[0-9a-f]{6}$/i.test(v.under.color)) out.under = { color: v.under.color.toLowerCase(), amount: clampInt(v.under.amount, 0, 100, 100) };
   return out;
 }
 // 어떤 모양(새·예전·섞인 것)이 와도 새 모양으로. 이미 새 모양이면 그대로 (값만 허용 범위로)
@@ -331,15 +333,65 @@ const INK = '#2b2230';
 // 👁️ 실제 그림 눈(아몬드형) 자리: drawFace opts.eye = [[cx, cy, rx, ry], [..]] (얼굴 좌표, 흰자 기준). 없으면 코드 눈(둥근 42×52)
 //   관리자팀 12/14 "속눈썹·아이라인이 눈 모양을 안 따라가고 따로 놂" → 라인·속눈썹·애교살을 실제 눈 자리에 맞춤
 let EYE_GEO = null;
-// 흰 언더라인: 아래 눈꺼풀 바로 안쪽 (눈이 커 보임)
-function waterline(ctx, cx, cy, sx, sy) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  ctx.lineWidth = 3.2;
-  ctx.lineCap = 'round';
+// 👁️ 눈꺼풀 곡선 (3팀 12/18, 기획 48 R4): 실제 그림 눈이면 EYE_GEO[i].lids (눈 모양 그림에서 뽑은 윗·아랫 눈꺼풀 점, 눈 앞머리 → 눈꼬리),
+//   없으면 코드 눈 타원에서 만든 같은 모양 곡선 — 라인·속눈썹·애교살·언더 섀도가 모두 이 곡선을 따라가서 눈 모양을 바꾸면 같이 움직임
+const lidCache = new WeakMap();
+const smooth3 = (p) => p.map((q, i) => (i === 0 || i === p.length - 1 ? q : [q[0], (p[i - 1][1] + q[1] * 2 + p[i + 1][1]) / 4]));
+function lidsOf(i) {
+  const g = EYE_GEO?.[i];
+  if (g?.lids) {
+    if (!lidCache.has(g.lids)) lidCache.set(g.lids, { up: smooth3(g.lids.up), lo: smooth3(g.lids.lo) });
+    return lidCache.get(g.lids);
+  }
+  const { x: cx, y: cy, sx, sy } = eyeG(i), out = EYES[i][1], up = [], lo = [];
+  for (let k = 0; k <= 14; k++) {
+    const a = Math.PI * (k / 14), x = cx - out * Math.cos(a) * 42 * sx;
+    up.push([x, cy + 2 * sy - Math.sin(a) * 52 * sy]);
+    lo.push([x, cy + Math.sin(a) * 50 * sy]);
+  }
+  return { up, lo };
+}
+// 곡선 위 t(0 앞머리 ~ 1 꼬리) 자리와 바깥쪽 법선 (side -1 = 위로, +1 = 아래로)
+function lidAt(pts, t, side) {
+  const f = Math.max(0, Math.min(1, t)) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(f)), u = f - k;
+  const a = pts[k], b = pts[k + 1], p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  const A = pts[Math.max(0, k - 1)], B = pts[Math.min(pts.length - 1, k + 2)];
+  let tx = B[0] - A[0], ty = B[1] - A[1];
+  const L = Math.hypot(tx, ty) || 1;
+  tx /= L; ty /= L;
+  let nx = ty, ny = -tx;
+  if (Math.sign(ny || side) !== Math.sign(side)) { nx = -nx; ny = -ny; }
+  return [p, [nx, ny]];
+}
+// 곡선을 따라가는 띠 (굵기 w(t), 곡선에서 inset 만큼 안쪽부터) — 끝이 가늘어지는 선(테이퍼)·애굣살 띠·언더 섀도에 같이 씀
+function lidBand(ctx, pts, side, t0, t1, w, inset = 0, off = 0) {
+  const N = 28, A = [], B = [];
+  for (let k = 0; k <= N; k++) {
+    const t = t0 + ((t1 - t0) * k) / N, [p, n] = lidAt(pts, t, side), ww = Math.max(0, w(t));
+    A.push([p[0] + n[0] * (off - inset), p[1] + n[1] * (off - inset)]);
+    B.push([p[0] + n[0] * (off - inset + ww), p[1] + n[1] * (off - inset + ww)]);
+  }
   ctx.beginPath();
-  ctx.ellipse(cx, cy - 1, 40 * sx, 49 * sy, 0, Math.PI * 0.14, Math.PI * 0.86);
-  ctx.stroke();
+  A.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  for (let k = B.length - 1; k >= 0; k--) ctx.lineTo(B[k][0], B[k][1]);
+  ctx.closePath();
+  ctx.fill();
+}
+// 번짐 한 겹 + 부드러운 가장자리 (기획 48 R4: 같은 색 20% 번짐, 가장자리 흐림) — shadowBlur 는 기기 픽셀이라 캔버스 배율을 곱함
+function smudged(ctx, color, blur, fn) {
+  const k = ctx.getTransform().a || 1;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur * k;
+  fn();
+  ctx.restore();
+}
+// 흰 언더라인: 아랫눈꺼풀 곡선 바로 안쪽 (눈이 커 보임)
+function waterline(ctx, i) {
+  const { lo } = lidsOf(i);
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  lidBand(ctx, lo, -1, 0.14, 0.86, (t) => 3.2 * Math.sin(Math.PI * Math.min(1, (t - 0.14) / 0.72)), 0, 1);
   ctx.restore();
 }
 // 한 가닥 (뿌리 굵고 끝 뾰족, 갸루 인조 속눈썹) — 선 대신 채운 모양
@@ -606,9 +658,6 @@ const STAGES = [
     const c = m.contour.shape, a = m.contour.amount / 100, col = '#8a5a4a';
     if (c === 'side' || c === 'both') for (const [x, rot] of [[22, 0.2], [FW - 22, -0.2]]) softBlob(ctx, x, 230, 40, 120, col, 0.32 * a, rot);
     if (c === 'jaw' || c === 'both') softBlob(ctx, FW / 2, 410, 200, 34, col, 0.28 * a);
-    // 코 쉐딩: 콧대 양옆
-    const n = m.nose.shape, na = m.nose.amount / 100;
-    if (n === 'shade' || n === 'both' || n === 'gyarunose') for (const x of [FW / 2 - 14, FW / 2 + 14]) softBlob(ctx, x, 240, 5, 36, col, 0.25 * na);
   }],
   ['highlight', (ctx, m) => {
     const h = m.highlight.shape, a = m.highlight.amount / 100, W = '#ffffff';
@@ -617,13 +666,23 @@ const STAGES = [
     if (h === 'forehead' || h === 'all') softBlob(ctx, FW / 2, EYE_Y - 18, 14, 22, W, 0.75 * a);
     if (h === 'chin' || h === 'all') softBlob(ctx, FW / 2, 392, 26, 14, W, 0.5 * a);
     if (h === 'browbone' || h === 'all') for (const [cx, out] of EYES) softBlob(ctx, cx + out * 34, BROW_Y + 26, 28, 13, W, 0.8 * a); // 앞머리에 가려 안 보였음 → 조금 아래·진하게 (3팀 12/18)
-    // 코 하이라이트: 콧대 한 줄 + 코끝 (갸루 코는 더 반짝)
+  }],
+  ['noseFx', (ctx, m, small, opts) => {
+    // 👃 코 화장 (제작자 12/18 "코 하이라이트·쉐딩·갸루 코가 코 자리와 안 맞음"): 코 모양 그림 자리(opts.nose: 가운데 x · 코끝 tip)에 맞춤
+    //   실제 그림에선 코 그림 위(7층)에 그려서 코 그림 피부에 덮이지 않음. 코드 얼굴은 예전 자리 그대로 (tip 286)
     const n = m.nose.shape, na = m.nose.amount / 100;
-    if (n === 'hl' || n === 'both' || n === 'gyarunose') {
-      softBlob(ctx, FW / 2, 238, 3.2, 30, W, 0.55 * na); // 콧대: 가는 한 줄 (12/14 굵은 흰 띠 → 가늘게)
-      softBlob(ctx, FW / 2, 272, 4, 3.5, W, (n === 'gyarunose' ? 0.85 : 0.6) * na);
+    if (n === 'none') return;
+    const { x, tip } = opts?.nose || { x: FW / 2, tip: 286 }, W = '#ffffff', col = '#8a5a4a';
+    const top = EYE_Y - 14, mid = (top + tip - 18) / 2, half = (tip - 18 - top) / 2;
+    if (n === 'shade' || n === 'both' || n === 'gyarunose') {
+      for (const d of [-1, 1]) softBlob(ctx, x + d * 13, mid + 4, 6, half, col, 0.2 * na); // 콧대 양옆 (위는 눈썹 쪽으로 옅게)
+      softBlob(ctx, x, tip + 3, 16, 4, col, 0.18 * na); // 코끝 밑 그늘
     }
-    if (n === 'gyarunose') { softBlob(ctx, FW / 2, 278, 40, 15, '#ff8fb8', 0.7 * na); softBlob(ctx, FW / 2, 272, 7, 5, W, 0.9 * na); } // 갸루 코: 코 하이라이트+쉐딩과 거의 같아 보였음 → 코끝 핑크·반짝 크게 (3팀 12/18)
+    if (n === 'hl' || n === 'both' || n === 'gyarunose') {
+      softBlob(ctx, x, mid, 3.2, half, W, 0.55 * na); // 콧대: 가는 한 줄
+      softBlob(ctx, x, tip - 12, 4.5, 4, W, (n === 'gyarunose' ? 0.85 : 0.65) * na); // 코끝
+    }
+    if (n === 'gyarunose') { softBlob(ctx, x, tip - 9, 24, 12, '#ff8fb8', 0.65 * na); softBlob(ctx, x, tip - 12, 6, 4.5, W, 0.9 * na); } // 갸루 코: 코끝 핑크·반짝
   }],
   ['blush', (ctx, m) => {
     const { shape, color } = m.blush, a = m.blush.amount / 100;
@@ -658,9 +717,20 @@ const STAGES = [
   ['shadow', (ctx, m) => {
     // 💄 제작자 12/16 "발라도 차이가 거의 안 보임" → 진하기 ×1.45 · 크기 ×1.3 (실제 그림 눈꺼풀·앞머리에 가려지는 몫까지)
     const { shape, color, dir, pearl } = m.shadow, a = Math.min(1.45, (m.shadow.amount / 100) * 1.45);
+    // ⬇️ 언더 섀도 (제작자 12/18 "눈 위 / 눈 밑 두 칸" · 기획 48 #4): shadow.under = { color, amount } — 아랫눈꺼풀 곡선 바로 밑, 눈꼬리 쪽이 진하게 번짐
+    const un = m.shadow.under;
+    if (un?.color) {
+      const ua = Math.min(1, (un.amount ?? 100) / 100);
+      for (const i of [0, 1]) {
+        const { lo } = lidsOf(i);
+        ctx.fillStyle = hexA(un.color, 0.55 * ua);
+        smudged(ctx, hexA(un.color, 0.7 * ua), 7, () => lidBand(ctx, lo, 1, 0.12, 1, (t) => 11 * (0.35 + 0.65 * t) * Math.min(1, (1 - t) * 6 + 0.3), 0, 1));
+      }
+    }
     if (shape === 'none') return;
     const D = ({ lid: [8, -28, 66, 44], wide: [18, -22, 86, 34], up: [4, -40, 54, 58], tail: [30, -22, 60, 40] }[dir] || [8, -28, 66, 44]).map((v, i) => (i >= 2 ? v * 1.3 : v));
-    for (const [cx, out] of EYES) {
+    for (const [ei, [, out]] of EYES.entries()) {
+      const { x: cx, y: EYE_Y } = eyeG(ei); // 눈 모양마다 눈 자리 따라감 (3팀 12/18)
       const [dx, dy, rx, ry] = D;
       if (shape === 'grad3') {
         softBlob(ctx, cx + out * dx, EYE_Y + dy - 10, rx * 1.15, ry * 1.2, mix(color, '#ffffff', 0.55), Math.min(1, 0.55 * a)); // 베이스
@@ -676,7 +746,7 @@ const STAGES = [
         }
       }
       if (pearl !== 'nopearl') {
-        const rnd = rngOf(cx === EYE_L ? 3 : 5);
+        const rnd = rngOf(ei ? 5 : 3);
         for (let i = 0; i < (pearl === 'sparkle' ? 14 : 22); i++) {
           const x = cx + out * dx + (rnd() * 2 - 1) * rx * 0.7, y = EYE_Y + dy + (rnd() * 2 - 1) * ry * 0.6;
           if (pearl === 'sparkle' && i % 3 === 0) star(ctx, x, y, 4.5, '#fff6c4');
@@ -701,88 +771,94 @@ const STAGES = [
     }
   }],
   ['aegyo', (ctx, m) => {
+    // 💗 애굣살 (제작자 12/18 "눈 밑 선이 부자연스러움" · 기획 48 #5): 아랫눈꺼풀 곡선을 따라 휘는 띠 (가운데 두껍고 양끝 얇게)
+    //   밝은 베이지핑크 펄 + 위쪽 반짝 한 줄 + (라인·진하게) 아래 옅은 브라운 그림자 선 — 볼록해 보이게
     const sh = m.aegyo.shape, a = m.aegyo.amount / 100;
     if (sh === 'none') return;
+    const col = m.aegyo.color || (sh === 'deep' ? '#ffc4cc' : '#ffd8cf');
+    const deep = sh === 'deep';
     for (const i of [0, 1]) {
-      const { x: cx, y: cy, sx, sy } = eyeG(i);
-      softBlob(ctx, cx, cy + 52 * sy + 6, 40 * sx, 13, EYE_GEO ? '#fff0f6' : '#fff4ee', (sh === 'deep' ? 0.85 : 0.6) * a);
-      if (EYE_GEO) for (const d of [-0.45, 0.05, 0.5]) star(ctx, cx + d * 40 * sx, cy + 52 * sy + 5 + Math.abs(d) * -4, 2.6, '#ffffff'); // 애교살 반짝
-      if (sh === 'line' || sh === 'deep') {
-        ctx.strokeStyle = hexA('#a0705a', (sh === 'deep' ? 0.55 : 0.4) * a);
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 52 * sy, 34 * sx, 16, 0, Math.PI * 0.15, Math.PI * 0.85);
-        ctx.stroke();
+      const { lo } = lidsOf(i), { sy } = eyeG(i);
+      const H = (deep ? 15 : 12) * Math.max(0.8, sy), bell = (t) => Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.1) / 0.8)));
+      ctx.fillStyle = hexA(col, Math.min(1, (deep ? 0.95 : 0.75) * a));
+      smudged(ctx, hexA(col, 0.8 * a), 6, () => lidBand(ctx, lo, 1, 0.1, 0.9, (t) => H * (0.35 + 0.65 * bell(t)), 0, 0.5));
+      ctx.fillStyle = hexA('#ffffff', 0.55 * a); // 펄 띠 (위쪽 반짝)
+      smudged(ctx, 'rgba(255,255,255,0.6)', 3, () => lidBand(ctx, lo, 1, 0.22, 0.78, (t) => 2.6 * bell(t), 0, 3));
+      if (EYE_GEO) for (const t of [0.3, 0.52, 0.72]) { const [p, n] = lidAt(lo, t, 1); star(ctx, p[0] + n[0] * 6, p[1] + n[1] * 6, 2.6, '#ffffff'); }
+      if (sh === 'line' || deep) {
+        ctx.fillStyle = hexA('#a86e5e', (deep ? 0.6 : 0.42) * a);
+        smudged(ctx, hexA('#a86e5e', 0.35 * a), 3, () => lidBand(ctx, lo, 1, 0.16, 0.84, (t) => (deep ? 2.8 : 2.1) * bell(t), 0, 0.5 + H * 0.92));
       }
     }
   }],
   ['liner', (ctx, m) => {
+    // ✒️ 아이라인 (제작자 12/18 "눈과 싱크 안 맞음 · 같은 굵기 선이라 부자연스러움" · 기획 48 R4)
+    //   윗눈꺼풀 곡선 위에 붙는 띠: 앞머리 30% → 가운데 100% → 꼬리 120% → 끝 0 (꼬리 있는 모양은 꼬리로 이어짐) + 같은 색 번짐 한 겹
     const s = m.liner.shape;
     const k = { thin: 0.7, mid: 1, bold: 1.4 }[m.liner.weight] || 1;
-    const lw = ({ none: 5, basic: EYE_GEO ? 5 : 8, cat: 9, gyaru: 11, tight: 9, puppy: 9, double: 9, graphic: 8 }[s] || 8) * (s === 'none' ? 1 : k) * (EYE_GEO ? (s === 'none' ? 0.75 : 1.25) : 1); // 💄 12/16: 실제 그림 눈 선 위에서 안 보여서 굵게 (0.75 → 1.25)
+    const lw = ({ none: 4, basic: 4.5, cat: 6.5, gyaru: 7.5, tight: 6, puppy: 6.5, double: 6.5, graphic: 5.5 }[s] || 6) * (s === 'none' ? 1 : k) * (EYE_GEO ? 1 : 1.3);
     const ink = s === 'none' ? INK : m.liner.color;
     const glitter = s !== 'none' && ink === '#d8c8ff';
-    ctx.strokeStyle = ink;
-    ctx.fillStyle = ink;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    // 꼬리 방향 (눈 크기 기준 길이 dx·높이 dy, 위 = -) — 갸루: 수평 길게 · 고양이: 위로 · 강아지: 아래로
+    const WING = { cat: [30, -14], graphic: [30, -14], double: [30, -14], gyaru: [36, -3], puppy: [30, 12], basic: [12, -4] }[s];
     for (const [i, [, out]] of EYES.entries()) {
-      const { x: cx, y: cy, sx, sy } = eyeG(i);
-      const X = (d) => cx + out * d * sx, Y = (d) => cy + d * sy; // 눈 자리 기준 (실제 그림 눈은 가로 넓고 세로 낮은 아몬드형)
-      ctx.lineWidth = lw;
-      ctx.beginPath();
-      ctx.ellipse(cx, Y(2), 42 * sx, 52 * sy, 0, Math.PI * 1.08, Math.PI * 1.92);
-      ctx.stroke();
-      if (s === 'tight') {
-        // 점막 채우기: 위 눈꺼풀 안쪽을 한 번 더 진하게
-        ctx.lineWidth = lw * 0.7;
-        ctx.beginPath();
-        ctx.ellipse(cx, Y(6), 38 * sx, 47 * sy, 0, Math.PI * 1.1, Math.PI * 1.9);
-        ctx.stroke();
-      }
-      // 꼬리: 눈꼬리(34,-30)에서 같은 각도로 뻗음 (눈 모양이 납작해도 꼬리 각도는 그대로)
-      const wing = (tipX, tipY, back) => {
-        ctx.beginPath();
-        ctx.moveTo(X(34), Y(-30));
-        ctx.lineTo(X(34) + out * (tipX - 34) * 1.15, Y(-30) + (tipY + 30) * 1.15); // 💄 12/16 꼬리 길게 (0.8 → 1.15)
-        ctx.lineTo(X(40), Y(back));
-        if (s === 'graphic') {
-          ctx.lineWidth = 3 * k;
+      const { up, lo } = lidsOf(i), { sx, sy } = eyeG(i);
+      const tailW = WING ? 0.95 : 0;
+      const w = (t) => lw * (t < 0.5 ? 0.3 + 1.4 * t : t < 0.85 ? 1 + ((t - 0.5) / 0.35) * 0.2 : 1.2 - ((t - 0.85) / 0.15) * (1.2 - tailW));
+      ctx.fillStyle = ink;
+      const draw = () => {
+        lidBand(ctx, up, -1, 0.02, 1, w, lw * 0.25);
+        if (s === 'tight') lidBand(ctx, up, 1, 0.08, 0.96, (t) => lw * 0.5 * Math.sin(Math.PI * Math.min(1, (t - 0.08) / 0.88)) + 0.6, 0); // 점막 채우기: 눈꺼풀 안쪽
+        if (WING) {
+          const [P] = lidAt(up, 1, -1), [Q, nq] = lidAt(up, 0.8, -1), wq = w(0.8) - lw * 0.25;
+          const T = [P[0] + out * WING[0] * sx * 1.15, P[1] + WING[1] * Math.max(0.8, sy) * 1.15];
+          const top = [Q[0] + nq[0] * wq, Q[1] + nq[1] * wq];
+          ctx.beginPath();
+          ctx.moveTo(top[0], top[1]);
+          ctx.quadraticCurveTo((top[0] + T[0]) / 2, Math.min(top[1], T[1]) - 1, T[0], T[1]);
+          ctx.quadraticCurveTo((P[0] + T[0]) / 2, (P[1] + T[1]) / 2 + 1.5, P[0], P[1] + 1);
+          ctx.lineTo(Q[0], Q[1]);
           ctx.closePath();
-          ctx.stroke();
-        } else ctx.fill();
+          if (s === 'graphic') {
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.6 * k;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+          } else ctx.fill();
+          if (s === 'double') {
+            // 투 윙: 아래 꼬리 한 줄 더 (아랫눈꺼풀 꼬리 쪽에서)
+            const [R, nr] = lidAt(lo, 0.9, 1);
+            ctx.beginPath();
+            ctx.moveTo(R[0] + nr[0] * 1, R[1] + nr[1] * 1);
+            ctx.lineTo(R[0] + out * 22 * sx, R[1] + 8);
+            ctx.lineTo(R[0] + nr[0] * 3.2 * k, R[1] + nr[1] * 3.2 * k);
+            ctx.closePath();
+            ctx.fill();
+          }
+          if (s === 'gyaru') {
+            // 갸루 아래: 눈꼬리 1/3 만 (점점 굵게) + 위 꼬리 끝과 삼각형으로 이음 (기획 48 2-3)
+            lidBand(ctx, lo, 1, 0.6, 1, (t) => lw * 0.55 * ((t - 0.6) / 0.4), 0.5);
+            const [R] = lidAt(lo, 1, 1);
+            ctx.beginPath();
+            ctx.moveTo(R[0], R[1]);
+            ctx.lineTo(T[0], T[1]);
+            ctx.lineTo(R[0] + out * 2, R[1] + lw * 0.45);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
       };
-      if (s === 'cat' || s === 'gyaru' || s === 'graphic') wing(s === 'gyaru' ? 70 : 64, s === 'gyaru' ? -30 : -42, -12);
-      if (s === 'puppy') wing(66, -4, -14); // 처진: 꼬리가 아래로
-      if (s === 'basic' && EYE_GEO) wing(44, -34, -24); // 💄 12/16 2차: 기본 라인도 눈꼬리 짧은 꼬리 (실제 그림 눈 선과 구분되게)
-      if (s === 'double') {
-        wing(64, -42, -12);
-        ctx.lineWidth = 4 * k;
-        ctx.beginPath();
-        ctx.moveTo(X(38), Y(20));
-        ctx.lineTo(X(38) + out * 22 * 0.8, Y(20) - 14 * 0.8);
-        ctx.stroke();
-      }
+      smudged(ctx, hexA(ink, 0.35), 2.2, draw); // 번짐 한 겹 + 부드러운 가장자리
+      draw();
       if (s === 'gyaru' && EYE_GEO) {
-        // 갸루 아래 (핀터레스트 갸루 화장 12/14): 검은 반원 대신 흰 언더라인 + 눈꼬리 1/3 만 진한 선
-        ctx.lineWidth = 3 * k;
-        const [a0, a1] = out > 0 ? [0.08, 0.36] : [0.64, 0.92];
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 3, 41 * sx, 51 * sy, 0, Math.PI * a0, Math.PI * a1);
-        ctx.stroke();
-        waterline(ctx, cx, cy, sx, sy);
-        ctx.strokeStyle = ink;
-      } else if (s === 'gyaru') {
-        ctx.lineWidth = 4 * k;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 41 * sx, 51 * sy, 0, Math.PI * 0.15, Math.PI * 0.85);
-        ctx.stroke();
+        waterline(ctx, i);
+        ctx.fillStyle = ink;
       }
       if (glitter) {
         const rnd = rngOf(i ? 13 : 9);
         for (let j = 0; j < 10; j++) {
-          const t = Math.PI * (1.1 + rnd() * 0.8);
-          star(ctx, cx + Math.cos(t) * 42 * sx, Y(2) + Math.sin(t) * 52 * sy, 3.2, '#ffffff');
+          const t = 0.1 + rnd() * 0.85, [p, n] = lidAt(up, t, -1);
+          star(ctx, p[0] + n[0] * w(t) * 0.5, p[1] + n[1] * w(t) * 0.5, 3.2, '#ffffff');
         }
       }
     }
@@ -794,19 +870,19 @@ const STAGES = [
     const len = ({ basic: 14, volume: 18, doll: 22, fox: 16, cluster: 22, zigzag: 18, gyarufull: 26, colortip: 22 }[s] || 14) * (EYE_GEO ? 0.8 : 1);
     ctx.lineCap = 'round';
     for (const [i, [, out]] of EYES.entries()) {
-      const { x: cx, y: cy, sx, sy } = eyeG(i);
+      const { up, lo } = lidsOf(i); // 🦋 뿌리 = 윗눈꺼풀 곡선 위 (3팀 12/18 "속눈썹이 눈과 싱크 안 맞음")
       const lk = EYE_GEO ? 0.75 : 1; // 실제 그림 눈 위에선 가늘게 (굵은 검은 띠 방지)
       ctx.lineWidth = (s === 'basic' ? 4 : s === 'cluster' ? 5.5 : 3.5) * lk;
       for (let j = 0; j < n; j++) {
         const t = s === 'basic' ? 0.72 + j * 0.1 : 0.35 + (j / (n - 1)) * 0.6;
-        const a = Math.PI * 1.5 + out * (t - 0.5) * Math.PI * 0.85;
+        const [rp, rn] = lidAt(up, 0.15 + t * 0.82, -1);
         const fan = EYE_GEO ? out * (0.35 + t * 1.1) : out * 0.5 * t; // 실제 눈: 부채처럼 바깥으로 눕힘
-        const x0 = cx + Math.cos(a) * 42 * sx, y0 = cy + 2 * sy + Math.sin(a) * 52 * sy;
+        const x0 = rp[0] + rn[0] * 1.5, y0 = rp[1] + rn[1] * 1.5;
         let L = len;
         if (s === 'fox') L = len * (0.5 + t * 1.1); // 끝으로 갈수록 길게
         if (s === 'zigzag') L = len * (j % 2 ? 0.65 : 1.1);
         if (EYE_GEO && (s === 'gyarufull' || s === 'doll' || s === 'volume')) L = len * (0.8 + t * 0.7); // 눈꼬리 쪽이 길게
-        const dx = Math.cos(a) + fan, dy = Math.sin(a) - 0.2;
+        const dx = rn[0] + fan, dy = rn[1] - 0.2;
         const tip = [x0 + dx * L + out * 4, y0 + dy * L];
         if (s === 'colortip') {
           const g = ctx.createLinearGradient(x0, y0, tip[0], tip[1]);
@@ -840,20 +916,20 @@ const STAGES = [
       ctx.strokeStyle = low === 'drawn' ? hexA('#6b4a3a', 0.8) : INK;
       ctx.lineWidth = (low === 'drawn' ? 1.6 : 2.5) * lk;
       ctx.fillStyle = ctx.strokeStyle;
-      if (EYE_GEO && lowN > 1 && m.liner.shape !== 'gyaru') waterline(ctx, cx, cy, sx, sy); // 아래 속눈썹 + 흰 언더라인
+      if (EYE_GEO && lowN > 1 && m.liner.shape !== 'gyaru') { waterline(ctx, i); ctx.fillStyle = ctx.strokeStyle; } // 아래 속눈썹 + 흰 언더라인
       for (let j = 0; j < lowN; j++) {
-        const t = lowN === 1 ? 0.6 : j / (lowN - 1);
-        const a = Math.PI * 0.5 + out * (t - 0.3) * Math.PI * 0.6;
-        const x0 = cx + Math.cos(a) * 40 * sx, y0 = cy + Math.sin(a) * 50 * sy;
+        const t = lowN === 1 ? 0.75 : 0.22 + (j / (lowN - 1)) * 0.7;
+        const [lp, ln] = lidAt(lo, t, 1), c = [ln[0] + out * 0.25, ln[1]], cl = Math.hypot(c[0], c[1]);
+        const ca = c[0] / cl, sa = c[1] / cl, x0 = lp[0], y0 = lp[1]; // 뿌리 = 아랫눈꺼풀 곡선 위
         const L = (low === 'dolllow' || s === 'doll' ? 11 : low === 'drawn' ? 14 : 8) * (EYE_GEO ? 0.8 : 1);
         if (EYE_GEO) {
-          const bx = x0 + Math.cos(a) * 3, by = y0 + Math.sin(a) * 3, ex = x0 + Math.cos(a) * L + out * 2, ey = y0 + Math.sin(a) * (L + 2);
+          const bx = x0 + ca * 1, by = y0 + sa * 1, ex = x0 + ca * L + out * 2, ey = y0 + sa * (L + 2);
           taper(ctx, bx, by, (bx + ex) / 2, (by + ey) / 2, ex, ey, ctx.lineWidth * 1.5);
           continue;
         }
         ctx.beginPath();
-        ctx.moveTo(low === 'drawn' ? x0 + Math.cos(a) * 4 : x0, low === 'drawn' ? y0 + Math.sin(a) * 4 : y0);
-        ctx.lineTo(x0 + Math.cos(a) * L, y0 + Math.sin(a) * (L + 2));
+        ctx.moveTo(low === 'drawn' ? x0 + ca * 4 : x0, low === 'drawn' ? y0 + sa * 4 : y0);
+        ctx.lineTo(x0 + ca * L, y0 + sa * (L + 2));
         ctx.stroke();
       }
     }
