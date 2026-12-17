@@ -10,6 +10,8 @@ import { renderDoll } from './paperdoll.js';
 import { thumbUrl } from './clothThumb.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ANKLE_LEGS = new Set(['xmas_fur_warmer', 'leg_warmer_knit']);
+const COVER_SHOES = new Set(['boots', 'long_boots', 'buckle_boots', 'fur_boots', 'ugg_mini', 'fur_ugg', 'platform', 'legwarmer']); // 양말이 부츠 윗선에서 잘리는 신발
 const KINDS = ['top', 'bottom', 'dress', 'shoes', 'legs', 'acc', 'neck', 'hand'];
 const KIND_ICON = { top: '👚', bottom: '👗', dress: '👘', shoes: '👢', legs: '🧦', acc: '🎀', neck: '📿', hand: '👜' };
 
@@ -116,6 +118,8 @@ export class ClothShop {
     const o = { ...(this.cb.outfit?.() || {}) };
     if (p) o[CLOTHES[p.id].kind] = { id: p.id, color: p.color };
     if (p && ['top', 'bottom'].includes(CLOTHES[p.id].kind)) o.dress = null; // 원피스 입은 채 상·하의 입어 보기
+    // 🧦 발목 레그워머는 부츠 속에 가려짐(paperdoll BOOT_SOCK_CUT) → 입어 볼 때만 낮은 신발로 (관리자팀 12/18 · 창 닫으면 원래 옷 그대로)
+    if (p && ANKLE_LEGS.has(p.id) && (!o.shoes?.id || COVER_SHOES.has(o.shoes.id))) o.shoes = { id: 'maryjane_platform', color: '#1c1018' };
     const token = (this.drawTok = (this.drawTok || 0) + 1);
     const tmp = document.createElement('canvas');
     tmp.width = this.cv.width;
