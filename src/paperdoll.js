@@ -117,7 +117,7 @@ const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_ski
 // 🎀 45번 뒷모습 소품 (12/15, server/tools/back45.mjs — 관리자팀 hf45 그림을 앞 자리에 맞춤): 머리 소품 15 + 목도리 3 + 신발 10(+레그워머·부츠·하트 통굽)
 const BACK45 = new Set(['bandana', 'big_ribbon', 'cat_ears', 'flower', 'fur_earmuff', 'hair_clips', 'headband_pearl', 'heart', 'knit_beanie', 'ruby_tiara', 'rudolph_band', 'santa_hat', 'snow_pin', 'tiara', 'tiara_heart',
   'check_scarf', 'fur_muffler', 'fur_scarf', 'buckle_boots', 'chunky_sneakers', 'clear_heels', 'fur_boots', 'fur_ugg', 'heart_heels', 'long_boots', 'maryjane_platform', 'ribbon_loafer', 'ugg_mini',
-  'xmas_star_band', 'sunglasses', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', 'leopard_trapper', 'fur_bolero', ...WEAR.hand.filter((id) => !FLIP_BACK.has(id))]); // 🔁 FLIP_BACK(클러치)은 뒷모습 그림 없음 · 49 W3 헌팅캡·W4 볼레로 뒷모습 (05dbfff) // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
+  'xmas_star_band', 'sunglasses', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', 'leopard_trapper', 'fur_bolero', 'fur_warmer', ...WEAR.hand.filter((id) => !FLIP_BACK.has(id))]); // 🔁 FLIP_BACK(클러치)은 뒷모습 그림 없음 · 49 W3 헌팅캡·W4 볼레로 뒷모습 (05dbfff) · W1 퍼 레그워머 뒷모습 (b6b5689) // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
 // 맨살 없음 (신발 뒤는 뒷몸 흰 양말을 맨살로 바꿔 깜 — 아래 socksBare) · 레그워머 부츠는 뒤도 mask2(color2)
 const back45 = (k, id) => ({ mask: `/doll/${k}-${id}_back_mask.png`, fixed: `/doll/${k}-${id}_back_fixed.png`, skin: null, line: null, mask2: null, backArt: true });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
