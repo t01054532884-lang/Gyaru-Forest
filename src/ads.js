@@ -9,7 +9,7 @@
 //  - 📱 iOS: Google AdMob (@capacitor-community/admob 네이티브 플러그인 — 관리자팀이 설치·Info.plist·ATT. 없으면 버튼 안 보임)
 //      광고 단위 = 빌드 환경 변수 VITE_ADMOB_SHOP_IOS / _BOOST_IOS / _DAILY_IOS (하나만이면 VITE_ADMOB_REWARDED_IOS) · 시험 = VITE_ADMOB_TEST=1 + VITE_ADMOB_TEST_UNIT_IOS (Google 공식 시험 단위) · 맞춤 광고 끔(npa)
 //      SSV: options.ssv = { userId, customData: nonce } → AdMob 이 Worker 로 직접 알림
-//  - 🌐 웹: 광고 없음 (제작자 확정). 개발 서버(npm run dev)나 ?adtest=1 에서만 가짜 광고(1초 뒤 보상) — 서버는 catalog_meta 'ads_web_test' 가 켜져 있어야 줌
+//  - 🌐 웹: 광고 없음 (제작자 확정). 개발 서버(npm run dev)나 test 사이트의 ?adtest=1 에서만 가짜 광고(1초 뒤 보상) — 서버는 catalog_meta 'ads_web_test' 가 켜져 있어야 줌
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { FLAVOR } from './features.js';
 
@@ -114,7 +114,7 @@ export async function initAds() {
       const units = admobUnits();
       const made = {};
       for (const p of PLACES) if (units[p]) impls[p] = made[units[p]] ||= await admobAds(units[p]);
-    } else if (DEV || /[?&]adtest=1/.test(location.search)) for (const p of PLACES) impls[p] = fake();
+    } else if (DEV || (/[?&]adtest=1/.test(location.search) && /^(localhost|127\.0\.0\.1|test\.)/.test(location.hostname))) for (const p of PLACES) impls[p] = fake(); // ?adtest=1 은 test 사이트·내 컴퓨터만 (운영 주소에선 무시)
   } catch (e) {
     console.warn('광고 준비 실패', e);
     for (const p of PLACES) impls[p] = none;
