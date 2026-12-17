@@ -37,3 +37,11 @@ node $E/tools/chroma-icon.cjs $E/raw/set-winter_fur.png $E/set-winter_fur.png pu
 - `sheet-overview-light-dark.jpg`: 밝은 피부·어두운 피부 한눈에
 - `sheet-set-icon-24-48-96-256.jpg`: 흰·검·분홍 바탕
 - `sheet-gpt-raw-5.jpg`: GPT 원본 5장
+
+## 3팀 검수(belt49) 반영 — 레그워머 2종 (12/18, 0크레딧)
+- `tools/fix49c.cjs` → `tools/fix49d.cjs` 순서로 실행했어요 (+ fix49d 끝 덧붙임: 럭스 맨 아래 어두운 발 선·150px 이하 조각).
+- W1·W2 발 지움: 밑단 아래 흰 양말과 발 선을 mask·skin·fixed·erase에서 모두 지웠어요. 퍼 끝은 그대로라서 overShoe 줄로 자르지 않아도 신발 위에 그려져요(3팀이 overShoe를 1536 같은 '안 자름' 값으로 쓰면 돼요).
+- W2 롱 퍼 럭스 정강이: 베이지 호피가 맨살 색과 같아 빠져 있던 가운데를 편집본 색으로 fixed에 채웠어요(약 2.2만 px).
+- W1 회색 테두리: 퍼 가장자리의 밝고 색이 약한 픽셀(2743px)을 fixed에서 mask로 옮겨, 고른 색을 따라가게 했어요. 핫핑크 리본은 그대로예요.
+- 확인: `sheets/sheet-warmers-shoes-fix.jpg` (브라운·블랙 W1, 럭스 × 밝은·어두운 피부 × 신발 6, 잘라 내기 없음) · `sheets/sheet-warmers-layers-fix.jpg` (레이어만, 어두운 배경).
+- 뒷모습(헌팅캡·볼레로·클러치·럭스)은 생성이 필요해서 관리자팀 승인을 기다려요.
