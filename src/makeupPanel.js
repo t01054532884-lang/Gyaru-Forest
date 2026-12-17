@@ -38,9 +38,9 @@ const LOOK_CSS = `
 #makeup .mk-looks{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
 #makeup .mk-looks:empty{display:none}
 #makeup .mk-looks-t{font-size:12px;font-weight:800;color:#c0306e;white-space:nowrap}
-#makeup .mk-look{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;min-height:36px;border-color:#ff9ec4}
+#makeup .mk-look{display:inline-flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;min-height:44px;padding:4px 8px;border-color:#ff9ec4;font-size:12px}
 #makeup .mk-look.on{background:#ff4fa0;color:#fff;border-color:#ff4fa0}
-#makeup .mk-look img{width:26px;height:26px;object-fit:contain;border-radius:50%}
+#makeup .mk-look img{width:auto;height:48px;max-width:96px;object-fit:contain}
 `;
 export class MakeupPanel {
   constructor(game) {
@@ -199,7 +199,7 @@ export class MakeupPanel {
   renderLooks() {
     const box = this.el.querySelector('.mk-looks');
     if (!GAL_LOOKS.length || this.drawMode) return void (box.innerHTML = '');
-    box.innerHTML = `<span class="mk-looks-t">갸루 원탭 룩</span>${GAL_LOOKS.map((l) => `<button class="chip mk-look${this.look === l.id ? ' on' : ''}" data-look="${l.id}"><img src="/icons/look-${l.id}.webp" alt="" draggable="false" onerror="this.remove()">${esc(l.name)}</button>`).join('')}`;
+    box.innerHTML = `<span class="mk-looks-t">갸루 원탭 룩</span>${GAL_LOOKS.map((l) => `<button class="chip mk-look${this.look === l.id ? ' on' : ''}" data-look="${l.id}"><img src="/icons/ui-look-${l.id}.webp" alt="" draggable="false" onerror="this.remove()">${esc(l.name)}</button>`).join('')}`;
   }
 
   // 💾 화장 저장 3칸: 저장된 칸 누르면 불러오기(지금과 다른 카테고리만 결제), 💾 = 지금 화장 저장
