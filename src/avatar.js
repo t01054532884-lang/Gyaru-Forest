@@ -145,7 +145,7 @@ function shapeHead(geo, shapeId, R) {
 }
 
 // 옷·액세서리 아이템 템플릿. 가방에는 {uid, id, color}로 들어간다.
-export const KIND_NAME = { top: '상의', bottom: '하의', dress: '원피스', shoes: '신발', legs: '양말', acc: '머리 장식', neck: '목·귀', hand: '가방' };
+export const KIND_NAME = { top: '상의', bottom: '하의', dress: '원피스', shoes: '신발', legs: '양말', acc: '머리 장식', neck: '목·귀', hand: '가방', belt: '벨트' }; // belt = 기획 49 새 칸 (그리기 3팀 paperdoll · 옷장·상점 탭·outfit.belt 저장은 1팀 U1)
 // 벗을 수 있는 칸 (상의·하의·신발은 다른 옷으로만 갈아입기). 원피스를 입으면 상의·하의는 안 보임
 export const REMOVABLE = new Set(['acc', 'hand', 'dress', 'legs', 'neck']);
 // 🎨 옷 색별 상품 (기획 41, 제작자 12/16): 10색 고르기 대신 옷마다 2~3색 = 색마다 상품 하나 (src/clothColors.js = 서버 cloth_colors)
@@ -215,7 +215,7 @@ export const CLOTHES = {
   loose_socks: { kind: 'legs', name: '루즈삭스', price: 60, icon: '🧦' },
   knee_socks: { kind: 'legs', name: '니삭스', price: 60, icon: '🧦' },
   fishnet: { kind: 'legs', name: '망사 스타킹', price: 70, icon: '🕸️', fixedColor: true },
-  leg_warmer_knit: { kind: 'legs', name: '니트 레그워머', price: 80, icon: '🧶' },
+  leg_warmer_knit: { kind: 'legs', name: '니트 레그워머', price: 80, icon: '🧶', overShoe: 1382 }, // overShoe = 신발 위에 덧신음 · 값 = 이 줄(1024 틀 y) 아래는 안 그림 = 밑단 테두리 바로 아래 (기획 49 D2, 그림에서 잼)
   mini_bag_heart: { kind: 'hand', name: '하트 미니백', price: 120, icon: '👛' },
   fur_bag: { kind: 'hand', name: '퍼 숄더백', price: 150, icon: '👜' },
   leopard_tote: { kind: 'hand', name: '호피 토트', price: 160, icon: '🐆', fixedColor: true },
@@ -263,7 +263,7 @@ export const CLOTHES = {
   xmas_black_santa: { kind: 'dress', name: '블랙 산타 미니 원피스', price: 260, icon: '🖤', fixedColor: true, gyaruXmas: true },
   xmas_silver_crop: { kind: 'top', name: '실버 글리터 산타 크롭', price: 180, icon: '✨', fixedColor: true, gyaruXmas: true },
   xmas_pink_coat: { kind: 'top', name: '핫핑크 퍼 산타 코트', price: 240, icon: '🧥', fixedColor: true, gyaruXmas: true },
-  xmas_fur_warmer: { kind: 'legs', name: '호피 퍼 레그워머', price: 110, icon: '🐆', fixedColor: true, gyaruXmas: true },
+  xmas_fur_warmer: { kind: 'legs', name: '호피 퍼 레그워머', price: 110, icon: '🐆', fixedColor: true, gyaruXmas: true, overShoe: 1413 },
   xmas_star_band: { kind: 'acc', name: '실버 별 머리띠', price: 100, icon: '⭐', fixedColor: true, gyaruXmas: true },
   xmas_ornament_ear: { kind: 'acc', name: '오너먼트 귀걸이', price: 90, icon: '🎄', fixedColor: true, gyaruXmas: true },
   skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },

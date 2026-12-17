@@ -89,6 +89,7 @@ const WEAR = {
   legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights', 'xmas_fur_warmer'],
   hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack', 'gem_strap'],
   acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin', 'heart', 'flower', 'gem_earring', 'tiara', 'ruby_tiara', 'sunglasses', 'xmas_star_band', 'xmas_ornament_ear'], // 퀘스트·만들기·옛 상점 7종 진짜 그림 (36번 12/15) — gem_strap 은 손 소품 자리라 hand
+  belt: [], // 🔗 기획 49 새 칸 — 2차 그림(스터드·라인스톤 벨트)이 오면 id 를 넣음 (public/doll/belt-<id>_{mask,skin,fixed}.png)
   neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf'],
 };
 // 색 고르기가 없는 소품(실제 색으로 그림): 흰·실버 부분이 mask 로 빠져도 염색하지 않음
@@ -481,8 +482,9 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 🧦 옷 그림의 맨살 되살리기(skin)는 다리 소품 아래에 — 원피스·치마 skin 이 다리 위에 그려져 타이츠 테두리에 맨살 점선·발목 맨살 띠가 났음 (관리자팀 12/15 루돌프·눈꽃)
   const skinUnder = legsOn ? (dress ? [['dressSkin', REAL.items[dress.id]?.skin]] : [['topSkin', REAL.items[top.id]?.skin], ['bottomSkin', REAL.items[bottom.id]?.skin]]) : [];
   for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s, line: name === 'topSkin' && TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' });
-  // 🧶 레그워머를 롱부츠·기본 부츠와 신으면 부츠 속에 잘려 안 보였음 → 부츠 위에 덧신은 모양으로 (3팀 12/18 옷 전수 검수)
-  const warmerOver = legsOn && WARMERS.has(o.legs.id) && WARMER_OVER_BOOTS.has(shoes.id);
+  // 🧶 레그워머·부츠 커버 = 신발 위 (기획 49 6-3 9번 · D2): avatar.js CLOTHES 의 overShoe(잘라 낼 발목 줄 y)가 있으면 모든 신발 위에 덧신은 모양
+  //   (12/18 전엔 롱부츠·기본 부츠만 위였고 다른 신발은 부츠 윗선에서 잘려 가로로 각진 자리가 남았음) · 신발 칸 '퍼 부츠 커버'(legwarmer)는 다리를 다 덮어서 그대로 아래
+  const warmerOver = legsOn && !!CLOTHES_FLAGS[o.legs.id]?.overShoe && shoes.id !== 'legwarmer';
   if (legsOn) { item(2, 'legs', o.legs); const bt = !warmerOver && BOOT_SOCK_CUT[shoes.id]; if (bt) { L[L.length - 1].bottom = bt; L[L.length - 1].bootW = BOOT_SOCK_W[shoes.id]; } } // 👢 부츠 속 양말은 부츠 윗선 조금 아래까지만 (부츠 옆으로 삐져나옴, 제작자 12/16)
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
@@ -502,8 +504,12 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     item(3, 'bottom', legsOn ? { ...bottom, noSkin: true } : bottom);
     item(4, 'top', topReal?.skin || tb ? { ...top, noSkin: true } : top);
   }
+  // 🔗 벨트 (기획 49 D1 · 새 칸 belt): 골반에 비스듬히 = 하의·상의·원피스 위 (긴 바지도 바지 허리 위), 신발·목걸이·가방 아래
+  //   그림 = public/doll/belt-<id>_{mask,skin,fixed}.png (WEAR.belt 에 등록) · 뒤는 뒷모습 그림(BACK45 _back_mask/_back_fixed)이 있을 때만 — 앞 그림을 뒤에 쓰면 버클이 등에 보임
+  const belt = real && o.belt?.id && REAL.items[o.belt.id] && (front || REAL.items[o.belt.id].back) ? o.belt : null;
+  if (belt) item(4, 'belt', belt);
   if (!shoesUnder) item(5, 'shoes', shoesW);
-  if (warmerOver) { const li = L.findIndex((l) => l.name === 'legs'), si = L.findIndex((l) => l.name === 'shoes'); if (li >= 0 && si > li) { const lw = L.splice(li, 1)[0]; lw.bottom = o.legs.id === 'xmas_fur_warmer' ? 1418 : 1385; L.splice(si, 0, lw); } } // 발목(1385) 아래 레그워머 그림의 흰 발은 부츠 발을 덮어서 자름
+  if (warmerOver) { const li = L.findIndex((l) => l.name === 'legs'), si = L.findIndex((l) => l.name === 'shoes'); if (li >= 0 && si > li) { const lw = L.splice(li, 1)[0]; lw.bottom = CLOTHES_FLAGS[o.legs.id].overShoe; L.splice(si, 0, lw); } } // 발목(1385) 아래 레그워머 그림의 흰 발은 부츠 발을 덮어서 자름
   if (sockTop) for (const l of L) if (l.name === 'shoes') l.top = sockTop;
   const bootTop = shoesUnder && BOOT_UNDER_TOP[shoes.id]?.[front ? 0 : 1];
   if (bootTop) for (const l of L) if (l.name === 'bottom' || l.name === 'dress') l.skinBottom = bootTop;
@@ -641,8 +647,6 @@ function armMaskOf(dir, body, cloth, clothSkin, key) {
 }
 const HAND_BOX = [[140, 870, 200, 140], [684, 870, 200, 140]]; // 기본 몸 앞 두 손 (1024 틀 x, y, w, h)
 const ERASE_GROW = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
-const WARMERS = new Set(['leg_warmer_knit', 'xmas_fur_warmer']);
-const WARMER_OVER_BOOTS = new Set(['long_boots', 'buckle_boots', 'boots']);
 const BOOT_UNDER_TOP = { long_boots: [1203, 1195], buckle_boots: [1157, 1175] };
 const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
 const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
