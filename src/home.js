@@ -85,15 +85,15 @@ export class HomeUI {
     const m = d.mood;
     const bgmOff = !this.mine && localStorage.getItem(BGM_OFF_KEY) === '1';
     this.card.innerHTML = `
-      <div class="hc-banner">${d.banner_path ? '<img alt="">' : '🎀'}</div>
+      <div class="hc-banner">${d.banner_path ? '<img alt="">' : '<img class="hc-def" src="/icons/ui-official.webp" alt="" draggable="false">'}</div>
       <div class="hc-body">
         <div class="hc-nick">${esc(d.nick)}의 홈피</div>
-        <div class="hc-intro">${esc(d.intro || (this.mine ? '눌러서 한 줄 소개를 써 봐요 ✏️' : ''))}</div>
-        <div class="hc-mood">${m ? `💭 ${esc(m.emoji || '')} ${esc(poseName(m.pose))} ${esc(m.text || '')}` : this.mine ? '💭 오늘의 기분을 올려 봐요' : ''}</div>
+        <div class="hc-intro">${esc(d.intro || (this.mine ? '눌러서 한 줄 소개를 써 봐요' : ''))}</div>
+        <div class="hc-mood">${m ? `${esc(m.emoji || '')} ${esc(poseName(m.pose))} ${esc(m.text || '')}` : this.mine ? '오늘의 기분을 올려 봐요' : ''}</div>
       </div>
-      <div class="hc-pill" title="TODAY">${m ? esc(m.emoji || '💭') : '💭'} · 👀 <b>${d.today | 0}</b></div>
+      <div class="hc-pill" title="TODAY">${m?.emoji ? esc(m.emoji) + ' · ' : ''}<img class="hc-ic" src="/icons/ui-visit.webp" alt="오늘 방문" draggable="false"> <b>${d.today | 0}</b></div>
       <div class="hc-side"><div class="hc-count">TODAY <b>${d.today | 0}</b> · TOTAL <b>${d.total | 0}</b></div>
-        ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악 잠깐 끄기/켜기">${this.bgmOn ? '⏸' : '▶'} 🎵 ${esc(songOf(d.bgm)?.name || songOf(FREE_SONG).name)}</button>` : ''}</div>`;
+        ${d.bgm && !bgmOff ? `<button data-bgm title="배경음악 잠깐 끄기/켜기">${this.bgmOn ? '⏸' : '▶'} ${esc(songOf(d.bgm)?.name || songOf(FREE_SONG).name)}</button>` : ''}</div>`;
     this.place();
     if (d.banner_path) {
       const urls = await signedUrls('banners', [d.banner_path]);
