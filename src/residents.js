@@ -4,6 +4,7 @@
 // - 누르면 4버튼: 👋 인사 · 💡 팁 · 📸 같이 찍기 · 👗 코디 보기 (에리카 코디 카드 재사용 — 입어 보기 · 안 가진 것 사기)
 // - 코디는 상점에서 파는 옷만 (색도 파는 색). 매주 월요일 바꾸기 = 서버 catalog_meta 'resident_looks' { yuna: {look}, ... } (관리자팀) — 없으면 아래 기본
 // - 같은 맵에 진짜 유저가 10명 넘으면 주민은 2명만 (혼잡 방지)
+import * as THREE from 'three';
 import { buildAvatar } from './avatar.js';
 import { renderDoll } from './paperdoll.js';
 import { isWinter } from './winter.js';
@@ -168,42 +169,77 @@ function heart(c, x, y, s, col) {
 }
 
 // '주민' 이름표 = 그림 스티커 (관리자팀 46번 resident-nametag · 호피 · 리본 · 집 참 — 이모지 🏠 대신, 제작자 12/18). 그림을 못 불러오면 글자 이름표 그대로
+// 주민 이름표 (12/18 관리자팀 · 토스 검토 '글자가 작아 안 읽힘')
+// - 글자는 줄이지 않음: 윗줄 40px · 아랫줄 34px 고정, 이름이 길면 이름표 판을 가로로 늘림
+//   (그림을 왼쪽 리본 칸 | 가운데 분홍 칸(늘림) | 오른쪽 끝 칸 으로 잘라 그림 — 리본 · 진주는 안 늘어남)
+// - 화면에서 보이는 글자 = 윗줄 12px · 아랫줄 11px 이상이 되게 1초마다 이름표 크기를 맞춤 (sizeTags)
+const TAG_TOP = 40, TAG_SUB = 34, TAG_MIN = Math.max(12 / TAG_TOP, 11 / TAG_SUB); // 화면 px ÷ 캔버스 px 최소
+const TAG_BASE_Y = 0.576, TAG_BOTTOM = 1.71; // 예전 이름표 높이(월드) · 아래 끝 높이 (머리 위)
 function badgeTags(res) {
   const img = new Image();
   img.onload = () => {
+    const nw = img.naturalWidth, nh = img.naturalHeight, H = 156, k = H / nh;
+    const L = 0.36 * nw, R = 0.2 * nw, M = nw - L - R; // 원본에서 자를 자리
+    const font = '"Jua", "Malgun Gothic", sans-serif';
+    const meas = document.createElement('canvas').getContext('2d');
     for (const n of res) {
       const tag = n.group.children.find((o) => o.isSprite && o.material?.map?.image instanceof HTMLCanvasElement);
-      const c = tag?.material.map.image;
-      if (!c) continue;
-      const ctx = c.getContext('2d');
-      const font = '"Jua", "Malgun Gothic", sans-serif';
+      if (!tag) continue;
       const text = n.def.tagName, sub = (n.def.sub ? n.def.sub() : n.def.role) || ''; // 47번 벨라 = 판마다 (centerNpc shopSub)
-      const H = 156, W = Math.round((H * img.naturalWidth) / img.naturalHeight), x = (512 - W) / 2;
-      ctx.clearRect(0, 0, 512, 160);
-      ctx.drawImage(img, x, 2, W, H);
-      // 글자 자리 = 리본(왼쪽 위 ~0.33W) 오른쪽 분홍 칸 0.34W~0.92W — 긴 이름('갸루 상점 · 벨라')이 리본에 덮이던 것 (12/18)
-      const cx = x + W * 0.63, room = W * 0.56;
-      const fit = (px, str) => {
-        ctx.font = `${px}px ${font}`;
-        const k = Math.min(1, room / ctx.measureText(str).width);
-        ctx.font = `${Math.floor(px * k)}px ${font}`;
-      };
+      meas.font = `${TAG_TOP}px ${font}`;
+      const w1 = meas.measureText(text).width;
+      meas.font = `${TAG_SUB}px ${font}`;
+      const need = Math.max(w1, sub ? meas.measureText(sub).width : 0) + 28;
+      const room0 = 0.58 * nw * k; // 글자 칸 = 리본 오른쪽(0.34W) ~ 0.92W
+      const mid = M * k + Math.max(0, need - room0);
+      const bw = L * k + mid + R * k, CW = Math.max(512, Math.ceil(bw) + 8), x = (CW - bw) / 2;
+      const c = document.createElement('canvas');
+      c.width = CW;
+      c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, L, nh, x, 2, L * k, H);
+      ctx.drawImage(img, L, 0, M, nh, x + L * k, 2, mid, H);
+      ctx.drawImage(img, L + M, 0, R, nh, x + L * k + mid, 2, R * k, H);
+      const cx = x + 0.34 * nw * k + (room0 + Math.max(0, need - room0)) / 2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#c2185b';
-      fit(38, text);
-      ctx.fillText(text, cx, sub ? 72 : 86);
+      ctx.font = `${TAG_TOP}px ${font}`;
+      ctx.fillText(text, cx, sub ? 70 : 86);
       if (sub) {
         ctx.fillStyle = '#8a4f74';
-        fit(25, sub);
+        ctx.font = `${TAG_SUB}px ${font}`;
         ctx.fillText(sub, cx, 110);
       }
-      tag.material.map.needsUpdate = true;
-      // 좁은 폰(토스 360폭)에선 이름표가 깨알 → 1.35배 (토스 검토 20261217-17)
-      if (innerWidth < 420 && !tag.userData.narrowScaled) { tag.scale.multiplyScalar(1.35); tag.userData.narrowScaled = true; }
+      const old = tag.material.map;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tag.material.map = tex;
+      tag.material.needsUpdate = true;
+      old.dispose();
+      tag.userData.aspect = CW / 160;
+      tag.userData.badge = true;
+      sizeTag(tag, TAG_BASE_Y);
     }
   };
   img.src = '/ui/resident-nametag.webp';
+}
+function sizeTag(tag, sy) {
+  tag.scale.set(sy * tag.userData.aspect, sy, 1);
+  tag.position.y = TAG_BOTTOM + sy / 2;
+}
+// 화면에서 글자가 최소 크기 이상 보이게 — 이 NPC 까지 거리 기준 (멀면 판이 커짐, 가까우면 예전 크기)
+const _v = new THREE.Vector3();
+function sizeTags(res, cam) {
+  if (!cam?.isPerspectiveCamera) return;
+  const half = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+  for (const n of res) {
+    const tag = n.group.children.find((o) => o.userData?.badge);
+    if (!tag || !n.group.visible) continue;
+    const d = tag.getWorldPosition(_v).distanceTo(cam.position);
+    const pxPerWorld = (innerHeight * n.group.scale.y) / (2 * d * half); // NPC 몸 크기(group.scale)만큼 이름표도 커져 보임
+    sizeTag(tag, Math.max(TAG_BASE_Y, ((TAG_MIN * 160) / pxPerWorld) * 1.03)); // 3% 여유
+  }
 }
 
 // 서버 주간 코디 (catalog_meta 'resident_looks') + 혼잡하면 2명만
@@ -240,4 +276,7 @@ export function initResidents(game, npcs, { me, peers }) {
   };
   step();
   setInterval(step, 1000);
+  // 이름표 크기: 카메라가 움직이면 바로 따라가게 매 프레임 (6명뿐이라 가벼움)
+  const sz = () => (sizeTags(res, game.camera), requestAnimationFrame(sz));
+  requestAnimationFrame(sz);
 }
