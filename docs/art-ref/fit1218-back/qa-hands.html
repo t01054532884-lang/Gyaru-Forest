@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>qa-hands</title>
+<style>body{margin:0;background:#fff;font:14px sans-serif}canvas{display:block;max-width:100%}</style></head>
+<body><div id="log">ready</div><div id="out"></div>
+<script type="module">
+// 어두운 피부 손·팔 틈 확인(12/18): 옷마다 앞 모습 양손 확대, 피부 #8a5533 · 파란 배경 (3팀 dark-hands-fringe 방식)
+import { renderDoll } from '/src/paperdoll.js';
+const TOPS = ['knit_crop', 'off_shoulder', 'cable_knit', 'cardigan_ribbon', 'corset_top', 'fur_coat', 'fur_collar_jacket', 'jersey', 'lace_blouse', 'leopard_tee', 'rudolph_knit', 'sailor_top', 'santa_cape', 'santa_crop', 'short_padding', 'xmas_pink_coat', 'xmas_silver_crop', 'zip_hoodie', 'ski_jacket', 'tee'];
+const DRESS = ['black_onepiece', 'knit_onepiece', 'lace_babydoll', 'santa_dress', 'slip_dress', 'velvet_party', 'xmas_black_santa'];
+const skin = new URLSearchParams(location.search).get('skin') || '#8a5533';
+const rows = [...TOPS.map((id) => ['top', id]), ...DRESS.map((id) => ['dress', id])], cols = 4, cw = 300, ch = 220;
+const c = document.createElement('canvas'); c.width = cols * cw * 2; c.height = Math.ceil(rows.length / cols) * (ch + 20);
+const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1536;
+for (let i = 0; i < rows.length; i++) {
+  const [k, id] = rows[i], x = (i % cols) * cw * 2, y = ((i / cols) | 0) * (ch + 20);
+  const o = { skin, hair: '#2a1a14', hairStyle: 'bob', top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#ffffff' }, shoes: { id: 'chunky_sneakers', color: '#ffffff' } };
+  o[k] = { id, color: '#ffffff' };
+  cv.getContext('2d').clearRect(0, 0, 1024, 1536);
+  await renderDoll(cv, o, { size: 'big' });
+  g.fillStyle = '#97a9dc'; g.fillRect(x, y, cw * 2, ch);
+  g.drawImage(cv, 140, 760, 300, 280, x, y, cw * 0.94, ch);
+  g.drawImage(cv, 584, 760, 300, 280, x + cw, y, cw * 0.94, ch);
+  g.fillStyle = '#222'; g.fillText(`${k}-${id}`, x + 4, y + ch + 14);
+}
+document.getElementById('out').append(c); document.getElementById('log').textContent = 'done'; window.done = true;
+</script></body></html>
