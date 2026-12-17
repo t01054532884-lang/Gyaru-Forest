@@ -109,7 +109,7 @@ export class UI {
     el.innerHTML = '';
     const bag = document.createElement('button');
     bag.className = 'slot bag-btn';
-    bag.innerHTML = '<span class="key">B</span><span class="emo">🎒</span><span class="lbl">가방</span>';
+    bag.innerHTML = '<span class="key">B</span><span class="emo">' + gi('ui-bag', '') + '</span><span class="lbl">가방</span>';
     bag.onclick = () => this.game.toggleBag(true);
     el.appendChild(bag);
   }
@@ -229,9 +229,9 @@ export class UI {
     document.body.classList.toggle('closet-open', show);
     const titles = {
       first: [gi('ui-closet', '') + ' 내 캐릭터 만들기', '튜토리얼 끝날 때까지(최대 24시간) 무료로 몇 번이든 바꿀 수 있어요'], // 첫 10분 화면 이모지 → 그림·글자 (관리자팀 12/18) // 기획 45 4-A-3: 실제 규칙과 같게
-      hair: ['💇 헤어살롱 레나', '염색 · 헤어스타일'],
-      skin: ['☀️ 태닝샵 썬샤인', '피부톤'],
-      face: ['💉 뷰티클리닉', '얼굴형'],
+      hair: ['헤어살롱 레나', '염색 · 헤어스타일'],
+      skin: ['태닝샵 썬샤인', '피부톤'],
+      face: ['뷰티클리닉', '얼굴형'],
     }[kind];
     document.querySelector('#closet .closet-head').innerHTML = `${titles[0]} <span id="closet-sub">${titles[1]}</span>`;
     $('closet-cancel').classList.toggle('hidden', kind === 'first');
@@ -302,7 +302,7 @@ export class UI {
       for (const k of ['eyes', 'nose', 'lips']) {
         const P = FACE_PARTS[k];
         const soon = !Object.values(P.list).some((v, i) => v.ready && Object.keys(P.list)[i] !== P.def);
-        chips(`${paid ? P.icon + ' ' : ''}${P.title}${paid ? ` (${BODY_PRICES[k]}💰)` : ''}${soon ? ' · 준비 중' : ''}`, P.list, k, null, (o) => facePart(o, k));
+        chips(`${P.title}${paid ? ` (${BODY_PRICES[k]}💰)` : ''}${soon ? ' · 준비 중' : ''}`, P.list, k, null, (o) => facePart(o, k));
       }
     };
 
@@ -364,7 +364,7 @@ export class UI {
       if (g.freeUpdo?.()) {
         const note = document.createElement('p');
         note.className = 'hint';
-        note.textContent = '💇 올림머리가 쉬어 가요! 레나 살롱에서 새 머리 하나 무료로 골라 봐 💖';
+        note.textContent = '올림머리가 쉬어 가요! 레나 살롱에서 새 머리 하나 무료로 골라 봐';
         body.appendChild(note);
       }
     } else if (kind === 'skin') {
@@ -392,8 +392,8 @@ export class UI {
       ? ch.map((c) => `<div class="line"><span>${c.label}</span><span>${c.price}💰</span></div>`).join('') +
         `<div class="total"><span>합계</span><b>${total}💰</b></div>` +
         (short ? `<div class="short">보유 ${s.coins}💰 · ${total - s.coins}💰 모자라요</div>` : '')
-      : '거울 보면서 골라보세요. 바꾼 것만 계산해요 💕';
-    done.textContent = total ? `${total}💰 결제` : ch.length ? '✨ 무료로 바꾸기' : '그대로 할래'; // 올림머리 무료 1회 등 0💰 변경
+      : '거울 보면서 골라보세요. 바꾼 것만 계산해요';
+    done.textContent = total ? `${total}💰 결제` : ch.length ? '무료로 바꾸기' : '그대로 할래'; // 올림머리 무료 1회 등 0💰 변경
     done.disabled = short;
   }
 
@@ -412,7 +412,7 @@ export class UI {
       if (!rp) {
         rp = document.createElement('button');
         rp.id = 'bag-repick';
-        rp.textContent = '💇 외모 다시 고르기 (무료)';
+        rp.textContent = '외모 다시 고르기 (무료)';
         rp.onclick = () => { g.toggleBag(false); g.openCloset('first'); };
         document.querySelector('#bag .bag-head')?.after(rp);
       }
@@ -434,10 +434,10 @@ export class UI {
     ex.innerHTML = '<span>평소 표정</span>' + [['basic', '기본'], ['smile', '웃음'], ['wink', '윙크']].map(([v, n]) => `<button data-e="${v}" class="${cur === v ? 'on' : ''}"><img class="face-ic" src="/icons/face-${v}.webp" alt="" draggable="false">${n}</button>`).join('');
     const tabs = $('bag-tabs');
     tabs.innerHTML = '';
-    for (const [id, label] of [['clothes', '👗 옷·소품'], ['crops', '🧺 재료']]) {
+    for (const [id, label] of [['clothes', gi('ui-closet', '') + ' 옷·소품'], ['crops', '재료']]) {
       const b = document.createElement('button');
       b.className = 'tab' + (this.bagTab === id ? ' on' : '');
-      b.textContent = label;
+      b.innerHTML = label; // 그림 아이콘(gi) 포함 — 코드 안 글자만
       b.onclick = () => { this.bagTab = id; this.renderBag(); };
       tabs.appendChild(b);
     }
@@ -456,13 +456,13 @@ export class UI {
         const worn = !!wornIt;
         const many = list.length > 1;
         const old = (x) => !x.pattern && isOldColor(x.id, x.color); // 🐆 무늬 옷(흰 바탕)은 옛 색 아님
-        const cname = (x) => (x.pattern ? PATTERN_NAMES[x.pattern] || '무늬' : (old(x) ? '🌟 옛 색 ' : '') + (COLOR_NAMES[x.color] || ''));
+        const cname = (x) => (x.pattern ? PATTERN_NAMES[x.pattern] || '무늬' : (old(x) ? '옛 색 ' : '') + (COLOR_NAMES[x.color] || ''));
         entries.push({
           icon: c.icon,
           thumb: [it.id, it.color || c.color || c.defColor, 128, it.pattern || null], // 제작자 12/11: 아이콘 = 실제 입은 그림 (🐆 무늬 옷은 무늬로)
           color: many || it.pattern ? null : it.color,
           dots: many ? list.map((x) => ({ uid: x.uid, color: x.color, pattern: x.pattern, on: x === it, old: old(x) })) : null,
-          badge: old(it) ? '🌟 옛 색' : worn ? '착용' : '',
+          badge: old(it) ? '옛 색' : worn ? '착용' : '',
           on: worn,
           info: `${c.name} · ${KIND_NAME[c.kind]}${hasColorPickOld(c) || clothColorsOf(it.id) ? ' · ' + list.map(cname).join(' / ') : ''} — ${many ? '색 점을 눌러 그 색으로 입기 · ' : ''}${worn ? (REMOVABLE.has(c.kind) ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
           fn: () => g.equip(it.uid),
@@ -474,7 +474,7 @@ export class UI {
         const n = s.inv[id] || 0;
         if (!n) continue;
         const bbq = GRILL[id] ? ` · 캠프에서 구우면 💗+${GRILL_ENERGY[id]}` : '';
-        const eat = FOOD[id] ? { label: `😋 ${c.name} 먹기 💗+${FOOD[id]}`, fn: () => g.eat(id) } : null;
+        const eat = FOOD[id] ? { label: `${c.name} 먹기 💗+${FOOD[id]}`, fn: () => g.eat(id) } : null;
         const where = FISH[id] ? '소라에게' : null; // 예전 작물·과일·달걀은 이제 못 팔아요 (기획 13번)
         entries.push({ icon: gi(itemIcon(id), c.emoji), count: n, info: `${c.name} ${n}개${where ? ` · ${where} 개당 ${c.sell}💰` : STARS[id] ? ' · 모으면 특별한 걸로 바꿀 수 있어요 (준비 중)' : ''}${FOOD[id] ? ` · 먹으면 💗+${FOOD[id]}` : ' · 못 먹어요'}${bbq}`, eat });
       }
@@ -534,7 +534,7 @@ export class UI {
     let touched = false;
     const check = () => {
       const e = nameError(inp.value);
-      err.textContent = touched && e ? '⚠️ ' + e : '';
+      err.textContent = touched && e ? e : '';
       inp.classList.toggle('bad', touched && !!e);
       btn.disabled = !!e;
       return e;

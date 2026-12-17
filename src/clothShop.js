@@ -16,7 +16,6 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const ANKLE_LEGS = new Set(['xmas_fur_warmer', 'leg_warmer_knit']);
 const COVER_SHOES = new Set(['boots', 'long_boots', 'buckle_boots', 'fur_boots', 'ugg_mini', 'fur_ugg', 'platform', 'legwarmer']); // 양말이 부츠 윗선에서 잘리는 신발
 const KINDS = ['top', 'bottom', 'dress', 'shoes', 'legs', 'acc', 'neck', 'hand'];
-const KIND_ICON = { top: '👚', bottom: '👗', dress: '👘', shoes: '👢', legs: '🧦', acc: '🎀', neck: '📿', hand: '👜' };
 
 const CSS = `
 #cloth-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}
@@ -153,19 +152,19 @@ export class ClothShop {
     const dots = (id) => clothColorsOf(id) ? '<div class="dots">' + clothColorsOf(id).map((col) => '<span class="dot' + (p?.id === id && !p.pattern && p.color === col ? ' on' : '') + (this.cb.owned?.(id, col) ? ' have' : '') + '" data-dot="' + id + '" data-c="' + col + '" title="' + esc(COLOR_NAMES[col] || '') + '" style="background:' + col + '"></span>').join('') + (patternsOf(id) ? '<i class="brk"></i>' + patDots(id) : '') + '</div>' : ''; // 무늬 점은 색 점 아랫줄
     const list = shopList(this.kind);
     side.innerHTML = `
-      <div class="cs-head"><b>🛍️ 미나 꾸미기샵</b><button class="soft" data-a="close">✕</button></div>
-      <div style="font-size:12px;color:#9a6a80">눌러서 입어 보고, 마음에 들면 [사기] · 산 옷은 가방(🎒)에 들어가요 · 가진 돈 ${coins}💰</div>${adButtonHtml('shop')}
+      <div class="cs-head"><b>미나 꾸미기샵</b><button class="soft" data-a="close">✕</button></div>
+      <div style="font-size:12px;color:#9a6a80">눌러서 입어 보고, 마음에 들면 [사기] · 산 옷은 가방에 들어가요 · 가진 돈 ${coins}💰</div>${adButtonHtml('shop')}
       <div class="cs-tabs">${tabsNow().map((k) => k === 'gx'
         ? `<button data-k="gx" class="gx${k === this.kind ? ' on' : ''}"><img class="gx-ic" src="/icons/ui-shop-${gyaruRow().icon === 'winter' ? 'gwinter' : 'gxmas'}.webp" alt="">${gyaruRow().name}</button>`
-        : `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_ICON[k]} ${KIND_NAME[k]}</button>`).join('')}</div>
+        : `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_NAME[k]}</button>`).join('')}</div>
       <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
         ${allHave(id, it) ? '<span class="tag">있음</span>' : ''}
-        <div class="pic" data-pic="${id}">${esc(it.icon)}</div>${dots(id)}<div class="nm">${esc(nameOf(id, cardCol(id), cardPat(id)))}</div><div class="pr">${it.price + (cardPat(id) ? PATTERN_PLUS : 0)}💰</div></button>`).join('')}</div>
-      ${cols ? `<div style="font-size:12px;color:#9a6a80;margin-top:6px">🎨 색마다 따로 파는 상품이에요 · 카드의 색 점을 눌러 봐요${patternsOf(p.id) ? ` · 무늬 점은 +${PATTERN_PLUS}💰` : ''}</div>` : ''}
+        <div class="pic" data-pic="${id}"></div>${dots(id)}<div class="nm">${esc(nameOf(id, cardCol(id), cardPat(id)))}</div><div class="pr">${it.price + (cardPat(id) ? PATTERN_PLUS : 0)}💰</div></button>`).join('')}</div>
+      ${cols ? `<div style="font-size:12px;color:#9a6a80;margin-top:6px">색마다 따로 파는 상품이에요 · 카드의 색 점을 눌러 봐요${patternsOf(p.id) ? ` · 무늬 점은 +${PATTERN_PLUS}💰` : ''}</div>` : ''}
       ${c ? `<div class="cs-bill"><div class="line"><span>${esc(nameOf(p.id, p.color, p.pattern))}</span><b>${priceOf(p)}💰</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div></div>` : ''}
       <div class="cs-act">${this.confirm
         ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요! (${priceOf(p)}💰)</button>`
-        : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? (p.pattern ? '✔ 이미 가진 무늬예요' : cols ? '✔ 이미 가진 색이에요' : '✔ 이미 가방에 있어요') : c ? `💳 ${priceOf(p)}💰 사기` : '옷을 골라 봐요'}</button>`}</div>
+        : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? (p.pattern ? '✔ 이미 가진 무늬예요' : cols ? '✔ 이미 가진 색이에요' : '✔ 이미 가방에 있어요') : c ? `${priceOf(p)}💰 사기` : '옷을 골라 봐요'}</button>`}</div>
       <div class="cs-msg"></div>`;
     side.querySelectorAll('.gx-ic').forEach((i) => i.addEventListener('error', () => i.remove())); // 줄 아이콘(45a D1·D2) 오기 전엔 글자만
     // 썸네일: 지금 고른 색(액세서리는 제 색)으로 — 다 만들어지면 이모지 자리에 넣음
@@ -196,13 +195,13 @@ export class ClothShop {
 
   msg(t) {
     const m = this.el?.querySelector('.cs-msg');
-    if (m) m.textContent = t ? `💬 미나: ${t}` : '';
+    if (m) m.textContent = t ? `미나: ${t}` : '';
   }
 
   ask() {
     const c = this.pick && CLOTHES[this.pick.id];
     if (!c || this.busy) return;
-    if (priceOf(this.pick) > (this.cb.coins?.() ?? 0)) return this.msg('앗 돈이 모자라~ 가든에서 꽃 팔고 다시 와! 🌷');
+    if (priceOf(this.pick) > (this.cb.coins?.() ?? 0)) return this.msg('앗 돈이 모자라~ 가든에서 꽃 팔고 다시 와!');
     this.confirm = true;
     this.render();
     this.msg(`${nameOf(this.pick.id, this.pick.color, this.pick.pattern)}, ${priceOf(this.pick)}💰이야. 이걸로 할래?`);
@@ -218,6 +217,6 @@ export class ClothShop {
     if (!this.el) return;
     this.confirm = false;
     this.render();
-    this.msg(r?.ok ? `${nameOf(p.id, p.color, p.pattern)} 득템! 가방(🎒)에서 눌러서 바로 입어봐 💕` : r?.msg || '사지 못했어');
+    this.msg(r?.ok ? `${nameOf(p.id, p.color, p.pattern)} 득템! 가방에서 눌러서 바로 입어봐` : r?.msg || '사지 못했어');
   }
 }
