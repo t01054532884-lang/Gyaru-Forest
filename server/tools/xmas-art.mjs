@@ -2,6 +2,8 @@
 //   node C:/Users/t0105/garu-app/server/tools/xmas-art.mjs bg <src.png> <out.png>      옷 편집본: 테두리와 이어진 흰 배경만 투명 (몸 안 흰 양말은 남음) → wear-layer.mjs
 //   node .../xmas-art.mjs prop <src.png> <out.png> [긴변=512]                       소품: 투명 둘레 잘라 긴 변 맞춤 (bg 가 불투명으로 왔으면 흰 배경도 지움)
 //   node .../xmas-art.mjs hybrid <GPT 원본> <edit-wear-*.png> <CUT>                  상의: 밑단 아래 몸통을 기본 몸으로 되돌린 편집본 (GPT 가 쇼츠를 길게 그린 것, 12/18 두 상의 = 1432·1446)
+//   node .../xmas-art.mjs period <src.png> <out.png> [512]                           격자 무늬(체크·하트): 반복 주기 재서 정수 배로 잘라 512
+//   node .../xmas-art.mjs hearts <src.png> <out.png> [512]                           하트 무늬: GPT 하트 하나를 오려 반 칸 엇갈림 6×6 격자로 다시 놓음
 //   node .../xmas-art.mjs tile <src.png> <out.png> [512]                             무늬: 512 이어지는 타일 (반 칸 밀어 이음매 검사 그림 <out>-check.jpg)
 import sharp from 'sharp';
 
@@ -65,9 +67,49 @@ if (mode === 'bg') {
   // ③ 1395~쇼츠 윗선 사이 옆 60px 안 GPT 회색 천도 투명
   for (let y = 1395; y < SHORTS - 6; y++) { const [L, R] = side(y); if (L < 0 || R < 0) continue; for (const x of [...Array(57).keys()].flatMap((d) => [L - 4 - d, R + 4 + d])) { const o = (y * BW + x) * 4; if (light(o)) e[o + 3] = 0; } }
   await save(r, OUT); console.log(OUT, '몸통 되돌림 px', n2);
-} else if (mode === 'tile') {
+} else if (mode === 'hearts') {
+  // 하트 무늬: GPT 그림의 하트 간격이 불규칙해서 끝이 안 맞음 → 가운데 하트 하나를 오려 512 타일에 반 칸 엇갈림 격자(한 줄 6개 × 6줄)로 다시 놓음
+  const S = +(n || 512), COLS = 6;
+  const { data: d, info } = await sharp(SRC).removeAlpha().raw().toBuffer({ resolveWithObject: true }); const W = info.width, H = info.height;
+  const dark = (p) => d[p * 3] < 90 && d[p * 3 + 1] < 90 && d[p * 3 + 2] < 90;
+  // 바탕색 = 밝은 픽셀 평균
+  let bg = [0, 0, 0], nb = 0; for (let p = 0; p < W * H; p += 7) if (!dark(p)) { bg[0] += d[p * 3]; bg[1] += d[p * 3 + 1]; bg[2] += d[p * 3 + 2]; nb++; }
+  bg = bg.map((v) => Math.round(v / nb));
+  // 가운데에서 가장 가까운 검은 덩어리
+  const seen = new Uint8Array(W * H); let best = null;
+  for (let p = 0; p < W * H; p++) if (dark(p) && !seen[p]) { const q = [p]; seen[p] = 1; let x0 = W, y0 = H, x1 = 0, y1 = 0, c = 0;
+    while (q.length) { const v = q.pop(), x = v % W, y = (v / W) | 0; c++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const m of [v - 1, v + 1, v - W, v + W]) if (m >= 0 && m < W * H && !seen[m] && dark(m)) { seen[m] = 1; q.push(m); } }
+    if (c < 300 || x0 === 0 || y0 === 0 || x1 === W - 1 || y1 === H - 1) continue;
+    const dc = Math.hypot((x0 + x1) / 2 - W / 2, (y0 + y1) / 2 - H / 2); if (!best || dc < best.dc) best = { dc, x0, y0, x1, y1 }; }
+  const pad = 3, hw = best.x1 - best.x0 + 1 + pad * 2, hh = best.y1 - best.y0 + 1 + pad * 2;
+  // 하트 조각: 바탕색과 비슷한 곳은 투명 (밝기로 부드럽게)
+  const cut = await sharp(SRC).removeAlpha().extract({ left: best.x0 - pad, top: best.y0 - pad, width: hw, height: hh }).raw().toBuffer();
+  const rgba = Buffer.alloc(hw * hh * 4); for (let i = 0; i < hw * hh; i++) { const r = cut[i * 3], g = cut[i * 3 + 1], b2 = cut[i * 3 + 2]; const dist = Math.hypot(r - bg[0], g - bg[1], b2 - bg[2]) / Math.hypot(bg[0], bg[1], bg[2]); rgba[i * 4] = r; rgba[i * 4 + 1] = g; rgba[i * 4 + 2] = b2; rgba[i * 4 + 3] = Math.max(0, Math.min(255, Math.round(dist * 2 * 255))); }
+  const step = S / COLS, scale = (step * 0.5) / Math.max(hw, hh); // 하트 크기 = 칸의 절반
+  const heart = await sharp(rgba, { raw: { width: hw, height: hh, channels: 4 } }).resize(Math.round(hw * scale), Math.round(hh * scale), { kernel: 'lanczos3' }).png().toBuffer();
+  const hm = await sharp(heart).metadata(); const comps = [];
+  for (let r = 0; r < COLS; r++) for (let c = 0; c < COLS; c++) { const cx = (c + 0.5 + (r % 2) * 0.5) * step, cy = (r + 0.5) * step;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const L = Math.round(cx + ox - hm.width / 2), T = Math.round(cy + oy - hm.height / 2); if (L > -hm.width && L < S && T > -hm.height && T < S) comps.push({ L, T }); } }
+  // 가장자리에 걸친 하트는 큰 캔버스에 놓고 가운데만 잘라 냄
+  const big = await sharp({ create: { width: S * 3, height: S * 3, channels: 3, background: { r: bg[0], g: bg[1], b: bg[2] } } }).composite(comps.map(({ L, T }) => ({ input: heart, left: L + S, top: T + S }))).png().toBuffer();
+  await sharp(big).extract({ left: S, top: S, width: S, height: S }).png({ compressionLevel: 9 }).toFile(OUT);
+  console.log(OUT, '바탕', bg.join(','), '하트', hm.width, hm.height);
+} else if (mode === 'tile' || mode === 'period') {
+  // period: 격자 무늬(체크·하트)는 GPT 타일 끝이 안 맞음 → 가로·세로 반복 주기를 자기상관으로 재서 정수 배만큼 잘라 이어지게
   const S = +(n || 512);
-  await sharp(SRC).removeAlpha().resize(S, S, { kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toFile(OUT);
+  let img = sharp(SRC).removeAlpha();
+  if (mode === 'period') {
+    const { data: d, info } = await sharp(SRC).removeAlpha().greyscale().raw().toBuffer({ resolveWithObject: true }); const W = info.width, H = info.height;
+    const prof = (horiz) => { const L = horiz ? W : H, o = new Float64Array(L); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) o[horiz ? x : y] += d[y * W + x]; const m = o.reduce((a, v) => a + v, 0) / L; return o.map((v) => v - m); };
+    const per = (p) => { let best = 0, bp = 0; for (let k = 40; k < p.length / 2; k++) { let c = 0; for (let i = 0; i + k < p.length; i++) c += p[i] * p[i + k]; c /= p.length - k; if (c > best) { best = c; bp = k; } }
+      // 가장 센 주기의 약수 중 거의 같은 세기면 작은 쪽 (2배 주기 고르는 것 방지) 대신 그대로 — 정수 배로 자르면 어느 쪽이든 이어짐
+      return bp; };
+    const px = per(prof(true)), py = per(prof(false));
+    const nx = Math.floor((W - 8) / px), ny = Math.floor((H - 8) / py), cw = nx * px, ch = ny * py;
+    console.log('주기', px, py, '→', nx, '×', ny, '번 반복', cw, ch);
+    img = sharp(SRC).removeAlpha().extract({ left: Math.floor((W - cw) / 2), top: Math.floor((H - ch) / 2), width: cw, height: ch });
+  }
+  await img.resize(S, S, { kernel: 'lanczos3', fit: 'fill' }).png({ compressionLevel: 9 }).toFile(OUT);
   // 이음매 검사: 2×2 로 깔고 반 칸 민 그림
   const t = await sharp(OUT).toBuffer();
   const big = await sharp({ create: { width: S * 3, height: S * 3, channels: 3, background: '#fff' } }).composite([0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => ({ input: t, left: i * S, top: j * S })))).png().toBuffer();

@@ -243,6 +243,14 @@ export const CLOTHES = {
   mittens: { kind: 'hand', name: '벙어리장갑', price: 90, icon: '🧤', winter: true },
   hotpack: { kind: 'hand', name: '하트 핫팩', price: 50, icon: '🔥', winter: true, fixedColor: true }, // 12/13 수정판: 손가락 = 피부색 (hand-skin.mjs)
   fur_ugg: { kind: 'shoes', name: '퍼 어그 부츠', price: 160, icon: '🥾', winter: true }, // 12/13 수정판 (두 발 맞춤)
+  // 🖤 46번 갸루 크리스마스 옷 6 (관리자팀 그림 75caad3, 제작자 확정 12/18) — gyaruXmas: 12/20~2/28 판매 (gyaruXmas.js) · 1/7부터 줄 이름 '갸루 윈터'
+  //   모두 색 고정(흰·실버 퍼·글리터 = mask → #ffffff 로 그림 그대로) · 블랙 산타 미니 = 출석 7일째 선물 (schema-59)
+  xmas_black_santa: { kind: 'dress', name: '블랙 산타 미니 원피스', price: 260, icon: '🖤', fixedColor: true, gyaruXmas: true },
+  xmas_silver_crop: { kind: 'top', name: '실버 글리터 산타 크롭', price: 180, icon: '✨', fixedColor: true, gyaruXmas: true },
+  xmas_pink_coat: { kind: 'top', name: '핫핑크 퍼 산타 코트', price: 240, icon: '🧥', fixedColor: true, gyaruXmas: true },
+  xmas_fur_warmer: { kind: 'legs', name: '호피 퍼 레그워머', price: 110, icon: '🐆', fixedColor: true, gyaruXmas: true },
+  xmas_star_band: { kind: 'acc', name: '실버 별 머리띠', price: 100, icon: '⭐', fixedColor: true, gyaruXmas: true },
+  xmas_ornament_ear: { kind: 'acc', name: '오너먼트 귀걸이', price: 90, icon: '🎄', fixedColor: true, gyaruXmas: true },
   skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },
   pleats: { kind: 'bottom', name: '플리츠 미니', price: 80, icon: '👗' },
   tutu: { kind: 'bottom', name: '프릴 튜튜', price: 120, icon: '🩰' },

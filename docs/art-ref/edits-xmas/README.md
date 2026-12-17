@@ -2,6 +2,7 @@
 
 - 그림: 힉스필드 **GPT Image 2.6 · high · 2k** (1376×2048), 기본 몸 `nana-base-blank-v1.png` + 예시 `wear-54/dress/edit-wear-dress-santa_dress.png`를 참고 이미지로 넣고 "몸·자리 그대로, 옷만" 편집. 1장 2크레딧.
 - `raw/` = GPT 원본(흰 배경) · `edit-wear-<id>.png` = 다듬은 편집본(투명 배경) · `sheets/` = 조합 시트(헤어 12 × 피부 5, 진짜 `renderDoll`)
+- 검수 페이지: dev 서버에서 `/docs/art-ref/edits-xmas/qa-xmas.html` → 콘솔 `await sheet("xmas_black_santa")` (등록 전이라 같은 칸 기존 옷 자리에 끼워 그림)
 - 레이어: `public/doll/<칸>-<id>_{mask,skin,fixed,erase}.png` (이미 뽑아 둠 → 1팀은 `src/paperdoll.js` WEAR 목록에 id만 넣으면 됨)
 
 | id | 칸 | 이름 |

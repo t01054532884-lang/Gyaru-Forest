@@ -46,7 +46,7 @@ export function rewardHtml(rw, short = false) {
 //   지금 있는 그림: 제목 = ui-attendance · 도장 = sticker-lip · 별(임시) = group-badge-star
 //   파일이 아직 없으면 data-alt 글자로 바뀜 (이모지 안 씀)
 const STK = {
-  stamp: '/ui/sticker-lip.webp',
+  stamp: '/icons/att-stamp.webp', stamp0: '/ui/sticker-lip.webp', // 그림 세션 a28f205 핫핑크 립 도장
   star: '/icons/ui-star7.webp', star0: '/ui/group-badge-star.webp', // A2
   boost: '/icons/ui-boost.webp', // A1
   cal: '/icons/ui-attendance.webp',
@@ -54,10 +54,11 @@ const STK = {
   gift: '/icons/ui-graduation.webp', // B3
 };
 const stk = (k, alt = '', cls = '') => `<img class="stk ${cls}" src="${STK[k]}" data-k="${k}" data-alt="${esc(alt)}" alt="" draggable="false">`;
-// 칸 틀 A4 att-cell · A5 att-cell-today · A6 att-cell-day7 — 셋 다 있으면 틀 그림으로 (없으면 지금 CSS 칸)
+// 칸 틀 (그림 세션 a28f205): att-cell 종이 칸 · att-day7-frame 7일째 테두리 — 둘 다 있으면 틀 그림으로 (없으면 지금 CSS 칸)
+// 오늘 칸은 같은 종이 칸 + 핫핑크 빛 (att-cell-today 는 따로 안 그림)
 let frames = null;
 function frameReady() {
-  if (!frames) frames = Promise.all(['att-cell', 'att-cell-today', 'att-cell-day7'].map((n) => new Promise((ok) => {
+  if (!frames) frames = Promise.all(['att-cell', 'att-day7-frame'].map((n) => new Promise((ok) => {
     const i = new Image();
     i.onload = () => ok(i.naturalWidth > 0);
     i.onerror = () => ok(false);
@@ -103,7 +104,7 @@ const CSS = `
 #att7 .c b{font-size:12px;color:#b3306e}
 #att7 .c span{font-size:13px;line-height:1.25;word-break:keep-all}
 #att7 .c.done{background:#ffe3f0;border-color:#ff8cc4;opacity:.75}
-#att7 .c .stamp{position:absolute;right:-8px;top:-10px;width:30px;height:30px;object-fit:contain;transform:rotate(14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+#att7 .c img.stamp{position:absolute;right:-14px;top:-16px;width:30px;height:26px;margin:0;z-index:2;object-fit:contain;transform:rotate(14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
 #att7 .stk{height:1.25em;width:auto;vertical-align:-0.25em;margin:0 .08em}
 #att7 h3 .stk{height:1.4em}
 #att7 button .stk{height:1.3em}
@@ -111,10 +112,11 @@ const CSS = `
 #att7 .c.big{grid-column:span 2;background:linear-gradient(135deg,#1c1018,#3a1a2e);border-color:#111;color:#fff}
 #att7 .c.big b{color:#ffd36b}
 #att7 .c.big span{color:#fff}
-#att7.fr .c{border:none;background:url(/icons/att-cell.webp) center/100% 100% no-repeat;box-shadow:none}
-#att7.fr .c.now{background-image:url(/icons/att-cell-today.webp)}
-#att7.fr .c.big{background:url(/icons/att-cell-day7.webp) center/100% 100% no-repeat;color:#3a1a2e}
-#att7.fr .c.big span{color:#3a1a2e}
+#att7.fr .c{border:12px solid transparent;border-image:url(/icons/att-cell.webp) 60 fill / 12px stretch;background:none;box-shadow:none;padding:2px}
+#att7.fr .c.now{filter:drop-shadow(0 0 5px #ff4fa0)}
+#att7.fr .c.done{opacity:.8}
+#att7.fr .c.big{border:16px solid transparent;border-image:url(/icons/att-day7-frame.webp) 70 / 16px stretch;background:#1c1018;background-clip:padding-box;color:#fff}
+#att7.fr .c.big span{color:#fff}
 #att7 .row{display:flex;gap:8px;margin-top:12px}
 #att7 button{flex:1;border:none;border-radius:999px;padding:11px 10px;font-size:15px;font-weight:800;cursor:pointer;background:#ffe3f0;color:#b3306e}
 #att7 button.main{background:#ff4fa0;color:#fff}
