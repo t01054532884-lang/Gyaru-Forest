@@ -1,4 +1,4 @@
-import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, clothColorsOf, isOldColor, REMOVABLE } from './avatar.js';
+import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, clothColorsOf, PATTERN_NAMES, isOldColor, REMOVABLE } from './avatar.js';
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
@@ -452,13 +452,14 @@ export class UI {
         const it = wornIt || list[0];
         const worn = !!wornIt;
         const many = list.length > 1;
-        const cname = (x) => (isOldColor(x.id, x.color) ? '🌟 옛 색 ' : '') + (COLOR_NAMES[x.color] || '');
+        const old = (x) => !x.pattern && isOldColor(x.id, x.color); // 🐆 무늬 옷(흰 바탕)은 옛 색 아님
+        const cname = (x) => (x.pattern ? PATTERN_NAMES[x.pattern] || '무늬' : (old(x) ? '🌟 옛 색 ' : '') + (COLOR_NAMES[x.color] || ''));
         entries.push({
           icon: c.icon,
-          thumb: [it.id, it.color || c.color || c.defColor], // 제작자 12/11: 아이콘 = 실제 입은 그림
-          color: many ? null : it.color,
-          dots: many ? list.map((x) => ({ uid: x.uid, color: x.color, on: x === it, old: isOldColor(x.id, x.color) })) : null,
-          badge: isOldColor(it.id, it.color) ? '🌟 옛 색' : worn ? '착용' : '',
+          thumb: [it.id, it.color || c.color || c.defColor, 128, it.pattern || null], // 제작자 12/11: 아이콘 = 실제 입은 그림 (🐆 무늬 옷은 무늬로)
+          color: many || it.pattern ? null : it.color,
+          dots: many ? list.map((x) => ({ uid: x.uid, color: x.color, pattern: x.pattern, on: x === it, old: old(x) })) : null,
+          badge: old(it) ? '🌟 옛 색' : worn ? '착용' : '',
           on: worn,
           info: `${c.name} · ${KIND_NAME[c.kind]}${hasColorPickOld(c) || clothColorsOf(it.id) ? ' · ' + list.map(cname).join(' / ') : ''} — ${many ? '색 점을 눌러 그 색으로 입기 · ' : ''}${worn ? (REMOVABLE.has(c.kind) ? '누르면 벗기' : '입는 중') : '누르면 입기'}`,
           fn: () => g.equip(it.uid),
@@ -489,7 +490,7 @@ export class UI {
           `<span class="emo">${e.icon}</span>` +
           (e.color ? `<span class="dot" style="background:${e.color}"></span>` : '') +
           (e.count ? `<span class="cnt">${e.count}</span>` : '') +
-          (e.dots ? `<span class="cdots" style="position:absolute;left:2px;right:2px;bottom:2px;display:flex;gap:3px;justify-content:center;z-index:2">${e.dots.map((d) => `<i data-uid="${d.uid}" title="${d.old ? '옛 색' : ''}" style="width:13px;height:13px;border-radius:50%;background:${d.color};border:2px solid ${d.on ? '#ff4fa0' : '#fff'};box-shadow:0 0 0 1px #c9a0b8;font-size:8px;line-height:10px;font-style:normal;text-align:center">${d.old ? '🌟' : ''}</i>`).join('')}</span>` : '') +
+          (e.dots ? `<span class="cdots" style="position:absolute;left:2px;right:2px;bottom:2px;display:flex;gap:3px;justify-content:center;z-index:2">${e.dots.map((d) => `<i data-uid="${d.uid}" title="${d.old ? '옛 색' : ''}" style="width:13px;height:13px;border-radius:50%;background:${d.pattern ? `url(/doll/pattern-${d.pattern}.png) center/260%` : d.color};border:2px solid ${d.on ? '#ff4fa0' : '#fff'};box-shadow:0 0 0 1px #c9a0b8;font-size:8px;line-height:10px;font-style:normal;text-align:center">${d.old ? '🌟' : ''}</i>`).join('')}</span>` : '') +
           (e.badge ? `<span class="badge">${e.badge}</span>` : '');
         if (e.color) cell.style.background = `linear-gradient(160deg, #ffffff 35%, ${e.color})`;
         if (e.thumb) thumbUrl(...e.thumb).then((u) => {

@@ -11,23 +11,23 @@ const cache = new Map();
 const CLEAN = new Set(['top', 'bottom', 'dress', 'shoes', 'legs', 'acc', 'neck', 'hand']);
 let work = Promise.resolve(); // 큰 캔버스를 한 번에 하나씩만 (폰 메모리)
 
-export function thumbUrl(id, color, px = 128) {
+export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern = 46번 무늬 (있으면 무늬로)
   const c = CLOTHES[id];
   if (!c) return Promise.resolve(null);
   const col = c.fixedColor ? '#ffffff' : color || c.color || c.defColor || '#ffffff';
-  const key = `${id}|${col}|${px}`;
+  const key = `${id}|${col}|${px}|${pattern || ""}`;
   if (!cache.has(key)) {
-    const p = (work = work.then(() => make(id, c, col, px)).catch(() => null));
+    const p = (work = work.then(() => make(id, c, col, px, pattern)).catch(() => null));
     cache.set(key, p);
   }
   return cache.get(key);
 }
 
-async function make(id, c, col, px) {
+async function make(id, c, col, px, pattern) {
   const big = document.createElement('canvas');
   big.width = 512; // 큰 그림 1024×1536 의 절반 — 썸네일엔 충분
   big.height = 768;
-  const outfit = { [c.kind]: { id, color: col, noSkin: true } };
+  const outfit = { [c.kind]: { id, color: pattern ? "#ffffff" : col, noSkin: true, pattern } };
   // 🧦 다리 소품: 기본 부츠면 양말이 부츠 윗선에서 잘려(BOOT_SOCK_CUT) 발목 레그워머가 거의 안 보였음 → 낮은 신발로 (신발 칸은 안 그림)
   if (c.kind === 'legs') outfit.shoes = { id: 'maryjane_platform', color: '#ffffff' };
   await renderDoll(big, outfit, { size: 'big', only: [LAYER[c.kind]] });

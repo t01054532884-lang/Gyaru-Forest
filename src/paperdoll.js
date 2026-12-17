@@ -330,6 +330,25 @@ function loadSvg(str) {
   return p;
 }
 
+// 🐆 46번 옷 무늬 (기획 46 1-1): mask 에 색 대신 이어지는 무늬 타일을 깔고 곱함 → 주름·그림자는 그대로, 무늬만 들어감
+//   타일 = public/doll/pattern-<id>.png (512 불투명) · 크기는 몸 크기 기준 한 가지 (큰 그림 1024 폭에서 PATTERN_PX)
+export const PATTERNS = ['leopard', 'zebra', 'check', 'heart'];
+const PATTERN_PX = 230;
+function tintPattern(mask, tile, W, H) {
+  const t = tint(mask, '#ffffff', W, H); // 작업 캔버스 = mask 그대로 (흰색 곱하기)
+  const c = t.getContext('2d');
+  const pat = c.createPattern(tile, 'repeat');
+  const k = ((W / BIG.w) * PATTERN_PX) / (tile.width || 512);
+  pat.setTransform(new DOMMatrix().scale(k));
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = pat;
+  c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'destination-in';
+  c.drawImage(mask, 0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+  return t;
+}
+
 // 회색 mask 에 색 곱하기 → 작업 캔버스
 let work = null;
 function tint(mask, color, W, H) {
@@ -430,7 +449,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   const L = [];
   const item = (n, name, w) => {
     const r0 = real && REAL.items[!front && BACK_AS[w.id] || w.id], p0 = r0 && !front && r0.back ? r0.back : r0, p = p0 && w.noSkin ? { ...p0, skin: null } : p0; // 뒤: 43번 뒷모습 그림
-    L.push({ n, name, part: p || PARTS[name](w.id, opt), color: w.color || '#ffffff', color2: w.color2 || p?.color2 });
+    L.push({ n, name, part: p || PARTS[name](w.id, opt), color: w.color || '#ffffff', color2: w.color2 || p?.color2, pattern: (r0 && PATTERNS.includes(w.pattern) && w.pattern) || null }); // 🐆 46번 무늬 (실제 그림 옷만)
   };
   // 1 뒷머리 (뒤 모습은 아직 코드 그림 — 몸 위에 덮음)
   if (front) L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
@@ -515,12 +534,12 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   if (neck && CLOTHES_FLAGS[neck.id]?.ear) item(9, 'neck', neck);
   if (o.acc?.id) {
     const p = real && (REAL.acc[o.acc.id] || REAL.items[o.acc.id]);
-    if (p) { if (front || p.back || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: !front && p.back || p, color: REAL.acc[o.acc.id] || ACC_TRUE.has(o.acc.id) ? '#ffffff' : o.acc.color || '#ffffff', recolor: o.acc.id === 'ribbon' ? o.acc.color || DOLL_EXTRA.ribbon?.color || '#ff4fa0' : null }); } // 🎀 핑크 리본 = 갈색 리본 그림을 고른 색으로 (12/15 전수 검수: 둘 다 갈색이었음)
+    if (p) { if (front || p.back || BACK_ACC.has(o.acc.id)) L.push({ n: 9, name: front ? 'acc' : 'accBack', part: !front && p.back || p, pattern: PATTERNS.includes(o.acc.pattern) ? o.acc.pattern : null, color: REAL.acc[o.acc.id] || ACC_TRUE.has(o.acc.id) ? '#ffffff' : o.acc.color || '#ffffff', recolor: o.acc.id === 'ribbon' ? o.acc.color || DOLL_EXTRA.ribbon?.color || '#ff4fa0' : null }); } // 🎀 핑크 리본 = 갈색 리본 그림을 고른 색으로 (12/15 전수 검수: 둘 다 갈색이었음)
     else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   }
   if (o.hand?.id) {
     const p = real && front ? REAL.hand[o.hand.id] || REAL.items[o.hand.id] : PARTS.hand(o.hand.id, opt); // 뒤 모습이면 없음
-    if (p) L.push({ n: 10, name: 'hand', part: p, color: o.hand.color || '#ffffff' });
+    if (p) L.push({ n: 10, name: 'hand', part: p, color: o.hand.color || '#ffffff', pattern: PATTERNS.includes(o.hand.pattern) ? o.hand.pattern : null });
   }
   return L;
 }
@@ -827,6 +846,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
   const bodyErase = (await Promise.all((layers.find((l) => l.name === 'body')?.erase || []).map(loadSvg))).filter(Boolean);
   const facePatch = fr && layers.some((l) => l.name === 'body') ? { rect: fr, skin: await loadSvg(`/doll/face_${outfit.faceShape}_mask.png`), fixed: await loadSvg(`/doll/face_${outfit.faceShape}_fixed.png`) } : null;
   const imgs = await Promise.all(layers.map(async (l) => (l.part ? { mask: await loadSvg(l.part.mask), mask2: await loadSvg(l.part.mask2), skin: await loadSvg(l.part.skin), line: await loadSvg(l.part.line), fixed: await loadSvg(l.part.fixed), clip: await loadSvg(l.part.clip), irisFixed: await loadSvg(l.part.irisFixed),
+    ...(l.pattern ? { pat: await loadSvg(`/doll/pattern-${l.pattern}.png`) } : {}),
     ...(zoom && big && l.zoom ? { zoomMask: await loadSvg(`/doll/face_zoom_${l.zoom}_mask.png`), zoomFixed: await loadSvg(`/doll/face_zoom_${l.zoom}_fixed.png`), zoomCut: await loadSvg(`/doll/face_zoom_${l.zoom}_cut.png`) } : {}) } : null)));
   const lensMk = withDefault(outfit?.makeup).lens;
   const lensImg = layers.some((l) => l.name === 'eyes') && (expr === 'basic' || expr === 'wink') && lensDesignUrl(lensMk.shape)
@@ -936,7 +956,8 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       }
       if (im.clip) { ix.globalCompositeOperation = 'destination-in'; ix.drawImage(im.clip, ox, oy, TW, TH); }
       ctx.drawImage(ic, 0, 0);
-    } else if (im.mask) dctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
+    } else if (im.mask && im.pat) dctx.drawImage(tintPattern(im.mask, im.pat, TW, TH), ox, oy); // 🐆 무늬
+    else if (im.mask) dctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(l.recolor ? recolorImg(im.fixed, l.recolor, TW, TH) : im.fixed, ox, oy, TW, TH);
     if (zcut) { dctx.globalCompositeOperation = 'destination-out'; dctx.drawImage(im.zoomCut, ox, oy, TW, TH); dctx.globalCompositeOperation = 'source-over'; } // 확대 앞머리 선 안쪽에 비죽 나온 지금 앞머리 가장자리 지움
