@@ -27,7 +27,7 @@ function ensure() {
   el = document.createElement('div');
   el.id = 'doll-stage';
   el.className = 'hidden';
-  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on">🙂</button><button data-e="smile">😊</button><button data-e="wink">😉</button><button data-d="back" class="ds-dir" title="앞·뒤 돌려 보기"><b>↻</b><span>뒷모습</span></button><button data-z="1" class="ds-zoom" title="확대 ↔ 전신">🔍</button></div>`;
+  el.innerHTML = `<canvas width="${BIG.w}" height="${BIG.h}"></canvas><div class="ds-expr"><button data-e="basic" class="on" title="기본"><img class="face-ic" src="/icons/face-basic.webp" alt="기본" draggable="false"></button><button data-e="smile" title="웃음"><img class="face-ic" src="/icons/face-smile.webp" alt="웃음" draggable="false"></button><button data-e="wink" title="윙크"><img class="face-ic" src="/icons/face-wink.webp" alt="윙크" draggable="false"></button><button data-d="back" class="ds-dir" title="앞·뒤 돌려 보기"><b>↻</b><span>뒷모습</span></button><button data-z="1" class="ds-zoom" title="확대 ↔ 전신">🔍</button></div>`;
   document.body.appendChild(el);
   canvas = el.querySelector('canvas');
   overlay = Object.assign(document.createElement('canvas'), { className: 'ds-draw' });
