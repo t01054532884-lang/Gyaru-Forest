@@ -51,7 +51,7 @@ export const MOODS = ['😊', '🥰', '😴', '😎', '🥺', '😤', '🤩', '�
 // 서버는 bgm_01~12 를 받지만 곡 파일이 있는 것만 고를 수 있게 보여 줌. 유료 음악은 아직 안 함(제작자 12/7).
 export const DEFAULT_BGM = 'bgm_03';
 export const BGMS = [['bgm_03', 'Y2K 갸루팝']];
-export const VIS = [['public', '🌸 전체'], ['friends', '💗 친구'], ['private', '🔒 나만']];
+export const VIS = [['public', '전체'], ['friends', '친구'], ['private', '<img class="ui-lock-ic" src="/icons/ui-lock.webp" alt="" draggable="false">나만']]; // 라벨은 HTML (홈피 공개 범위 칩) — 자물쇠 = ui-lock 그림
 export function homeErrText(e) {
   return (
     {

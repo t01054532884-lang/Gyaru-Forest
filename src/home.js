@@ -50,7 +50,7 @@ export class HomeUI {
     if (id && g.net?.ws) {
       d = await net.homeGet(id);
       if (d?.error) {
-        this.card.innerHTML = `<div class="hc-wait">${d.error === 'private' ? '🔒 홈피는 주인만 볼 수 있어요' : '🏠 홈피를 못 불러왔어요'}</div>`;
+        this.card.innerHTML = `<div class="hc-wait">${d.error === 'private' ? '홈피는 주인만 볼 수 있어요' : '홈피를 못 불러왔어요'}</div>`;
         this.data = null;
         return;
       }
@@ -228,7 +228,7 @@ export class HomeUI {
       <div class="hp-row">${themeButtonsHtml(d.theme, this.game)}</div>
       <div class="hp-sec">🎵 배경음악</div>
       <div class="hp-row"><select data-a="bgm"><option value="">없음</option>${SONGS.filter((x) => ownsSong(x.id) || d.bgm === x.id).map((x) => `<option value="${x.id}" ${d.bgm === x.id ? 'selected' : ''}>${x.emoji} ${esc(x.name)}</option>`).join('')}</select><button data-a="songs">🛍️ 곡 상점 · 🎧 미리 듣기</button></div>
-      <div class="hp-sec">🔒 홈피 공개 범위</div>
+      <div class="hp-sec"><img class="ui-lock-ic" src="/icons/ui-lock.webp" alt="" draggable="false">홈피 공개 범위</div>
       <div class="hp-row">${VIS.map(([k, n]) => `<button data-a="vis" data-v="${k}" class="${(d.visibility || 'private') === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       ${d.local ? '' : '<div class="hp-sec">⏳ 승인 대기 친구평</div><ul class="hp-pending"><li class="empty">불러오는 중…</li></ul>'}`;
   }

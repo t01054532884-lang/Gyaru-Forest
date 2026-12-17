@@ -1139,3 +1139,4 @@ img.face-ic { width: 32px; height: 32px; object-fit: contain; vertical-align: mi
 #doll-stage .ds-zoom img.face-ic { width: 30px; height: 30px; margin: 0; }
 #checklist .ck-title { flex: 1; min-width: 0; white-space: nowrap; } /* 처음 해 보기 제목 한 줄 (12/18) */
 #checklist .ck-sum { color: #d68a00; font-size: 13px; margin-left: 4px; }
+.ui-lock-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px; margin-right: 3px; }

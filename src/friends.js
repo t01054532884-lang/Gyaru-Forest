@@ -310,7 +310,7 @@ export class Friends {
   goTo(f) {
     const map = f.p?.map;
     if (!map || !MAP_INFO[map]) return this.game.toast('친구 위치를 알 수 없어요');
-    if (this.game.state.tut < TUT_DONE) return this.game.toast('🔒 튜토리얼을 마치면 갈 수 있어요');
+    if (this.game.state.tut < TUT_DONE) return this.game.toast('튜토리얼을 마치면 갈 수 있어요');
     this.close();
     if (map === this.game.mapId) return this.game.toast(`${f.nickname} 님은 같은 맵에 있어요! Tab에서 📍로 찾아봐요`);
     this.game.startTeleport(map);
