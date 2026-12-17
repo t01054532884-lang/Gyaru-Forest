@@ -5,7 +5,7 @@
 import { CLOTHES, KIND_NAME, COLOR_NAMES, shopColor, clothColorsOf, colorName } from './avatar.js';
 import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
-import { isGyaruXmas } from './gyaruXmas.js';
+import { isGyaruXmas, gyaruRow } from './gyaruXmas.js';
 import { renderDoll } from './paperdoll.js';
 import { thumbUrl } from './clothThumb.js';
 
@@ -25,6 +25,9 @@ const CSS = `
 #cloth-shop .cs-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 #cloth-shop .cs-tabs button{flex:1 0 22%;border:2px solid #ffc4dd;background:#fff;border-radius:12px;padding:7px 4px;font-weight:700;color:#a04070;cursor:pointer}
 #cloth-shop .cs-tabs button.on{background:#ff6fb5;border-color:#ff6fb5;color:#fff}
+#cloth-shop .cs-tabs button.gx{flex:1 0 100%;background:#1c1018;border-color:#c9ccd6;color:#f2f3f7;display:flex;align-items:center;justify-content:center;gap:6px}
+#cloth-shop .cs-tabs button.gx.on{background:#1c1018;border-color:#ff4fa0;box-shadow:0 0 0 2px #ff4fa0 inset;color:#fff}
+#cloth-shop .gx-ic{height:22px;width:auto}
 #cloth-shop .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 #cloth-shop .card{position:relative;border:2px solid #ffd3e6;background:#fff;border-radius:14px;padding:6px 4px;cursor:pointer;text-align:center;font-size:12px;color:#7a3a5a}
 #cloth-shop .card.on{border-color:#ff4fa0;box-shadow:0 0 0 2px #ff9ec4}
@@ -53,7 +56,9 @@ const CSS = `
 `;
 
 // 가게에서 파는 것 (가격 있고 숨김 아닌 것) — 종류별
-export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => c.kind === kind && c.price && !c.hidden && (!c.winter || isWinter()) && (!c.gyaruXmas || isGyaruXmas())); // ❄️ 겨울 옷은 시즌에만 · 🖤 갸루 크리스마스 옷은 12/20~2/28
+// 🖤 'gx' = 갸루 크리스마스 줄 (12/20~2/28 맨 앞 탭, 1/7부터 이름 '갸루 윈터') — 46번 옷 6 모아 보기 (각 종류 탭에도 그대로 나옴)
+const tabsNow = () => (isGyaruXmas() ? ['gx', ...KINDS] : KINDS);
+export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => (kind === 'gx' ? c.gyaruXmas : c.kind === kind) && c.price && !c.hidden && (!c.winter || isWinter()) && (!c.gyaruXmas || isGyaruXmas())); // ❄️ 겨울 옷은 시즌에만 · 🖤 갸루 크리스마스 옷은 12/20~2/28
 
 export class ClothShop {
   constructor() {
@@ -65,7 +70,7 @@ export class ClothShop {
     return !!this.el;
   }
 
-  open({ outfit, coins, owned, onBuy, onClose, kind = 'top' } = {}) {
+  open({ outfit, coins, owned, onBuy, onClose, kind = isGyaruXmas() ? 'gx' : 'top' } = {}) {
     if (this.el) return;
     if (!document.getElementById('cloth-shop-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'cloth-shop-css', textContent: CSS }));
     this.cb = { outfit, coins, owned, onBuy, onClose };
@@ -135,7 +140,9 @@ export class ClothShop {
     side.innerHTML = `
       <div class="cs-head"><b>🛍️ 미나 꾸미기샵</b><button class="soft" data-a="close">✕</button></div>
       <div style="font-size:12px;color:#9a6a80">눌러서 입어 보고, 마음에 들면 [사기] · 산 옷은 가방(🎒)에 들어가요 · 가진 돈 ${coins}💰</div>${adButtonHtml('shop')}
-      <div class="cs-tabs">${KINDS.map((k) => `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_ICON[k]} ${KIND_NAME[k]}</button>`).join('')}</div>
+      <div class="cs-tabs">${tabsNow().map((k) => k === 'gx'
+        ? `<button data-k="gx" class="gx${k === this.kind ? ' on' : ''}"><img class="gx-ic" src="/icons/ui-shop-${gyaruRow().icon === 'winter' ? 'gwinter' : 'gxmas'}.webp" alt="">${gyaruRow().name}</button>`
+        : `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_ICON[k]} ${KIND_NAME[k]}</button>`).join('')}</div>
       <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
         ${allHave(id, it) ? '<span class="tag">있음</span>' : ''}
         <div class="pic" data-pic="${id}">${esc(it.icon)}</div>${dots(id)}<div class="nm">${esc(colorName(id, cardCol(id)))}</div><div class="pr">${it.price}💰</div></button>`).join('')}</div>
@@ -145,6 +152,7 @@ export class ClothShop {
         ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요! (${c.price}💰)</button>`
         : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? (cols ? '✔ 이미 가진 색이에요' : '✔ 이미 가방에 있어요') : c ? `💳 ${c.price}💰 사기` : '옷을 골라 봐요'}</button>`}</div>
       <div class="cs-msg"></div>`;
+    side.querySelectorAll('.gx-ic').forEach((i) => i.addEventListener('error', () => i.remove())); // 줄 아이콘(45a D1·D2) 오기 전엔 글자만
     // 썸네일: 지금 고른 색(액세서리는 제 색)으로 — 다 만들어지면 이모지 자리에 넣음
     for (const [id, it] of list) {
       const col = clothColorsOf(id) ? cardCol(id) : shopColor(it, id); // 🎨 카드마다 고른 색 (기획 41)

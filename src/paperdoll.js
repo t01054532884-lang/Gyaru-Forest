@@ -81,17 +81,17 @@ const SIDE_LOCK = smooth([[254, 380], [232, 470], [240, 560], [262, 640], [286, 
 // 👗 기획 23 W 옷·잡화 54종 (server/tools/wear-layer.mjs → public/doll/<칸>-<id>_{mask,skin,fixed,erase}.png) + ❄️ 13번 W 겨울 19종 (server/tools/winter-wear.mjs, 같은 파일 규칙)
 // erase = 기본 몸의 티·쇼츠가 이 옷 밖으로 삐져나오는 곳 (몸 그릴 때 지움 — 옷 칸만. 잡화는 지우개 안 씀)
 const WEAR = {
-  top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon', 'cable_knit', 'fur_coat', 'rudolph_knit', 'santa_cape', 'short_padding', 'ski_jacket', 'jersey'], // jersey·tutu = 42번 그림(12/15, wear-layer.mjs)
+  top: ['knit_crop', 'fur_collar_jacket', 'lace_blouse', 'off_shoulder', 'zip_hoodie', 'corset_top', 'santa_crop', 'leopard_tee', 'sailor_top', 'cardigan_ribbon', 'cable_knit', 'fur_coat', 'rudolph_knit', 'santa_cape', 'short_padding', 'ski_jacket', 'jersey', 'xmas_silver_crop', 'xmas_pink_coat'], // jersey·tutu = 42번 그림(12/15, wear-layer.mjs)
   bottom: ['cargo_mini', 'leather_pleats', 'denim_mini', 'frill_tiered', 'checker_mini', 'low_jeans', 'fur_mini', 'tennis_skirt', 'check_mini_winter', 'tutu'],
-  dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll', 'knit_onepiece', 'velvet_party'],
+  dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll', 'knit_onepiece', 'velvet_party', 'xmas_black_santa'],
   shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels', 'buckle_boots', 'fur_ugg'],
-  legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights'],
+  legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights', 'xmas_fur_warmer'],
   hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack', 'gem_strap'],
-  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin', 'heart', 'flower', 'gem_earring', 'tiara', 'ruby_tiara', 'sunglasses'], // 퀘스트·만들기·옛 상점 7종 진짜 그림 (36번 12/15) — gem_strap 은 손 소품 자리라 hand
+  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin', 'heart', 'flower', 'gem_earring', 'tiara', 'ruby_tiara', 'sunglasses', 'xmas_star_band', 'xmas_ornament_ear'], // 퀘스트·만들기·옛 상점 7종 진짜 그림 (36번 12/15) — gem_strap 은 손 소품 자리라 hand
   neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf'],
 };
 // 색 고르기가 없는 소품(실제 색으로 그림): 흰·실버 부분이 mask 로 빠져도 염색하지 않음
-const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara', 'ruby_tiara', 'sunglasses']);
+const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara', 'ruby_tiara', 'sunglasses', 'xmas_star_band', 'xmas_ornament_ear']); // 🖤 46번 별 머리띠·귀걸이 = 그림 색 그대로
 // 🔍 확대용 고해상도 앞머리 (기획 33 3차, server/tools/hair-zoom.mjs → face_zoom_<id>_{mask,fixed} 2048×3072)
 //   메이크업 확대 화면(renderDoll zoom)에서만, 지금 앞머리 위에 덮어 그림 (정수리·묶음은 지금 그림이 그대로 덮음)
 //   long 은 앞머리 모양(가운데 가르마)이 게임 그림(옆으로 넘김)과 달라 보류 — 다시 받으면 여기 넣기

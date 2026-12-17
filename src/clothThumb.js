@@ -28,6 +28,8 @@ async function make(id, c, col, px) {
   big.width = 512; // 큰 그림 1024×1536 의 절반 — 썸네일엔 충분
   big.height = 768;
   const outfit = { [c.kind]: { id, color: col, noSkin: true } };
+  // 🧦 다리 소품: 기본 부츠면 양말이 부츠 윗선에서 잘려(BOOT_SOCK_CUT) 발목 레그워머가 거의 안 보였음 → 낮은 신발로 (신발 칸은 안 그림)
+  if (c.kind === 'legs') outfit.shoes = { id: 'maryjane_platform', color: '#ffffff' };
   await renderDoll(big, outfit, { size: 'big', only: [LAYER[c.kind]] });
   const g = big.getContext('2d', { willReadFrequently: true });
   const img = g.getImageData(0, 0, big.width, big.height);
