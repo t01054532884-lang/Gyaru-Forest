@@ -1,0 +1,21 @@
+{
+  "name": "top-fur_bolero",
+  "kind": "top",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/hf49/edit-wear-fur_bolero.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 89442,
+    "skin": 3246,
+    "fixed": 14641,
+    "erase": 1428
+  }
+}

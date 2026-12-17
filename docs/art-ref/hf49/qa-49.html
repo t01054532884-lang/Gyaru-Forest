@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>qa-49</title>
+<style>body{margin:0;background:#fff;font:14px sans-serif}canvas{display:block}</style></head>
+<body><div id="log">ready</div>
+<script type="module">
+// 49번 겨울 퍼 묶음 조합 시트 (dev 서버에서 /docs/art-ref/hf49/qa-49.html → 콘솔 await sheet(id) 가 dataURL): 아직 등록 전인 46번 크리스마스 옷을 '같은 칸의 기존 옷 자리'에 끼워 진짜 renderDoll 로 그림
+import { renderDoll, imgCache } from '/src/paperdoll.js';
+import { SKIN, HAIR_STYLES } from '/src/avatar.js';
+const ITEMS = {
+  fur_warmer: { slot: 'legs', host: 'xmas_fur_warmer', file: 'legs-fur_warmer', name: '퍼 레그워머 (색 마스크)', color: '#ffffff' },
+  fur_warmer_lux: { slot: 'legs', host: 'xmas_fur_warmer', file: 'legs-fur_warmer_lux', name: '롱 퍼 럭스 (색 고정)' },
+  leopard_trapper: { slot: 'acc', host: 'knit_beanie', file: 'acc-leopard_trapper', name: '호피 퍼 헌팅캡 (색 고정)' },
+  fur_bolero: { slot: 'top', host: 'cardigan_ribbon', file: 'top-fur_bolero', name: '퍼 볼레로 (색 마스크)', extra: { top2: null } },
+  fur_clutch: { slot: 'hand', host: 'fur_bag', file: 'hand-fur_clutch', name: '퍼 클러치 (색 마스크)' },
+};
+const HAIRS = Object.keys(HAIR_STYLES);
+const HAIR_COLORS = ['#f2d27a', '#2a1a14', '#e85aa0', '#c8c8d0', '#8a5533'];
+const load = (src) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+function seed(it) {
+  for (const k of ['mask', 'skin', 'fixed', 'erase']) {
+    const key = `/doll/${it.file.split('-')[0]}-${it.host}_${k}.png`;
+    imgCache.delete(key); imgCache.set(key, load(`/doll/${it.file}_${k}.png?v=${Date.now()}`));
+  }
+}
+window.sheet = async (id, { hairs = HAIRS, skins = SKIN, cw = 220, extra = null } = {}) => {
+  const it = ITEMS[id];
+  const ch = cw * 1.5, head = 40, lab = 22;
+  const c = document.createElement('canvas'); c.width = cw * hairs.length; c.height = head + (ch + lab) * skins.length;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#222'; g.font = 'bold 24px sans-serif'; g.fillText(`${it.name} (${id}) — 헤어 ${hairs.length} × 피부 ${skins.length} · 진짜 renderDoll`, 10, 28);
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1536;
+  for (let si = 0; si < skins.length; si++) for (let hi = 0; hi < hairs.length; hi++) {
+    seed(it);
+    const outfit = { skin: skins[si], hair: HAIR_COLORS[(hi + si) % HAIR_COLORS.length], hairStyle: hairs[hi], top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#ffffff' }, shoes: { id: 'chunky_sneakers', color: '#ffffff' }, ...(it.extra || {}), ...(extra || {}), [it.slot]: { id: it.host, color: (window.COLOR||'#ffffff') } };
+    const x = cv.getContext('2d'); x.clearRect(0, 0, 1024, 1536);
+    await renderDoll(cv, outfit, { size: 'big' });
+    const y = head + si * (ch + lab);
+    g.drawImage(cv, hi * cw, y, cw, ch);
+    g.fillStyle = '#555'; g.font = '14px sans-serif'; g.fillText(`${hairs[hi]} · 피부${si + 1}`, hi * cw + 6, y + ch + 16);
+  }
+  return c.toDataURL('image/jpeg', 0.85);
+};
+window.ITEMS = ITEMS;
+document.getElementById('log').textContent = 'loaded ' + HAIRS.length + ' hairs';
+</script></body></html>

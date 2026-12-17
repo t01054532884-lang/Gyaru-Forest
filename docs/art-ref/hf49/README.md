@@ -1,0 +1,39 @@
+# 기획 49번 7-2장 겨울 퍼 묶음 그림 6장 (12/18) — 힉스필드 GPT Image 2.6
+
+- 옷 5장: 2k high(1360×2048) × 2크레딧. 기본 몸 `nana-base-blank-v1.png` + 같은 칸 예시 편집본 1장을 참고로 넣고 "몸·자리 그대로, 옷만" 편집했어요.
+- 아이콘 1장: 1k × 1.25크레딧, 초록 배경으로 그려서 뺐어요.
+- 모두 첫 장에 통과해 재시도는 없어요. **11.25크레딧**, 누적 약 **118 / 250**이에요.
+- `raw/` = GPT 원본 · `edit-wear-<id>.png` = 흰 배경을 뺀 편집본 · `sheets/` = 검수 시트(진짜 `renderDoll`)
+
+| # | 게임 파일 | 이름 | 칸 · 색 | 핫핑크 포인트 |
+|---|---|---|---|---|
+| W1 | `public/doll/legs-fur_warmer_*` | 퍼 레그워머 | `legs` · **색 마스크**(퍼 = 흰·회색) → 브라운 `#8a5a3c` · 베이지 `#e8d4b4` · 블랙 `#1a1a1a` · 화이트 `#ffffff` | 바깥쪽 리본 + 라인스톤 하트(색 고정) |
+| W2 | `public/doll/legs-fur_warmer_lux_*` | 롱 퍼 럭스 💎20 | `legs` · 색 고정(흰색으로 그리면 그림 그대로) | 윗단 라인스톤 밴드 + 하트 보석 |
+| W3 | `public/doll/acc-leopard_trapper_*` | 호피 퍼 헌팅캡 | `acc` · 색 고정 | 귀덮개 끈·방울 + 하트 핀 |
+| W4 | `public/doll/top-fur_bolero_*` | 퍼 볼레로 | `top` · **색 마스크**(퍼만) · 안쪽 흰 티는 고정 | 앞 리본 + 라인스톤 하트 |
+| W5 | `public/doll/hand-fur_clutch_*` | 퍼 클러치 | `hand` · **색 마스크** · 지금 손 자리(퍼 가방 `fur_bag`과 같음) | 크리스털 리본 가운데 하트 보석 |
+| W6 | `public/icons/set-winter_fur.webp` (256, 투명) · 원본 `set-winter_fur.png` | 세트 C 상점 카드 | 갸루 스티커(색연필 결 · 흰 다이컷) | 리본·방울 |
+
+- 어스톤 규칙: 브라운·베이지는 옷·레그워머·가방에만 썼고, 모든 그림에 핫핑크 포인트가 있어요. 글자·로고·얼굴·실제 브랜드는 없어요.
+- 뒷모습 그림은 없어요(기존 `xmas_fur_warmer`처럼 앞 그림 규칙). 헌팅캡 뒷모습이 필요하면 따로 요청해 주세요.
+- 레그워머: 3팀 말대로 밑단 아래는 잘리니 발 부분은 그리지 않아도 돼요. 그림의 밑단은 발목(신발 위)까지예요. W2는 발목~무릎까지 덮고, W1보다 길고 호피 결이 길어요(요청서의 '무릎 위'보다는 조금 짧아요).
+
+## 다시 만들기 (`NODE_PATH=garu-forest/server/node_modules`, 저장소 맨 위에서)
+```sh
+E=docs/art-ref/hf49
+node server/tools/xmas-art.mjs bg $E/raw/fur_warmer.png $E/edit-wear-fur_warmer.png   # 5벌 모두
+node server/tools/wear-layer.mjs --kind legs --edit $E/edit-wear-fur_warmer.png --name legs-fur_warmer --out public/doll
+#   legs: fur_warmer_lux / top: fur_bolero / hand: fur_clutch
+#   acc: leopard_trapper — 방울이 y 1050 아래까지 내려와서, wear-layer 의 acc 범위만 [0,1200]으로 바꾼 임시 사본으로 돌렸어요(사본은 지움, 도구 코드는 안 고침)
+node $E/tools/fix49.cjs     # 럭스·헌팅캡 베이지 호피가 맨살로 빠진 것 → 고정 색 · 볼레로 안쪽 티 → 흰 고정 · 클러치는 손·가방 자리만
+node $E/tools/fix49b.cjs    # 헌팅캡 정수리 구멍(민머리 살색과 같은 베이지) 메우기 · 클러치 다리 옆 선 지우기
+node $E/tools/chroma-icon.cjs $E/raw/set-winter_fur.png $E/set-winter_fur.png public/icons/set-winter_fur.webp
+```
+
+## 검수 (`qa-49.html`: dev 서버 → 콘솔 `COLOR='#8a5a3c'; await sheet('fur_warmer')`)
+- 등록 전이라 같은 칸의 기존 옷 자리에 끼워 그려요: 레그워머 → `xmas_fur_warmer`, 헌팅캡 → `knit_beanie`, 볼레로 → `cardigan_ribbon`, 클러치 → `fur_bag`
+- `sheets/sheet-<id>.jpg`: 헤어 12 × 피부 5, 5종 모두
+- `sheet-colors-4.jpg`: 마스크 3종 × 4색(브라운·베이지·블랙·화이트)
+- `sheet-overview-light-dark.jpg`: 밝은 피부·어두운 피부 한눈에
+- `sheet-set-icon-24-48-96-256.jpg`: 흰·검·분홍 바탕
+- `sheet-gpt-raw-5.jpg`: GPT 원본 5장

@@ -1,0 +1,21 @@
+{
+  "name": "acc-leopard_trapper",
+  "kind": "acc",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/hf49/edit-wear-leopard_trapper.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 29758,
+    "skin": 7701,
+    "fixed": 81416,
+    "erase": 2204
+  }
+}

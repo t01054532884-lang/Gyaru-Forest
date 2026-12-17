@@ -1,0 +1,21 @@
+{
+  "name": "legs-fur_warmer",
+  "kind": "legs",
+  "tool": "server/tools/wear-layer.mjs",
+  "base": "docs/art-ref/nana-base-blank-v1.png",
+  "edit": "docs/art-ref/hf49/edit-wear-fur_warmer.png",
+  "template": {
+    "scale": 0.542,
+    "headTop": 196,
+    "foot": [
+      512,
+      1480
+    ]
+  },
+  "px": {
+    "mask": 79153,
+    "skin": 1169,
+    "fixed": 29279,
+    "erase": 27
+  }
+}
