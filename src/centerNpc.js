@@ -120,6 +120,7 @@ export function initCenterNpcs(game, npcs) {
       const top = tag ? tag.position.y + tag.scale.y / 2 : 2.3;
       const s = Math.max(0.55, (tag?.scale.y || 0.576) * 0.95);
       bub.scale.set(s, s, 1);
+      bub.material.opacity = tag?.userData.fade ?? 1; // 이름표가 HUD 에 걸쳐 반투명이면 같이
       bub.position.x = 0; // 하나가 나를 보느라 돌아도 이름표 바로 위 가운데
       bub.position.y = top + s * 0.4 + Math.abs(Math.sin((t - t0) / 260)) * 0.12;
     }
