@@ -161,11 +161,50 @@ function heart(c, x, y, s, col) {
   c.restore();
 }
 
+// '주민' 이름표 앞 그림 (45a C5 ui-badge-resident — 이모지 🏠 대신, 제작자 12/18). 그림이 없으면 글자만 ('주민 · 이름')
+function badgeTags(res) {
+  const img = new Image();
+  img.onload = () => {
+    for (const n of res) {
+      const tag = n.group.children.find((o) => o.isSprite && o.material?.map?.image instanceof HTMLCanvasElement);
+      const c = tag?.material.map.image;
+      if (!c) continue;
+      const ctx = c.getContext('2d');
+      const font = '"Jua", "Malgun Gothic", sans-serif';
+      const text = n.def.tagName, sub = n.def.role || '';
+      ctx.font = `48px ${font}`;
+      const w1 = ctx.measureText(text).width + 60; // 그림 자리 60
+      ctx.font = `30px ${font}`;
+      const w = Math.min(500, Math.max(w1, ctx.measureText(sub).width) + 48), h = sub ? 120 : 76, x = (512 - w) / 2, y = 160 - h - 4;
+      ctx.clearRect(0, 0, 512, 160);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = '#ff7fbf';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 36);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.drawImage(img, 256 - w1 / 2, y + 12, 54, 54);
+      ctx.fillStyle = '#d63384';
+      ctx.font = `48px ${font}`;
+      ctx.fillText(text, 256 + 30, y + 40);
+      ctx.fillStyle = '#9a6b8a';
+      ctx.font = `30px ${font}`;
+      ctx.fillText(sub, 256, y + 88);
+      tag.material.map.needsUpdate = true;
+    }
+  };
+  img.src = '/icons/ui-badge-resident.webp';
+}
+
 // 서버 주간 코디 (catalog_meta 'resident_looks') + 혼잡하면 2명만
 let server = {};
 export function initResidents(game, npcs, { me, peers }) {
   const res = npcs.filter((n) => isResident(n.def));
   if (!res.length) return;
+  badgeTags(res);
   fetch(`${SUPABASE_URL}/rest/v1/catalog_meta?key=eq.resident_looks&select=value`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } })
     .then((r) => (r.ok ? r.json() : []))
     .then((rows) => {

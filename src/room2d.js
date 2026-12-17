@@ -1528,9 +1528,9 @@ const RECO = {
   WALL_Poster_Bobo_A: [{ wall: 'left', u: 5, v: 1 }, { wall: 'left', u: 4, v: 1 }, { wall: 'back', u: 4, v: 1 }],
 };
 // 위 소품이 먼저 갈 가구 (없으면 아무 윗면). 🎄 시작 방 크리스마스 소품 3개 (45번 4-A-2 #3 · ~2/28 시작한 사람 — 지급은 1팀 서버,
-//   가진 것만 놓으므로 지급 전엔 아무 일 없음): 스노우볼 → 협탁 · 캔들 → 케이크 테이블 · 미니 트리 → 책상
-const RECO_HOST = { PROP_Lamp_Heart_A: 'FUR_Desk_Pink_A', PROP_Snowglobe_A: 'FUR_Nightstand_A', PROP_Candle_Xmas_A: 'FUR_Table_Cake_A', PROP_MiniTree_Pot_A: 'FUR_Desk_Pink_A' };
-export const XMAS_STARTER = ['PROP_MiniTree_Pot_A', 'PROP_Candle_Xmas_A', 'PROP_Snowglobe_A'];
+//   가진 것만 놓으므로 지급 전엔 아무 일 없음): 스노우볼 → 협탁 · 캔들 → 케이크 테이블 · 탁상 트리 → 책상
+const RECO_HOST = { PROP_Lamp_Heart_A: 'FUR_Desk_Pink_A', PROP_Snowglobe_A: 'FUR_Nightstand_A', PROP_Candle_Xmas_A: 'FUR_Table_Cake_A', PROP_XmasTree_Small_A: 'FUR_Desk_Pink_A' };
+export const XMAS_STARTER = ['PROP_XmasTree_Small_A', 'PROP_Candle_Xmas_A', 'PROP_Snowglobe_A'];
 const RECO_ORDER = { floor: 0, rug: 1, wall: 2, small: 3, top: 4 }; // 위 소품은 가구 다음
 const unplaced = () => (S.embed?.owned ? [...S.defs.values()].filter((D) => (D.img || D.draw || D.drawWall) && left(D.id) > 0) : []);
 function recoPlace() {

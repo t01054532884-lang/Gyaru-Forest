@@ -22,6 +22,7 @@ const APPS = [
   ['album', '🖼️', '사진첩', 'ui-photo'],
   ['people', '👭', '친구·모임', 'ui-friends'],
   ['noti', '🔔', '알림', 'ui-noti'],
+  ['attend', '📅', '출석', 'ui-attendance'], // 📅 7일 출석판 (1팀 attendance7.js — 관리자팀 12/18) · 그림 ui-attendance 있음
   ['official', '🎀', '공식 갸루', 'ui-official'],
   ['settings', '⚙️', '설정', 'ui-settings'],
 ];
@@ -84,6 +85,10 @@ export class Phone {
       const nav = e.target.closest('[data-nav]')?.dataset.nav;
       if (nav === 'back') return this.back();
       const app = e.target.closest('[data-app]')?.dataset.app;
+      if (app === 'attend') {
+        this.close();
+        return setTimeout(() => (this.game.openAttendance7 ? this.game.openAttendance7() : this.game.toast('출석판은 곧 열려요')), 250);
+      }
       if (app) this.go(app);
     });
     // 손잡이를 아래로 쓸면 닫기
