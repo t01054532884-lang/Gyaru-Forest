@@ -490,7 +490,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s, line: name === 'topSkin' && TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' });
   // 🧶 레그워머·부츠 커버 = 신발 위 (기획 49 6-3 9번 · D2): avatar.js CLOTHES 의 overShoe(잘라 낼 발목 줄 y)가 있으면 모든 신발 위에 덧신은 모양
   //   (12/18 전엔 롱부츠·기본 부츠만 위였고 다른 신발은 부츠 윗선에서 잘려 가로로 각진 자리가 남았음) · 신발 칸 '퍼 부츠 커버'(legwarmer)는 다리를 다 덮어서 그대로 아래
-  const warmerOver = legsOn && !!CLOTHES_FLAGS[o.legs.id]?.overShoe && shoes.id !== 'legwarmer';
+  const warmerOver = legsOn && !!CLOTHES_FLAGS[o.legs.id]?.overShoe; // 12/18 관리자팀: 니트 레그워머 부츠(legwarmer 신발)를 신어도 고른 다리 칸(퍼)이 위
   if (legsOn) { item(2, 'legs', o.legs); const bt = !warmerOver && BOOT_SOCK_CUT[shoes.id]; if (bt) { L[L.length - 1].bottom = bt; L[L.length - 1].bootW = BOOT_SOCK_W[shoes.id]; } } // 👢 부츠 속 양말은 부츠 윗선 조금 아래까지만 (부츠 옆으로 삐져나옴, 제작자 12/16)
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
