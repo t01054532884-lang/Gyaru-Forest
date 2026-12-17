@@ -192,6 +192,8 @@ function badgeTags(res) {
         ctx.fillText(sub, cx, 110);
       }
       tag.material.map.needsUpdate = true;
+      // 좁은 폰(토스 360폭)에선 이름표가 깨알 → 1.35배 (토스 검토 20261217-17)
+      if (innerWidth < 420 && !tag.userData.narrowScaled) { tag.scale.multiplyScalar(1.35); tag.userData.narrowScaled = true; }
     }
   };
   img.src = '/ui/resident-nametag.webp';

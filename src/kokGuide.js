@@ -28,9 +28,9 @@ const STYLE = `
 #kok-bub .kb-face{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;background:linear-gradient(180deg,#ffd6ea,#ffb3d6);position:relative}
 #kok-bub .kb-face canvas{position:absolute;width:170px;height:255px;left:-56px;top:-38px}
 #kok-bub .kb-main{flex:1;min-width:0}
-#kok-bub .kb-name{font-size:11px;font-weight:800;color:#d6337f}
+#kok-bub .kb-name{font-size:12px;font-weight:800;color:#d6337f}
 #kok-bub .kb-text{font-size:15px;font-weight:800;line-height:1.35;margin:2px 0 4px;word-break:keep-all}
-#kok-bub .kb-foot{display:flex;align-items:center;gap:8px;font-size:11px;color:#b07a96}
+#kok-bub .kb-foot{display:flex;align-items:center;gap:8px;font-size:12px;color:#b07a96}
 #kok-bub .kb-foot span{flex:1}
 #kok-bub button{border:none;background:none;color:#b07a96;font-size:12px;font-weight:700;cursor:pointer;padding:4px 2px}
 #kok-goal{position:fixed;z-index:59;left:10px;top:calc(var(--kok-goal-top,150px));max-width:min(300px,calc(100vw - 20px));background:#fff;border:2px solid #ffb3d6;border-radius:16px;padding:8px 10px;box-shadow:0 4px 14px rgba(120,40,90,.2);font-size:14px;font-weight:700;color:#3a1a2e;line-height:1.4;word-break:keep-all}
@@ -129,6 +129,14 @@ export class KokGuide {
   // 위치 맞추기 (매 프레임 — 창 크기·스크롤·패널 열림에도 따라감)
   place() {
     if (!this.o) return;
+    // 3D 대상(주민·가게)인데 폰·지도·코디 창이 위에 떠 있으면 짚지 않음 (빈 곳을 짚던 것, 360폭 점검 12/18)
+    const t3d = typeof this.o.target === 'function' || (typeof this.o.target === 'string' && /^(npc|shop):/.test(this.o.target));
+    // 덮는 창 아래에 있는 대상은 짚지 않음: 폰은 아래 단추 줄(#menubar)이 보이니 그건 짚고, 지도·코디 카드는 다 덮음
+    const phone = document.querySelector('#gphone:not(.hidden)'), full = document.querySelector('#map-view, #erika-coord');
+    const te = t3d ? null : this.targetEl;
+    const covered = !!full && (t3d || (te && !full.contains(te))) || !!phone && (t3d || (te && !phone.contains(te) && !te.closest('#menubar')));
+    for (const el of this.els) el.style.visibility = covered ? 'hidden' : '';
+    if (covered) return;
     const r = this.rectOf(this.o.target);
     const W = innerWidth, H = innerHeight, pad = 6;
     const vis = !!r && !this.hidden;

@@ -61,7 +61,7 @@ function card(kind, btns) {
       <div class="sl-legal"><button data-pol>이용약관 · 개인정보처리방침</button></div>`;
   return `<button class="sl-btn sl-guest" data-go="guest">게스트로 시작하기</button>
     <button class="sl-btn sl-toss" data-go="toss">토스로 로그인하여 시작하기</button>
-    <p class="sl-note">게스트는 이 기기에만 저장돼요.<br/>나중에 ⚙️ 설정에서 토스 로그인을 하면<br/>기록 그대로 지킬 수 있어요 💙</p>
+    <p class="sl-note">게스트는 이 기기에만 저장돼요.<br/>나중에 설정에서 토스 로그인을 하면<br/>기록 그대로 지킬 수 있어요</p>
     <p class="sl-msg"></p>
     <div class="sl-legal"><button data-pol>이용약관 · 개인정보처리방침</button></div>`;
 }

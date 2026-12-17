@@ -25,7 +25,7 @@ body.phone-open #menubar { z-index: 23; }
 .gp-app .gp-ic { position: relative; width: 58px; height: 58px; display: grid; place-items: center; font-size: 30px; border-radius: 18px; background: #fff; box-shadow: 0 3px 0 #ffd1e6, 0 4px 10px rgba(255, 79, 160, 0.15); }
 .gp-app:hover .gp-ic { transform: translateY(-2px); }
 .gp-app.off .gp-ic { filter: grayscale(1); opacity: 0.5; }
-.gp-dot, .dm-badge, .mb-dot { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff3d6e; color: #fff; font: 700 11px/18px sans-serif; text-align: center; font-style: normal; }
+.gp-dot, .dm-badge, .mb-dot { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff3d6e; color: #fff; font: 700 12px/18px sans-serif; text-align: center; font-style: normal; }
 .gp-dot { position: absolute; top: -5px; right: -6px; border: 2px solid #fff; }
 #menubar .ic { position: relative; }
 .mb-dot { position: absolute; top: -4px; right: -10px; border: 2px solid #fff; }
@@ -220,9 +220,9 @@ body.phone-open #menubar { z-index: 23; }
 .bar-sheet-grid button:hover { background: #fff0f7; }
 .bar-sheet-grid .ic { font-size: 30px; }
 .bar-sheet-grid b { font-size: 14px; }
-.bar-sheet-grid small { font-size: 11px; opacity: 0.7; }
+.bar-sheet-grid small { font-size: 12px; opacity: 0.8; }
 .bar-sheet-grid button.soon { opacity: 0.55; }
-.bar-sheet-grid button.soon b::after { content: ' · 준비 중'; font-weight: 400; font-size: 11px; }
+.bar-sheet-grid button.soon b::after { content: ' · 준비 중'; font-weight: 400; font-size: 12px; }
 .bar-sheet-note { font-size: 12px; opacity: 0.8; margin: 10px 4px 0; line-height: 1.5; text-align: center; }
 .bar-sheet-x { display: block; margin: 10px auto 0; border: none; background: #fff0f7; padding: 7px 22px; border-radius: 999px; cursor: pointer; color: inherit; }
 body.closet-open .bar-sheet-bg, body.decor-open .bar-sheet-bg { display: none; }
