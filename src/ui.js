@@ -431,7 +431,7 @@ export class UI {
       $('bag-tabs').before(ex);
     }
     const cur = s.expr || 'basic';
-    ex.innerHTML = '<span>평소 표정</span>' + [['basic', '🙂 기본'], ['smile', '😊 웃음'], ['wink', '😉 윙크']].map(([v, n]) => `<button data-e="${v}" class="${cur === v ? 'on' : ''}">${n}</button>`).join('');
+    ex.innerHTML = '<span>평소 표정</span>' + [['basic', '기본'], ['smile', '웃음'], ['wink', '윙크']].map(([v, n]) => `<button data-e="${v}" class="${cur === v ? 'on' : ''}"><img class="face-ic" src="/icons/face-${v}.webp" alt="" draggable="false">${n}</button>`).join('');
     const tabs = $('bag-tabs');
     tabs.innerHTML = '';
     for (const [id, label] of [['clothes', '👗 옷·소품'], ['crops', '🧺 재료']]) {
