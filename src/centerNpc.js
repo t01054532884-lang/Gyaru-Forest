@@ -114,7 +114,15 @@ export function initCenterNpcs(game, npcs) {
   game.refreshAttendBubble = check;
   let t0 = 0;
   const tick = (t) => {
-    if (bub?.visible) bub.position.y = 2.55 + Math.abs(Math.sin((t - t0) / 260)) * 0.12;
+    if (bub?.visible) {
+      // 이름표 위 (이름표는 화면 글자 크기 따라 커졌다 작아졌다 함 — residents.js sizeTags)
+      const tag = hana.group.children.find((o) => o.userData?.badge);
+      const top = tag ? tag.position.y + tag.scale.y / 2 : 2.3;
+      const s = Math.max(0.55, (tag?.scale.y || 0.576) * 0.95);
+      bub.scale.set(s, s, 1);
+      bub.position.x = 0; // 하나가 나를 보느라 돌아도 이름표 바로 위 가운데
+      bub.position.y = top + s * 0.4 + Math.abs(Math.sin((t - t0) / 260)) * 0.12;
+    }
     requestAnimationFrame(tick);
   };
   requestAnimationFrame((t) => ((t0 = t), tick(t)));

@@ -36,3 +36,9 @@ face-basic · face-smile · face-wink — 내 모습 고르기 표정 단추(�
 
 ## ui-heart (12/18)
 로딩 진행 막대 끝 하트(💖 자리): 핫핑크 유광 하트 + 실버 반짝이 2개 + 흰 외곽. 128 webp · 시트 `sheet-heart.jpg`(24·32·48·96px, 흰·남색 밤·검·분홍) · 1.25크레딧 (누적 75.75 / 250)
+
+## ui-plus (12/18, HUD 코인·루비 + 버튼)
+
+- `public/icons/ui-plus.webp`: 128 정사각, 투명 배경. 핫핑크 유광 동그라미 안에 흰 +, 실버 반짝이 1개, 흰 외곽선.
+- 원본은 `raw/ui-plus.png`(GPT Image 1k, 1.25크레딧), 가공본은 `ui-plus.png`.
+- 검수 시트 `sheet-plus-hud.jpg`: 코인·루비 그림 옆에 HUD처럼 놓고 16/24/32/48px × 흰·핑크·검정·남색 배경으로 확인했어요. 24px도 깔끔하고 16px에서도 +가 읽혀요.
