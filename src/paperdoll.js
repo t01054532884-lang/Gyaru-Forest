@@ -106,13 +106,16 @@ const BACK43 = new Set(['sailor_top', 'rudolph_knit', 'cardigan_ribbon', 'santa_
 // 뒤에서 다른 옷 그림을 씀: 하트 티 앞 하트 칠이 mask 명암으로 남아 등에 하트가 비침(관리자팀 12/15) → 같은 모양 기본 티
 const BACK_AS = { heart_tee: 'tee' };
 const NO_ERASE = new Set(['tutu']); // 튜튜는 쇼츠를 다 덮어서 지우개 그림이 없음(빈 칸)
+// 🔁 뒷모습 그림 없이 앞 그림을 좌우 뒤집어 뒤에 씀 (49 D5 · 앞뒤가 같은 모양): 롱 퍼 럭스 = 레그워머는 뒤도 같은 퍼, 클러치 = 반대 손에 든 모양
+//   헌팅캡(얼굴 트임)·볼레로(앞 트임·리본)는 뒤집으면 틀려서 뒷모습 그림을 따로 받음
+const FLIP_BACK = new Set(['fur_warmer_lux', 'fur_clutch']);
 const HELD = new Set(['mittens', 'hotpack', 'phone_deco', 'gem_strap', 'fur_clutch']); // fur_clutch = 49 W5 손에 든 클러치 (뒷모습 그림 오면 머리 위) // 손에 끼거나 든 소품 (뒷모습에서도 머리 위) — 나머지 손 소품은 멘 가방
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
 // 🎀 45번 뒷모습 소품 (12/15, server/tools/back45.mjs — 관리자팀 hf45 그림을 앞 자리에 맞춤): 머리 소품 15 + 목도리 3 + 신발 10(+레그워머·부츠·하트 통굽)
 const BACK45 = new Set(['bandana', 'big_ribbon', 'cat_ears', 'flower', 'fur_earmuff', 'hair_clips', 'headband_pearl', 'heart', 'knit_beanie', 'ruby_tiara', 'rudolph_band', 'santa_hat', 'snow_pin', 'tiara', 'tiara_heart',
   'check_scarf', 'fur_muffler', 'fur_scarf', 'buckle_boots', 'chunky_sneakers', 'clear_heels', 'fur_boots', 'fur_ugg', 'heart_heels', 'long_boots', 'maryjane_platform', 'ribbon_loafer', 'ugg_mini',
-  'xmas_star_band', 'sunglasses', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', ...WEAR.hand]); // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
+  'xmas_star_band', 'sunglasses', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', ...WEAR.hand.filter((id) => !FLIP_BACK.has(id))]); // 🔁 FLIP_BACK(클러치)은 뒷모습 그림 없음 // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
 // 맨살 없음 (신발 뒤는 뒷몸 흰 양말을 맨살로 바꿔 깜 — 아래 socksBare) · 레그워머 부츠는 뒤도 mask2(color2)
 const back45 = (k, id) => ({ mask: `/doll/${k}-${id}_back_mask.png`, fixed: `/doll/${k}-${id}_back_fixed.png`, skin: null, line: null, mask2: null, backArt: true });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });
@@ -462,7 +465,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   const L = [];
   const item = (n, name, w) => {
     const r0 = real && REAL.items[!front && BACK_AS[w.id] || w.id], p0 = r0 && !front && r0.back ? r0.back : r0, p = p0 && w.noSkin ? { ...p0, skin: null } : p0; // 뒤: 43번 뒷모습 그림
-    L.push({ n, name, part: p || PARTS[name](w.id, opt), color: w.color || '#ffffff', color2: w.color2 || p?.color2, pattern: (r0 && PATTERNS.includes(w.pattern) && w.pattern) || null }); // 🐆 46번 무늬 (실제 그림 옷만)
+    const fb = !front && p && !r0.back && FLIP_BACK.has(w.id); // 🔁 앞 그림 뒤집기 (backArt = 뒷모습 바탕색 처리 안 함)
+    L.push({ n, name, part: fb ? { ...p, backArt: true } : p || PARTS[name](w.id, opt), flip: fb || undefined, color: w.color || '#ffffff', color2: w.color2 || p?.color2, pattern: (r0 && PATTERNS.includes(w.pattern) && w.pattern) || null }); // 🐆 46번 무늬 (실제 그림 옷만)
   };
   // 1 뒷머리 (뒤 모습은 아직 코드 그림 — 몸 위에 덮음)
   if (front) L.push({ n: 1, name: 'hairBack', part: PARTS.hairBack(hs, opt), color: o.hair });
@@ -562,8 +566,8 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     else L.push({ n: 9, name: 'acc', part: PARTS.acc(o.acc.id, opt), color: o.acc.color || DOLL_EXTRA[o.acc.id]?.color || '#ff4fa0' });
   }
   if (o.hand?.id) {
-    const r = real && (REAL.hand[o.hand.id] || REAL.items[o.hand.id]), p = r && (front ? r : r.back) || (front || !r ? PARTS.hand(o.hand.id, opt) : null); // 뒤: 뒷모습 그림이 있으면 (12/18 가방끈·장갑)
-    const hl = { n: 10, name: 'hand', part: p, color: o.hand.color || '#ffffff', pattern: PATTERNS.includes(o.hand.pattern) ? o.hand.pattern : null }, hb = !front && !HELD.has(o.hand.id) ? L.findIndex((l) => l.name === 'hairBack') : -1;
+    const r = real && (REAL.hand[o.hand.id] || REAL.items[o.hand.id]), fb = !front && r && !r.back && FLIP_BACK.has(o.hand.id), p = fb ? { ...r, backArt: true } : r && (front ? r : r.back) || (front || !r ? PARTS.hand(o.hand.id, opt) : null); // 뒤: 뒷모습 그림이 있으면 (12/18 가방끈·장갑)
+    const hl = { n: 10, name: 'hand', part: p, flip: fb || undefined, color: o.hand.color || '#ffffff', pattern: PATTERNS.includes(o.hand.pattern) ? o.hand.pattern : null }, hb = !front && !HELD.has(o.hand.id) ? L.findIndex((l) => l.name === 'hairBack') : -1;
     if (p) { if (hb >= 0) L.splice(hb, 0, hl); else L.push(hl); } // 뒤: 어깨에 멘 가방은 뒷머리 밑 (긴 머리가 가방을 덮음), 손에 든 것만 위
   }
   return L;
@@ -1141,6 +1145,10 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     // (예전 '별 반짝' 렌즈는 렌즈 디자인 '스타'로 합침 — starEyes 는 코드 얼굴용으로만 남김)
   };
   layers.forEach((l, i) => {
+    if (l.flip) { ctx.save(); ctx.translate(2 * (ox + 512 * s), 0); ctx.scale(-1, 1); } // 🔁 FLIP_BACK: 인형 가운데(x 512) 기준 좌우 뒤집기
+    try { drawOne(l, i); } finally { if (l.flip) ctx.restore(); }
+  });
+  function drawOne(l, i) {
     if (!l.half && !l.top && !l.bottom) return drawLayer(l, i);
     ctx.save(); // 😉 윙크: 뜬 눈 = 그림 왼쪽 절반, 감은 눈 = 오른쪽 절반 (가운데 x 512) · 신발 윗선(top) 아래만
     ctx.beginPath();
@@ -1152,7 +1160,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     ctx.clip();
     drawLayer(l, i);
     ctx.restore();
-  });
+  }
   // 💅 손끝 네일 색 (제작자 12/7 "네일이 티가 안 난다") — 실제 그림 몸 정면만, 작아도 보이게 테두리 + 흰 반짝
   if (dir === 'front' && realBody() && !only) nailTips(ctx, withDefault(outfit?.makeup).nail, s, ox, oy, big);
   // 👂 귀 피어싱 — 귓불(큰 그림 좌표, 오른귀 = 1024 거울). 머리카락 위에 그려서 긴 머리여도 보이게
