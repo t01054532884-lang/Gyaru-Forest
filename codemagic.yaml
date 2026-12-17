@@ -30,6 +30,11 @@ workflows:
         script: npm ci
       - name: 화면 빌드(iOS판) + Capacitor 동기화
         script: npm run build:ios
+      - name: AdMob 앱 ID 넣기 (값은 Codemagic 그룹 garu 의 GAD_APPLICATION_ID · 저장소에 안 씀 · 비면 앱이 켜지자마자 꺼지므로 빌드 중단)
+        script: |
+          test -n "$GAD_APPLICATION_ID" || { echo "GAD_APPLICATION_ID 없음 (Codemagic 그룹 garu)"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $GAD_APPLICATION_ID" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" ios/App/App/Info.plist | grep -q '~' || { echo "GADApplicationIdentifier 형식 이상"; exit 1; }
       - name: 서명 프로파일 적용
         script: xcode-project use-profiles --project ios/App/App.xcodeproj
       - name: 빌드 번호 올리기 (TestFlight 최신 + 1)
