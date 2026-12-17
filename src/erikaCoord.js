@@ -250,6 +250,7 @@ const groupBy = (arr, f) => arr.reduce((m, x) => ((m[f(x)] ||= []).push(x), m), 
 // 👀 입어 보기 = 체험 모드 (60초 · 저장·사진 막힘 그대로) — game.outfit() 을 잠깐 감쌌다가 끝나면 원래대로
 function tryOn(game, phone, rows, look, ctx = {}) {
   const who = ctx.who || '에리카';
+  const map0 = game.mapId;
   if (game.mode !== 'play' && game.mode !== 'phone') return game.toast('창을 닫고 다시 해 봐요');
   phone?.close?.();
   if (trialActive()) endTrial('replace');
@@ -272,7 +273,7 @@ function tryOn(game, phone, rows, look, ctx = {}) {
     onEnd: () => {
       game.outfit = orig;
       game.refreshAvatar();
-      setTimeout(() => openErikaCoord(game, phone, ctx), 300); // 다시 카드로 (마음에 들면 사러 가기)
+      if (game.mapId === map0) setTimeout(() => openErikaCoord(game, phone, ctx), 300); // 다시 카드로 (맵을 옮겼으면 안 염 — 튜토리얼 ③ 빌리지 도착 때 카드가 다시 떴음) (마음에 들면 사러 가기)
     },
     toast: (t) => game.toast(t),
   });

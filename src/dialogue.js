@@ -163,6 +163,7 @@ function colorMenu(npc, game, id) {
 function tryOn(npc, game, id, color) {
   const c = CLOTHES[id];
   game.previewOutfit?.({ kind: c.kind, id, color });
+  game.tutEvent?.('tryon'); // 👆 튜토리얼 ② 옷 입어 보기 (45번)
   const back = () => {
     game.previewOutfit?.(null);
     if (!hasColorPick(c)) kindMenu(npc, game, c.kind);

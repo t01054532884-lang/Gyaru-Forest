@@ -7,7 +7,7 @@ import { createNPCs, createNPC, updateNPCs } from './npcs.js';
 import { residentDefs, initResidents } from './residents.js'; // 🏠 주민 갸루 4명 (기획 45 · 2팀)
 import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
-import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT_VERSION, migrateTutorial, GIFTS, CHECKLIST } from './tutorial.js';
+import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT_VERSION, migrateTutorial, GIFTS, CHECKLIST, CHAPTER } from './tutorial.js';
 import { withDefault, normalizeMakeup, unlockPrice } from './face.js';
 import { MakeupPanel } from './makeupPanel.js';
 import { NailShop } from './nailShop.js';
@@ -148,6 +148,16 @@ if (SHOT1) cur.room = shotLayout(); // 📸 꾸민 데모 방
 cur.root.visible = true;
 state.mapId = cur.id;
 const curNpcs = () => cur.npcs;
+// 👆 콕 가이드가 3D NPC 머리 위를 짚을 때: 화면 사각형 (안 보이면 null → 말풍선만)
+const _np = new THREE.Vector3();
+function npcRect(id) {
+  const n = curNpcs().find((x) => x.def.id === id);
+  if (!n?.group.visible) return null;
+  _np.copy(n.group.position).setY(n.group.position.y + 1.2).project(camera);
+  if (_np.z > 1) return null;
+  const x = (_np.x * 0.5 + 0.5) * innerWidth, y = (-_np.y * 0.5 + 0.5) * innerHeight;
+  return { x: x - 34, y: y - 60, w: 68, h: 120 };
+}
 
 // 예전 작물 색 (캠프 바베큐 재료 색에만)
 const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf', potato: '#c99a5e', corn: '#ffd54a', paprika: '#ff3d3d' };
@@ -662,6 +672,7 @@ const game = {
     if (game.mode !== 'play' || !bigMap()) return game.openWorldMap();
     game.mode = 'mapview';
     moveTarget = null;
+    game.tutEvent('map'); // 👆 튜토리얼 ③ 지도 열기 (45번)
     game.mapView.open({
       map: cur,
       me: () => ({ x: player.position.x, z: player.position.z, rot: player.rotation.y }),
@@ -670,6 +681,7 @@ const game = {
       onWorld: () => game.openWorldMap(),
       onClose: () => {
         if (game.mode === 'mapview') game.mode = 'play';
+        setTimeout(() => game.tutPrompt(), 300); // ④ 모모 안내
       },
     });
   },
@@ -687,6 +699,7 @@ const game = {
   // 튜토리얼 (기획 10번 7번 표): 다음 준비된 단계로, 다 끝나면 "마을에도 가 볼래?"
   tutAdvance(skipped) {
     if (state.tut < 1 || state.tut >= TUT_DONE) return;
+    game.kok?.hide(); // 👆 콕 가이드 (③④) 닫기
     state.tut = nextReady(state.tut + 1);
     game.changed();
     if (state.tut >= TUT_DONE) return setTimeout(() => game.tutFinish(), 700);
@@ -700,6 +713,7 @@ const game = {
   },
   tutSkip() {
     if (state.tut === 2) game.ui.closeDialog();
+    if (state.tut === 9) state.gradPending = true; // ④ 건너뛰어도 졸업 선물은 나중에 모모한테 (45번 2장)
     game.tutAdvance(true);
   },
   // 단계마다 필요한 안내 (2: 내 방에 들어오면 시작 선물 상자)
@@ -721,14 +735,27 @@ const game = {
         { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
-    // ③ 📸 방 사진
-    if (state.tut === 5 && cur.id === 'room' && !game.roomOwner) {
+    // ② 👗 옷 입기 (45번 2장): 에리카 코디에서 아무 옷 하나 입어 보기 (체험 · 무료) — 📸 방 사진은 처음 해 보기로 옮김
+    if (state.tut === 5) {
       game.mode = 'dialog';
-      return game.ui.dialog('📸 방 사진', `${stepBubble(5)}\n포즈 하나·스티커 하나 골라서 저장하면 끝!`, [
-        { label: '📸 사진 찍기', fn: () => { game.endTalk(); game.openPhoto(); } },
+      return game.ui.dialog('👗 첫 10분 2/4 · 옷 입기', `${stepBubble(5)}\n에리카 코디에서 [입어 보기]를 눌러 봐 — 60초 동안 입어 볼 수 있어`, [
+        { label: '👗 에리카 코디 보기', fn: () => { game.endTalk(); game.openErikaCoord?.(); } },
         { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
       ]);
     }
+    // ③ 🏘️ 빌리지 구경: 아래 [빌리지] → [마을 가기] → 주민 코디 → 지도 (👆 콕 가이드)
+    const kok = (o) => game.kok?.show({ step: CHAPTER(state.tut), total: 4, onSkip: () => game.tutSkip(), ...o });
+    if (state.tut === 6 && cur.id === 'plaza') return game.tutEvent('village');
+    if (state.tut >= 6 && cur.id !== 'plaza') {
+      // ③④ 도중에 방에서 다시 시작해도 (게임은 늘 방에서 시작) 빌리지로 안내
+      const t = state.tut;
+      return kok({ target: 'bar.village', text: t === 6 ? stepBubble(6) : '빌리지에서 이어서 하자! 🏘️', onTap: () => setTimeout(() => state.tut === t && cur.id !== 'plaza' && kok({ target: 'village.go', text: '[🚶 마을 가기]를 눌러!' }), 250) });
+    }
+    if (cur.id !== 'plaza') return;
+    if (state.tut === 7) return kok({ target: () => npcRect('res_momo'), dim: false, text: `${stepBubble(7)} 💗 (가까이 가서 누르고 → [👗 코디 보기])` });
+    if (state.tut === 8) return kok({ target: document.getElementById('minimap-btn'), dim: false, text: stepBubble(8) });
+    // ④ 🎁 졸업 선물: 모모 머리 위 → 말 걸면 residents.js 가 상자 + 옷 고르기
+    if (state.tut === 9) return kok({ target: () => npcRect('res_momo'), dim: false, text: `${stepBubble(9)} (모모한테 가서 말 걸기)` });
   },
   // 🎉 튜토리얼 끝 축하 창 (45번 4-A-1 #1): 마지막 단계(사진)는 사진 창이 열린 채 끝나서 축하 창이 뒤로 숨고 토스트만 떴음
   // → '내려받았어요' 글을 잠깐 보여 준 뒤 사진 창을 닫고, 다른 창(꾸미기·옷장 등)이 열려 있으면 닫힐 때까지 기다렸다가 띄움 · [🏘️ 마을 구경] 먼저
@@ -736,7 +763,10 @@ const game = {
     renderChecklist();
     const show = () => {
       game.mode = 'dialog';
-      game.ui.dialog('🎉 튜토리얼 끝! 다 했어 ✨', '이제 마을에 나가 볼까? 가게·이웃·광장이 기다리고 있어 🏘️\n왼쪽 [✨ 처음 해 보기]에 정원·눈썹·쇼핑·이웃 구경도 있어. 하면 보상도 받아 💰', [
+      const inV = cur.id === 'plaza'; // v6: 보통 빌리지에서 모모 졸업 선물로 끝남
+      game.ui.dialog('🎉 첫 10분 졸업! ✨', `${inV ? '이제 빌리지를 마음껏 돌아다녀 봐! 가게·이웃·광장이 기다리고 있어 🏘️' : '이제 마을에 나가 볼까? 가게·이웃·광장이 기다리고 있어 🏘️'}\n왼쪽 [✨ 처음 해 보기]에 📸 방 사진·정원·눈썹·쇼핑·이웃 구경도 있어. 하면 💰 보상도 받아`, inV ? [
+        { label: '✨ 좋아!', fn: () => game.endTalk() },
+      ] : [
         { label: '🏘️ 마을 구경', fn: () => { game.endTalk(); game.goVillage(); } },
         { label: '✨ 방에 더 있을래', fn: () => game.endTalk() },
       ]);
@@ -1553,6 +1583,10 @@ function switchMap(id, pos, rot, quiet) {
     mm?.classList.add('tut-glow');
     setTimeout(() => mm?.classList.remove('tut-glow'), 9000);
     setTimeout(() => game.toast('🗺️ 오른쪽 위 지도를 누르면 가게·사람이 다 보여요'), 1500);
+  }
+  if (id === 'plaza' && state.tut >= 6 && state.tut < TUT_DONE) {
+    game.tutEvent('village'); // 👆 튜토리얼 ③ 빌리지 도착 (45번)
+    setTimeout(() => game.tutPrompt(), 1500);
   }
   if (id === 'room') {
     game.unstuck();
@@ -2379,6 +2413,7 @@ function renderChecklist() {
       }
       if (e.target.closest('.ck-head')) return checkEl.classList.toggle('open');
       if (!go || game.mode !== 'play') return;
+      if (go === 'photo') return cur.id === 'room' && !game.roomOwner ? game.openPhoto() : (game.goRoom(), game.toast('🏠 내 방에서 위 [📸 사진]을 눌러 봐'));
       if (go === 'garden') return game.gardenUI?.open();
       if (go === 'makeup') return game.openMakeup();
       if (go === 'roominfo') return game.roomInfoUI?.open(game.myRoomInfo);
@@ -2386,8 +2421,15 @@ function renderChecklist() {
       if (go === 'village') return game.goVillage();
     };
   }
-  checkEl.innerHTML = `<div class="ck-head">✨ 처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}<button data-x title="숨기기">✕</button></div>` +
-    CHECKLIST.map(([t, k, go]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}">${done(k) ? '✅' : '⬜'} ${t}</button>`).join('');
+  const coins = left.reduce((a, r) => a + (r[3] || 0), 0);
+  checkEl.innerHTML = `<div class="ck-head">✨ 처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}${coins ? ` · 💰${coins}` : ''}<button data-x title="숨기기">✕</button></div>` +
+    CHECKLIST.map(([t, k, go, coin]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}">${done(k) ? '✅' : '⬜'} ${t}${coin && !done(k) ? ` <b class="ck-coin">+${coin}💰</b>` : ''}</button>`).join('');
+  // 45번 4-A-2 #5: 튜토리얼 끝나고 처음 한 번은 펼쳐서 보여 주기 (💰 보상 숫자 같이)
+  if (!state.checklistShown) {
+    state.checklistShown = true;
+    checkEl.classList.add('open');
+    game.changed();
+  }
 }
 setInterval(renderChecklist, 5000);
 // 💗 찜 (결제 없이 갖고 싶어요 — 테스트 판단 기준 4번). 지금은 이 기기 + 진행 저장, 서버 함수가 나오면 같이 보냄

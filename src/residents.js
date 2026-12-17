@@ -8,6 +8,8 @@ import { buildAvatar } from './avatar.js';
 import { renderDoll } from './paperdoll.js';
 import { isWinter } from './winter.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { TUT_DONE, GRAD_GIFT } from './tutorial.js';
+import { isOnline } from './eco.js';
 
 const MK = {
   hime: { lens: '#8a5a9a', shadow: 'deep', shadowColor: '#9a7ab0', liner: 'gyaru', lashes: 'doll', blush: 'round', blushColor: '#ffb3c6', lip: 'glossy', lipColor: '#d0607a', glitter: 'on', sticker: 'star' },
@@ -46,6 +48,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 // 👋 말 걸기 (dialogue.js talkTo → 여기)
 export function residentTalk(npc, game, msg) {
   const r = npc.def;
+  if (r.greeter && canGraduate(game)) return graduation(game);
   game.ui.dialog(`🏠 ${r.name}`, msg || pick(r.lines), [
     { label: '👋 인사', fn: () => residentTalk(npc, game, `${pick(['반가워~ 💗', '안녕안녕! 오늘 코디 귀엽다 ✨', '하이~ 같이 놀자 🎀'])}\n(${r.name}는 빌리지에 사는 주민이에요)`) },
     { label: '💡 팁', fn: () => residentTalk(npc, game, pick(TIPS)) },
@@ -109,6 +112,48 @@ async function photoWith(game, r) {
     }
     if (a === 'x' || e.target === el) el.remove();
   };
+}
+
+// 🎁 ④ 졸업 선물 (45번 2-2): 모모가 상자 건넴 → 여는 연출 → 옷 1개 고르기 → 서버 claim_first('tutorial_done') (1팀)
+//   튜토리얼 ④ 차례이거나, ④를 건너뛰었지만 아직 못 받았을 때 (gradPending) — 받으면 gradGot
+export const canGraduate = (game) => !game.state.gradGot && (game.state.tut === 9 || (game.state.tut >= TUT_DONE && !!game.state.gradPending));
+async function graduation(game) {
+  const done = () => {
+    if (game.state.tut === 9) game.tutEvent('graduate');
+  };
+  game.mode = 'dialog';
+  game.ui.dialog('🏠 모모', '첫 10분 다 했다! 완전 잘했어 💗\n이거 졸업 선물이야 🎁 열어 봐!', [
+    { label: '🎁 열기', fn: async () => {
+      game.endTalk();
+      game.mode = 'dialog';
+      const { showGiftBox } = await import('./giftBox.js');
+      await showGiftBox({ title: '🎓 졸업 선물 · 모모', items: [{ emoji: '💰', name: `코인 ${GRAD_GIFT.coins}` }, { emoji: '🧪', name: `영양제 ${GRAD_GIFT.boosts}` }, { emoji: '👗', name: '옷 1개 고르기' }], button: '👗 옷 고르러 가기' });
+      game.mode = 'dialog';
+      game.ui.dialog('🏠 모모', '셋 중에 하나 골라! 상점에도 있는 옷이야 💗', GRAD_GIFT.pick.map(([id, color, label]) => ({ label, fn: () => { game.endTalk(); claimGrad(game, id, color, label, done); } })));
+    } },
+    ...(game.state.tut === 9 ? [{ label: '건너뛰기', fn: () => { game.endTalk(); game.tutSkip(); } }] : [{ label: '나중에', fn: () => game.endTalk() }]),
+  ]);
+}
+async function claimGrad(game, id, color, label, done) {
+  // 서버: 1팀 game.claimGraduation(id, color) = claim_first('tutorial_done') + 고른 옷 → { ok } / { error } (나오기 전엔 아래 안내)
+  if (!isOnline(game)) {
+    game.state.gradPending = true;
+    game.changed();
+    done();
+    return game.toast('✏️ 닉네임을 정하면 모모한테 졸업 선물을 받을 수 있어요 (모모한테 다시 말 걸기)');
+  }
+  const r = game.claimGraduation ? await game.claimGraduation(id, color).catch(() => ({ error: 'net' })) : { error: 'not_ready' };
+  if (r?.error && r.error !== 'already') {
+    game.state.gradPending = true;
+    game.changed();
+    done();
+    return game.toast(r.error === 'not_ready' ? '🎁 졸업 선물 준비 중이에요 — 조금 뒤 모모한테 다시 말 걸어 줘!' : '🎁 선물을 받지 못했어요 — 모모한테 다시 말 걸어 봐요');
+  }
+  game.state.gradGot = true;
+  game.state.gradPending = false;
+  game.changed();
+  game.toast(r?.error === 'already' ? '🎁 졸업 선물은 이미 받았어요' : `🎉 졸업 선물! 💰${GRAD_GIFT.coins} · 🧪${GRAD_GIFT.boosts} · ${label} — 👗 옷장에서 입어 봐`);
+  done();
 }
 
 // 서버 주간 코디 (catalog_meta 'resident_looks') + 혼잡하면 2명만
