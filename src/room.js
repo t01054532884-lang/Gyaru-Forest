@@ -1008,11 +1008,11 @@ export class RoomEditor {
       let sub, on = false;
       if (d.kind === 'floor' || d.kind === 'wallpaper') {
         on = room[d.kind] === id;
-        sub = on ? '✔ 지금' : owned ? (d.kind === 'floor' ? '바닥' : '벽지') : `🔒 ${d.price}💰`;
+        sub = on ? '✔ 지금' : owned ? (d.kind === 'floor' ? '바닥' : '벽지') : `<img class="lk-ic" src="/icons/ui-lock.webp" alt="" draggable="false">${d.price}💰`;
       } else {
         const left = this.available(id);
         on = this.ghost?.id === id && !this.ghost.moving;
-        sub = !owned ? `🔒 ${d.price}💰` : left > 0 ? `×${left}` : '다 놓았어요';
+        sub = !owned ? `<img class="lk-ic" src="/icons/ui-lock.webp" alt="" draggable="false">${d.price}💰` : left > 0 ? `×${left}` : '다 놓았어요';
       }
       b.className = 'dc-card' + (on ? ' on' : '') + (owned ? '' : ' locked');
       b.innerHTML = `<span class="ic">${this.thumb(id)}</span><span class="nm">${d.name}</span><small>${sub}</small>`;
