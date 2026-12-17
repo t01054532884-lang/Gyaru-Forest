@@ -1518,6 +1518,37 @@ function refreshTut() {
   el.hidden = !t;
   el.textContent = t ? '📌 ' + t : '';
 }
+// ✨ 추천 자리에 한 번에 놓기 (기획 45 4-A-2 #2): 가진 것 중 아직 안 놓은 물건을 미리 정한 자리에 (없으면 빈자리) — 저장은 직접
+// 자리는 8칸 방 기준 (침대 0,0 · 러그 3,4 · 문은 오른쪽 벽). 막히면 autoPlace 가 가까운 빈자리를 찾음
+const RECO = {
+  FUR_Nightstand_A: [{ x: 3, z: 0 }, { x: 0, z: 2 }, { x: 0, z: 3 }], // 침대 머리맡 (침대 = 3×2)
+  FUR_Desk_Pink_A: [{ x: 4, z: 0 }, { x: 3, z: 0 }],
+  FUR_Chair_Heart_A: [{ x: 4, z: 1, flip: true }, { x: 5, z: 1, flip: true }],
+  FUR_Table_Cake_A: [{ x: 0, z: 5 }, { x: 0, z: 6 }, { x: 1, z: 5 }],
+  WALL_Poster_Bobo_A: [{ wall: 'left', u: 5, v: 1 }, { wall: 'left', u: 4, v: 1 }, { wall: 'back', u: 4, v: 1 }],
+};
+const RECO_ORDER = { floor: 0, rug: 1, wall: 2, small: 3, top: 4 }; // 위 소품은 가구 다음
+const unplaced = () => (S.embed?.owned ? [...S.defs.values()].filter((D) => (D.img || D.draw || D.drawWall) && left(D.id) > 0) : []);
+function recoPlace() {
+  const todo = unplaced().sort((a, b) => (RECO_ORDER[a.kind] ?? 5) - (RECO_ORDER[b.kind] ?? 5));
+  if (!todo.length) return setMsg('놓을 물건이 없어요');
+  let n = 0;
+  for (const D of todo) {
+    for (let k = left(D.id); k > 0; k--) {
+      const first = left(D.id) === (S.embed.owned[D.id] || 0);
+      const it = first && (RECO[D.id] || []).map((r) => ({ uid: -1, id: D.id, kind: D.kind === 'wall' ? 'wall' : 'furniture', rot: 0, flip: false, ...r })).find((c) => valid(c));
+      if (it) {
+        commit(() => S.items.push({ ...it, uid: S.uid++ }));
+        S.embed?.onPlace?.(S.items.at(-1), D);
+      } else if (autoPlace(D.id) === undefined && left(D.id) === k) break; // 자리 없음
+      n++;
+    }
+  }
+  S.sel = null;
+  refreshPanel();
+  refreshTut();
+  setMsg(`✨ ${n}개 놓았어요 — 마음에 안 들면 끌어서 옮기고 [💾 저장]`);
+}
 // 남은 개수 (꾸미기: 가진 수 − 놓은 수)
 const left = (id) => (S.embed?.owned?.[id] || 0) - S.items.filter((i) => i.id === id).length;
 // ── 오른쪽 패널 ──
@@ -1555,6 +1586,8 @@ function thumb(D) {
 }
 function refreshPanel() {
   refreshTut();
+  const reco = panel.querySelector('#r2-reco');
+  if (reco) reco.hidden = !unplaced().length;
   const list = panel.querySelector('#r2-list');
   panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   list.innerHTML = '';
@@ -1782,6 +1815,8 @@ const CSS = `
     .r2-item.none{opacity:.45}
     #r2-act{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-top:2px solid #ffd1e6}
     #r2-act button:disabled{opacity:.4}
+    #r2-reco{display:block;margin:6px 12px 0;width:calc(100% - 24px);padding:8px;border-radius:999px;border:2px dashed #ff8cc1;background:#fff;color:#e0287a;font:700 14px Jua,sans-serif}
+    #r2-reco[hidden]{display:none}
     #r2-tut{margin:6px 12px 0;padding:7px 10px;border-radius:12px;background:#fff0f6;border:2px solid #ff8cc1;color:#b0245f;font:700 13px/1.35 Jua,sans-serif}
     #r2-tut[hidden]{display:none}
     @media (hover:none) and (pointer:coarse){#r2-act kbd{display:none}}
@@ -1827,6 +1862,7 @@ async function build(standalone) {
   panel.id = 'r2-side';
   panel.innerHTML = `<div class="hd"><b>${standalone ? '🏠 2D 쿼터뷰 방 시험' : '🎨 방 꾸미기'}</b><div style="font-size:12px;color:#8a6a7a;margin-top:4px">${standalone ? '소품 고르고 방을 눌러 놓기 · 바닥 누르면 나나가 걸어가요' : '소품 고르고 방을 눌러 놓기 · 끌어서 옮기기 · 손님은 저장한 모습을 봐요'}</div></div>
     <div id="r2-tut" hidden></div>
+    <button id="r2-reco" hidden>✨ 추천 자리에 한 번에 놓기</button>
     <div id="r2-tabs">${KINDS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>
     <div id="r2-list"></div>
     <div id="r2-sel"></div>
@@ -1847,6 +1883,7 @@ async function build(standalone) {
   panel.querySelector('#r2-rot').onclick = rotateSel;
   panel.querySelector('#r2-del').onclick = deleteSel;
   panel.querySelector('#r2-undo').onclick = undo;
+  panel.querySelector('#r2-reco').onclick = recoPlace;
   panel.querySelector('#r2-reset')?.addEventListener('click', () => commit(() => {
     S.items = [];
     S.uid = 1;

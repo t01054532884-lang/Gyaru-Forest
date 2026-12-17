@@ -2340,11 +2340,21 @@ function openGift(n) {
     return game.tutAdvance();
   }
   const [title, inside] = GIFTS[n];
+  if (n > 0) return openGiftBox(n, title, inside); // 상자 창의 [🎁 다음 선물]로 바로 이어서 (묻는 창 한 번만)
   game.mode = 'dialog';
   game.ui.dialog(`${title} (${n + 1}/3)`, n === 0 ? `${stepBubble(2)}\n이사 선물이 3개 도착했어 💗` : '다음 선물도 열어 볼까?', [
-    { label: '🎁 열기', fn: () => { game.endTalk(); game.toast(`✨ ${inside} 받았어!`); setTimeout(() => openGift(n + 1), 500); } },
+    { label: '🎁 열기', fn: () => { game.endTalk(); openGiftBox(n, title, inside); } },
     { label: '건너뛰기', fn: () => { game.endTalk(); game.tutAdvance(true); } },
   ]);
+}
+// 🎁 선물 상자 여는 연출 (2팀 giftBox.js, 기획 45 4-A-2 #1) — 못 불러오면 예전처럼 토스트
+function openGiftBox(n, title, inside) {
+  import('./giftBox.js').then(({ showGiftBox, START_GIFT_ITEMS }) => {
+    game.mode = 'dialog';
+    const last = n === GIFTS.length - 1;
+    return showGiftBox({ title: `${title} (${n + 1}/${GIFTS.length})`, items: START_GIFT_ITEMS[n] || [], button: last ? '🎀 꾸미러 가기' : '🎁 다음 선물', note: last ? '[🎀 꾸미기]에서 [✨ 추천 자리에 한 번에 놓기]로\n받은 걸 한 번에 놓을 수도 있어' : '' })
+      .then(() => { if (game.mode === 'dialog') game.mode = 'play'; openGift(n + 1); });
+  }).catch(() => { game.toast(`✨ ${inside} 받았어!`); setTimeout(() => openGift(n + 1), 500); });
 }
 // ✨ 처음 해 보기 체크리스트 (튜토리얼 뒤, 다 하면 사라짐) — 보상은 그 행동의 claim_first
 let checkEl = null;
