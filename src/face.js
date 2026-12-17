@@ -652,7 +652,9 @@ export function drawBrow(ctx, cx, out, b, by = BROW_Y, small = null) {
 // 아직 화장품이 없는 단계(베이스·컨실러·쉐딩·하이라이터·애교살·점)는 다음 버전에서 채움
 // 🖼️ 화장 그림 (관리자팀 public/makeup/…) — drawFace 는 동기라 미리 불러 둠. 안 불러졌으면 그 그림만 건너뜀
 const ART = new Map();
-const artPath = (p) => `/makeup/${p}.png`;
+const artPath = (p) => (p[0] === '/' ? p : `/makeup/${p}.png`); // '/'로 시작 = public 경로 그대로 (펄 타일 등)
+// ✨ 애굣살 펄 = 그림 세션 펄 타일 (256 투명 · 관리자팀 12/18) — 점 3개 대신 패턴으로 깔아 은은한 펄 입자
+const PEARL_TILE = '/icons/fx-pearl-tile.webp', PEARL_S = 0.42; // 얼굴 512 틀에서 타일 108px = 입자 2~3px · 애굣살 띠가 좁아 3겹(자리 밀어서)으로 눈마다 입자 6~8개
 function artImg(p) {
   const a = ART.get(p);
   return a && a.complete && a.naturalWidth ? a : null;
@@ -689,6 +691,7 @@ export function faceArtReady(makeup) {
   if (!m || IMG_STICKERS.includes(m.sticker.shape)) want.push(...(m ? [`sticker/${m.sticker.shape}`] : IMG_STICKERS.map((k) => `sticker/${k}`)));
   if (!m || m.jewel.shape !== 'none') want.push(...(m ? [`jewel/${m.jewel.shape}`] : Object.keys(CAT.jewel.shape).filter((k) => k !== 'none').map((k) => `jewel/${k}`)));
   if (!m || m.piercing.shape !== 'none') want.push(...(m ? [`piercing/${m.piercing.shape}`] : Object.keys(PIERCE_EAR).filter((k) => k !== 'none').map((k) => `piercing/${k}`)));
+  if (!m || (m.aegyo.shape !== 'none' && m.aegyo.glow !== 'nopearl')) want.push(PEARL_TILE);
   if (!m || m.piercing.face !== 'noface') want.push(...(m ? [`piercing/${m.piercing.face}`] : Object.keys(PIERCE_FACE).filter((k) => k !== 'noface').map((k) => `piercing/${k}`)));
   return Promise.all(want.map(loadArt));
 }
@@ -872,7 +875,18 @@ const STAGES = [
       smudged(ctx, hexA(col, 0.8 * a), 6, () => lidBand(ctx, lo, 1, 0.1, 0.9, (t) => H * (0.35 + 0.65 * bell(t)), 0, 0.5));
       if (glow) { ctx.fillStyle = hexA('#ffffff', 0.55 * a); // 펄 띠 (위쪽 반짝)
       smudged(ctx, 'rgba(255,255,255,0.6)', 3, () => lidBand(ctx, lo, 1, 0.22, 0.78, (t) => 2.6 * bell(t), 0, 3)); }
-      if (EYE_GEO && glow) for (const t of [0.3, 0.52, 0.72]) { const [p, n] = lidAt(lo, t, 1); star(ctx, p[0] + n[0] * 6, p[1] + n[1] * 6, 2.6, '#ffffff'); }
+      const tile = glow && artImg(PEARL_TILE);
+      if (tile) { // 펄 입자 = 애굣살 띠 모양 그대로 타일을 깔음 (눈마다 타일 자리를 밀어 좌우가 똑같지 않게)
+        ctx.save(); ctx.globalAlpha = Math.min(1, (deep ? 1 : 0.9) * a);
+        for (const [dx, dy] of [[0, 0], [37, 23], [71, 52]]) {
+          const pat = ctx.createPattern(tile, 'repeat');
+          if (!pat) break;
+          if (typeof DOMMatrix !== 'undefined') pat.setTransform(new DOMMatrix().translateSelf(i * 41 + dx, i * 17 + dy).scaleSelf(PEARL_S));
+          ctx.fillStyle = pat;
+          lidBand(ctx, lo, 1, 0.12, 0.88, (t) => H * (0.3 + 0.7 * bell(t)), 0, 0.5);
+        }
+        ctx.restore();
+      } else if (EYE_GEO && glow) for (const t of [0.3, 0.52, 0.72]) { /* 타일을 못 불러왔을 때만 예전 점 */ const [p, n] = lidAt(lo, t, 1); star(ctx, p[0] + n[0] * 6, p[1] + n[1] * 6, 2.6, '#ffffff'); }
       if (sh === 'line' || deep) {
         ctx.fillStyle = hexA('#a86e5e', (deep ? 0.6 : 0.42) * a);
         smudged(ctx, hexA('#a86e5e', 0.35 * a), 3, () => lidBand(ctx, lo, 1, 0.16, 0.84, (t) => (deep ? 2.8 : 2.1) * bell(t), 0, 0.5 + H * 0.92));
