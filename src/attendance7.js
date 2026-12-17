@@ -42,14 +42,29 @@ export function rewardHtml(rw, short = false) {
   return p.join(short ? ' ' : ' · ');
 }
 // 🖼️ 스티커 그림 (제작자 12/18 재강조: 출석판·졸업 선물에 이모지·도형 금지 → 그림)
-//   지금 있는 그림: 입술 도장 = sticker-lip · 별 = group-badge-star (관리자팀 그림 세션이 att7-* 를 넣으면 그걸 씀)
+//   파일 이름 = 기획 45a 그림 요청서 그대로 (public/icons/<이름>.webp) — 그림 세션이 넣으면 코드 수정 없이 바뀜
+//   지금 있는 그림: 제목 = ui-attendance · 도장 = sticker-lip · 별(임시) = group-badge-star
 //   파일이 아직 없으면 data-alt 글자로 바뀜 (이모지 안 씀)
 const STK = {
-  stamp: '/ui/att7-stamp.webp', stamp0: '/ui/sticker-lip.webp',
-  star: '/ui/att7-star.webp', star0: '/ui/group-badge-star.webp',
-  boost: '/ui/att7-boost.webp', cal: '/ui/att7-calendar.webp', newb: '/ui/att7-new.webp', gift: '/ui/att7-gift.webp',
+  stamp: '/ui/sticker-lip.webp',
+  star: '/icons/ui-star7.webp', star0: '/ui/group-badge-star.webp', // A2
+  boost: '/icons/ui-boost.webp', // A1
+  cal: '/icons/ui-attendance.webp',
+  newb: '/icons/ui-badge-newbie.webp', // A3
+  gift: '/icons/ui-graduation.webp', // B3
 };
 const stk = (k, alt = '', cls = '') => `<img class="stk ${cls}" src="${STK[k]}" data-k="${k}" data-alt="${esc(alt)}" alt="" draggable="false">`;
+// 칸 틀 A4 att-cell · A5 att-cell-today · A6 att-cell-day7 — 셋 다 있으면 틀 그림으로 (없으면 지금 CSS 칸)
+let frames = null;
+function frameReady() {
+  if (!frames) frames = Promise.all(['att-cell', 'att-cell-today', 'att-cell-day7'].map((n) => new Promise((ok) => {
+    const i = new Image();
+    i.onload = () => ok(i.naturalWidth > 0);
+    i.onerror = () => ok(false);
+    i.src = `/icons/${n}.webp`;
+  }))).then((a) => a.every(Boolean));
+  return frames;
+}
 function stkFallback(root) {
   root.querySelectorAll('img.stk').forEach((i) => {
     const miss = () => {
@@ -64,6 +79,7 @@ function stkFallback(root) {
 // 썸네일 채우기 (그림이 없는 옷 — 예: 아직 안 들어온 46번 산타 미니 — 은 이름 글자로)
 export function hydrate(el) {
   stkFallback(el);
+  if (el.id === 'att7' && el.querySelector('.grid')) frameReady().then((ok) => ok && el.classList.add('fr'));
   el.querySelectorAll('[data-thc]').forEach((s) => {
     const id = s.dataset.thc;
     const none = () => (s.outerHTML = s.dataset.named ? '' : `<em class="thn">${esc(clothName({ id }))}</em>`); // 그림 없음 → 이름 글자 (옆에 이름이 있으면 빈칸)
@@ -95,6 +111,10 @@ const CSS = `
 #att7 .c.big{grid-column:span 2;background:linear-gradient(135deg,#1c1018,#3a1a2e);border-color:#111;color:#fff}
 #att7 .c.big b{color:#ffd36b}
 #att7 .c.big span{color:#fff}
+#att7.fr .c{border:none;background:url(/icons/att-cell.webp) center/100% 100% no-repeat;box-shadow:none}
+#att7.fr .c.now{background-image:url(/icons/att-cell-today.webp)}
+#att7.fr .c.big{background:url(/icons/att-cell-day7.webp) center/100% 100% no-repeat;color:#3a1a2e}
+#att7.fr .c.big span{color:#3a1a2e}
 #att7 .row{display:flex;gap:8px;margin-top:12px}
 #att7 button{flex:1;border:none;border-radius:999px;padding:11px 10px;font-size:15px;font-weight:800;cursor:pointer;background:#ffe3f0;color:#b3306e}
 #att7 button.main{background:#ff4fa0;color:#fff}
