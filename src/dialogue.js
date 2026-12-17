@@ -8,7 +8,7 @@ import { itemIcon } from './icons.js'; // 🖼️ 매점 재료·생선 그림
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 import { TUT_DONE } from './tutorial.js';
 import { ROOM_ITEMS, isOpen } from './roomItems.js';
-import { pay, isOnline } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
+import { pay, isOnline, RUBY_BUY } from './eco.js'; // 💰 돈은 서버 함수로만 (혼자 하기면 브라우저에서 계산)
 // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 가든
 
 export function talkTo(npc, game) {
@@ -332,7 +332,13 @@ function kiraExpand(npc, game) {
       } },
       { label: '그만두기', fn: () => kiraExpand(npc, game) },
     ]) },
-    ...(RUBY_SHOWN ? [{ label: `💎 ${e.ruby} 루비 (준비 중)`, fn: () => kira(npc, game, '루비로 넓히기는 곧 열려! 조금만 기다려 줘 💎') }] : []),
+    ...(RUBY_BUY ? [{ label: `💎 ${e.ruby} 루비로 넓히기`, fn: () => game.ui.dialog(npc.def.name, `정말 💎${e.ruby} 루비로 ${e.to}×${e.to} 방으로 넓힐까? 넓힌 방은 다시 줄일 수 없어.`, [
+      { label: `💎 ${e.ruby} 결제하기`, fn: async () => {
+        const r = await game.expandRoom(e.step, 'ruby');
+        kira(npc, game, r.ok ? '계약 완료! 💖 홈피 열면 넓어진 방이 바로 보일 거야. 소품은 하나도 안 움직였어~' : r.error === 'no_ruby' ? `앗, 루비가 조금 모자라~ (지금 💎${r.ruby ?? 0}) 💎` : r.msg);
+      } },
+      { label: '그만두기', fn: () => kiraExpand(npc, game) },
+    ]) }] : RUBY_SHOWN ? [{ label: `💎 ${e.ruby} 루비 (준비 중)`, fn: () => kira(npc, game, '루비로 넓히기는 곧 열려! 조금만 기다려 줘 💎') }] : []),
     { label: '다음에', fn: () => game.endTalk() },
   ]);
 }
