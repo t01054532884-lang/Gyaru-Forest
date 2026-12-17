@@ -5,6 +5,9 @@ import { shopIcon, ICON_BG } from './mapView.js';
 import { gi } from './icons.js';
 // 미니맵 이름 앞 그림 (이모지 대신 · 관리자팀 12/18) — id 가 없으면 이름으로
 const MAP_ICON = { room: 'ui-home', plaza: 'ui-village', camp: 'map-icon-camp-fire', '내 방': 'ui-home', '마을': 'ui-village', '힐링캠프': 'map-icon-camp-fire' };
+// 🏠 내 방 미니맵 표시 (라벨 없는 🎀 자리) = mm-room 하트 핀 스티커 (41d1322)
+const roomPin = new Image();
+roomPin.src = '/icons/mm-room.webp';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // 맵마다 지금 있는 사람 수 (실패하면 null → 숫자 안 보임). 30초 동안은 다시 안 물어봄
@@ -53,6 +56,11 @@ export class Minimap {
     // 🏪 장소는 큰 지도와 같은 갸루 스티커(mm-*.webp, 39번) + 블랙 원 — 그림이 늦게 오면 다시 그림, 없으면 흰 원 + 이모지 (라벨 없는 방 🎀 등은 이모지)
     for (const [x, z, e, label] of mm.icons) {
       const [px, py] = this.P(x, z);
+      if (!label && e === '🎀') {
+        if (roomPin.complete && roomPin.naturalWidth) ctx.drawImage(roomPin, px - 17, py - 20, 34, 34);
+        else roomPin.addEventListener('load', () => this.map === map && this.setMap(map), { once: true });
+        continue;
+      }
       const im = label && shopIcon(e, () => { if (this.map === map && !this._re) { this._re = true; requestAnimationFrame(() => { this._re = false; if (this.map === map) this.setMap(map); }); } });
       ctx.fillStyle = im ? ICON_BG : 'rgba(255,255,255,0.85)';
       ctx.beginPath();

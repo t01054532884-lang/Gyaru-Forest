@@ -302,7 +302,7 @@ export class RoomBar {
     if (!inRoom) return;
     const photo = CHAR2D ? `<button data-a="photo">${gi('ui-photo', '📸')} 사진</button>` : ''; // 2D 방에서만
     this.el.innerHTML = this.game.roomOwner
-      ? `<button data-a="gb">${giSoon('ui-guestbook', '')} 방명록</button><button data-a="hi">👋 인사 스티커</button><button data-a="vote">${gi('ui-vote', '🏆')} 투표</button>` + photo
+      ? `<button data-a="gb">${giSoon('ui-guestbook', '')} 방명록</button><button data-a="hi">${giSoon('ui-hello', '')} 인사 스티커</button><button data-a="vote">${gi('ui-vote', '🏆')} 투표</button>` + photo
       : `<button data-a="decor" class="main">${gi('ui-bag', '')} 꾸미기·소품함</button>` + (featureOn('phone') ? `<button data-a="closet">${gi('ui-closet', '👗')} 옷장</button>` : '') + photo + (featureOn('phone') ? '' : `<button data-a="garden">${gi('ui-garden', '🌷')} 가든</button>`) + '<button data-a="gb">' + giSoon('ui-guestbook', '') + ' 방명록</button><button data-a="info">' + gi('ui-settings', '⚙️') + ' 방 설정</button>';
   }
 }

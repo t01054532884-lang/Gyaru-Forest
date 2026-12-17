@@ -94,7 +94,8 @@ export class UI {
     const s = this.game.state;
     const map = this.game.mapId;
     // 첫 10분 HUD 이모지 → 그림·글자 (관리자팀 12/18): 공개 범위는 글자만(앞 이모지 뺌) · 사람 수는 ui-friends 그림
-    const txt = map === 'room' ? `${esc(String(this.game.roomVisText() || '').replace(/^\S+\s/, ''))} · ${gi('ui-friends', '')} ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
+    const vis = this.game.roomInfo?.visibility || 'private';
+    const txt = map === 'room' ? `${vis === 'private' ? giSoon('ui-lock', '') + ' ' : ''}${esc(String(this.game.roomVisText() || '').replace(/^\S+\s/, ''))} · ${gi('ui-friends', '')} ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
     if (txt !== this.lastClock) {
       $('hud-clock').innerHTML = txt;
       $('hud-clock').classList.toggle('late', map === 'camp' && s.time >= 24 * 60);
@@ -285,7 +286,7 @@ export class UI {
         const cur = curOf(s.look) === id && kind !== 'first';
         if (v.ready === false) {
           // 그림이 아직 없는 선택지: 보이기만 하고 잠금
-          b.textContent = `🔒 ${v.name}${v.isNew ? ' · 준비 중' : ''}`;
+          b.innerHTML = `${giSoon('ui-lock', '')} ${esc(v.name)}${v.isNew ? ' · 준비 중' : ''}`; // 🔒 → 하트 자물쇠 그림 (41d1322)
           b.disabled = true;
           b.title = '준비 중이에요';
           b.style.opacity = '0.5';
