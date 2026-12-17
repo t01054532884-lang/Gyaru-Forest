@@ -7,6 +7,13 @@
 import * as THREE from 'three';
 import { on, onFeatures } from './features.js';
 import { isOnline } from './eco.js';
+import { shopTabs } from './gyaruShop.js';
+// 벨라 아래 줄 = 판마다 상점 창 탭과 같게 (1팀 shopTabs): iOS '광고 · 쿠폰' · 웹 '루비 · 쿠폰' · 토스 '루비 · 광고 · 쿠폰' (쿠폰 칸은 모든 판) · 개발 서버 ?gshop=ios|toss 로 미리 보기
+// (gyaruShop → … → centerNpc 순환 import 라 모듈 맨 위에서 부르면 PREVIEW 초기화 전 — 이름표 그릴 때 부름)
+export const shopSub = () => {
+  const t = shopTabs();
+  return [t.some((k) => k === 'charge' || k === 'buy') && '루비', t.includes('ads') && '광고', '쿠폰'].filter(Boolean).join(' · ');
+};
 
 // 분수(F) 기준 자리. 부스 = 분수 왼쪽 앞(큰 트리 쪽) · 게시판 = 분수 오른쪽 앞(반대쪽)
 export const centerSpots = (F) => ({
@@ -22,7 +29,7 @@ const MK_HANA = { lens: '#ff6fb5', liner: 'cat', lashes: 'doll', blush: 'round',
 // 기획 47번 N1 · N2 (지금 몸 · 옷 조합)
 export const CENTER_NPCS = [
   {
-    id: 'res_bella', key: 'bella', name: '벨라', center: 'shop', tag: '갸루 상점 · 벨라', style: '루비 · 광고 · 쿠폰',
+    id: 'res_bella', key: 'bella', name: '벨라', center: 'shop', tag: '갸루 상점 · 벨라', style: '', sub: shopSub,
     home: [S.booth[0] + 1.15, 0, S.booth[1] + 0.85], wander: 0, // 부스 카운터 오른쪽 앞 (부스를 안 가리게)
     look: { skin: '#e8b48a', hair: '#fff3c4', hairStyle: 'long', faceShape: 'vline', top: { id: 'corset_top', color: '#1c1018' }, bottom: { id: 'leather_pleats', color: '#1c1018' }, shoes: { id: 'platform', color: '#1c1018' }, neck: { id: 'cross_chain' }, makeup: MK_BELLA },
     lines: ['어서 와~ 갸루 상점이야', '루비 충전도 광고 보상도 여기서!', '쿠폰 있으면 나한테 넣어 줘'],
