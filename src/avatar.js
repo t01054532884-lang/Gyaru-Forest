@@ -151,6 +151,21 @@ export const REMOVABLE = new Set(['acc', 'hand', 'dress', 'legs', 'neck']);
 // 🎨 옷 색별 상품 (기획 41, 제작자 12/16): 10색 고르기 대신 옷마다 2~3색 = 색마다 상품 하나 (src/clothColors.js = 서버 cloth_colors)
 //   clothColorsOf(id) → [hex…] | null(무늬·색 고정 = 1개) · 첫 색 = 대표
 export const clothColorsOf = (id) => CLOTH_COLOR_TABLE[id] || null;
+// 🐆 46번 옷 무늬 (제작자 확정 12/18: 무늬 4종 · 옷 20개 · 색 버전 +20💰) — 무늬 옷 = {id, color:'#ffffff', pattern} · 무늬마다 따로 사는 상품
+//   그림 = public/doll/pattern-<id>.png (paperdoll PATTERNS) · 서버 = catalog_meta 'cloth_patterns' (schema-62, gen-catalog 도 같은 표)
+export const PATTERN_NAMES = { leopard: '호피', zebra: '지브라', check: '블랙 체크', heart: '하트' };
+export const PATTERN_PLUS = 20;
+const P3 = ['leopard', 'zebra', 'heart'], P4 = ['leopard', 'zebra', 'check', 'heart'], P2 = ['leopard', 'zebra'];
+export const CLOTH_PATTERNS = {
+  knit_crop: P3, off_shoulder: P3, zip_hoodie: P3, fur_collar_jacket: P3, corset_top: P3,
+  pleats: P4, leather_pleats: P4, denim_mini: P4, tutu: P4,
+  slip_dress: P2, lace_babydoll: P2, knit_onepiece: P2,
+  platform: P2, ugg_mini: P2,
+  mini_bag_heart: P3, chain_bag: P3,
+  bandana: ['leopard', 'check'], fur_earmuff: ['leopard', 'check'],
+  knee_socks: ['leopard', 'heart'], snow_tights: ['leopard', 'heart'],
+};
+export const patternsOf = (id) => CLOTH_PATTERNS[id] || null;
 // 이미 산 옷 색이 지금 목록 밖이면 '🌟 옛 색' (다시 살 수는 없고 계속 입기)
 export const isOldColor = (id, color) => !!CLOTH_COLOR_TABLE[id] && !!color && !CLOTH_COLOR_TABLE[id].includes(color);
 // 색 이름을 앞에 붙인 상품 이름: '핫핑크 크롭 숏패딩'

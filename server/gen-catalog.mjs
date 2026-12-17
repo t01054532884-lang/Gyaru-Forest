@@ -1,6 +1,6 @@
 // 게임 코드에 흩어진 가격을 모아 서버 가격표(SQL)를 만든다.
 // 실행: node server/gen-catalog.mjs > docs/supabase-catalog.sql   (가격이 바뀌면 다시 실행해서 Supabase에 적용)
-import { CLOTHES, HAIR_STYLES, BODY_PRICES } from '../src/avatar.js';
+import { CLOTHES, HAIR_STYLES, BODY_PRICES, CLOTH_PATTERNS, PATTERN_PLUS } from '../src/avatar.js';
 import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, UNLOCK_KEYS, UNLOCK_PRICE, UNLOCK_PRICES, makeupSchema, DRAW_PRICE } from '../src/face.js';
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
@@ -70,7 +70,7 @@ console.log('-- 자동 생성: node server/gen-catalog.mjs (손으로 고치지 
 console.log('truncate public.catalog;');
 console.log('insert into public.catalog (sku, kind, price) values');
 console.log(rows.map(([s, k, p]) => `  ('${esc(s)}', '${k}', ${p})`).join(',\n') + ';');
-console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('makeup_locked', '${esc(JSON.stringify(UNLOCK_KEYS))}'::jsonb), ('room_start', '${esc(JSON.stringify(Object.fromEntries(Object.entries(ROOM_ITEMS).filter(([,i])=>i.start).map(([k,i])=>[k,i.start]))))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb)`);
+console.log(`insert into public.catalog_meta (key, value) values ('makeup_fields', '${esc(JSON.stringify(makeupFields))}'::jsonb), ('bare_makeup', '${esc(JSON.stringify(BARE_MAKEUP))}'::jsonb), ('default_makeup', '${esc(JSON.stringify(DEFAULT_MAKEUP))}'::jsonb), ('remove_values', '${esc(JSON.stringify(REMOVE_VALUES))}'::jsonb), ('makeup_schema', '${esc(JSON.stringify(makeupSchema()))}'::jsonb), ('makeup_version', '2'::jsonb), ('makeup_locked', '${esc(JSON.stringify(UNLOCK_KEYS))}'::jsonb), ('room_start', '${esc(JSON.stringify(Object.fromEntries(Object.entries(ROOM_ITEMS).filter(([,i])=>i.start).map(([k,i])=>[k,i.start]))))}'::jsonb), ('acc_colors', '${esc(JSON.stringify(Object.fromEntries(Object.entries(CLOTHES).filter(([,c])=>c.color).map(([k,c])=>[k,c.color]))))}'::jsonb), ('cloth_patterns', '${esc(JSON.stringify(CLOTH_PATTERNS))}'::jsonb), ('pattern_plus', '${PATTERN_PLUS}'::jsonb)`); // 🐆 46번 무늬 (schema-62)
 console.log('on conflict (key) do update set value = excluded.value;');
 // 🌷 리본 가든: 작물(시간·씨앗·납품가·열림)과 규칙. 서버 garden_* 함수가 이 값만 믿음 (13 문서 5장)
 const gcrops = Object.fromEntries(Object.entries(GARDEN_CROPS).map(([k, c]) => [k, { min: c.min, seed: c.seed, sell: c.sell, unlock: c.unlock, ...(c.tier ? { tier: c.tier } : {}) }]));

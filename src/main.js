@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import { SHOT1, shotState, shotLayout, runShot as runShot1 } from './shot.js'; // 📸 1팀 ?shot= 장면 (room·shop-*·erika-theme, 켜는 조건은 2팀 shotFlag.js)
 import { buildWorld } from './world.js';
-import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf, REMOVABLE } from './avatar.js';
+import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf, REMOVABLE, patternsOf, PATTERN_PLUS } from './avatar.js';
 import { createNPCs, createNPC, updateNPCs } from './npcs.js';
 import { residentDefs, initResidents } from './residents.js'; // 🏠 주민 갸루 4명 (기획 45 · 2팀)
 import { talkTo } from './dialogue.js';
@@ -256,7 +256,7 @@ const game = {
     if (fo) return { ...look, top: { id: 'tee', color: fo.top }, bottom: { id: 'skirt', color: fo.bottom }, shoes: { id: 'boots', color: fo.shoes }, acc: null };
     const worn = (k) => {
       const it = state.items.find((i) => i.uid === state.wear[k]);
-      return it ? { id: it.id, color: it.color || CLOTHES[it.id]?.defColor } : null; // 색 없이 받은 나나 세트는 원래 색
+      return it ? { id: it.id, color: it.color || CLOTHES[it.id]?.defColor, ...(it.pattern ? { pattern: it.pattern } : {}) } : null; // 🐆 46번 무늬 // 색 없이 받은 나나 세트는 원래 색
     };
     const makeup = game.makeupDraft || state.makeup;
     const expr = state.expr && state.expr !== 'basic' ? state.expr : undefined; // 😊 평소 표정 (가방에서 고름, 남에게도 이 얼굴로)
@@ -362,18 +362,23 @@ const game = {
       kind,
       outfit: () => game.outfit(),
       coins: () => state.coins,
-      owned: (id, color) => state.items.some((i) => i.id === id && (color == null || i.color === color)), // 🎨 기획 41: 색 있는 옷은 색까지
-      onBuy: async (id, color) => {
+      owned: (id, color, pattern) => state.items.some((i) => i.id === id && (pattern ? i.pattern === pattern : color == null || (i.color === color && !i.pattern))), // 🎨 기획 41: 색 있는 옷은 색까지 · 🐆 무늬 옷은 무늬까지
+      onBuy: async (id, color, pattern = null) => {
         const c = CLOTHES[id];
         if (!c?.price) return { error: 'bad', msg: '파는 옷이 아니에요' };
         const cols = clothColorsOf(id); // 🎨 기획 41: 목록 밖 색·같은 색 또 사기는 서버도 거절 (schema-53)
-        if (cols && !cols.includes(color)) return { error: 'color', msg: '이 색은 이제 안 팔아요 · 다른 색을 골라 주세요' };
-        if (cols && state.items.some((i) => i.id === id && i.color === color)) return { error: 'owned', msg: '이미 가진 색이에요 ✅' };
-        if (state.coins < c.price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
-        const r = await ecoPay(game, 'eco_buy', { sku: `cloth:${id}`, qty: 1, color }, () => void (state.coins -= c.price));
+        // 🐆 46번 무늬: 무늬 옷 = 흰 바탕 + 무늬 · 값 +20 · 같은 무늬 또 사기 ✕ (서버 schema-62 도 같은 검사)
+        const pat = pattern && patternsOf(id)?.includes(pattern) ? pattern : null;
+        const price = c.price + (pat ? PATTERN_PLUS : 0);
+        if (pat) color = '#ffffff';
+        if (pat && state.items.some((i) => i.id === id && i.pattern === pat)) return { error: 'owned', msg: '이미 가진 무늬예요 ✅' };
+        if (!pat && cols && !cols.includes(color)) return { error: 'color', msg: '이 색은 이제 안 팔아요 · 다른 색을 골라 주세요' };
+        if (!pat && cols && state.items.some((i) => i.id === id && i.color === color && !i.pattern)) return { error: 'owned', msg: '이미 가진 색이에요 ✅' };
+        if (state.coins < price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
+        const r = await ecoPay(game, 'eco_buy', { sku: `cloth:${id}`, qty: 1, color, ...(pat ? { pattern: pat } : {}) }, () => void (state.coins -= price));
         if (r.error) return r;
         if (r.item) game.addServerItem(r.item);
-        else game.addItem(id, color);
+        else game.addItem(id, color, pat);
         fx('harvest', player.position.clone().setY(1.2));
         game.changed();
         return { ok: true };
@@ -535,13 +540,13 @@ const game = {
   },
   // 서버(eco_buy·eco_quest)가 만든 아이템 그대로 가방에
   addServerItem(it) {
-    const item = { uid: it.uid, id: it.id, color: it.color || CLOTHES[it.id]?.color || '#ffffff' };
+    const item = { uid: it.uid, id: it.id, color: it.color || CLOTHES[it.id]?.color || '#ffffff', ...(it.pattern ? { pattern: it.pattern } : {}) };
     state.items.push(item);
     state.nextUid = Math.max(state.nextUid, item.uid + 1);
     return item;
   },
-  addItem(id, color) {
-    const it = { uid: state.nextUid++, id, color: color || CLOTHES[id].color || '#ffffff' };
+  addItem(id, color, pattern = null) {
+    const it = { uid: state.nextUid++, id, color: color || CLOTHES[id].color || '#ffffff', ...(pattern ? { pattern } : {}) };
     state.items.push(it);
     return it;
   },
@@ -1432,7 +1437,7 @@ async function syncEconomy() {
     if (onlyLocal.length) state.legacyItems = [...(state.legacyItems || []), ...onlyLocal];
     state.ecoSynced = true;
   }
-  state.items = server.map((x) => ({ uid: x.uid, id: x.id, color: x.color }));
+  state.items = server.map((x) => ({ uid: x.uid, id: x.id, color: x.color, ...(x.pattern ? { pattern: x.pattern } : {}) })); // 🐆 무늬
   state.nextUid = Math.max(1, ...state.items.map((i) => i.uid + 1));
   // 다른 기기에서 더 최근에 저장한 진행이 있으면 가져옴 (돈·꾸미기·옷 빼고)
   const p = await loadProgress();

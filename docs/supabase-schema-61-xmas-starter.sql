@@ -10,7 +10,7 @@
 
 insert into public.catalog_meta (key, value) values ('xmas_starter', '{
   "to": "2027-02-28",
-  "items": {"PROP_MiniTree_Pot_A": 1, "PROP_Candle_Xmas_A": 1, "PROP_Snowglobe_A": 1}
+  "items": {"PROP_XmasTree_Small_A": 1, "PROP_Candle_Xmas_A": 1, "PROP_Snowglobe_A": 1}
 }'::jsonb)
 on conflict (key) do nothing;
 

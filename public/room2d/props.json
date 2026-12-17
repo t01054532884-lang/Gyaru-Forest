@@ -304,13 +304,13 @@
     1
    ],
    "file": "props/nail_trio.webp",
-   "w": 257,
-   "h": 263,
+   "w": 274,
+   "h": 189,
    "anchor": [
-    129,
-    259
+    137,
+    185
    ],
-   "src": "docs/art-ref/room/props/vanity-08.png"
+   "src": "docs/art-ref/room/props/vanity-09.png"
   },
   {
    "id": "jewelry_box",
@@ -321,13 +321,13 @@
     1
    ],
    "file": "props/jewelry_box.webp",
-   "w": 274,
-   "h": 189,
+   "w": 257,
+   "h": 263,
    "anchor": [
-    137,
-    185
+    129,
+    259
    ],
-   "src": "docs/art-ref/room/props/vanity-09.png"
+   "src": "docs/art-ref/room/props/vanity-08.png"
   },
   {
    "id": "neon_heart",

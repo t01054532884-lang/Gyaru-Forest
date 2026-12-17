@@ -2,7 +2,10 @@
 // 왼쪽 = 지금 내 모습에 고른 옷을 입힌 큰 그림(무료 미리보기), 오른쪽 = 종류 탭 · 옷 그림 카드(썸네일 = 실제 입은 그림) · 색 · [사기]
 // 결제는 부르는 쪽 onBuy(id, color) → 서버 eco_buy (돈은 브라우저에서 안 바꿈)
 // 열기: shop.open({ outfit:()=>지금 겉모습, coins:()=>n, owned:(id, color?)=>bool(이미 있음 · 색 있는 옷은 그 색), onBuy(id,color)→{ok}|{error,msg}, onClose() })
-import { CLOTHES, KIND_NAME, COLOR_NAMES, shopColor, clothColorsOf, colorName } from './avatar.js';
+import { CLOTHES, KIND_NAME, COLOR_NAMES, shopColor, clothColorsOf, colorName, patternsOf, PATTERN_NAMES, PATTERN_PLUS } from './avatar.js';
+// 🐆 46번 무늬: 카드 색 점 옆 무늬 점(무늬 타일을 동그랗게) = 무늬마다 따로 파는 상품 · 값 = 옷 값 + PATTERN_PLUS
+const priceOf = (p) => (CLOTHES[p.id]?.price || 0) + (p.pattern ? PATTERN_PLUS : 0);
+const nameOf = (id, color, pattern) => (pattern ? `${PATTERN_NAMES[pattern]} ${CLOTHES[id].name}` : colorName(id, color));
 import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
 import { isGyaruXmas, gyaruRow } from './gyaruXmas.js';
@@ -30,6 +33,7 @@ const CSS = `
 #cloth-shop .cs-tabs button.gx{flex:1 0 100%;background:#1c1018;border-color:#c9ccd6;color:#f2f3f7;display:flex;align-items:center;justify-content:center;gap:6px}
 #cloth-shop .cs-tabs button.gx.on{background:#1c1018;border-color:#ff4fa0;box-shadow:0 0 0 2px #ff4fa0 inset;color:#fff}
 #cloth-shop .gx-ic{height:22px;width:auto}
+#cloth-shop .dot.pat{background-size:260% !important;background-position:center !important}
 #cloth-shop .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 #cloth-shop .card{position:relative;border:2px solid #ffd3e6;background:#fff;border-radius:14px;padding:6px 4px;cursor:pointer;text-align:center;font-size:12px;color:#7a3a5a}
 #cloth-shop .card.on{border-color:#ff4fa0;box-shadow:0 0 0 2px #ff9ec4}
@@ -38,7 +42,9 @@ const CSS = `
 #cloth-shop .card .nm{font-weight:700;line-height:1.2}
 #cloth-shop .card .pr{color:#e0307e;font-weight:700}
 #cloth-shop .card .tag{position:absolute;top:4px;right:4px;background:#7ad3a0;color:#fff;border-radius:8px;padding:1px 5px;font-size:10px}
-#cloth-shop .card .dots{display:flex;gap:6px;justify-content:center;margin:3px 0 2px}
+#cloth-shop .card .dots{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;margin:3px 0 2px}
+#cloth-shop .card .dots .pat:first-of-type{margin-left:2px}
+#cloth-shop .card .dots .brk{flex-basis:100%;height:0}
 #cloth-shop .card .dot{width:17px;height:17px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #e3b3c8;position:relative}
 #cloth-shop .card .dot.on{box-shadow:0 0 0 2.5px #ff4fa0}
 #cloth-shop .card .dot.have::after{content:'✓';position:absolute;right:-7px;top:-8px;font-size:11px;color:#2ea56a;font-weight:900}
@@ -99,14 +105,17 @@ export class ClothShop {
   }
 
   // 옷 고르기 — 🎨 기획 41: 옷마다 2~3색 = 색마다 상품. 카드 색 점으로 고른 색 → 그 카드에서 전에 고른 색 → 첫 색. 무늬·소품은 제 색
-  choose(id, color) {
+  choose(id, color, pattern = null) {
     if (!id) return this.render();
     const c = CLOTHES[id];
     const cols = clothColorsOf(id);
     this.cardColor ||= {};
     const col = cols ? (cols.includes(color) ? color : cols.includes(this.cardColor[id]) ? this.cardColor[id] : cols[0]) : shopColor(c, id);
     if (cols) this.cardColor[id] = col;
-    this.pick = { id, color: col };
+    this.cardPat ||= {};
+    const pat = pattern && patternsOf(id)?.includes(pattern) ? pattern : null;
+    this.cardPat[id] = pat;
+    this.pick = { id, color: pat ? '#ffffff' : col, pattern: pat };
     this.confirm = false;
     this.render();
     this.drawDoll();
@@ -116,7 +125,7 @@ export class ClothShop {
     if (!this.el) return;
     const p = this.pick;
     const o = { ...(this.cb.outfit?.() || {}) };
-    if (p) o[CLOTHES[p.id].kind] = { id: p.id, color: p.color };
+    if (p) o[CLOTHES[p.id].kind] = { id: p.id, color: p.color, pattern: p.pattern || undefined };
     if (p && ['top', 'bottom'].includes(CLOTHES[p.id].kind)) o.dress = null; // 원피스 입은 채 상·하의 입어 보기
     // 🧦 발목 레그워머는 부츠 속에 가려짐(paperdoll BOOT_SOCK_CUT) → 입어 볼 때만 낮은 신발로 (관리자팀 12/18 · 창 닫으면 원래 옷 그대로)
     if (p && ANKLE_LEGS.has(p.id) && (!o.shoes?.id || COVER_SHOES.has(o.shoes.id))) o.shoes = { id: 'maryjane_platform', color: '#1c1018' };
@@ -136,10 +145,12 @@ export class ClothShop {
     const p = this.pick, c = p && CLOTHES[p.id];
     const coins = this.cb.coins?.() ?? 0;
     const cols = c && clothColorsOf(p.id);
-    const have = c && (c.color ? this.cb.owned?.(p.id) : cols ? this.cb.owned?.(p.id, p.color) : false); // 제 색 소품은 하나만 (acc_colors) · 색 있는 옷은 같은 색 하나만 (기획 41)
+    const have = c && (p.pattern ? this.cb.owned?.(p.id, null, p.pattern) : c.color ? this.cb.owned?.(p.id) : cols ? this.cb.owned?.(p.id, p.color) : false); // 제 색 소품은 하나만 (acc_colors) · 색 있는 옷은 같은 색 하나만 (기획 41)
     const cardCol = (id) => this.cardColor?.[id] || clothColorsOf(id)?.[0];
-    const allHave = (id, it) => (it.color ? this.cb.owned?.(id) : clothColorsOf(id)?.every((col) => this.cb.owned?.(id, col)));
-    const dots = (id) => clothColorsOf(id) ? '<div class="dots">' + clothColorsOf(id).map((col) => '<span class="dot' + (p?.id === id && p.color === col ? ' on' : '') + (this.cb.owned?.(id, col) ? ' have' : '') + '" data-dot="' + id + '" data-c="' + col + '" title="' + esc(COLOR_NAMES[col] || '') + '" style="background:' + col + '"></span>').join('') + '</div>' : '';
+    const cardPat = (id) => this.cardPat?.[id] || null;
+    const allHave = (id, it) => (it.color ? this.cb.owned?.(id) : clothColorsOf(id)?.every((col) => this.cb.owned?.(id, col)) && (patternsOf(id) || []).every((pt) => this.cb.owned?.(id, null, pt)));
+    const patDots = (id) => (patternsOf(id) || []).map((pt) => `<span class="dot pat${p?.id === id && p.pattern === pt ? ' on' : ''}${this.cb.owned?.(id, null, pt) ? ' have' : ''}" data-dot="${id}" data-pat="${pt}" title="${esc(PATTERN_NAMES[pt])} +${PATTERN_PLUS}" style="background:url(/doll/pattern-${pt}.png)"></span>`).join('');
+    const dots = (id) => clothColorsOf(id) ? '<div class="dots">' + clothColorsOf(id).map((col) => '<span class="dot' + (p?.id === id && !p.pattern && p.color === col ? ' on' : '') + (this.cb.owned?.(id, col) ? ' have' : '') + '" data-dot="' + id + '" data-c="' + col + '" title="' + esc(COLOR_NAMES[col] || '') + '" style="background:' + col + '"></span>').join('') + (patternsOf(id) ? '<i class="brk"></i>' + patDots(id) : '') + '</div>' : ''; // 무늬 점은 색 점 아랫줄
     const list = shopList(this.kind);
     side.innerHTML = `
       <div class="cs-head"><b>🛍️ 미나 꾸미기샵</b><button class="soft" data-a="close">✕</button></div>
@@ -149,25 +160,25 @@ export class ClothShop {
         : `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_ICON[k]} ${KIND_NAME[k]}</button>`).join('')}</div>
       <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
         ${allHave(id, it) ? '<span class="tag">있음</span>' : ''}
-        <div class="pic" data-pic="${id}">${esc(it.icon)}</div>${dots(id)}<div class="nm">${esc(colorName(id, cardCol(id)))}</div><div class="pr">${it.price}💰</div></button>`).join('')}</div>
-      ${cols ? '<div style="font-size:12px;color:#9a6a80;margin-top:6px">🎨 색마다 따로 파는 상품이에요 · 카드의 색 점을 눌러 봐요</div>' : ''}
-      ${c ? `<div class="cs-bill"><div class="line"><span>${esc(c.icon)} ${esc(colorName(p.id, p.color))}</span><b>${c.price}💰</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div></div>` : ''}
+        <div class="pic" data-pic="${id}">${esc(it.icon)}</div>${dots(id)}<div class="nm">${esc(nameOf(id, cardCol(id), cardPat(id)))}</div><div class="pr">${it.price + (cardPat(id) ? PATTERN_PLUS : 0)}💰</div></button>`).join('')}</div>
+      ${cols ? `<div style="font-size:12px;color:#9a6a80;margin-top:6px">🎨 색마다 따로 파는 상품이에요 · 카드의 색 점을 눌러 봐요${patternsOf(p.id) ? ` · 무늬 점은 +${PATTERN_PLUS}💰` : ''}</div>` : ''}
+      ${c ? `<div class="cs-bill"><div class="line"><span>${esc(nameOf(p.id, p.color, p.pattern))}</span><b>${priceOf(p)}💰</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}💰</span></div></div>` : ''}
       <div class="cs-act">${this.confirm
-        ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요! (${c.price}💰)</button>`
-        : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? (cols ? '✔ 이미 가진 색이에요' : '✔ 이미 가방에 있어요') : c ? `💳 ${c.price}💰 사기` : '옷을 골라 봐요'}</button>`}</div>
+        ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요! (${priceOf(p)}💰)</button>`
+        : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? (p.pattern ? '✔ 이미 가진 무늬예요' : cols ? '✔ 이미 가진 색이에요' : '✔ 이미 가방에 있어요') : c ? `💳 ${priceOf(p)}💰 사기` : '옷을 골라 봐요'}</button>`}</div>
       <div class="cs-msg"></div>`;
     side.querySelectorAll('.gx-ic').forEach((i) => i.addEventListener('error', () => i.remove())); // 줄 아이콘(45a D1·D2) 오기 전엔 글자만
     // 썸네일: 지금 고른 색(액세서리는 제 색)으로 — 다 만들어지면 이모지 자리에 넣음
     for (const [id, it] of list) {
       const col = clothColorsOf(id) ? cardCol(id) : shopColor(it, id); // 🎨 카드마다 고른 색 (기획 41)
-      thumbUrl(id, col).then((u) => {
+      thumbUrl(id, col, 128, cardPat(id)).then((u) => {
         const box = u && this.el?.querySelector(`[data-pic="${id}"]`);
         if (box) box.innerHTML = `<img src="${u}" alt="">`;
       });
     }
     side.onclick = (e) => {
       const dot = e.target.closest('[data-dot]');
-      if (dot) return this.choose(dot.dataset.dot, dot.dataset.c); // 🎨 카드 색 점 = 그 색 상품
+      if (dot) return this.choose(dot.dataset.dot, dot.dataset.c, dot.dataset.pat || null); // 🎨 카드 색 점 = 그 색 상품 · 🐆 무늬 점 = 그 무늬 상품
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.a === 'close') return this.close();
@@ -179,7 +190,7 @@ export class ClothShop {
         this.pick = null;
         return this.choose(shopList(this.kind)[0]?.[0]);
       }
-      if (b.dataset.id) return this.choose(b.dataset.id);
+      if (b.dataset.id) return this.choose(b.dataset.id, null, this.cardPat?.[b.dataset.id] || null);
     };
   }
 
@@ -191,10 +202,10 @@ export class ClothShop {
   ask() {
     const c = this.pick && CLOTHES[this.pick.id];
     if (!c || this.busy) return;
-    if (c.price > (this.cb.coins?.() ?? 0)) return this.msg('앗 돈이 모자라~ 가든에서 꽃 팔고 다시 와! 🌷');
+    if (priceOf(this.pick) > (this.cb.coins?.() ?? 0)) return this.msg('앗 돈이 모자라~ 가든에서 꽃 팔고 다시 와! 🌷');
     this.confirm = true;
     this.render();
-    this.msg(`${colorName(this.pick.id, this.pick.color)}, ${c.price}💰이야. 이걸로 할래?`);
+    this.msg(`${nameOf(this.pick.id, this.pick.color, this.pick.pattern)}, ${priceOf(this.pick)}💰이야. 이걸로 할래?`);
   }
 
   async buy() {
@@ -202,11 +213,11 @@ export class ClothShop {
     if (!c || this.busy) return;
     this.busy = true;
     this.render();
-    const r = await this.cb.onBuy?.(p.id, p.color);
+    const r = await this.cb.onBuy?.(p.id, p.color, p.pattern || null);
     this.busy = false;
     if (!this.el) return;
     this.confirm = false;
     this.render();
-    this.msg(r?.ok ? `${colorName(p.id, p.color)} 득템! 가방(🎒)에서 눌러서 바로 입어봐 💕` : r?.msg || '사지 못했어');
+    this.msg(r?.ok ? `${nameOf(p.id, p.color, p.pattern)} 득템! 가방(🎒)에서 눌러서 바로 입어봐 💕` : r?.msg || '사지 못했어');
   }
 }
