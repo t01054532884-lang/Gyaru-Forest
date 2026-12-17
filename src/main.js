@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { pinchZoom } from './pinchZoom.js';
+import { initGyaruShop } from './gyaruShop.js'; // 두 손가락 확대·축소 (기획 47번 · 1팀)
 import './style.css';
 import { SHOT1, shotState, shotLayout, runShot as runShot1 } from './shot.js'; // 📸 1팀 ?shot= 장면 (room·shop-*·erika-theme, 켜는 조건은 2팀 shotFlag.js)
 import { buildWorld } from './world.js';
@@ -1282,6 +1284,7 @@ function applyGraphics(level) {
 }
 applyGraphics(graphicsLevel());
 game.settings = new SettingsUI(game, { applyGraphics });
+initGyaruShop(game); // 갸루 상점 창 (기획 47번 · 1팀) — game.openGyaruShop(tab) · HUD 코인 숫자
 game.social = new Social(game);
 game.menu = new MenuBar(game);
 game.visitUI = new VisitUI(game);
@@ -1848,7 +1851,7 @@ const JOY_START = 14, JOY_MAX = 55; // px
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (game.mode !== 'play') return;
   if (e.pointerType === 'mouse') return tapAt(e);
-  if (joy.id !== null) return;
+  if (joy.id !== null || pinch.busy()) return;
   joy.id = e.pointerId;
   joy.x = e.clientX;
   joy.y = e.clientY;
@@ -1884,7 +1887,7 @@ const joyEnd = (e) => {
   joy.id = null;
   joy.active = false;
   joyEl.classList.add('hidden');
-  if (!wasJoy && e.type === 'pointerup') tapAt(e);
+  if (!wasJoy && e.type === 'pointerup' && !pinch.moved()) tapAt(e);
 };
 renderer.domElement.addEventListener('pointerup', joyEnd);
 renderer.domElement.addEventListener('pointercancel', joyEnd);
@@ -1942,6 +1945,19 @@ let stuckT = 0;
 const lastPos = new THREE.Vector3();
 
 let zoom = 1;
+// 두 손가락 확대·축소 (기획 47번 5-1 · 1팀): 벌리면 가까이(zoom 작게) · 오므리면 멀리 — 휠과 같은 0.55~1.6
+let zoomAtPinch = 1;
+const pinch = pinchZoom(renderer.domElement, {
+  onStart() {
+    zoomAtPinch = zoom;
+    joy.id = null; // 첫 손가락 조이스틱은 멈춤
+    joy.active = false;
+    joyEl.classList.add('hidden');
+  },
+  onScale(k) {
+    if (game.mode === 'play') zoom = THREE.MathUtils.clamp(zoomAtPinch / k, 0.55, 1.6);
+  },
+});
 let wideUntil = 0; // 🏘️ 빌리지 첫 방문 넓게 보기 (switchMap)
 addEventListener('wheel', (e) => {
   if (game.mode !== 'play') return;

@@ -8,6 +8,7 @@
 //    화분 6장은 같은 배율·바닥 가운데 (128,236) · 꽃 핌은 공통 히비스커스 + 작물 아이콘 뱃지 · 💧 말풍선은 아직 이모지
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { itemIcon } from './icons.js';
+import { cssPinch } from './pinchZoom.js'; // 두 손가락 확대·축소 (기획 47번 · 1팀)
 
 // 🎨 가든 테마 (38번 · schema-51): 로즈·트로피컬은 public/garden/<폴더>/, 네온은 예전 그대로 public/garden/ (그림 14장 이름 같음)
 //   schema-51 적용 전엔 늘 네온 (테마 고르기는 서버 garden_theme_state 가 생기면 gardenUI 가 setGardenTheme 으로)
@@ -66,6 +67,7 @@ export class Garden2D {
     this.ctx = cv.getContext('2d');
     this.hits = [];
     this.art = {};
+    this.pz = cssPinch(cv, { enabled: () => this.visible });
     cv.addEventListener('pointerup', (e) => this.tap(e));
   }
 
@@ -92,6 +94,7 @@ export class Garden2D {
 
   hide() {
     this.cv.classList.add('hidden');
+    this.pz.reset();
     cancelAnimationFrame(this.raf);
   }
 
@@ -297,7 +300,10 @@ export class Garden2D {
   }
 
   tap(e) {
-    const x = e.clientX, y = e.clientY;
+    if (this.pz.moved()) return; // 확대·축소하다 뗀 손가락은 탭 아님
+    // 확대돼 있으면 화면 좌표 → 캔버스 좌표 (캔버스는 화면 전체 · 왼쪽 위 0,0)
+    const { z, ox, oy } = this.pz.state;
+    const x = ox + (e.clientX - ox) / z, y = oy + (e.clientY - oy) / z;
     const h = this.hits.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
     if (!h) return;
     if (h.kind === 'pot') this.ui.select(h.i);

@@ -242,11 +242,13 @@ export class Phone {
       <div class="gp-row-btns">${!me && on('dm') ? '<button class="main" data-a="ask">💬 문의하기</button>' : ''}<button data-a="visit">🏠 방 구경</button></div>
       <button class="gp-wide soft" data-a="coord">👗 에리카 코디 보기 — 입어 보고 따라 사기</button>
       ${hidden ? '<button class="gp-wide soft" data-a="show">👭 친구 목록에 다시 보이기</button>' : ''}
+      <button class="gp-wide soft" data-a="appeal">신고·제재·이의 신청</button>
       <p class="gp-note">운영자는 친구 공개 글을 보지 않아요. DM은 문의 답변에만 써요.</p></div>`;
     s.querySelector('.off-wrap').onclick = async (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a === 'ask') return this.dmWith(off.uid);
       if (a === 'coord') return this.game.openErikaCoord();
+      if (a === 'appeal') return this.leaveThen(() => this.game.settings.openItem('appeal')); // 기획 47번 4-2 (1팀)
       if (a === 'visit') {
         if (this.api.kind === 'mock') return this.game.toast('🧪 (가짜 데이터) 공식 갸루의 룸 — 서버가 연결되면 진짜로 구경 가요');
         return this.leaveThen(() => this.game.visitRoom(off.uid, off.nick));

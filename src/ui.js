@@ -5,6 +5,7 @@ import { ENABLED as ONLINE } from './multiplayer.js';
 import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀, schema-50 · iOS 앱은 숨김)
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 import { gi, giSoon, iconUrl, itemIcon, bbqIcon, buffIcon } from './icons.js'; // 🖼️ 14번 그림 아이콘
+import { IOS_APP, TOSS_APP } from './platform.js'; // 도움말 상점 줄 판별 (기획 47번 5-2)
 
 // 닉네임 규칙: 한글·영문·숫자만, 띄어쓰기·특수문자 금지, 2~8자. 문제 없으면 ''
 export function nameError(v) {
@@ -45,9 +46,7 @@ export class UI {
     $('nick-chip').onclick = () => this.game.nickUI.open();
     $('btn-help').onclick = () => game.mode === 'play' && this.showHelp(true);
     $('help-close').onclick = () => this.showHelp(false);
-    $('help-reset').onclick = () => {
-      if (confirm('정말 처음부터 다시 시작할까요? 이 기기에 저장된 진행이 사라져요.')) game.reset();
-    };
+    // (처음부터 다시하기는 설정 > 내 계정 맨 아래로 옮김 — 기획 47번 4-2)
     $('action-btn').onclick = () => game.interact();
     $('guide-btn').onclick = () => game.followGuide();
     $('bag-close').onclick = () => game.toggleBag(false);
@@ -609,6 +608,12 @@ export class UI {
   }
 
   showHelp(show) {
+    // 마을 센터 줄은 NPC가 놓인 뒤에만 (2팀이 game.shopNpcReady · game.attendNpcReady 를 켬) · 판마다 상점 내용 (기획 47번 5-2)
+    if (show) {
+      $('help-shop-line').classList.toggle('hidden', !this.game.shopNpcReady);
+      $('help-attend-line').classList.toggle('hidden', !this.game.attendNpcReady);
+      $('help-shop-what').textContent = IOS_APP ? '(광고 보고 받기)' : TOSS_APP ? '(루비, 광고 보고 받기)' : '(루비)';
+    }
     $('help').classList.toggle('hidden', !show);
     this.game.mode = show ? 'help' : 'play';
   }

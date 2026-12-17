@@ -225,6 +225,7 @@ export class DmApp {
         <p class="gp-note">모르는 사람·팔로워는 처음부터 DM을 보낼 수 없어요. 받지 않는 사람에게는 "지금은 DM을 보낼 수 없는 상대예요"만 보여요 (설정이 들키지 않음)</p>
         <label class="gp-toggle"><span>✓ 읽음 표시<small>끄면 나도 상대가 읽었는지 못 봐요</small></span><input type="checkbox" data-k="read_receipts" ${st.read_receipts ? 'checked' : ''} /></label>
         <label class="gp-toggle"><span>✍️ 입력 중 표시<small>"○○가 입력 중…" 을 보내고 받기</small></span><input type="checkbox" data-k="typing" ${st.typing ? 'checked' : ''} /></label>
+        <div class="gp-set-links"><button data-set="whisper">마을 귓속말 받기 설정</button></div>
         <div class="gp-sec">🛡️ 안전</div>
         <p class="gp-note">· 운영자는 DM을 평소에 보지 않아요. 신고한 메시지와 그 앞뒤 대화만 확인해요.<br/>· 메시지를 꾹 누르면 신고·차단할 수 있어요. 차단해도 상대에게 알림이 가지 않아요.<br/>· DM 사진은 90일 뒤 사라져요.</p>
         ${this.api.kind === 'mock' ? '<button class="gp-wide soft" data-a="reset">🧪 가짜 대화 처음으로 (개발용)</button>' : ''}</div>`;
@@ -235,6 +236,7 @@ export class DmApp {
         paint();
       };
       for (const cb of s.querySelectorAll('input[type=checkbox]')) cb.onchange = async () => (st = await this.save({ [cb.dataset.k]: cb.checked }, st));
+      s.querySelector('[data-set=whisper]').onclick = () => this.phone.leaveThen(() => this.phone.game.settings.openItem('whisper')); // 기획 47번 4-2 (1팀)
       s.querySelector('[data-a=reset]')?.addEventListener('click', () => {
         this.api.reset();
         this.toast('🧪 가짜 대화를 처음으로 돌렸어요');

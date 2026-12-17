@@ -50,7 +50,7 @@ export class ChatBox {
     const box = document.createElement('div');
     box.id = 'chat';
     box.innerHTML = `
-      <div class="chat-head"><span id="chat-tabs"></span><span id="chat-status">연결 중…</span></div>
+      <div class="chat-head"><span id="chat-tabs"></span><span id="chat-status">연결 중…</span><button class="chat-more" type="button" title="채팅 표시 설정" aria-label="채팅 표시 설정">···</button></div>
       <div id="chat-log"></div>
       <div id="chat-to" class="hidden">💌 받는 사람: <input id="chat-to-input" maxlength="8" placeholder="닉네임" autocomplete="off" /><select id="chat-to-recent"></select></div>
       <form id="chat-form" autocomplete="off"><input id="chat-input" maxlength="40" placeholder="Enter 눌러 대화 (40자)" /><button>보내기</button></form>`;
@@ -72,6 +72,11 @@ export class ChatBox {
       e.stopPropagation();
       this.setTab(t);
       if (box.classList.contains('collapsed')) this.input.focus(); // 접혀 있으면 펴기
+    });
+    // ··· 채팅 표시 설정 (기획 47번 4-2: 설정에서 옮김 · 1팀)
+    box.querySelector('.chat-more').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.settings?.openItem('chat');
     });
     this.renderTabs();
   }

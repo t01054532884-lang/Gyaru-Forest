@@ -104,7 +104,15 @@ export class PeopleApp {
       }
     };
     const body = s.querySelector('.pp-body');
-    if (this.tab === 'friends') return this.renderFriends(body, s);
+    // 설정에서 옮겨 온 칸 (기획 47번 4-2 · 1팀): 공개 설정 · 차단 목록 → 설정 창의 그 칸을 바로 열기
+    if (this.tab === 'friends') {
+      body.insertAdjacentHTML('beforebegin', '<div class="gp-set-links"><button data-set="friends">공개 설정</button><button data-set="block">차단 목록</button></div>');
+      s.querySelector('.gp-set-links').onclick = (e) => {
+        const id = e.target.closest('[data-set]')?.dataset.set;
+        if (id) this.phone.leaveThen(() => this.phone.game.settings.openItem(id));
+      };
+      return this.renderFriends(body, s);
+    }
     const [gs, inv] = await Promise.all([this.api.groupsMine(), this.api.groupInvitesMine()]);
     if (this.screen !== s) return;
     if (gs?.error) return (body.innerHTML = `<div class="gp-empty">${esc(errText(gs.error))}</div>`);

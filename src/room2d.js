@@ -15,6 +15,7 @@
 import { renderDoll, BIG } from './paperdoll.js';
 import { DEFAULT_MAKEUP } from './face.js';
 import { ROOM_ITEMS, ART2CODE } from './roomItems.js';
+import { cssPinch } from './pinchZoom.js'; // 두 손가락 확대·축소 (기획 47번 · 1팀)
 
 let N = 8; // 바닥 칸 수 — 방 넓히기(기획 25 5-2)로 8 → 10 → 12 (applySize). 벽 높이 ROWS 는 그대로
 const ROWS = 4;
@@ -1252,7 +1253,8 @@ function bind() {
     cv.style.cursor = S.placing ? 'copy' : hitItem(px, py) ? 'grab' : 'pointer';
   });
   cv.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') e.preventDefault(); // iOS: 끌기 중 화면이 밀리거나 글자가 골라지지 않게
+    if (e.pointerType === 'touch') e.preventDefault();
+    if (S.pz?.busy()) return; // 두 번째 손가락 = 확대·축소 (걷기·고르기 안 함) // iOS: 끌기 중 화면이 밀리거나 글자가 골라지지 않게
     const [px, py] = pt(e);
     if (S.mode === 'view') return viewTap(px, py);
     if (S.placing) {
@@ -1871,6 +1873,7 @@ async function build(standalone) {
   stage.id = 'r2-stage';
   cv = document.createElement('canvas');
   stage.appendChild(cv);
+  S.pz = cssPinch(cv, { enabled: () => S.mode === 'view' }); // 내 방 · 남의 방 보기에서만 (꾸미기는 1배)
   ctx = cv.getContext('2d');
   panel = document.createElement('div');
   panel.id = 'r2-side';
@@ -1988,6 +1991,7 @@ export const room2d = {
     await applySize(embed.size);
     S.embed = embed;
     S.mode = 'edit';
+    S.pz?.reset(); // 꾸미기는 1배로
     setItems(toRoom2D(embed.layout).layout);
     S.undo = [];
     S.dirty = false;
@@ -2046,6 +2050,7 @@ export const room2d = {
   },
   hide() {
     S.mode = 'off';
+    S.pz?.reset();
     root?.classList.add('hidden');
   },
 };

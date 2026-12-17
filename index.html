@@ -151,19 +151,38 @@
 
     <div id="help" class="overlay hidden">
       <div class="start-card help">
-        <h3>조작법</h3>
-        <ul>
-          <li><b>WASD / 방향키</b> 이동 · <b>클릭/탭</b> 그곳으로 이동 · 폰은 화면을 <b>손가락으로 끌면</b> 그 방향으로 걷기</li>
-          <li><b>E / 스페이스</b> 또는 오른쪽 아래 버튼: 대화하기 · 앉기</li>
-          <li>아래 메뉴: <b>H</b> 내 방(마을) · <b>V</b> 이웃 둘러보기 · <b>C</b> 옷장 · <b>I</b> 소품함 · <b>J</b> 다이어리 · <b>F</b> 친구 · <b>Tab</b> 같은 곳 사람들</li>
-          <li><b>🎀 꾸미기</b>: 가구는 바닥 칸, 작은 소품은 책상·선반 위 반짝이는 자리, 벽 장식은 벽 칸에. <b>R</b> 돌리기 · <b>Ctrl+Z</b> 되돌리기 · <b>💾 저장</b>해야 친구들도 봐요</li>
-          <li><b>💞 이웃 둘러보기</b>: 다른 사람 방에 놀러 가서 📒 방명록에 인사 스티커 남기기 · ⚙️ 방 설정에서 이름·공개 범위·태그</li>
-          <li>마을: 루루 팬시숍 · 미나 옷가게 · 세라·레나·하루·유리 뷰티 거리 · 순자 할머니 카페 ☕ 출석 도장 · 코코의 이웃 둘러보기 안내</li>
-          <li>오른쪽 위 <b>미니맵</b>(또는 <b>M</b>)으로 힐링캠프: 통나무에 앉아 불멍·바베큐 · 호숫가 낚시 · 소라네 매점 · 21시 이후 별똥별</li>
-        </ul>
-        <button id="help-close" class="big">알겠어!</button>
-        <button id="help-reset" class="link">처음부터 다시하기</button>
-        <p class="hint">설정은 왼쪽 아래 ⚙️ 또는 Esc</p>
+        <!-- 기획 47번 5-2 (12/18): 터치 기준 문구 · 이모지 없이 · 키보드는 PC 웹(pointer: fine)에서만 접힌 줄 -->
+        <h3>갸루 빌리지 하는 법</h3>
+        <div class="hp-body">
+          <h4>걷기</h4>
+          <p>가고 싶은 곳을 톡 누르거나, 화면을 손가락으로 끌면 그쪽으로 걸어요.<br />화면을 두 손가락으로 벌리면 가까이, 오므리면 멀리 보여요.</p>
+          <h4>말 걸기 · 앉기</h4>
+          <p>사람이나 의자 가까이 가면 오른쪽 아래에 버튼이 떠요. 누르면 말 걸기 · 앉기.</p>
+          <h4>아래 메뉴</h4>
+          <ul class="hp-menu">
+            <li><img class="hp-ic" src="/icons/ui-home.webp" alt="" draggable="false"><b>내 홈피</b> 내 방과 프로필</li>
+            <li><img class="hp-ic" src="/icons/ui-garden.webp" alt="" draggable="false"><b>가든</b> 꽃 심고 수확하기</li>
+            <li><img class="hp-ic" src="/icons/ui-village.webp" alt="" draggable="false"><b>빌리지</b> 마을과 이웃 방 구경</li>
+            <li><img class="hp-ic" src="/icons/ui-story.webp" alt="" draggable="false"><b>스토리</b> 사진 올리기</li>
+            <li><img class="hp-ic" src="/icons/ui-phone.webp" alt="" draggable="false"><b>폰</b> DM, 친구, 출석, 공식 갸루, 설정</li>
+          </ul>
+          <h4>방 꾸미기</h4>
+          <p>내 방에서 [꾸미기]를 누르고 가구를 고른 뒤 바닥을 톡.<br />놓인 가구를 누르면 돌리기 · 옮기기 · 넣기 버튼이 나와요.<br />작은 소품은 책상 · 선반 위 반짝이는 자리에 놓을 수 있어요.<br />[저장]을 눌러야 친구들도 봐요.</p>
+          <h4>마을 센터</h4>
+          <ul class="hp-list">
+            <li id="help-shop-line" class="hidden">분수 옆 벨라 · 갸루 상점 <span id="help-shop-what"></span></li>
+            <li id="help-attend-line" class="hidden">분수 옆 하나 · 7일 출석판</li>
+            <li>거리의 가게 · 옷, 화장, 헤어, 네일, 소품</li>
+          </ul>
+          <h4>지도</h4>
+          <p>오른쪽 위 작은 지도를 누르면 큰 지도와 길 안내, [이동]으로 다른 맵(힐링캠프 등).</p>
+          <details class="hp-kbd">
+            <summary>키보드로 하기</summary>
+            <p>WASD·방향키 걷기 · E/스페이스 말 걸기 · R 돌리기 · Ctrl+Z 되돌리기 · M 지도 · H/G/V/P 아래 메뉴</p>
+          </details>
+        </div>
+        <button id="help-close" class="big">알겠어</button>
+        <p class="hint">설정은 폰 &gt; 설정<span class="kbd-only"> · Esc</span></p>
       </div>
     </div>
 
