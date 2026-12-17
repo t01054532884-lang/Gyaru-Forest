@@ -728,14 +728,25 @@ const game = {
       ]);
     }
   },
+  // 🎉 튜토리얼 끝 축하 창 (45번 4-A-1 #1): 마지막 단계(사진)는 사진 창이 열린 채 끝나서 축하 창이 뒤로 숨고 토스트만 떴음
+  // → '내려받았어요' 글을 잠깐 보여 준 뒤 사진 창을 닫고, 다른 창(꾸미기·옷장 등)이 열려 있으면 닫힐 때까지 기다렸다가 띄움 · [🏘️ 마을 구경] 먼저
   tutFinish() {
     renderChecklist();
-    if (game.mode !== 'play') return game.toast('🎉 다 했어 ✨ 이제 하고 싶은 거 골라서 해 봐! (✨ 처음 해 보기)');
-    game.mode = 'dialog';
-    game.ui.dialog('🎉 다 했어 ✨', '이제 하고 싶은 거 골라서 해 봐!\n왼쪽 [✨ 처음 해 보기]에 정원·눈썹·쇼핑·이웃 구경이 있어. 하면 보상도 받아 💰', [
-      { label: '✨ 좋아', fn: () => game.endTalk() },
-      { label: '🏘️ 마을 구경', fn: () => { game.endTalk(); game.goVillage(); } },
-    ]);
+    const show = () => {
+      game.mode = 'dialog';
+      game.ui.dialog('🎉 튜토리얼 끝! 다 했어 ✨', '이제 마을에 나가 볼까? 가게·이웃·광장이 기다리고 있어 🏘️\n왼쪽 [✨ 처음 해 보기]에 정원·눈썹·쇼핑·이웃 구경도 있어. 하면 보상도 받아 💰', [
+        { label: '🏘️ 마을 구경', fn: () => { game.endTalk(); game.goVillage(); } },
+        { label: '✨ 방에 더 있을래', fn: () => game.endTalk() },
+      ]);
+    };
+    const t0 = Date.now();
+    const wait = () => {
+      if (game.photo?.el) game.photo.close(); // 저장은 이미 끝남 (onSaved → 여기)
+      if (game.mode === 'play' && !document.body.classList.contains('photo-open')) return show();
+      if (Date.now() - t0 > 10 * 60 * 1000) return game.toast('🎉 다 했어 ✨ 이제 하고 싶은 거 골라서 해 봐! (✨ 처음 해 보기)');
+      setTimeout(wait, 400); // 꾸미기·옷장 등은 닫을 때까지 (닫으면 바로 축하 창)
+    };
+    setTimeout(wait, 900);
   },
   // 💇 튜토리얼이 끝날 때까지(또는 처음 고른 뒤 24시간) 외모 무료 다시 고르기 (18번 B — 서버 eco_body 가 같은 기준으로 무료)
   canRepickLook() {
