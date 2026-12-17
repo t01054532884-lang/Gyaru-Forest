@@ -270,8 +270,8 @@ export const CLOTHES = {
   // 🐾 기획 49 7-2 겨울 퍼 묶음 (그림 ada4156 · 가격 = 49번 4장 표, 제작자 확정 전 제안값) — gxRow = 시즌(12/20~2/28)엔 '갸루 윈터' 줄에도 보임 · 시즌 뒤에도 각 칸 탭에서 계속 팜
   //   롱 퍼 럭스 = 💎20 루비 전용(47번: 옷 루비는 1.0.4부터) → price 0 + hidden 으로 숨김 · 세트 C(💎30) = 럭스·헌팅캡·클러치 (상점 카드 /icons/set-winter_fur.webp)
   //   ⏳ FUR49_WAIT: 3팀 D5 검수(그림 세션 고침: 레그워머 발 지우기·럭스 정강이·뒷모습) 통과 전엔 상점에서 숨김 → 통과하면 false 로 (관리자팀 12/18)
-  fur_warmer: { kind: 'legs', name: '퍼 레그워머', price: 150, icon: '🐾', gxRow: true, overShoe: 1442, hidden: FUR49_WAIT },
-  fur_warmer_lux: { kind: 'legs', name: '롱 퍼 럭스', price: 0, ruby: 20, icon: '🐆', fixedColor: true, gyaruXmas: true, hidden: true, overShoe: 1422 },
+  fur_warmer: { kind: 'legs', name: '퍼 레그워머', price: 150, icon: '🐾', gxRow: true, overShoe: 1536, hidden: FUR49_WAIT },
+  fur_warmer_lux: { kind: 'legs', name: '롱 퍼 럭스', price: 0, ruby: 20, icon: '🐆', fixedColor: true, gyaruXmas: true, hidden: true, overShoe: 1536 },
   leopard_trapper: { kind: 'acc', name: '호피 퍼 헌팅캡', price: 140, icon: '🧢', fixedColor: true, gxRow: true, hidden: FUR49_WAIT },
   fur_bolero: { kind: 'top', name: '퍼 볼레로', price: 170, icon: '🧥', gxRow: true, hidden: FUR49_WAIT },
   fur_clutch: { kind: 'hand', name: '퍼 클러치', price: 140, icon: '👛', gxRow: true, hidden: FUR49_WAIT },
