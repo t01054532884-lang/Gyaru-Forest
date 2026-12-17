@@ -218,6 +218,7 @@ function badgeTags(res) {
       tag.material.needsUpdate = true;
       old.dispose();
       tag.userData.aspect = CW / 160;
+      tag.userData.boardFrac = bw / CW; // 캔버스 중 판 그림이 차지하는 폭 (HUD 겹침은 판만 봄)
       tag.userData.badge = true;
       sizeTag(tag, TAG_BASE_Y);
     }
@@ -233,8 +234,8 @@ const _v = new THREE.Vector3();
 // 이름표 보이기 (12/18 관리자팀)
 // - 항상: 벨라 · 하나(센터 NPC) · 지금 대화 상대 · 튜토리얼 콕이 가리키는 주민 · 바로 옆(말 걸 수 있는 거리)
 // - 그 밖: 내 캐릭터에서 화면 높이 절반보다 멀면 숨김, 가까워지면 서서히 나타남 (0.4H~0.5H 사이에서 흐려짐)
-// - 화면 위 HUD(코인 카드) · 첫10분 카드(#quest) · 미니맵/이동/도움말 단추에 걸치면 35% 반투명
-const HUD_SEL = '#hud .stats, #hud .top-right > *, #quest';
+// - 화면 위 HUD(코인 카드) · 첫10분 카드(#quest) · 미니맵/이동/도움말 단추, 아래 메뉴줄 · 톱니 · 대화 단추에 걸치면 35% 반투명
+const HUD_SEL = '#hud .stats, #hud .top-right > *, #quest, #menubar, #btn-settings, #action-btn'; // 위: 코인 카드 · 도움말/미니맵/이동 · 첫10분 / 아래: 메뉴줄 · 톱니 · 대화 단추 (숨겨진 건 크기 0 이라 빠짐)
 let hudRects = [], hudAt = 0;
 const hudBoxes = () => {
   const t = performance.now();
@@ -273,8 +274,11 @@ function sizeTags(res, cam, game, me) {
     const want = always ? 1 : Math.min(1, Math.max(0, (0.5 - far) / 0.1));
     // HUD 와 겹치나 (이름표 화면 사각형)
     const [tx, ty] = toPx(tag.getWorldPosition(_p).project(cam));
-    const hw = (sy * tag.userData.aspect * pxPerWorld) / 2, hh = (sy * pxPerWorld) / 2;
-    const hit = boxes.some((r) => tx + hw > r.left && tx - hw < r.right && ty + hh > r.top && ty - hh < r.bottom);
+    // 그림 안 투명 여백 빼고 판만 (resident-nametag 불투명 칸 = 이름표 높이의 위 24% ~ 96%, 가로 판 폭의 97%)
+    const hw = (sy * tag.userData.aspect * (tag.userData.boardFrac || 1) * 0.97 * pxPerWorld) / 2, Hs = sy * pxPerWorld;
+    const top = ty - Hs / 2 + Hs * 0.24, bot = ty - Hs / 2 + Hs * 0.96;
+    const e = 4; // 4px 넘게 겹칠 때만 (가장자리만 스치는 건 그대로)
+    const hit = boxes.some((r) => tx + hw - e > r.left && tx - hw + e < r.right && bot - e > r.top && top + e < r.bottom);
     const target = want * (hit ? 0.35 : 1);
     const m = tag.material;
     m.opacity += (target - m.opacity) * 0.12; // 서서히
