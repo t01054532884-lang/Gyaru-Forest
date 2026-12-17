@@ -694,6 +694,21 @@ function surfaceOf(h) {
   }
   return D.surface || 0;
 }
+// 🪑 위 소품 자리 = 가구 '그림' 기준 (12/17 둘러보기: 하트 책상 그림이 자리보다 작고 앞쪽에 있어 스탠드가 책상 옆 바닥에 떠 보였음)
+// 자리 마름모 상자를 그려진 그림 상자에 맞춰 줄여 옮김 (코드 그림 가구는 그대로)
+function hostVis(h) {
+  const D = def(h), s = surfaceOf(h);
+  if (!D?.img) return { s };
+  const [w, d] = dims(h), [w0, d0] = D.size, k = D.scale || 1;
+  const [fx, fy] = iso(h.x + w, h.z + d); // 자리 맨 앞 꼭짓점 = 그림 기준점
+  const pw = ((w0 + d0) * TW() / 2) * k, an0 = (pw * d0) / (w0 + d0);
+  return { s, k, fy, left: h.flip ? fx - (pw - an0) : fx - an0, footLeft: iso(h.x, h.z + d)[0] };
+}
+function topPt(h, dx, dz) {
+  const [cx, cy] = iso(h.x + dx + 0.5, h.z + dz + 0.5), v = hostVis(h);
+  if (!v.k) return [cx, cy - v.s];
+  return [v.left + v.k * (cx - v.footLeft), v.fy - v.k * (v.fy - cy) - v.s];
+}
 // 한 물건 그리기. 돌려줌: 대략 화면 사각형 (누르기 판정)
 function drawItem(it, ghost = null) {
   const D = def(it), k = kindOf(it);
@@ -722,9 +737,7 @@ function drawItem(it, ghost = null) {
     let ax, ay, host = null;
     if (k === 'top') {
       host = S.items.find((o) => o.uid === it.on);
-      const [cx, cy] = iso(host.x + it.dx + 0.5, host.z + it.dz + 0.5);
-      ax = cx;
-      ay = cy - surfaceOf(host);
+      [ax, ay] = topPt(host, it.dx, it.dz);
     } else {
       const [w, d] = dims(it);
       [ax, ay] = iso(it.x + w, it.z + d);
@@ -1038,7 +1051,8 @@ function hostAt(px, py) {
   for (const h of S.items) {
     const D = def(h);
     if (!canHost(h)) continue;
-    const [cx, cz] = toCell(px, py + surfaceOf(h));
+    const v = hostVis(h); // topPt 거꾸로
+    const [cx, cz] = v.k ? toCell(v.footLeft + (px - v.left) / v.k, v.fy - (v.fy - (py + v.s)) / v.k) : toCell(px, py + v.s);
     const [w, d] = dims(h);
     const dx = Math.floor(cx) - h.x, dz = Math.floor(cz) - h.z;
     if (dx >= 0 && dz >= 0 && dx < w && dz < d && (!best || h.x + h.z > best.h.x + best.h.z)) best = { h, dx, dz };
@@ -1253,6 +1267,7 @@ function bind() {
         S.sel = it.uid;
       });
       S.embed?.onPlace?.(S.items.at(-1), def(S.items.at(-1)));
+      refreshTut();
       if (!e.shiftKey) {
         S.placing = null;
         S.hover = null;
@@ -1371,6 +1386,7 @@ function autoPlace(id, trial = false) {
   });
   if (trial) return true;
   S.embed?.onPlace?.(S.items.at(-1), D);
+  refreshTut();
   setMsg(`${D.name} 놓았어요 — 화살표로 옮기거나 초록 칸을 눌러요`);
 }
 function tryMove(it, patch) {
@@ -1445,8 +1461,12 @@ function updateCtl(rect) {
   const ox = cr.left - host.left, oy = cr.top - host.top;
   ctlEl.style.display = 'flex';
   const w = ctlEl.offsetWidth || 220, h = ctlEl.offsetHeight || 104;
-  let x = ox + (rect[0] + rect[2] / 2) * sx - w / 2, y = oy + rect[1] * sy - h - 8;
-  if (y < 4) y = oy + (rect[1] + rect[3]) * sy + 8;
+  // 화살표 판이 물건을 가리지 않게 (12/17 둘러보기 4번): ① 물건 옆(방 가운데에서 먼 쪽 반대편) ② 위 ③ 아래 — 들어가는 첫 자리
+  const L = ox + rect[0] * sx, R = ox + (rect[0] + rect[2]) * sx, T = oy + rect[1] * sy, B = oy + (rect[1] + rect[3]) * sy;
+  const midY = (T + B) / 2 - h / 2, fitsY = (yy) => yy >= 4 && yy + h <= host.height - 4;
+  const side = (L + R) / 2 < host.width / 2 ? [R + 8, L - w - 8] : [L - w - 8, R + 8];
+  const cand = [...side.map((xx) => [xx, Math.max(4, Math.min(host.height - h - 4, midY))]), [(L + R) / 2 - w / 2, T - h - 8], [(L + R) / 2 - w / 2, B + 8]];
+  let [x, y] = cand.find(([xx, yy]) => xx >= 4 && xx + w <= host.width - 4 && fitsY(yy)) || cand.find(([, yy]) => fitsY(yy)) || cand[2];
   x = Math.max(4, Math.min(host.width - w - 4, x));
   y = Math.max(4, Math.min(host.height - h - 4, y));
   ctlEl.style.left = `${Math.round(x)}px`;
@@ -1490,6 +1510,14 @@ function viewTap(px, py) {
   if (!path) return S.opts.onToast?.(blocked().has(`${Math.floor(cx)},${Math.floor(cz)}`) ? '거긴 가구가 있어요' : '갈 수 있는 길이 없어요');
   S.opts.onWalk?.(path);
 }
+// 📌 튜토리얼 안내 줄 — 꾸미기 화면에서도 지금 할 일이 보이게 (12/17 둘러보기 4번). main.js 가 embed.hint 로 글을 줌
+function refreshTut() {
+  const el = panel?.querySelector('#r2-tut');
+  if (!el) return;
+  const t = S.embed?.hint?.() || '';
+  el.hidden = !t;
+  el.textContent = t ? '📌 ' + t : '';
+}
 // 남은 개수 (꾸미기: 가진 수 − 놓은 수)
 const left = (id) => (S.embed?.owned?.[id] || 0) - S.items.filter((i) => i.id === id).length;
 // ── 오른쪽 패널 ──
@@ -1526,6 +1554,7 @@ function thumb(D) {
   return c;
 }
 function refreshPanel() {
+  refreshTut();
   const list = panel.querySelector('#r2-list');
   panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   list.innerHTML = '';
@@ -1753,6 +1782,10 @@ const CSS = `
     .r2-item.none{opacity:.45}
     #r2-act{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-top:2px solid #ffd1e6}
     #r2-act button:disabled{opacity:.4}
+    #r2-tut{margin:6px 12px 0;padding:7px 10px;border-radius:12px;background:#fff0f6;border:2px solid #ff8cc1;color:#b0245f;font:700 13px/1.35 Jua,sans-serif}
+    #r2-tut[hidden]{display:none}
+    @media (hover:none) and (pointer:coarse){#r2-act kbd{display:none}}
+    #r2-act kbd{font:inherit;opacity:.7}
     #r2-msg{font-size:12px;color:#c0306e;min-height:16px;padding:0 12px 8px}
     #r2-sel{font-size:12px;color:#8a6a7a;padding:8px 12px 0}
     #room2d-layer{position:fixed;inset:0;z-index:0;background:#ffd6e2}
@@ -1765,7 +1798,7 @@ const CSS = `
     #r2-act button.dim,#r2-ctl button.dim{opacity:.45;filter:grayscale(1)}
     #room2d-layer.edit{z-index:15}
     #room2d-layer.hidden{display:none}
-    @media (max-width:760px){.r2-root{flex-direction:column}#r2-side{width:auto;height:46vh;border-left:0;border-top:2px solid #ffd1e6}}`;
+    @media (max-width:760px){#r2-ctl{padding:4px;gap:3px}#r2-ctl button{min-width:38px;height:38px;font-size:18px;border-radius:10px}.r2-root{flex-direction:column}#r2-side{width:auto;height:46vh;border-left:0;border-top:2px solid #ffd1e6}}`;
 let root = null, loaded = null;
 // 화면 만들기 (한 번). standalone = ?room2d=1 시험 화면(전체 화면·브라우저 저장), 아니면 게임 위 레이어
 async function build(standalone) {
@@ -1793,10 +1826,11 @@ async function build(standalone) {
   panel = document.createElement('div');
   panel.id = 'r2-side';
   panel.innerHTML = `<div class="hd"><b>${standalone ? '🏠 2D 쿼터뷰 방 시험' : '🎨 방 꾸미기'}</b><div style="font-size:12px;color:#8a6a7a;margin-top:4px">${standalone ? '소품 고르고 방을 눌러 놓기 · 바닥 누르면 나나가 걸어가요' : '소품 고르고 방을 눌러 놓기 · 끌어서 옮기기 · 손님은 저장한 모습을 봐요'}</div></div>
+    <div id="r2-tut" hidden></div>
     <div id="r2-tabs">${KINDS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>
     <div id="r2-list"></div>
     <div id="r2-sel"></div>
-    <div id="r2-act">${standalone ? '' : '<button id="r2-save" class="main">💾 저장</button><button id="r2-exit">나가기</button>'}<button id="r2-flip">↔️ 뒤집기 (F)</button><button id="r2-rot">↻ 돌리기 (R)</button><button id="r2-del">🗑️ 치우기 (Del)</button><button id="r2-undo">↩️ 되돌리기 (Ctrl+Z)</button>${standalone ? '<button id="r2-reset">처음 방으로</button>' : ''}</div>
+    <div id="r2-act">${standalone ? '' : '<button id="r2-save" class="main">💾 저장</button><button id="r2-exit">나가기</button>'}<button id="r2-flip">↔️ 뒤집기<kbd> (F)</kbd></button><button id="r2-rot">↻ 돌리기<kbd> (R)</kbd></button><button id="r2-del">🗑️ 치우기<kbd> (Del)</kbd></button><button id="r2-undo">↩️ 되돌리기<kbd> (Ctrl+Z)</kbd></button>${standalone ? '<button id="r2-reset">처음 방으로</button>' : ''}</div>
     <div id="r2-msg"></div>`;
   root.append(stage, panel);
   // 게임 위 레이어는 body 맨 앞 (뒤에 오는 HUD·창들이 모두 그 위에 보이게 — 3D 캔버스는 위치 없는 요소라 레이어 아래). 꾸미기 땐 HUD 위로(.edit)
@@ -1994,6 +2028,7 @@ async function saveEdit() {
   btn.disabled = true;
   setMsg('저장하는 중…');
   const res = await S.embed.onSave(toLayout()).catch(() => ({ ok: false, message: '저장 못 했어요 (연결 확인)' }));
+  refreshTut();
   btn.disabled = false;
   if (res?.ok) {
     S.dirty = false;

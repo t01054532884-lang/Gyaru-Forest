@@ -33,7 +33,7 @@ export class PhotoMode {
         <div class="ph-head"><b>📸 방 사진</b><button class="x" data-a="close">✕</button></div>
         <div class="ph-sec">구도</div>
         <div class="ph-row" data-g="frame"><button data-v="room">🏠 방 전체</button><button data-v="close">💗 가까이</button></div>
-        <div class="ph-sec">포즈 <small>(포즈 그림은 준비 중 — 지금은 표정)</small></div>
+        <div class="ph-sec">표정</div>
         <div class="ph-row" data-g="expr">${POSES.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
         <div class="ph-sec">스티커 <small>(최대 5개 · 사진 위에서 끌어 옮기기, 눌러서 빼기)</small></div>
         <div class="ph-row ph-stk">${STICKERS.map((s) => `<button data-s="${s}">${s}</button>`).join('')}</div>
@@ -215,7 +215,9 @@ export class PhotoMode {
     } catch {
       return this.msg('저장 공간이 가득 찼어요 — 📱 폰에 저장을 써 주세요');
     }
-    this.msg('💾 저장했어요!');
+    // 저장하면 창을 닫고 알려 줌 (12/17 둘러보기: 저장 뒤 창이 그대로라 나갈 곳을 못 찾음)
+    this.close();
+    this.game.toast?.('💾 저장했어요! 📱 폰 → 🖼️ 사진첩에서 다시 볼 수 있어요');
     this.onSaved?.();
   }
 

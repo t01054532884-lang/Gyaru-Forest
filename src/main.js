@@ -1531,6 +1531,15 @@ function switchMap(id, pos, rot, quiet) {
   game.updateHeld();
   game.changed();
   if (!quiet) game.toast(`${cur.emoji} ${cur.name}에 도착!`);
+  // 🏘️ 빌리지 처음 나오면 7초 동안 멀리서 (광장 확대라 가게·NPC 가 안 보였음 — 12/17 둘러보기 6번, 2팀)
+  if (id === 'plaza' && !localStorage.getItem('garu-plaza-wide-v1')) {
+    localStorage.setItem('garu-plaza-wide-v1', '1');
+    wideUntil = performance.now() + 7000;
+    const mm = document.getElementById('minimap-btn'); // 🗺️ 지도 버튼 반짝 (눌러 보면 가게 목록)
+    mm?.classList.add('tut-glow');
+    setTimeout(() => mm?.classList.remove('tut-glow'), 9000);
+    setTimeout(() => game.toast('🗺️ 오른쪽 위 지도를 누르면 가게·사람이 다 보여요'), 1500);
+  }
   if (id === 'room') {
     game.unstuck();
     game.tutEvent('home');
@@ -1874,6 +1883,7 @@ let stuckT = 0;
 const lastPos = new THREE.Vector3();
 
 let zoom = 1;
+let wideUntil = 0; // 🏘️ 빌리지 첫 방문 넓게 보기 (switchMap)
 addEventListener('wheel', (e) => {
   if (game.mode !== 'play') return;
   zoom = THREE.MathUtils.clamp(zoom + Math.sign(e.deltaY) * 0.1, 0.55, 1.6);
@@ -2105,7 +2115,7 @@ function updateCamera(dt) {
     camLook.set(fire.x, 0.7, fire.z);
     slow = true;
   } else {
-    const z = zoom * (camera.aspect < 0.8 ? 1.35 : 1); // 세로 화면(폰)은 조금 더 멀리
+    const z = zoom * (camera.aspect < 0.8 ? 1.35 : 1) * (performance.now() < wideUntil ? 1.6 : 1); // 세로 화면(폰)은 조금 더 멀리 · 빌리지 첫 방문은 더 멀리
     camPos.set(p.x, p.y + 11 * z, p.z + 13 * z);
     camLook.set(p.x, p.y + 0.8, p.z);
   }
@@ -2432,6 +2442,7 @@ function openDecor2D(opts = {}) {
     layout: room.room,
     owned: room.owned,
     onPlace: (it, d) => d?.kind === 'top' && game.tutEvent('prop'),
+    hint: () => (state.tut >= 1 && state.tut < TUT_DONE ? stepText(state.tut) : ''), // 📌 꾸미기 화면 튜토리얼 안내 줄 (2팀 room2d.js)
     onSave: async (layout) => {
       if (trialActive()) return { ok: false, message: '✨ 체험 중에는 저장할 수 없어요 — [구매하기]하거나 체험을 끝내 주세요' };
       const res = await saveMyRoom(layout);
