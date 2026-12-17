@@ -91,7 +91,7 @@ export class PeopleApp {
     const s = this.screen;
     const fd = this.fData();
     const nIn = fd.incoming.length;
-    const tabs = [['friends', `👭 친구${nIn ? ` <i class="gp-tab-dot">${nIn}</i>` : ''}`], ...(on('groupChat') ? [['groups', '🎀 모임']] : [])];
+    const tabs = [['friends', `<img class="gp-bi" src="/icons/ui-tab-friends.webp" alt="" draggable="false">친구${nIn ? ` <i class="gp-tab-dot">${nIn}</i>` : ''}`], ...(on('groupChat') ? [['groups', '<img class="gp-bi" src="/icons/ui-tab-groups.webp" alt="" draggable="false">모임']] : [])];
     if (!on('groupChat')) this.tab = 'friends';
     s.innerHTML = `${head('👭 친구·모임')}
       <div class="gp-tabs">${tabs.map(([id, n]) => `<button data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -115,7 +115,7 @@ export class PeopleApp {
         <span class="dm-mid"><b>${esc(i.group.name)}</b><small>${esc(i.from_nick)}님이 초대했어요 · ${i.group.member_count}명 · ${shortTime(i.at)}</small></span>
         <span class="pp-acts"><button class="main" data-ok="${esc(i.id)}">수락</button><button data-no="${esc(i.id)}">거절</button></span></div>`).join('')
         : '<div class="gp-empty sm">받은 초대가 없어요</div>'}
-      <div class="gp-sec">🎀 내 모임 ${gs.length}</div>
+      <div class="gp-sec"><img class="gp-bi" src="/icons/ui-tab-groups.webp" alt="" draggable="false">내 모임 ${gs.length}</div>
       ${gs.length ? gs.map((g) => `<button class="dm-row" data-g="${esc(g.id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span>
         <span class="dm-mid"><b>${esc(g.name)} ${g.role === 'owner' ? '<small>👑</small>' : ''}</b><small>${g.member_count}/${GROUP_MAX}명${g.pending_requests ? ` · 참여 요청 ${g.pending_requests}` : ''}</small></span><span class="dm-right">›</span></button>`).join('')
         : emptyCard({ img: '/ui/group-badge-ribbon.webp', sm: true, title: '아직 들어간 모임이 없어요', sub: '친한 친구들과 모임을 만들면 💬 단체방이 자동으로 생겨요 🎀<br/>친구가 보낸 모임 초대는 위 💌 칸에 와요' })}
@@ -127,7 +127,7 @@ export class PeopleApp {
       if (ok || no) {
         const r = await this.api.groupInviteRespond(ok || no, !!ok);
         if (r?.error) return this.toast(errText(r.error));
-        this.toast(ok ? '🎀 모임에 들어갔어요! 단체방이 열렸어요' : '초대를 거절했어요 (상대에게 알림은 가지 않아요)');
+        this.toast(ok ? '모임에 들어갔어요! 단체방이 열렸어요' : '초대를 거절했어요 (상대에게 알림은 가지 않아요)');
         this.phone.refreshBadges();
         return this.renderRoot();
       }
@@ -198,8 +198,8 @@ export class PeopleApp {
         ? ''
         : emptyCard({ img: '/icons/ui-friends.webp', sm: true, title: '아직 친구가 없어요', sub: on('friendInvite') ? '위 [💌 친구 초대하기]로 링크를 보내거나<br/>닉네임으로 찾아 친구 신청을 해 봐요 💗' : '닉네임으로 찾아 친구 신청을 해 봐요 💗<br/>방에 놀러 가서 프로필 카드로 신청해도 돼요', btns: [{ a: 'f-find', label: '🔎 닉네임으로 찾기' }] });
       html += sorted.length
-        ? sorted.map((f) => f.official ? `<div class="dm-row official"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${faceImg(f.uid)}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${esc(f.nick)} <i class="off-badge">공식 ✔</i> <small>📌</small></b><small>개선사항·문의사항은 DM으로 알려 주세요 💌</small></span>
-          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기"><img class="pp-ic" src="/icons/ui-dm.webp" alt="DM" draggable="false"></button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경"><img class="pp-ic" src="/icons/ui-visit.webp" alt="방" draggable="false"></button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${faceImg(f.uid)}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${f.online ? '<i class="pp-on"></i>' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '💞 친구'}${this.isToss(f.uid) ? ' · 📵 토스 앱' : ''}</small></span>
+        ? sorted.map((f) => f.official ? `<div class="dm-row official"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${faceImg(f.uid)}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${esc(f.nick)} <i class="off-badge">공식</i> <img class="gp-bi" src="/icons/ui-pin.webp" alt="고정" draggable="false"></b><small>개선사항·문의사항은 DM으로 알려 주세요</small></span>
+          <span class="pp-acts">${on('dm') ? `<button data-dm="${esc(f.uid)}" title="문의하기"><img class="pp-ic" src="/icons/ui-dm.webp" alt="DM" draggable="false"></button>` : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="방 구경"><img class="pp-ic" src="/icons/ui-visit.webp" alt="방" draggable="false"></button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>` : `<div class="dm-row"><span class="dm-av" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="프로필">${faceImg(f.uid)}</span><span class="dm-mid" data-prof="${esc(f.uid)}" data-nick="${esc(f.nick)}"><b>${f.online ? '<i class="pp-on"></i>' : ''}${esc(f.nick)}</b><small>${f.online ? '접속 중' : '친구'}${this.isToss(f.uid) ? ' · 토스 앱' : ''}</small></span>
           <span class="pp-acts">${on('dm') ? (this.isToss(f.uid) ? `<button class="no-dm" data-nodm="1" title="토스 앱이라 DM을 못 받아요"><img class="pp-ic" src="/icons/ui-dm.webp" alt="DM" draggable="false"></button>` : `<button data-dm="${esc(f.uid)}" title="DM"><img class="pp-ic" src="/icons/ui-dm.webp" alt="DM" draggable="false"></button>`) : ''}<button data-visit="${esc(f.uid)}" data-nick="${esc(f.nick)}" title="놀러 가기"><img class="pp-ic" src="/icons/ui-visit.webp" alt="방" draggable="false"></button><button data-more="${esc(f.uid)}" title="더 보기">⋯</button></span></div>`).join('')
         : '';
       html += '<div class="off-show-slot"></div>';
@@ -467,7 +467,7 @@ export class PeopleApp {
           <span class="pp-acts"><button class="main" data-rq-ok="${esc(r.uid)}">수락</button><button data-rq-no="${esc(r.uid)}">거절</button></span></div>`).join('')}` : ''}
         <div class="gp-sec">👥 멤버</div>
         <div class="pp-members">${ms.map((m) => `<button class="dm-row" data-m="${esc(m.uid)}"><span class="dm-av">${faceImg(m.uid)}</span>
-          <span class="dm-mid"><b>${esc(m.nick)}${m.me ? ' <small>(나)</small>' : ''} ${m.role === 'owner' ? '👑' : ''}</b><small>${m.is_friend ? '💞 친구' : '🎀 모임 멤버'}</small></span></button>`).join('')}</div>
+          <span class="dm-mid"><b>${esc(m.nick)}${m.me ? ' <small>(나)</small>' : ''} ${m.role === 'owner' ? '👑' : ''}</b><small>${m.is_friend ? '친구' : '모임 멤버'}</small></span></button>`).join('')}</div>
         <button class="gp-wide soft danger" data-a="leave">🚪 모임 나가기</button>
         ${owner ? '<button class="gp-wide soft danger" data-a="delete">🗑️ 모임 없애기</button>' : ''}
         <p class="gp-note">모임을 나가면 단체방에서도 나가요. 다른 멤버에게 알림은 가지 않아요.</p></div>`;
@@ -599,7 +599,7 @@ export class PeopleApp {
     if (this.api.platformsOf) this.plat = { ...(this.plat || {}), ...((await this.api.platformsOf(list.map((f) => f.uid))) || {}) };
     if (this.screen !== s) return;
     s.innerHTML = `${head('💌 친구 초대')}<div class="pp-form">
-      <p class="gp-note">💞 친구만 바로 초대할 수 있어요 · 남은 자리 ${room}명 · 초대받은 사람이 수락하면 들어와요</p>
+      <p class="gp-note">친구만 바로 초대할 수 있어요 · 남은 자리 ${room}명 · 초대받은 사람이 수락하면 들어와요</p>
       <div class="pp-checks">${list.length ? list.map((f) => `<label class="dm-row${this.isToss(f.uid) ? ' is-hidden' : ''}"><span class="dm-av">${faceImg(f.uid)}</span><span class="dm-mid"><b>${esc(f.nick)}</b>${this.isToss(f.uid) ? '<small>📵 토스 앱이라 모임에 들어올 수 없어요</small>' : ''}</span><input type="checkbox" value="${esc(f.uid)}" ${this.isToss(f.uid) ? 'disabled' : ''} /></label>`).join('')
         : '<div class="gp-empty">초대할 수 있는 친구가 없어요</div>'}</div>
       <button class="gp-wide main" data-a="send" ${list.length ? '' : 'disabled'}>초대 보내기</button></div>`;

@@ -81,9 +81,9 @@ export function checkText(t) {
 export const previewText = (last) => {
   if (!last) return '';
   const pre = last.from_me ? '나: ' : '';
-  if (last.kind === 'photo') return pre + '📷 사진을 보냈어요';
-  if (last.kind === 'roomshot') return pre + '📸 방 사진을 보냈어요';
-  if (last.kind === 'sticker') return pre + '😊 스티커를 보냈어요';
+  if (last.kind === 'photo') return pre + '사진을 보냈어요';
+  if (last.kind === 'roomshot') return pre + '방 사진을 보냈어요';
+  if (last.kind === 'sticker') return pre + '스티커를 보냈어요';
   if (last.kind === 'unsent') return '보내기를 취소했어요';
   return pre + (last.preview || '');
 };

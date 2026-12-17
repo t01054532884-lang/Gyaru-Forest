@@ -100,7 +100,7 @@ export class DmApp {
     const pick = arg.pickFor; // 사진첩에서 '💬 DM으로 보내기'
     const s = this.screen;
     s.innerHTML = `${head(pick ? '📸 누구에게 보낼까요?' : '💬 DM', { right: pick ? '' : `${this.meOfficial ? '<button class="gp-ib" data-a="inbox" title="💌 문의함 (운영자)">💌<i class="dm-inbox-dot hidden"></i></button>' : ''}<button class="gp-ib" data-a="settings" title="DM 설정"><img class="gp-ib-ic" src="/icons/ui-settings.webp" alt="설정" draggable="false"></button><button class="gp-ib" data-a="new" title="새 대화"><span class="gp-ib-new">＋</span></button>` })}
-      <div class="gp-search"><input type="search" placeholder="🔍 검색" value="${esc(this.query)}" maxlength="12" /></div>
+      <div class="gp-search"><input type="search" placeholder="검색" value="${esc(this.query)}" maxlength="12" /></div>
       <div class="dm-list"><div class="gp-empty">불러오는 중…</div></div>`;
     s.querySelector('[data-a=settings]')?.addEventListener('click', () => this.phone.push('dm', { settings: true }));
     s.querySelector('[data-a=inbox]')?.addEventListener('click', () => openOfficialInbox(this));
@@ -150,16 +150,16 @@ export class DmApp {
     shown.sort((a, b) => b.pinned - a.pinned || at(b) - at(a));
     const row = (t) => `<button class="dm-row${t.unread ? ' unread' : ''}${t.hidden ? ' is-hidden' : ''}" data-t="${esc(t.id)}">
       <span class="dm-av${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${avOf(t)}</span>
-      <span class="dm-mid"><b>${t.pinned ? '<img class="gp-bi" src="/icons/ui-pin.webp" alt="고정" draggable="false">' : ''}${esc(t.title)}${this.isOfficial(t.other?.uid) ? ' <i class="off-badge">공식 ✔</i>' : ''}${t.kind === 'group' ? ` <small>${t.group?.member_count || ''}</small>` : ''}</b>
+      <span class="dm-mid"><b>${t.pinned ? '<img class="gp-bi" src="/icons/ui-pin.webp" alt="고정" draggable="false">' : ''}${esc(t.title)}${this.isOfficial(t.other?.uid) ? ' <i class="off-badge">공식</i>' : ''}${t.kind === 'group' ? ` <small>${t.group?.member_count || ''}</small>` : ''}</b>
         <small>${t.readonly_reason ? '읽기만 할 수 있어요 · ' : ''}${esc(previewText(t.last))}</small></span>
       <span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small>${t.unread ? `<i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i>` : ''}</span></button>`;
     el.innerHTML = shown.length
       ? shown.map(row).join('')
       : q
         ? '<div class="gp-empty">찾는 대화가 없어요</div>'
-        : emptyCard({ img: '/icons/ui-dm.webp', title: '아직 대화가 없어요 💌', sub: '친구나 같은 모임 멤버에게 먼저 말 걸어 봐요', btns: pick ? [] : [{ a: 'new', label: '✏️ 새 대화 시작하기', main: true }, { a: 'go-friends', label: '👭 친구 만들러 가기' }] });
-    if (hidden.length && !q && !pick) el.insertAdjacentHTML('beforeend', `<button class="dm-hidden-toggle" data-a="toggle-hidden">${this.showHidden ? '숨긴 대화 접기' : `🙈 숨긴 대화 ${hidden.length}개 보기`}</button>`);
-    if (!pick) el.insertAdjacentHTML('beforeend', '<p class="gp-note">💡 DM은 💞 친구와 같은 🎀 모임 멤버끼리만 할 수 있어요. 대화를 꾹 누르면 고정·숨기기</p>');
+        : emptyCard({ img: '/icons/ui-dm.webp', title: '아직 대화가 없어요', sub: '친구나 같은 모임 멤버에게 먼저 말 걸어 봐요', btns: pick ? [] : [{ a: 'new', label: '새 대화 시작하기', main: true }, { a: 'go-friends', label: '친구 만들러 가기' }] });
+    if (hidden.length && !q && !pick) el.insertAdjacentHTML('beforeend', `<button class="dm-hidden-toggle" data-a="toggle-hidden">${this.showHidden ? '숨긴 대화 접기' : `숨긴 대화 ${hidden.length}개 보기`}</button>`);
+    if (!pick) el.insertAdjacentHTML('beforeend', '<p class="gp-note"><img class="gp-bi" src="/icons/ui-tip.webp" alt="" draggable="false">DM은 친구와 같은 모임 멤버끼리만 할 수 있어요. 대화를 꾹 누르면 고정·숨기기</p>');
   }
   rowMenu(id) {
     const t = this.threads?.find((x) => x.id === id);
@@ -167,8 +167,8 @@ export class DmApp {
     sheet(this.host, {
       title: t.title,
       items: [
-        { label: t.pinned ? '📌 고정 풀기' : '📌 맨 위에 고정', fn: () => this.api.setFlags(id, { pinned: !t.pinned }) },
-        { label: t.hidden ? '👀 다시 보이기' : '🙈 대화 숨기기 (새 메시지가 오면 다시 보여요)', fn: () => this.api.setFlags(id, { hidden: !t.hidden }) },
+        { label: t.pinned ? '고정 풀기' : '맨 위에 고정', fn: () => this.api.setFlags(id, { pinned: !t.pinned }) },
+        { label: t.hidden ? '다시 보이기' : '대화 숨기기 (새 메시지가 오면 다시 보여요)', fn: () => this.api.setFlags(id, { hidden: !t.hidden }) },
       ],
     });
   }
@@ -179,11 +179,11 @@ export class DmApp {
     s.innerHTML = `${head('✏️ 새 대화')}<div class="dm-list"><div class="gp-empty">불러오는 중…</div></div>`;
     const [friends, groups, blocks] = await Promise.all([this.api.friends(), on('groupChat') ? this.api.groupsMine() : [], this.api.blocks()]);
     const people = new Map();
-    for (const f of friends || []) people.set(f.uid, { ...f, tag: f.official ? '개선사항·문의는 여기로 💌' : '💞 친구' }); // 공식 갸루는 맨 앞(서버 순서)
+    for (const f of friends || []) people.set(f.uid, { ...f, tag: f.official ? '개선사항·문의는 여기로' : '친구' }); // 공식 갸루는 맨 앞(서버 순서)
     if (Array.isArray(groups))
       for (const g of groups) {
         const ms = await this.api.groupMembers(g.id);
-        if (Array.isArray(ms)) for (const m of ms) if (!m.me && m.uid !== this.api.me && !people.has(m.uid)) people.set(m.uid, { uid: m.uid, nick: m.nick, emoji: m.emoji, tag: `🎀 ${g.name}` });
+        if (Array.isArray(ms)) for (const m of ms) if (!m.me && m.uid !== this.api.me && !people.has(m.uid)) people.set(m.uid, { uid: m.uid, nick: m.nick, emoji: m.emoji, tag: `모임 · ${g.name}` });
       }
     for (const b of blocks || []) people.delete(b);
     // 📵 토스 앱 친구는 흐리게 (schema-28)
@@ -192,12 +192,12 @@ export class DmApp {
     const el = s.querySelector('.dm-list');
     if (!el) return;
     const groupRows = Array.isArray(groups) && groups.length
-      ? `<div class="gp-sec">🎀 모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
+      ? `<div class="gp-sec"><img class="gp-bi" src="/icons/ui-tab-groups.webp" alt="" draggable="false">모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
       : '';
     const noFriend = ![...people.values()].some((p) => !p.official); // 공식 갸루만 있으면 '친구 없음' 카드도 같이
-    el.innerHTML = `<div class="gp-sec">💞 친구 · 같은 모임 멤버</div>${people.size
-      ? [...people.values()].map((p) => `<button class="dm-row${p.official ? ' official' : ''}${plat[p.uid] === 'toss' ? ' is-hidden' : ''}" data-u="${esc(p.uid)}" ${plat[p.uid] === 'toss' ? 'data-nodm="1"' : ''}><span class="dm-av">${faceImg(p.uid)}</span><span class="dm-mid"><b>${esc(p.nick)}${p.official ? ' <i class="off-badge">공식 ✔</i>' : ''}</b><small>${esc(p.tag)}${plat[p.uid] === 'toss' ? ' · 📵 토스 앱이라 DM을 못 받아요' : ''}</small></span></button>`).join('')
-      : ''}${noFriend && !groupRows ? emptyCard({ img: '/icons/ui-friends.webp', title: '아직 DM할 친구가 없어요', sub: 'DM은 💞 친구와 같은 🎀 모임 멤버끼리만 할 수 있어요', btns: [{ a: 'go-friends', label: '💌 친구 초대하러 가기', main: true }] }) : ''}${groupRows}`;
+    el.innerHTML = `<div class="gp-sec"><img class="gp-bi" src="/icons/ui-tab-friends.webp" alt="" draggable="false">친구 · 같은 모임 멤버</div>${people.size
+      ? [...people.values()].map((p) => `<button class="dm-row${p.official ? ' official' : ''}${plat[p.uid] === 'toss' ? ' is-hidden' : ''}" data-u="${esc(p.uid)}" ${plat[p.uid] === 'toss' ? 'data-nodm="1"' : ''}><span class="dm-av">${faceImg(p.uid)}</span><span class="dm-mid"><b>${esc(p.nick)}${p.official ? ' <i class="off-badge">공식</i>' : ''}</b><small>${esc(p.tag)}${plat[p.uid] === 'toss' ? ' · 토스 앱이라 DM을 못 받아요' : ''}</small></span></button>`).join('')
+      : ''}${noFriend && !groupRows ? emptyCard({ img: '/icons/ui-friends.webp', title: '아직 DM할 친구가 없어요', sub: 'DM은 친구와 같은 모임 멤버끼리만 할 수 있어요', btns: [{ a: 'go-friends', label: '친구 초대하러 가기', main: true }] }) : ''}${groupRows}`;
     el.onclick = async (e) => {
       const th = e.target.closest('[data-th]')?.dataset.th;
       if (th) return this.phone.push('dm', { thread: th });
@@ -277,7 +277,7 @@ export class DmApp {
     await this.loadOfficial();
     if (this.openThread !== id) return;
     t.official = t.kind === 'pair' && this.isOfficial(t.other?.uid);
-    const sub = t.kind === 'group' ? `<small>${t.group?.member_count || ''}명</small>` : t.official ? '<i class="off-badge">공식 ✔</i>' : '';
+    const sub = t.kind === 'group' ? `<small>${t.group?.member_count || ''}명</small>` : t.official ? '<i class="off-badge">공식</i>' : '';
     s.querySelector('.gp-head').outerHTML = head(`<span class="dm-av sm${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${avOf(t)}</span> ${esc(t.title)} ${sub}`, { right: '<button class="gp-ib" data-a="menu" title="더 보기">⋯</button>' });
     s.querySelector('[data-a=menu]').onclick = () => this.threadMenu();
     if (t.kind === 'pair' && t.other) {
@@ -411,7 +411,7 @@ export class DmApp {
     if (this.more) html += '<div class="dm-more">위로 올리면 지난 대화</div>';
     // 🎀 공식 갸루 방: 맨 위 고정 안내 (화면 카드 — 서버 메시지 아님)
     if (this.t.official && !this.more)
-      html += `<div class="dm-official-intro"><span class="dm-av sm">${this.t.other?.uid ? faceImg(this.t.other.uid) : '🎀'}</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식 ✔</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야 💗 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 ⚡ 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">👗 에리카 코디 보기</button></div></div>`;
+      html += `<div class="dm-official-intro"><span class="dm-av sm">${this.t.other?.uid ? faceImg(this.t.other.uid) : '🎀'}</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야 💗 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 ⚡ 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">👗 에리카 코디 보기</button></div></div>`;
     let lastDay = '', prevFrom = null;
     // 읽음: 내 마지막 메시지 아래 한 번만
     const myLast = [...this.msgs].reverse().find((x) => x.from === me && x.kind !== 'system');
@@ -496,7 +496,7 @@ export class DmApp {
     const items = [];
     if (t.kind === 'pair') {
       items.push({ label: `🏠 ${t.title}의 룸 놀러 가기`, fn: () => this.visit(t.other.uid, t.other.nick) });
-      items.push({ label: t.pinned ? '📌 고정 풀기' : '📌 맨 위에 고정', fn: async () => { await this.api.setFlags(t.id, { pinned: !t.pinned }); t.pinned = !t.pinned; } });
+      items.push({ label: t.pinned ? '고정 풀기' : '맨 위에 고정', fn: async () => { await this.api.setFlags(t.id, { pinned: !t.pinned }); t.pinned = !t.pinned; } });
       items.push({ label: '🙈 대화 숨기기', fn: async () => { await this.api.setFlags(t.id, { hidden: true }); this.phone.back(); } });
       if (!t.official) {
         items.push({ label: '🚨 신고하기', cls: 'danger', fn: () => this.reportFlow(this.lastOf(t.other.uid)?.seq, t.other) });
@@ -504,7 +504,7 @@ export class DmApp {
       }
     } else {
       items.push({ label: '👥 멤버·모임 정보', fn: () => this.phone.go('people', { group: t.group?.id }) });
-      items.push({ label: t.pinned ? '📌 고정 풀기' : '📌 맨 위에 고정', fn: async () => { await this.api.setFlags(t.id, { pinned: !t.pinned }); t.pinned = !t.pinned; } });
+      items.push({ label: t.pinned ? '고정 풀기' : '맨 위에 고정', fn: async () => { await this.api.setFlags(t.id, { pinned: !t.pinned }); t.pinned = !t.pinned; } });
       items.push({ label: '🙈 대화 숨기기', fn: async () => { await this.api.setFlags(t.id, { hidden: true }); this.phone.back(); } });
     }
     sheet(this.host, { title: t.title, items });
@@ -600,7 +600,7 @@ export class DmApp {
         <button type="button" class="dm-plus" data-a="plus" title="더 보내기">＋</button>
         <button type="button" data-a="shot" title="내 방 사진"><img class="gp-bi" src="/icons/ui-photo.webp" alt="방 사진" draggable="false"></button>
         ${on('dm_photo') ? '<button type="button" data-a="photo" title="내 폰 사진"><img class="gp-bi" src="/icons/ui-camera.webp" alt="폰 사진" draggable="false"></button>' : ''}
-        <button type="button" data-a="sticker" title="스티커">😊</button>
+        <button type="button" data-a="sticker" title="스티커"><img class="gp-bi" src="/icons/ui-sticker.webp" alt="" draggable="false"></button>
         <textarea rows="1" maxlength="${MAX_TEXT}" placeholder="메시지…" enterkeyhint="send"></textarea>
         <button class="dm-send" title="보내기">↑</button>
         <span class="dm-count"></span>
@@ -660,7 +660,7 @@ export class DmApp {
     tr.classList.toggle('hidden', !kind);
     if (!kind) return;
     if (kind === 'more') {
-      tr.innerHTML = `<div class="dm-more-row"><button data-k="shot">📸<small>내 방 사진</small></button>${on('dm_photo') ? '<button data-k="photo">📷<small>내 폰 사진</small></button>' : ''}<button data-k="sticker">😊<small>스티커</small></button></div>`;
+      tr.innerHTML = `<div class="dm-more-row"><button data-k="shot"><img class="gp-mi" src="/icons/ui-photo.webp" alt="" draggable="false"><small>내 방 사진</small></button>${on('dm_photo') ? '<button data-k="photo"><img class="gp-mi" src="/icons/ui-camera.webp" alt="" draggable="false"><small>내 폰 사진</small></button>' : ''}<button data-k="sticker"><img class="gp-mi" src="/icons/ui-sticker.webp" alt="" draggable="false"><small>스티커</small></button></div>`;
       tr.onclick = (e) => {
         const k = e.target.closest('[data-k]')?.dataset.k;
         if (k === 'photo') this.photoNotice().then((ok) => ok && this.pickPhone());
