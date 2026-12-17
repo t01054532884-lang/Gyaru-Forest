@@ -42,6 +42,7 @@ import { READY } from './tutorial.js';
 import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus } from './eco.js';
 import { initAds } from './ads.js';
 import { initAdReward, offerDaily2x, refreshAdCounts } from './adReward.js';
+import { initAttendance7 } from './attendance7.js';
 import { loadServerFeatures } from './features.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { MenuBar } from './menubar.js';
@@ -742,7 +743,7 @@ const game = {
     const t0 = Date.now();
     const wait = () => {
       if (game.photo?.el) game.photo.close(); // 저장은 이미 끝남 (onSaved → 여기)
-      if (game.mode === 'play' && !document.body.classList.contains('photo-open')) return show();
+      if (game.mode === 'play' && !document.body.classList.contains('photo-open')) return game.graduationGift(show); // 🎁 졸업 선물 먼저 (받았거나 서버 준비 전이면 바로 축하 창) — 2팀 ④ 모모 연출이 오면 그쪽으로
       if (Date.now() - t0 > 10 * 60 * 1000) return game.toast('🎉 다 했어 ✨ 이제 하고 싶은 거 골라서 해 봐! (✨ 처음 해 보기)');
       setTimeout(wait, 400); // 꾸미기·옷장 등은 닫을 때까지 (닫으면 바로 축하 창)
     };
@@ -1254,6 +1255,8 @@ game.nickUI = new NickUI(game);
 game.serverOn = SERVER_ON; // 서버 설정이 있는 빌드 (test·공개). 없으면 완전 혼자 하기
 game.makeupPanel = new MakeupPanel(game);
 initAds().then(() => initAdReward(game)); // 📺 보상형 광고 (기획 44) — 광고 없는 판은 버튼 안 보임
+game.resyncEconomy = () => syncEconomy(); // 📅🎁 출석판·졸업 선물 받은 뒤 코인·옷·방 소품을 서버 값으로
+initAttendance7(game, { tutDone: () => state.tut >= TUT_DONE }); // 📅 7일 출석판 · 🎁 졸업 선물 (기획 45, schema-59 전엔 안 뜸)
 game.nailShop = new NailShop();
 game.clothShop = new ClothShop();
 game.fancyShop = new FancyShop();
@@ -1472,6 +1475,7 @@ function attachRoomNet(n) {
   syncEconomy();
   syncWishes();
   refreshAdCounts(); // 📺 서버에 광고 함수(schema-58)가 있을 때만 광고 버튼 보임
+  game.checkAttendance7(); // 📅 그날 처음이면 출석판 (튜토리얼·다른 창이 끝난 뒤)
   syncMakeupUnlocks();
   // 방 주인이 꾸미기를 저장하면 방 안 사람들은 다시 불러오기
   n.on('room-updated', async () => {
