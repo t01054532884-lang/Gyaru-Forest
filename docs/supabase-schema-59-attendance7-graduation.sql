@@ -19,7 +19,10 @@
 --
 -- 확인한 사실 (1팀)
 --   · 🌱 씨앗은 서버에 '가진 개수'가 없어요(심을 때 💰로 삼, 데이지 4💰) → 표의 '🌱 씨앗 5' 자리는 '🧪 영양제 1'(재료)로 바꿨어요 — 💰 합계는 확정값 그대로(750 · 600)
---   · 7일째 옷은 표에 "cloth": "season" → 'att7_cloth'(날짜별 옷)에서 고름 · 날짜 창은 GYARU_XMAS(12/20~2/28)와 같음 · 무늬 옷(pattern)은 schema-60(무늬) 뒤에 화면에 무늬로 보임
+--   · 7일째 옷은 표 칸 안에서 날짜로 고름 (관리자팀 12/18 제안): "cloth" = 산타 미니, "cloth_after": {"from": "2027-03-01", "cloth": 호피 플리츠}
+--     → 3/1 에 표를 안 바꿔도 됨 · 내년 크리스마스 재판매는 미정이라 해마다 돌지 않게 날짜를 박음 · 무늬 옷(pattern)은 schema-60(무늬) 뒤에 화면에 무늬로 보임
+--   · 4일째 소품: 기획의 플라워 쿠션(FUR_Cushion_Flower_A)은 2D 그림이 없어 팬시숍에도 없음 → 같은 값(80)의 보석함 PROP_JewelryBox_A 로
+--   · catalog 에 없는 옷 id 는 주지 않음 → 대신 owned_coins 💰 (산타 미니는 46번 그림·catalog 등록과 같이 적용 — 관리자팀)
 --   · 신입 세트 색: 호피 티 = 무늬 고정(#ffffff 로 저장, 상점과 같음) · 플리츠 미니 = 핫핑크 #ff3d9a · 하트 티아라 = 실버 #cfd3dc (schema-53 cloth_colors 안의 색)
 --   · if 조건 안에 case 를 쓸 땐 (case … end) 괄호 (schema-58 교훈)
 
@@ -31,10 +34,12 @@ insert into public.catalog_meta (key, value) values ('att7_table', '{
     {"coins": 100},
     {"boosts": 2},
     {"coins": 150},
-    {"room": {"FUR_Cushion_Flower_A": 1}},
+    {"room": {"PROP_JewelryBox_A": 1}},
     {"coins": 200},
     {"boosts": 2},
-    {"coins": 300, "cloth": "season"}
+    {"coins": 300,
+     "cloth": {"id": "xmas_black_santa", "color": "#ffffff", "owned_coins": 260},
+     "cloth_after": {"from": "2027-03-01", "cloth": {"id": "pleats", "color": "#ffffff", "pattern": "leopard", "owned_coins": 260}}}
   ],
   "base": [
     {"coins": 80},
@@ -45,14 +50,6 @@ insert into public.catalog_meta (key, value) values ('att7_table', '{
     {"boosts": 2},
     {"coins": 300}
   ]
-}'::jsonb)
-on conflict (key) do nothing;
-
--- 7일째 옷 (첫 바퀴) — 날짜 창 안(크리스마스) / 밖 · 이미 가졌으면 owned_coins
-insert into public.catalog_meta (key, value) values ('att7_cloth', '{
-  "xmas_from": "12-20", "xmas_to": "02-28",
-  "xmas": {"id": "xmas_black_santa", "color": "#ffffff", "owned_coins": 260},
-  "after": {"id": "pleats", "color": "#ffffff", "pattern": "leopard", "owned_coins": 260}
 }'::jsonb)
 on conflict (key) do nothing;
 
@@ -92,7 +89,12 @@ begin
     cid := rw->'cloth'->>'id';
     col := eco_color(rw->'cloth'->>'color', '#ffffff');
     pat := nullif(rw->'cloth'->>'pattern', ''); -- 🐆 무늬 옷 (46번: {uid, id, color, pattern})
-    if exists (select 1 from jsonb_array_elements(r.items) e where e->>'id' = cid
+    if not exists (select 1 from catalog ct where ct.sku = 'cloth:' || cid) then
+      -- 아직 상점(catalog)에 없는 옷 → 옷은 안 주고 owned_coins 💰 (모르는 옷이 가방에 생기지 않게)
+      price := coalesce((rw->'cloth'->>'owned_coins')::int, 0);
+      c := c + price;
+      res := res || jsonb_build_object('cloth_coins', price, 'cloth_missing', cid);
+    elsif exists (select 1 from jsonb_array_elements(r.items) e where e->>'id' = cid
                and (pat is not null or lower(coalesce(e->>'color', '#ffffff')) = lower(col))
                and coalesce(e->>'pattern', '') = coalesce(pat, '')) then
       price := (rw->'cloth'->>'owned_coins')::int; -- 대신 줄 💰 (없으면 상점 값)
@@ -116,7 +118,7 @@ revoke execute on function public.reward_grant(uuid, jsonb, text) from public, a
 create or replace function public.claim_attendance7() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r player_economy; today date := kst_today(); d integer; rnd integer; tbl jsonb; rw jsonb; got jsonb; nd integer; nr integer;
-        sc jsonb; md text; in_xmas boolean;
+        after_from date;
 begin
   r := eco_row();
   perform 1 from player_economy where user_id = auth.uid() for update;
@@ -130,14 +132,13 @@ begin
   if tbl is null then return jsonb_build_object('error', 'not_ready'); end if;
   rw := (case when rnd = 1 then tbl->'new' else tbl->'base' end)->d; -- d = 이번에 찍을 칸(0~6)
   if rw is null then return jsonb_build_object('error', 'not_ready'); end if;
-  -- 👗 7일째 옷 = 날짜별 (크리스마스 창은 해를 넘어감: 12-20 ~ 다음 해 02-28)
-  if rw->>'cloth' = 'season' then
-    select value into sc from catalog_meta where key = 'att7_cloth';
-    md := to_char(today, 'MM-DD');
-    in_xmas := md >= coalesce(sc->>'xmas_from', '12-20') or md <= coalesce(sc->>'xmas_to', '02-28');
-    if in_xmas then rw := rw || jsonb_build_object('cloth', sc->'xmas');
-    else rw := rw || jsonb_build_object('cloth', sc->'after');
+  -- 👗 7일째 옷 = 날짜별: today >= cloth_after.from 이면 그 옷 (2027-03-01 부터 호피 플리츠)
+  if jsonb_typeof(rw->'cloth_after') = 'object' then
+    after_from := nullif(rw->'cloth_after'->>'from', '')::date;
+    if after_from is not null and today >= after_from then
+      rw := rw || jsonb_build_object('cloth', rw->'cloth_after'->'cloth');
     end if;
+    rw := rw - 'cloth_after';
   end if;
   got := reward_grant(auth.uid(), rw, 'att7:' || rnd || ':' || (d + 1));
   if got ? 'error' then return got; end if;
