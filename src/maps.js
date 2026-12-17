@@ -10,6 +10,7 @@ import { createNPC, SORA } from './npcs.js';
 import { STAR, FISHING } from './items.js';
 import { isWinter, winterArt, lightStringArt } from './winter.js';
 import { isGyaruXmas } from './gyaruXmas.js';
+import { addCenterProps } from './centerNpc.js'; // 기획 47번 상점 부스 · 출석 게시판 (스위치 centerNpc)
 import { addShibuya, signpostArt } from './shibuya.js';
 import { gi } from './icons.js';
 import { natureProp, isCityVillage } from './world.js'; // 🌲 14번 ⑥ 소나무 그림 // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
@@ -249,6 +250,7 @@ export function plazaMap(root, world, npcs) {
   const F = CITY ? [world.fountain.x, world.fountain.z] : [0, 0]; // 분수 광장 가운데
   // 🏙️ 시부야 마을 (그림 13번 S-1~6): GAL TOWER · 전광판 · 모모 동상 · 스티커 사진 부스 · 잡지 가판대 · 네온 간판
   const shibuya = addShibuya(m, root, { addTarget, colliders: m.colliders, city: CITY });
+  if (CITY) addCenterProps(m, root, F);
   m.update = (t, dt) => {
     world.update(t, dt);
     shibuya.update(t, dt);

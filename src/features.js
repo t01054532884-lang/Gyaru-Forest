@@ -22,6 +22,7 @@ const BASE = {
   appleLogin: false, // Apple 로그인 — App Store 출시 필수(4.8), Apple 개발자 키를 넣은 뒤 켬
   friendInvite: true, // 💌 친구 초대 링크 공유 (schema-20)
   tossNoDm: false, // 📵 토스 판 친구에게 DM·모임 초대 막기 (schema-28) — 12/8 토스도 DM 켜면서 끔 (서버 막기는 schema-30에서 풂)
+  centerNpc: false, // 기획 47번 광장 갸루 상점 부스·벨라 + 출석 게시판·하나 (2팀 centerNpc.js) — 시트 확인 뒤 관리자팀이 켬
   storyShare: true, // 📸 방 사진 → 스토리로 공유 (스토리 서버 schema-18, 룸 스토리는 1차)
 };
 const FLAVORS = {

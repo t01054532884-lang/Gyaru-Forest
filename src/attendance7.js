@@ -202,7 +202,15 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
       b.remove();
       el.querySelector('[data-a="close"]').textContent = '고마워요';
       game.changed?.();
+      game.refreshAttendBubble?.();
     };
+  };
+
+  // 47번 하나 머리 위 도장 말풍선: 오늘 아직이면 true (온라인 · 서버 준비됐을 때만)
+  game.attendTodo = async () => {
+    if (!isOnline(game) || ready === false) return false;
+    const st = await call('attendance7_state').catch(() => null);
+    return !!st && !st.error && !st.today_done;
   };
 
   // 자동: 그날 처음 한 번 (튜토리얼 중·다른 창 열림·대화 중이면 끝날 때까지 기다림)

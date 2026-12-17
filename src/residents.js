@@ -10,6 +10,8 @@ import { isWinter } from './winter.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { TUT_DONE } from './tutorial.js';
 import { isOnline } from './eco.js';
+import { on } from './features.js';
+import { CENTER_NPCS, centerTalk, initCenterNpcs } from './centerNpc.js'; // 기획 47번 벨라·하나
 
 const MK = {
   hime: { lens: '#8a5a9a', shadow: 'deep', shadowColor: '#9a7ab0', liner: 'gyaru', lashes: 'doll', blush: 'round', blushColor: '#ffb3c6', lip: 'glossy', lipColor: '#d0607a', glitter: 'on', sticker: 'star' },
@@ -42,12 +44,16 @@ const TIPS = [
   '폰 → 공식 갸루 앱에서 에리카 코디도 볼 수 있어',
 ];
 export const isResident = (def) => !!def?.resident;
-export const residentDefs = () => RESIDENTS.map((r) => ({ ...r, resident: true, tagName: `주민 · ${r.name}`, role: r.style, look: LOOKS[r.key] }));
+export const residentDefs = () => [
+  ...RESIDENTS.map((r) => ({ ...r, resident: true, tagName: `주민 · ${r.name}`, role: r.style, look: LOOKS[r.key] })),
+  ...CENTER_NPCS.map((r) => ({ ...r, resident: true, tagName: r.tag, role: r.style })), // 47번: 스위치 centerNpc 꺼져 있으면 initResidents 가 빼 둠
+];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // 👋 말 걸기 (dialogue.js talkTo → 여기)
 export function residentTalk(npc, game, msg) {
   const r = npc.def;
+  if (r.center) return centerTalk(npc, game); // 47번 벨라(상점) · 하나(출석)
   game.kok?.hide(); // 👆 콕 가이드 말풍선이 대화 창을 가리지 않게
   if (r.greeter && canGraduate(game)) return graduation(game);
   game.ui.dialog(`주민 · ${r.name}`, msg || pick(r.lines), [
@@ -214,13 +220,14 @@ export function initResidents(game, npcs, { me, peers }) {
       for (const n of res) if (v[n.def.key]) buildAvatar(n.group, v[n.def.key]);
     })
     .catch(() => {});
-  const extra = new Set(res.filter((n) => !n.def.greeter && n.def.key !== 'yuna')); // 붐빌 때 쉬는 주민 (치카·리아)
+  const extra = new Set(res.filter((n) => !n.def.greeter && !n.def.center && n.def.key !== 'yuna')); // 붐빌 때 쉬는 주민 (치카·리아)
   // 1초마다: 붐비면(진짜 유저 10명 넘게) 2명만 · 내가 30m 넘게 멀면 안 그림 (폰 가볍게)
-  setInterval(() => {
+  initCenterNpcs(game, res);
+  const step = () => {
     const busy = game.mapId === 'plaza' && peers() >= 10;
     const p = me();
     for (const n of res) {
-      const off = busy && extra.has(n);
+      const off = (busy && extra.has(n)) || (!!n.def.center && !on('centerNpc')); // 47번 센터 NPC 는 스위치 따라
       if (off !== !!n.away) {
         n.away = off; // 쉬는 동안은 NPC 목록에서 빼 둠 (안 눌리고 안 부딪힘 — 레이캐스트는 visible 을 안 봄)
         const i = npcs.indexOf(n);
@@ -229,5 +236,7 @@ export function initResidents(game, npcs, { me, peers }) {
       }
       n.group.visible = !off && Math.hypot(n.group.position.x - p.x, n.group.position.z - p.z) < 30;
     }
-  }, 1000);
+  };
+  step();
+  setInterval(step, 1000);
 }
