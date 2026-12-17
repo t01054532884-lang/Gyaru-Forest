@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>qa-armgap</title><body style="margin:0;background:#97a9dc"><div id=s>…</div><script type=module>
+import {renderDoll} from '/src/paperdoll.js';
+const q=new URLSearchParams(location.search),skin=q.get('skin')||'#8a5533',out=q.get('out');
+const items=[['dress','black_onepiece'],['dress','knit_onepiece'],['dress','lace_babydoll'],['dress','santa_dress'],['dress','slip_dress'],['dress','velvet_party'],['dress','xmas_black_santa'],['top','basic-tee'],['top','cardigan_ribbon'],['top','corset_top'],['top','fur_coat'],['top','fur_collar_jacket'],['top','heart-tee'],['top','jersey'],['top','knit_crop'],['top','lace_blouse'],['top','leopard_tee'],['top','nana-crop'],['top','off_shoulder'],['top','rudolph_knit'],['top','sailor_top'],['top','santa_cape'],['top','santa_crop'],['top','xmas_pink_coat'],['top','xmas_silver_crop'],['top','zip_hoodie']];
+for(const [k,id] of items){for(const s of ['_skin','_fixed','_mask','_erase'])await fetch(`/doll/${k}-${id}${s}.png`,{cache:'reload'})}
+const cv=document.createElement('canvas');cv.width=1024;cv.height=1536;const C=document.createElement('canvas');const cols=4,cw=600,ch=300;C.width=cols*cw;C.height=Math.ceil(items.length/cols)*ch;const g=C.getContext('2d');g.fillStyle='#97a9dc';g.fillRect(0,0,C.width,C.height);
+let i=0;for(const [k,id] of items){const o={skin,hair:'#222',hairStyle:'bob',top:{id:'tee',color:'#fff'},bottom:{id:'skirt',color:'#fff'},shoes:{id:'chunky_sneakers',color:'#fff'}};o[k]={id,color:'#fff'};cv.getContext('2d').clearRect(0,0,1024,1536);await renderDoll(cv,o,{size:'big'});
+const x=(i%cols)*cw,y=Math.floor(i/cols)*ch;g.drawImage(cv,200,720,200,200,x,y,300,300);g.drawImage(cv,624,720,200,200,x+300,y,300,300);g.fillStyle='#000';g.font='bold 18px sans-serif';g.fillText(id,x+6,y+20);i++}
+document.body.appendChild(C);if(out)await fetch('http://127.0.0.1:5299/'+out,{method:'POST',body:C.toDataURL('image/png')});document.getElementById('s').textContent='done';
+</script>
