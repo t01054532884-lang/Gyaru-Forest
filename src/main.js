@@ -705,14 +705,14 @@ const game = {
   },
   objectiveText: () => stepText(state.tut),
   // 튜토리얼 (기획 10번 7번 표): 다음 준비된 단계로, 다 끝나면 "마을에도 가 볼래?"
-  tutAdvance(skipped) {
+  tutAdvance(skipped, lead = '') { // lead: 앞에 붙일 한마디 (토스트를 하나로 — 2팀 토스 360 점검 12/18)
     if (state.tut < 1 || state.tut >= TUT_DONE) return;
     game.kok?.hide(); // 👆 콕 가이드 (③④) 닫기
     state.tut = nextReady(state.tut + 1);
     game.changed();
     if (state.tut >= TUT_DONE) return setTimeout(() => game.tutFinish(), 700);
     setTimeout(() => {
-      game.toast(`${skipped ? '건너뛰었어요' : '잘했어요'} · 다음: ${stepText(state.tut)}`);
+      game.toast(`${lead || (skipped ? '건너뛰었어요' : '잘했어요')} · 다음: ${stepText(state.tut)}`);
       game.tutPrompt();
     }, 600);
   },
@@ -2400,8 +2400,7 @@ function askShareOnce() {
 // 🎁 튜토리얼 ② 선물 3개 — 하나씩 열면 안에 든 것 보여 주기 (시작 지급 세트 그대로, 상자만)
 function openGift(n) {
   if (n >= GIFTS.length) {
-    game.toast('선물 다 열었어! [꾸미기]에서 놓아 봐');
-    return game.tutAdvance();
+    return game.tutAdvance(false, '선물 다 열었어!'); // 토스트 2개가 쌓여 [이동]을 가리던 것 → 하나로
   }
   const [title, inside] = GIFTS[n];
   if (n > 0) return openGiftBox(n, title, inside); // 상자 창의 [🎁 다음 선물]로 바로 이어서 (묻는 창 한 번만)
