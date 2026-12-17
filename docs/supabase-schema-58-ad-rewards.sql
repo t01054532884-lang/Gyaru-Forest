@@ -104,7 +104,7 @@ begin
     return jsonb_build_object('error', 'no_daily');
   end if;
   select count(*) into open_n from ad_rewards a where a.user_id = auth.uid() and a.status = 'started' and a.created_at > now() - interval '5 minutes';
-  if open_n >= case when plat = 'toss' then 1 else 3 end then return jsonb_build_object('error', 'busy'); end if;
+  if open_n >= (case when plat = 'toss' then 1 else 3 end) then return jsonb_build_object('error', 'busy'); end if;
   if plat = 'toss' then
     select max(a.granted_at) into last_at from ad_rewards a where a.user_id = auth.uid() and a.day = today and a.place = ad_start.place and a.status = 'granted';
     if last_at is not null and last_at > now() - interval '60 seconds' then return jsonb_build_object('error', 'wait'); end if;
