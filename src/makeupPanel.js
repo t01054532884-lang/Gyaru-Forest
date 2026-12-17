@@ -9,6 +9,7 @@ import { DrawEditor } from './makeupDraw.js';
 import { setStageDraw } from './dollStage.js';
 import { adButtonHtml } from './adReward.js';
 import { StickerMover } from './stickerMove.js';
+import { GAL_LOOKS } from './galLooks.js'; // 갸루 원탭 룩 4개 (기획 48 5장 · 데이터 3팀)
 
 const UNDO_MAX = 30;
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -33,13 +34,23 @@ function lensChips(sec, v, set, lockOf) {
 }
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+const LOOK_CSS = `
+#makeup .mk-looks{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
+#makeup .mk-looks:empty{display:none}
+#makeup .mk-looks-t{font-size:12px;font-weight:800;color:#c0306e;white-space:nowrap}
+#makeup .mk-look{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;min-height:36px;border-color:#ff9ec4}
+#makeup .mk-look.on{background:#ff4fa0;color:#fff;border-color:#ff4fa0}
+#makeup .mk-look img{width:26px;height:26px;object-fit:contain;border-radius:50%}
+`;
 export class MakeupPanel {
   constructor(game) {
     this.game = game;
+    if (!document.getElementById('mk-look-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'mk-look-css', textContent: LOOK_CSS }));
     this.el = document.getElementById('makeup');
     this.el.innerHTML = `
       <div class="closet-head">💄 세라 메이크업 <span>발라보고 마음에 들면 결제</span></div>
       <div class="mk-ad"></div>
+      <div class="mk-looks"></div>
       <div id="mk-tabs"></div>
       <div id="mk-body"></div>
       <div class="mk-slots"></div>
@@ -56,6 +67,11 @@ export class MakeupPanel {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a) this[a]();
     };
+    // 갸루 원탭 룩: 누르면 무료로 입혀 보기 → [결제] 때 지금 규칙대로 칸마다 값 (룩 자체 값 없음)
+    this.el.querySelector('.mk-looks').onclick = (e) => {
+      const id = e.target.closest('[data-look]')?.dataset.look;
+      if (id) this.applyLook(id);
+    };
     this.el.querySelector('.mk-slots').onclick = (e) => {
       const b = e.target.closest('[data-slot]');
       if (b) this.slot(Number(b.dataset.slot), b.dataset.op);
@@ -71,6 +87,7 @@ export class MakeupPanel {
     this.unlocks = unlocks || new Set();
     this.base = normalizeMakeup(base);
     this.draft = clone(this.base);
+    this.look = null;
     this.undoStack = [];
     this.comparing = false;
     this.drawMode = false; // 🖌️ 열 때는 일반 설정부터
@@ -98,6 +115,7 @@ export class MakeupPanel {
       if (this.undoStack.length > UNDO_MAX) this.undoStack.shift();
     }
     fn(this.draft[this.tab]);
+    this.look = null; // 손으로 바꾸면 룩 표시 끔
     this.comparing = false;
     this.preview();
     if (rerender) this.render();
@@ -163,6 +181,27 @@ export class MakeupPanel {
     this.cb.onDone?.(out, used, total);
   }
 
+  applyLook(id) {
+    const look = GAL_LOOKS.find((l) => l.id === id);
+    if (!look) return;
+    this.undoStack.push(clone(this.draft));
+    if (this.undoStack.length > UNDO_MAX) this.undoStack.shift();
+    const next = clone(this.draft);
+    for (const [cat, v] of Object.entries(look.makeup)) next[cat] = { ...(BARE_MAKEUP[cat] || {}), ...v };
+    this.draft = normalizeMakeup(next);
+    this.look = id;
+    this.comparing = false;
+    this.preview();
+    this.render();
+    this.game.toast(`${look.name} 룩을 입혀 봤어요 · 입어 보기는 무료, 마음에 들면 [결제]`);
+  }
+
+  renderLooks() {
+    const box = this.el.querySelector('.mk-looks');
+    if (!GAL_LOOKS.length || this.drawMode) return void (box.innerHTML = '');
+    box.innerHTML = `<span class="mk-looks-t">갸루 원탭 룩</span>${GAL_LOOKS.map((l) => `<button class="chip mk-look${this.look === l.id ? ' on' : ''}" data-look="${l.id}"><img src="/icons/look-${l.id}.webp" alt="" draggable="false" onerror="this.remove()">${esc(l.name)}</button>`).join('')}`;
+  }
+
   // 💾 화장 저장 3칸: 저장된 칸 누르면 불러오기(지금과 다른 카테고리만 결제), 💾 = 지금 화장 저장
   slot(i, op) {
     const s = this.game.state;
@@ -202,6 +241,7 @@ export class MakeupPanel {
         this.render();
       }
     };
+    this.renderLooks();
     this.renderBody();
     this.renderSlots();
     this.renderReceipt(used);
@@ -219,7 +259,7 @@ export class MakeupPanel {
     const DRAW_KIND = { liner: 'l', brow: 'b', shadow: 's' }[cat.id];
     if (DRAW_KIND) {
       const big = DRAW_KIND !== 's';
-      const go = Object.assign(document.createElement('button'), { className: 'chip mk-go-draw', textContent: big ? `🖌️ 직접 그리기 — 위 얼굴에 ${cat.id === 'brow' ? '눈썹' : '라인'}을 손가락으로` : '🖌️ 섀도도 직접 그리기' });
+      const go = Object.assign(document.createElement('button'), { className: 'chip mk-go-draw', textContent: big ? (cat.id === 'brow' ? '직접 그리기 — 위 얼굴에 눈썹을 손가락으로' : '아이라인 꼬리 그리기 — 눈꼬리에서 끌기만') : '섀도도 직접 그리기' });
       go.style.cssText = big ? 'display:block;width:100%;margin:6px 0 4px;padding:10px;background:#ff4fa0;color:#fff;border:0;font-weight:800;font-size:14px' : 'margin:4px 0 2px;border-color:#ff9ec4;color:#c0306e;font-size:12px';
       go.onclick = () => (this.drawEd ||= new DrawEditor(this)).start(DRAW_KIND);
       body.appendChild(go);

@@ -92,6 +92,7 @@ let drawCfg = null, overlay = null, shownCrop = null, drawing = false;
 export function setStageDraw(cfg) {
   ensure();
   const was = !!drawCfg;
+  const cropChanged = !!(cfg && drawCfg && String(cfg.crop) !== String(drawCfg.crop));
   drawCfg = cfg;
   el.classList.toggle('drawing', !!cfg);
   overlay.style.display = cfg ? 'block' : 'none';
@@ -104,8 +105,9 @@ export function setStageDraw(cfg) {
       setDirBtn();
       el.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('on', x.dataset.e === 'basic'));
     }
-    if (!was) draw();
+    if (!was || cropChanged) draw();
     else paintOverlay();
+    sparkle();
   } else if (was) {
     cropOverride = null;
     draw();
@@ -136,12 +138,38 @@ function paintOverlay() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, H);
   g.setTransform(k, 0, 0, k, -shownCrop[0] * k, -shownCrop[1] * k);
-  g.setLineDash([6 / k * 2, 5 / k * 2]);
-  g.strokeStyle = 'rgba(255,79,160,.6)';
+  // ✨ 칠할 곳 반짝 표시 (기획 48 4-2): 점선이 천천히 흐르고 밝기가 숨 쉬듯 바뀜 · 꼬리 시작점(dots)은 핫핑크 점이 반짝
+  const t = performance.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
+  g.setLineDash([12 / k, 10 / k]);
+  g.lineDashOffset = -(t * 30) / k;
   g.lineWidth = 3 / k;
+  g.strokeStyle = `rgba(255,79,160,${0.45 + 0.4 * pulse})`;
   for (const q of drawCfg.rects?.() || []) g.strokeRect(...q);
   g.setLineDash([]);
+  g.lineDashOffset = 0;
+  for (const [x, y] of drawCfg.dots?.() || []) {
+    g.fillStyle = `rgba(255,79,160,${0.25 + 0.25 * pulse})`;
+    g.beginPath(); g.arc(x, y, (10 + 6 * pulse) / k, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ff2d8a'; g.strokeStyle = '#fff'; g.lineWidth = 2 / k;
+    g.beginPath(); g.arc(x, y, 5 / k, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  drawCfg.live?.(g, k); // 끄는 중인 꼬리 미리 보기 (makeupDraw)
 }
+// 반짝 돌리기: 그리기 화면이 켜져 있고 손가락을 안 대고 있을 때만 (그리는 중엔 손가락 선이 지워지지 않게)
+let sparkleOn = false;
+function sparkle() {
+  if (sparkleOn) return;
+  sparkleOn = true;
+  let lastT = 0;
+  const tick = (now) => {
+    if (!drawCfg || !overlay || overlay.style.display === 'none') return void (sparkleOn = false);
+    if (!drawing && now - lastT > 50) { lastT = now; paintOverlay(); }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+// 덧칠 캔버스 다시 그리기 (꼬리 끄는 중 미리 보기 갱신용)
+export const stageRepaint = () => paintOverlay();
 // 손가락 따라 바로 보이는 선 (큰 그림 좌표, 굵기도 큰 그림 px)
 export function stageLive(a, b, w, color) {
   if (!overlay || !shownCrop) return;
