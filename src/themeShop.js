@@ -7,7 +7,7 @@
 import './themeShop.css';
 import { RUBY_SHOWN } from './platform.js';
 import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀) // 📱 iOS 앱은 💎 루비 표시 숨김
-import { THEME_LIST, THEME_PRICE, FREE_THEMES, themeOf } from './themes.js';
+import { THEME_LIST, THEME_PRICE, FREE_THEMES, themeOf, PREMIUM_RUBY } from './themes.js';
 import { ROOM_ITEMS, inWinter } from './roomItems.js';
 import { getSession, rpc } from './auth.js';
 import { pay, isOnline, wishToggle, myWishes, ecoErrText } from './eco.js';
@@ -179,7 +179,7 @@ export async function openThemeShop(game, focusId) {
       btns = `<button class="main" data-a="buy" data-v="${t.id}">구매하기</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`; // 12/13: 두 버튼만
     } else if (t.tier === 'premium') {
       const ready = premiumReady(t);
-      status = RUBY_SHOWN ? `💎${t.ruby || 20} / 💰${priceOf(t).toLocaleString()}` : `💰${priceOf(t).toLocaleString()}`;
+      status = RUBY_SHOWN ? `💎${t.ruby || PREMIUM_RUBY} / 💰${priceOf(t).toLocaleString()}` : `💰${priceOf(t).toLocaleString()}`;
       btns = ready
         ? `<button class="main" data-a="buy" data-v="${t.id}">💰 ${priceOf(t).toLocaleString()} 구매하기</button>${RUBY_SHOWN ? `<button disabled title="루비 준비 중">💎 ${t.ruby || 20} (준비 중)</button>` : ''}<button data-a="try" data-v="${t.id}">사용해 보기</button>`
         : `<button class="main" disabled title="보너스 소품·사진 준비 중">🎁 준비 중</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`;
