@@ -1,4 +1,7 @@
--- schema-59 (초안 · 개발 1팀 12/18 · 관리자팀 검토 + 제작자 확인 뒤 적용): 📅 7일 출석판 · 🎁 튜토리얼 졸업 선물 (기획 45번 3장 · 2-2)
+-- schema-59 (초안 · 개발 1팀 12/18 · 관리자팀 검토 뒤 적용): 📅 7일 출석판 · 🎁 튜토리얼 졸업 선물 (기획 45번 3장 · 2-2)
+-- ✅ 제작자 확정 12/18 (45·46 확정본 b3b8b62): 졸업 💰300 + 옷 1개 고르기 + 🧪2 · 출석 누적형 · 첫 바퀴 💰750 + 7일째 옷 · 이후 💰600 + 재료 · 기존 유저도 첫 바퀴 1번
+--   7일째 옷: ~2/28 도장 = 블랙 산타 미니 원피스(xmas_black_santa) · 3/1~ = 호피 무늬 플리츠 미니(pleats + pattern leopard) · 이미 가졌으면 💰260
+--   (기획서의 'schema-55' 는 번호가 이미 쓰여서 59 로 올렸어요)
 --
 -- 보상 숫자는 모두 catalog_meta 표에 있어요 → 제작자 답(기획 45번 7장 질문 1·3·4)이 오면 SQL 함수는 그대로 두고 표만 바꾸면 돼요.
 --   'att7_table'  = { "new": [1~7일 보상], "base": [1~7일 보상] }  보상 = { coins, boosts, room: {코드: 개수}, cloth: {id, color} }
@@ -8,15 +11,15 @@
 --   · 하루 1번(한국 날짜) · 놓친 날이 있어도 이어짐(누적형, 질문 2) · 7칸 채우면 다음 판 · 1바퀴 = 신규 판(new), 2바퀴~ = 기본 판(base)
 --   · 저장: player_economy.claims 의 att7_day(0~6, 찍은 칸 수) · att7_round(1~) · att7_last(날짜)
 --   · ☕ 옛 출석 claim_attendance(att_last/att_streak)·🌞 오늘 첫 활동(att_last)과 **다른 칸** → 서로 안 막음
---   · 기존 유저도 1칸·신규 판부터 (질문 3 — '아니오'면 아래 0번 줄로 기존 유저를 2바퀴로)
+--   · 기존 유저도 1칸·신규 판부터 (제작자 확정 — 지금 연속 일수는 버림)
 -- 🎁 claim_graduation(pick)  — 튜토리얼 ④ 졸업 선물 [받기]
 --   · 1계정 1번 (claims 'first:tutorial_done') · pick = 신입 갸루 세트 옷 id 하나 (이미 가진 옷이면 그 옷 값만큼 💰)
 --   · 기획서는 claim_first('tutorial_done') 이었지만, 옷 고르기 인자·영양제가 있어서 함수를 따로 만들었어요 (claim_first 는 그대로)
 --   · 튜토리얼을 끝냈는지는 서버가 알 수 없음(화면 상태) → 1계정 1번만 막음. 게스트 계정을 새로 만들어 반복해도 계정 사이에 코인을 옮길 길이 없어서 영향 작음
 --
 -- 확인한 사실 (1팀)
---   · 🌱 씨앗은 서버에 '가진 개수'가 없어요(심을 때 💰로 삼, 데이지 4💰) → 출석표의 '씨앗 5'는 💰20 으로 바꿔 넣었어요 (질문: 그대로 💰 / 씨앗 무료권 새로 만들기)
---   · 7일째 '출석 한정 옷'은 그림(46번)이 아직 없어서 표의 cloth 를 null 로 두었어요 → 그림·상품 id 가 정해지면 'att7_table' new[6].cloth 만 채우면 돼요
+--   · 🌱 씨앗은 서버에 '가진 개수'가 없어요(심을 때 💰로 삼, 데이지 4💰) → 표의 '🌱 씨앗 5' 자리는 '🧪 영양제 1'(재료)로 바꿨어요 — 💰 합계는 확정값 그대로(750 · 600)
+--   · 7일째 옷은 표에 "cloth": "season" → 'att7_cloth'(날짜별 옷)에서 고름 · 날짜 창은 GYARU_XMAS(12/20~2/28)와 같음 · 무늬 옷(pattern)은 schema-60(무늬) 뒤에 화면에 무늬로 보임
 --   · 신입 세트 색: 호피 티 = 무늬 고정(#ffffff 로 저장, 상점과 같음) · 플리츠 미니 = 핫핑크 #ff3d9a · 하트 티아라 = 실버 #cfd3dc (schema-53 cloth_colors 안의 색)
 --   · if 조건 안에 case 를 쓸 땐 (case … end) 괄호 (schema-58 교훈)
 
@@ -30,18 +33,26 @@ insert into public.catalog_meta (key, value) values ('att7_table', '{
     {"coins": 150},
     {"room": {"FUR_Cushion_Flower_A": 1}},
     {"coins": 200},
-    {"boosts": 2, "coins": 20},
-    {"coins": 300, "cloth": null}
+    {"boosts": 2},
+    {"coins": 300, "cloth": "season"}
   ],
   "base": [
     {"coins": 80},
     {"boosts": 1},
     {"coins": 100},
-    {"coins": 20},
+    {"boosts": 1},
     {"coins": 120},
     {"boosts": 2},
     {"coins": 300}
   ]
+}'::jsonb)
+on conflict (key) do nothing;
+
+-- 7일째 옷 (첫 바퀴) — 날짜 창 안(크리스마스) / 밖 · 이미 가졌으면 owned_coins
+insert into public.catalog_meta (key, value) values ('att7_cloth', '{
+  "xmas_from": "12-20", "xmas_to": "02-28",
+  "xmas": {"id": "xmas_black_santa", "color": "#ffffff", "owned_coins": 260},
+  "after": {"id": "pleats", "color": "#ffffff", "pattern": "leopard", "owned_coins": 260}
 }'::jsonb)
 on conflict (key) do nothing;
 
@@ -55,7 +66,7 @@ on conflict (key) do nothing;
 -- ── 1) 보상 하나 주기 (안에서만 씀) — 돌려줌: 실제로 준 것 { coins, boosts, room, cloth, cloth_coins } ──
 create or replace function public.reward_grant(uid uuid, rw jsonb, why text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r player_economy; c integer := 0; b integer := 0; g jsonb; k text; n integer; cid text; col text; item jsonb := null; price integer;
+declare r player_economy; c integer := 0; b integer := 0; g jsonb; k text; n integer; cid text; col text; pat text; item jsonb := null; price integer;
         res jsonb := '{}'::jsonb;
 begin
   select * into r from player_economy where user_id = uid for update;
@@ -80,12 +91,17 @@ begin
   if jsonb_typeof(rw->'cloth') = 'object' then
     cid := rw->'cloth'->>'id';
     col := eco_color(rw->'cloth'->>'color', '#ffffff');
-    if exists (select 1 from jsonb_array_elements(r.items) e where e->>'id' = cid and lower(coalesce(e->>'color', '#ffffff')) = lower(col)) then
-      select ct.price into price from catalog ct where ct.sku = 'cloth:' || cid;
+    pat := nullif(rw->'cloth'->>'pattern', ''); -- 🐆 무늬 옷 (46번: {uid, id, color, pattern})
+    if exists (select 1 from jsonb_array_elements(r.items) e where e->>'id' = cid
+               and (pat is not null or lower(coalesce(e->>'color', '#ffffff')) = lower(col))
+               and coalesce(e->>'pattern', '') = coalesce(pat, '')) then
+      price := (rw->'cloth'->>'owned_coins')::int; -- 대신 줄 💰 (없으면 상점 값)
+      if price is null then select ct.price into price from catalog ct where ct.sku = 'cloth:' || cid; end if;
       c := c + coalesce(price, 0);
       res := res || jsonb_build_object('cloth_coins', coalesce(price, 0));
     else
       item := jsonb_build_object('uid', r.next_uid, 'id', cid, 'color', col);
+      if pat is not null then item := item || jsonb_build_object('pattern', pat); end if;
       update player_economy set items = items || jsonb_build_array(item), next_uid = next_uid + 1 where user_id = uid;
       res := res || jsonb_build_object('cloth', item);
     end if;
@@ -100,6 +116,7 @@ revoke execute on function public.reward_grant(uuid, jsonb, text) from public, a
 create or replace function public.claim_attendance7() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r player_economy; today date := kst_today(); d integer; rnd integer; tbl jsonb; rw jsonb; got jsonb; nd integer; nr integer;
+        sc jsonb; md text; in_xmas boolean;
 begin
   r := eco_row();
   perform 1 from player_economy where user_id = auth.uid() for update;
@@ -113,6 +130,15 @@ begin
   if tbl is null then return jsonb_build_object('error', 'not_ready'); end if;
   rw := (case when rnd = 1 then tbl->'new' else tbl->'base' end)->d; -- d = 이번에 찍을 칸(0~6)
   if rw is null then return jsonb_build_object('error', 'not_ready'); end if;
+  -- 👗 7일째 옷 = 날짜별 (크리스마스 창은 해를 넘어감: 12-20 ~ 다음 해 02-28)
+  if rw->>'cloth' = 'season' then
+    select value into sc from catalog_meta where key = 'att7_cloth';
+    md := to_char(today, 'MM-DD');
+    in_xmas := md >= coalesce(sc->>'xmas_from', '12-20') or md <= coalesce(sc->>'xmas_to', '02-28');
+    if in_xmas then rw := rw || jsonb_build_object('cloth', sc->'xmas');
+    else rw := rw || jsonb_build_object('cloth', sc->'after');
+    end if;
+  end if;
   got := reward_grant(auth.uid(), rw, 'att7:' || rnd || ':' || (d + 1));
   if got ? 'error' then return got; end if;
   nd := d + 1;
@@ -165,8 +191,6 @@ grant execute on function public.attendance7_state() to authenticated;
 revoke execute on function public.claim_graduation(text) from public, anon;
 grant execute on function public.claim_graduation(text) to authenticated;
 
--- (질문 3 이 '아니오'일 때만 — 기존 유저는 신규 판 없이 기본 판부터) 적용 전에 주석 풀기
--- update public.player_economy set claims = claims || '{"att7_round": 2}'::jsonb where not (claims ? 'att7_round') and created_at < now();
 
 commit;
 
