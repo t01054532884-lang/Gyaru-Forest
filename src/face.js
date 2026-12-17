@@ -615,14 +615,14 @@ const STAGES = [
     if (h === 'cheek' || h === 'all') for (const x of [88, FW - 88]) softBlob(ctx, x, 262, 40, 20, W, 0.55 * a, x < FW / 2 ? -0.3 : 0.3);
     if (h === 'forehead' || h === 'all') softBlob(ctx, FW / 2, 96, 70, 26, W, 0.45 * a);
     if (h === 'chin' || h === 'all') softBlob(ctx, FW / 2, 392, 26, 14, W, 0.5 * a);
-    if (h === 'browbone' || h === 'all') for (const [cx, out] of EYES) softBlob(ctx, cx + out * 34, BROW_Y + 18, 26, 12, W, 0.5 * a);
+    if (h === 'browbone' || h === 'all') for (const [cx, out] of EYES) softBlob(ctx, cx + out * 34, BROW_Y + 26, 28, 13, W, 0.8 * a); // 앞머리에 가려 안 보였음 → 조금 아래·진하게 (3팀 12/18)
     // 코 하이라이트: 콧대 한 줄 + 코끝 (갸루 코는 더 반짝)
     const n = m.nose.shape, na = m.nose.amount / 100;
     if (n === 'hl' || n === 'both' || n === 'gyarunose') {
       softBlob(ctx, FW / 2, 238, 3.2, 30, W, 0.55 * na); // 콧대: 가는 한 줄 (12/14 굵은 흰 띠 → 가늘게)
       softBlob(ctx, FW / 2, 272, 4, 3.5, W, (n === 'gyarunose' ? 0.85 : 0.6) * na);
     }
-    if (n === 'gyarunose') softBlob(ctx, FW / 2, 280, 30, 10, '#ff8fb8', 0.4 * na);
+    if (n === 'gyarunose') { softBlob(ctx, FW / 2, 278, 40, 15, '#ff8fb8', 0.7 * na); softBlob(ctx, FW / 2, 272, 7, 5, W, 0.9 * na); } // 갸루 코: 코 하이라이트+쉐딩과 거의 같아 보였음 → 코끝 핑크·반짝 크게 (3팀 12/18)
   }],
   ['blush', (ctx, m) => {
     const { shape, color } = m.blush, a = m.blush.amount / 100;
@@ -666,9 +666,13 @@ const STAGES = [
         softBlob(ctx, cx + out * dx, EYE_Y + dy, rx * 0.85, ry * 0.8, color, Math.min(1, 0.7 * a)); // 메인
         softBlob(ctx, cx + out * (dx + 26), EYE_Y - 8, 39, 31, mix(color, '#000000', 0.35), Math.min(1, 0.75 * a)); // 포인트 (꼬리 쪽)
       } else {
-        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx, ry, color, Math.min(1, (shape === 'deep' ? 0.85 : 0.65) * a)); // 💄 12/16 2차: 은은 0.5 → 0.65
+        softBlob(ctx, cx + out * dx, EYE_Y + dy, rx, ry, shape === 'deep' ? mix(color, '#000000', 0.22) : color, Math.min(1, (shape === 'deep' ? 0.85 : 0.65) * a)); // 진하게 = 한 톤 어둡게 (앞머리 아래 보이는 띠에서 은은하게와 구별) // 💄 12/16 2차: 은은 0.5 → 0.65
         if (shape === 'soft') softBlob(ctx, cx + out * (dx + 6), EYE_Y + dy + 10, rx * 0.7, ry * 0.55, color, Math.min(1, 0.4 * a)); // 눈꺼풀 가까이 한 겹 더 (앞머리에 덜 가려지게)
-        if (shape === 'deep') softBlob(ctx, cx + out * 30, EYE_Y - 10, 47, 39, color, Math.min(1, 0.7 * a));
+        if (shape === 'deep') {
+          softBlob(ctx, cx + out * 30, EYE_Y - 10, 47, 39, color, Math.min(1, 0.7 * a));
+          // 진하게 = 눈 바로 위·꼬리까지 더 어둡게 — 앞머리에 가려 은은하게와 똑같아 보였음 (3팀 12/18 버튼 전수 검사)
+          softBlob(ctx, cx + out * (dx + 14), EYE_Y - 4, rx * 0.9, 22, mix(color, '#000000', 0.3), Math.min(1, 0.75 * a));
+        }
       }
       if (pearl !== 'nopearl') {
         const rnd = rngOf(cx === EYE_L ? 3 : 5);
@@ -931,6 +935,10 @@ const STAGES = [
     const { shape } = m.lip, a = m.lip.amount / 100;
     const lc = shape === 'nude' ? mix(m.lip.color, '#e0a890', 0.6) : m.lip.color;
     const over = { o0: 1, o1: 1.08, o2: 1.16, o3: 1.25 }[m.lip.over] || 1;
+    ctx.translate(FW / 2, MOUTH_Y);
+    ctx.scale(over, over);
+    ctx.translate(-FW / 2, -MOUTH_Y);
+    // 💄 기본 립(입선)도 오버립·이너·글로스가 보이게 (3팀 12/18 버튼 전수 검사: 기본 립에서 이 7개 버튼이 아무 변화 없었음)
     if (shape === 'basic') {
       ctx.strokeStyle = hexA(lc, a);
       ctx.lineWidth = 6;
@@ -939,11 +947,24 @@ const STAGES = [
       ctx.moveTo(FW / 2 - 16, MOUTH_Y - 2);
       ctx.quadraticCurveTo(FW / 2, MOUTH_Y + 9, FW / 2 + 16, MOUTH_Y - 2);
       ctx.stroke();
+      if (m.lip.inner === 'deep') softBlob(ctx, FW / 2, MOUTH_Y + 3, 9, 4, mix(lc, '#5a0a1a', 0.5), 0.95 * a);
+      const g0 = m.lip.gloss;
+      if (g0 !== 'nogloss') {
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.ellipse(FW / 2 - 4, MOUTH_Y + 2, 7, 2.4, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (g0 === 'pearlgloss' || g0 === 'gglitter') {
+        const rnd = rngOf(17);
+        for (let i = 0; i < 6; i++) {
+          const x = FW / 2 - 14 + rnd() * 28, y = MOUTH_Y - 1 + rnd() * 7;
+          if (g0 === 'gglitter' && i % 2 === 0) star(ctx, x, y, 2.6, '#fff6c4');
+          else { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, Math.PI * 2); ctx.fill(); }
+        }
+      }
       return;
     }
-    ctx.translate(FW / 2, MOUTH_Y);
-    ctx.scale(over, over);
-    ctx.translate(-FW / 2, -MOUTH_Y);
     const full = (fill) => {
       ctx.fillStyle = fill;
       ctx.beginPath(); // 윗입술 (하트 모양 큐피드 활)
@@ -958,7 +979,8 @@ const STAGES = [
       full(hexA(lc, 0.35 * a));
       softBlob(ctx, FW / 2, MOUTH_Y + 1, 18, 9, lc, 0.95 * a); // 틴트: 안쪽 진하게
     } else {
-      full(hexA(lc, shape === 'cream' ? Math.min(1, a * 1.05) : a));
+      full(hexA(lc, shape === 'cream' ? 0.82 * a : a));
+      if (shape === 'cream') softBlob(ctx, FW / 2, MOUTH_Y + 2, 20, 8, mix(lc, '#ffffff', 0.35), 0.5 * a); // 🧁 크림: 매트와 똑같이 보였음(진하기 100에서 같은 값) → 조금 옅고 가운데 부드러운 광 (3팀 12/18)
       ctx.strokeStyle = hexA('#000000', 0.18);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -996,7 +1018,7 @@ const STAGES = [
     ctx.fillStyle = '#3a2a33';
     for (const [x, y] of spots) {
       ctx.beginPath();
-      ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+      ctx.arc(x, y, 5, 0, Math.PI * 2); // 3.6 → 5: 인형에서 너무 작아 안 보였음 (3팀 12/18)
       ctx.fill();
     }
   }],

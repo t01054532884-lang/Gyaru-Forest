@@ -469,7 +469,9 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
   // 🧦 옷 그림의 맨살 되살리기(skin)는 다리 소품 아래에 — 원피스·치마 skin 이 다리 위에 그려져 타이츠 테두리에 맨살 점선·발목 맨살 띠가 났음 (관리자팀 12/15 루돌프·눈꽃)
   const skinUnder = legsOn ? (dress ? [['dressSkin', REAL.items[dress.id]?.skin]] : [['topSkin', REAL.items[top.id]?.skin], ['bottomSkin', REAL.items[bottom.id]?.skin]]) : [];
   for (const [name, s] of skinUnder) if (s) L.push({ n: 2, name, part: { skin: s, line: name === 'topSkin' && TOP_WAIST.has(top.id) ? `/doll/top-${top.id}_waist.png` : null }, color: '#ffffff' });
-  if (legsOn) { item(2, 'legs', o.legs); const bt = BOOT_SOCK_CUT[shoes.id]; if (bt) { L[L.length - 1].bottom = bt; L[L.length - 1].bootW = BOOT_SOCK_W[shoes.id]; } } // 👢 부츠 속 양말은 부츠 윗선 조금 아래까지만 (부츠 옆으로 삐져나옴, 제작자 12/16)
+  // 🧶 레그워머를 롱부츠·기본 부츠와 신으면 부츠 속에 잘려 안 보였음 → 부츠 위에 덧신은 모양으로 (3팀 12/18 옷 전수 검수)
+  const warmerOver = legsOn && WARMERS.has(o.legs.id) && WARMER_OVER_BOOTS.has(shoes.id);
+  if (legsOn) { item(2, 'legs', o.legs); const bt = !warmerOver && BOOT_SOCK_CUT[shoes.id]; if (bt) { L[L.length - 1].bottom = bt; L[L.length - 1].bootW = BOOT_SOCK_W[shoes.id]; } } // 👢 부츠 속 양말은 부츠 윗선 조금 아래까지만 (부츠 옆으로 삐져나옴, 제작자 12/16)
   // 신발: 롱부츠(under)·긴 바지(long)면 하의 아래 — 바지 밑단·치마가 부츠 위를 덮음
   const shoesUnder = real && (CLOTHES_FLAGS[shoes.id]?.under || (!dress && CLOTHES_FLAGS[bottom.id]?.long));
   // 🧦 다리 소품을 신으면 신발 그림의 맨발(skin)을 안 그림 — 맨발이 양말 위를 덮어 '따로 노는' 것처럼 보였음 (제작자 12/15)
@@ -489,7 +491,10 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
     item(4, 'top', topReal?.skin || tb ? { ...top, noSkin: true } : top);
   }
   if (!shoesUnder) item(5, 'shoes', shoesW);
+  if (warmerOver) { const li = L.findIndex((l) => l.name === 'legs'), si = L.findIndex((l) => l.name === 'shoes'); if (li >= 0 && si > li) { const lw = L.splice(li, 1)[0]; lw.bottom = o.legs.id === 'xmas_fur_warmer' ? 1418 : 1385; L.splice(si, 0, lw); } } // 발목(1385) 아래 레그워머 그림의 흰 발은 부츠 발을 덮어서 자름
   if (sockTop) for (const l of L) if (l.name === 'shoes') l.top = sockTop;
+  const bootTop = shoesUnder && BOOT_UNDER_TOP[shoes.id]?.[front ? 0 : 1];
+  if (bootTop) for (const l of L) if (l.name === 'bottom' || l.name === 'dress') l.skinBottom = bootTop;
   // 치마·쇼츠 그림 밑단 아래에 남은 다리 선 조각(옛 54종 그림 차이 뽑기 찌꺼기)은 다리 소품을 신으면 안 그림 — 타이츠 테두리에 검은 점선 (12/15)
   if (legsOn) for (const l of L) { const h = BOTTOM_HEM[(l.name === 'bottom' ? bottom : l.name === 'dress' ? dress : null)?.id]; if (h) l.bottom = h; }
   // 목걸이·머플러: 옷 위, 앞머리 아래 (귀걸이는 앞머리 위 — 아래 9번 뒤)
@@ -583,6 +588,13 @@ const BOTTOM_HEM = { cargo_mini: 1156, checker_mini: 1126, denim_mini: 1141, fri
 // 👢 부츠 윗선(top)부터 cut 까지는 양말을 부츠 폭 안에서만 (넓은 양말이 부츠 윗선 옆으로 각지게 삐져나옴, 관리자 12/16 2차) — 부츠 mask 그림에서 잰 값, 3px 안쪽
 const BOOT_SOCK_W = { long_boots: [1202, 387, 483, 539, 636], buckle_boots: [1151, 371, 454, 540, 653], fur_boots: [1275, 364, 486, 537, 659], ugg_mini: [1335, 386, 473, 550, 637], fur_ugg: [1327, 376, 447, 564, 632] };
 const BOOT_SOCK_CUT = { long_boots: 1220, buckle_boots: 1185, boots: 1188, fur_boots: 1312, ugg_mini: 1368, fur_ugg: 1364, legwarmer: 1206, platform: 1308 };
+// 👢 하의 아래로 신는 롱부츠(under) 윗선 [앞, 뒤] (1024 틀) — 치마·원피스 그림의 맨살(skin)에 다리가 발끝까지 그려진 옷(기본 치마·플리츠·겨울 체크·나나 반바지·니트·벨벳)이
+//   부츠 위를 덮어 부츠가 무릎 띠만 남고 아래는 맨다리로 보였음 (3팀 12/18 옷 전수 검수) → 그 옷의 맨살만 부츠 윗선 아래를 자름 (옷 밑단은 그대로 부츠 위)
+const HAND_BOX = [[140, 870, 200, 140], [684, 870, 200, 140]]; // 기본 몸 앞 두 손 (1024 틀 x, y, w, h)
+const ERASE_GROW = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+const WARMERS = new Set(['leg_warmer_knit', 'xmas_fur_warmer']);
+const WARMER_OVER_BOOTS = new Set(['long_boots', 'buckle_boots', 'boots']);
+const BOOT_UNDER_TOP = { long_boots: [1203, 1195], buckle_boots: [1157, 1175] };
 const SHOE_SOCK_TOP = { maryjane_platform: 1362, chunky_sneakers: 1338, ribbon_loafer: 1378, heart_heels: 1328, clear_heels: 1360 }; // 12/15 다리 소품 6 × 신발 13 시트로 잼
 const LENS_K = { n: 1, l: 1.08, xl: 1.17 }; // 렌즈 크기 자연·크게·왕눈 (face.js lens 와 같은 값)
 // 👁️ 렌즈 디자인 (기획 24 5-3): 기본 눈 그림의 실제 홍채 타원 (eyes_basic_fixed 에서 잰 값, 템플릿 좌표 [cx, cy, rx, ry])
@@ -718,12 +730,26 @@ function fabricOf(fixed, mask) {
     if (!img) return { n: 0 };
     x.drawImage(img, 0, 0, W, H);
     const d = x.getImageData(0, 0, W, H).data;
-    let n = 0, r = 0, g = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; }
-    return { n, r, g, b };
+    // 🎨 평균색 대신 가장 많은 색 (3팀 12/18 전수 검수: 핫핑크 코트 + 검은 퍼 → 평균 = 자주색 뒷모습) — 선·검은 퍼 같은 아주 어두운 칸은 옷 대부분이 어두울 때만 셈
+    let n = 0, dark = 0;
+    const hist = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] <= 128) continue;
+      n++;
+      const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      const k = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+      const e = hist.get(k) || { c: 0, r: 0, g: 0, b: 0, dark: lum < 45 };
+      e.c++; e.r += d[i]; e.g += d[i + 1]; e.b += d[i + 2];
+      hist.set(k, e);
+      if (lum < 45) dark++;
+    }
+    const useDark = dark > n * 0.6;
+    let best = null;
+    for (const e of hist.values()) if ((useDark || !e.dark) && (!best || e.c > best.c)) best = e;
+    return { n, best };
   };
   const f = stat(fixed), m = stat(mask);
-  const out = f.n > 200 && f.n > m.n * 0.8 ? `rgb(${Math.round(f.r / f.n)},${Math.round(f.g / f.n)},${Math.round(f.b / f.n)})` : null;
+  const out = f.n > 200 && f.n > m.n * 0.8 && f.best ? `rgb(${Math.round(f.best.r / f.best.c)},${Math.round(f.best.g / f.best.c)},${Math.round(f.best.b / f.best.c)})` : null;
   FAB.set(fixed, out);
   return out;
 }
@@ -883,7 +909,19 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       const tc = tmp.getContext('2d');
       if (im.skin) tc.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
       if (im.fixed) tc.drawImage(im.fixed, ox, oy, TW, TH);
-      if (bodyErase.length) { tc.globalCompositeOperation = 'destination-out'; for (const er of bodyErase) tc.drawImage(er, ox, oy, TW, TH); tc.globalCompositeOperation = 'source-over'; }
+      // 지우개를 사방 2px(1024 틀) 넓혀 씀: 기본 티 소매 테두리의 흐린 가장자리가 지우개 밖에 남아 팔 옆에 옛 소매 선이 떠 보였음 (3팀 12/18 옷 전수 검수 — 슬립·벨벳 등)
+      //   손(손가락 선)은 넓히면 틈이 나서 손 자리만 원래 지우개 그대로
+      if (bodyErase.length) {
+        const r = 2 * s, g2 = document.createElement('canvas');
+        g2.width = tmp.width; g2.height = tmp.height;
+        const gx = g2.getContext('2d');
+        for (const er of bodyErase) for (const [dx, dy] of ERASE_GROW) gx.drawImage(er, ox + dx * r, oy + dy * r, TW, TH);
+        for (const [hx, hy, hw, hh] of HAND_BOX) gx.clearRect(ox + hx * s, oy + hy * s, hw * s, hh * s);
+        tc.globalCompositeOperation = 'destination-out';
+        for (const er of bodyErase) tc.drawImage(er, ox, oy, TW, TH);
+        tc.drawImage(g2, 0, 0);
+        tc.globalCompositeOperation = 'source-over';
+      }
       if (facePatch?.skin) {
       const [rx, ry, rw, rh] = facePatch.rect, px = ox + rx * s, py = oy + ry * s, pw = Math.max(1, Math.round(rw * s)), ph = Math.max(1, Math.round(rh * s));
       tc.clearRect(px, py, pw, ph);
@@ -898,7 +936,11 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     const backCloth = dir === 'back' && BACK_CLOTH.has(l.name) && !l.part?.backArt; // 43번 뒷모습 그림이 있으면 그대로
     const zcut = !!(im.zoomMask && im.zoomCut); // 확대 앞머리 자르개는 앞머리만 지워야 해서 따로 그림
     const dctx = backCloth || zcut ? scratch(canvas.width, canvas.height) : ctx;
-    if (im.skin) dctx.drawImage(tint(im.skin, skin, TW, TH), ox, oy);
+    if (im.skin) {
+      const tk = tint(im.skin, skin, TW, TH);
+      if (l.skinBottom) { const h = Math.min(TH, Math.round(l.skinBottom * s)); if (h > 0) dctx.drawImage(tk, 0, 0, TW, h, ox, oy, TW, h); } // 👢 롱부츠 위로 맨다리 안 그림
+      else dctx.drawImage(tk, ox, oy);
+    }
     if (im.mask && l.iris) {
       // 눈 모양 홍채: 기본 홍채를 눈마다 모양 자리로 옮김 (얼굴 좌표 dx·dy → 그림 좌표 FACE_S, 크기 k)
       // 눈 그림 안쪽(clip)으로만 보이게 따로 그린 뒤 잘라서 얹음
