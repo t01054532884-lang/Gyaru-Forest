@@ -94,7 +94,7 @@ export class UI {
     const map = this.game.mapId;
     // 첫 10분 HUD 이모지 → 그림·글자 (관리자팀 12/18): 공개 범위는 글자만(앞 이모지 뺌) · 사람 수는 ui-friends 그림
     const vis = this.game.roomInfo?.visibility || 'private';
-    const txt = map === 'room' ? `${vis === 'private' ? giSoon('ui-lock', '') + ' ' : ''}${esc(String(this.game.roomVisText() || '').replace(/^\S+\s/, ''))} · ${gi('ui-friends', '')} ${this.game.chat?.count || 1}/8명` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
+    const txt = map === 'room' ? `<span class="hc-seg">${vis === 'private' ? giSoon('ui-lock', '') + ' ' : ''}${esc(String(this.game.roomVisText() || '').replace(/^\S+\s/, ''))}</span> · <span class="hc-seg">${gi('ui-friends', '')} ${this.game.chat?.count || 1}/8명</span>` : map === 'camp' ? `${s.day}일째 · ${formatTime(s.time)}` : '';
     if (txt !== this.lastClock) {
       $('hud-clock').innerHTML = txt;
       $('hud-clock').classList.toggle('late', map === 'camp' && s.time >= 24 * 60);

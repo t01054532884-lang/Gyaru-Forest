@@ -1,12 +1,12 @@
 // 🎨 방 테마 목록 (기획 21번 3장 · 12/6 제작자 결정 안 1) — 화면(themeShop.js·homeNet THEMES)과 가격표(server/gen-catalog.mjs)가 같이 씀
-// tier: free = 무료 · coin = 게임 코인 2,000 · premium = 고급 테마(💎20 / 💰20,000 + 보너스 소품 5개, 기획 30번) · season = 시즌 주제상·출석판 보상(받은 테마) · hidden = 숨김 · soon = 곧 나와요
+// tier: free = 무료 · coin = 게임 코인 2,000 · premium = 고급 테마(💎49 / 💰20,000 + 보너스 소품 5개, 기획 30번) · season = 시즌 주제상·출석판 보상(받은 테마) · hidden = 숨김 · soon = 곧 나와요
 // 테마 = 홈피 스킨 색 + 방 벽지·바닥 그림. 새 4종·고급 테마는 그림이 아직 없어서 ⚠️ 임시: 색(--hp-*) + 리본 핑크 빈 방 그림에 filter 를 입혀 배경만 (room2d.setThemeTint)
 //   → 그림이 오면 public/room2d 의 themes 에 같은 id 로 넣으면 room2d.setTheme 이 그 그림을 씀 (필터는 그림 있는 테마엔 안 걸리게 art: true 로)
 export const THEME_PRICE = 2000;
-// 💎 고급 테마 (기획 30번 · 13번 3-2): 💎20 또는 💰20,000 — 사면 테마 + 보너스 소품 5개(bonus, 서버 eco_buy_theme 이 같은 거래 안에 지급)
+// 💎 고급 테마 (기획 30번 · 13번 3-2): 💎49 또는 💰20,000 (12/18 💎20 → 💎49) — 사면 테마 + 보너스 소품 5개(bonus, 서버 eco_buy_theme 이 같은 거래 안에 지급)
 //   demo = 상점 카드 사진 3장 [데모(소품 다 놓은 방) · 빈 방 · 보너스 소품 5개] (public/room2d/demo/) — 소품·사진이 다 있어야 구매 버튼이 열림
 export const PREMIUM_PRICE = 20000;
-export const PREMIUM_RUBY = 20;
+export const PREMIUM_RUBY = 49; // 제작자 확정 12/14·12/18: 고급 테마 💎49 / 💰20,000 (기획 47번 7-1 · 💎1 = 100원 = 💰1,000)
 const demo = (id) => [`/room2d/demo/demo-${id}.webp`, `/room2d/demo/room-${id}.webp`, `/room2d/demo/props-${id}.webp`];
 
 export const THEME_LIST = [

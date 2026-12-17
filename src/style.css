@@ -356,7 +356,7 @@ body.dialog-open #camp-panel { display: none; }
 
 @media (max-width: 760px) {
   #minimap-btn { width: 96px; height: 96px; border-radius: 18px; }
-  #minimap-name { font-size: 10px; }
+  #minimap-name { font-size: 12px; }
   #travel-btn { width: 96px; font-size: 13px; padding: 5px 0; }
   #tp-card { bottom: 160px; padding: 10px 18px; }
   #tp-card-emo { font-size: 44px; }
@@ -1047,7 +1047,7 @@ body.decor-open #story-strip, body.photo-open #story-strip, body.closet-open #st
 #makeup { max-height: calc(100vh - 16px - env(safe-area-inset-top, 0px)); }
 @media (max-width: 760px) {
   #travel-btn { padding: 9px 0; }
-  #minimap-name { font-size: 11px; }
+  #minimap-name { font-size: 12px; } /* 토스 360폭 점검: 12px 이상 (2팀 12/18) */
   #menubar .nm { font-size: 12px; }
   #room-bar button, body #room-bar button { min-height: 42px; }
   #checklist .ck-head button { width: 32px; height: 32px; }
@@ -1126,7 +1126,7 @@ body.dialog-open #chat,
 body:has(#fancy-shop) #btn-settings, body:has(#fancy-shop) #chat, body:has(#theme-shop) #btn-settings, body:has(#theme-shop) #chat { display: none !important; }
 #closet .closet-more { display: block; width: 100%; margin: 10px 0 4px; padding: 10px; font-weight: bold; border-style: dashed; } /* ✨ 더 꾸미기 (기획 45 4-A-3) */
 /* 첫 10분 이모지 → 그림·글자 (1팀 12/18) */
-#closet .chip .new-tag { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 999px; background: #ff3d9a; color: #fff; font-size: 10px; font-weight: 900; line-height: 16px; vertical-align: 1px; }
+#closet .chip .new-tag { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 999px; background: #ff3d9a; color: #fff; font-size: 12px; font-weight: 900; line-height: 18px; vertical-align: 1px; }
 #minimap-name img.gi { width: 1.25em; height: 1.25em; vertical-align: -0.3em; }
 .first-note img.gi { width: 1.6em; height: 1.6em; vertical-align: -0.45em; }
 #home-card .hc-banner img.hc-def { object-fit: contain; padding: 4px; box-sizing: border-box; }
@@ -1165,3 +1165,7 @@ img.lk-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px
 .help .kbd-only { display: none; }
 @media (pointer: fine) { .help .hp-kbd { display: block; } .help .kbd-only { display: inline; } }
 #settings .st-reset { flex-basis: 100%; color: #e0203a; border-color: #ff9aa8; background: #fff5f6; } /* 처음부터 다시하기: 계정 맨 아래 빨간 글씨 */
+#hud-clock .hc-seg { white-space: nowrap; } /* 360폭에서 1/8명의 명이 꺾이지 않게 */
+/* 토스 360×640 점검 (2팀 12/18): 토스트가 오른쪽 위 지도·[이동] 줄을 가리지 않게 왼쪽에 · 윗 HUD 공개 범위·사람 수는 한 줄 */
+@media (max-width: 760px) { #toasts { left: 12px; transform: none; width: calc(100vw - 132px); align-items: flex-start; } }
+@media (max-width: 400px) { #hud-clock { font-size: 13px; white-space: nowrap; } #hud-clock img.gi { width: 18px; height: 18px; } }

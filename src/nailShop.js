@@ -126,6 +126,8 @@ export class NailShop {
   render() {
     const d = this.draft;
     const side = this.el.querySelector('.ns-side');
+    // 🖌️ 아트 '없음'이면 아트 색은 눌러도 변화 없음 → 흐리게 + 안내 (관리자팀 12/18, 3팀 버튼 전수 검사)
+    const noArt = !d.art || d.art === 'noart';
     const chip = (field, val, name) => {
       const lk = this.locked(field, val);
       return `<button class="chip${d[field] === val ? ' on' : ''}${lk ? ' locked' : ''}" data-f="${field}" data-v="${esc(val)}">${esc(name)}${lk ? ` 🔒${UNLOCK_PRICE}` : ''}</button>`;
@@ -143,8 +145,8 @@ export class NailShop {
       <div class="ns-row">${CAT.colors.map((o) => `<button class="sw${d.color === o.c ? ' on' : ''}" data-f="color" data-v="${o.c}" title="${esc(o.n)}" style="background:${o.c}"></button>`).join('')}<span style="align-self:center;font-size:12px;color:#9a6a80">${esc(CAT.colors.find((o) => o.c === d.color)?.n || '')}</span></div>
       <div class="ns-sec">✨ 아트</div>
       <div class="ns-row">${Object.entries(G('art').opts).map(([v, n]) => chip('art', v, n)).join('')}</div>
-      <div class="ns-sec">🖌️ 아트 색 <small style="color:#9a6a80">(검정 바탕 + 골드 호피처럼 섞어 봐요)</small></div>
-      <div class="ns-row">${Object.entries(G('artc').opts).map(([v, n]) => chip('artc', v, n)).join('')}</div>
+      <div class="ns-sec">🖌️ 아트 색 <small style="color:#9a6a80">${noArt ? '(아트를 먼저 골라요)' : '(검정 바탕 + 골드 호피처럼 섞어 봐요)'}</small></div>
+      <div class="ns-row"${noArt ? ' style="opacity:.4;pointer-events:none" aria-disabled="true"' : ''}>${Object.entries(G('artc').opts).map(([v, n]) => chip('artc', v, n)).join('')}</div>
       <div class="ns-sec">📏 길이</div>
       <div class="ns-row">${Object.entries(G('len').opts).map(([v, n]) => chip('len', v, n)).join('')}</div>
       <div class="ns-bill">
