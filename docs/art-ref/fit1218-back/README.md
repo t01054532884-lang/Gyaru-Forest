@@ -33,11 +33,11 @@ GPT Image 2k × 2 + 1k × 3 = 7.75. 누적 약 94.25 / 250.
 
 ## 어두운 피부 손·팔 둘레 틈 (12/18 2차, 3팀 dark-hands-fringe)
 
-원인은 옷 그림의 `_erase`예요. 몸 손·팔 외곽선을 가늘게 지우는데, 옷 쪽 `_skin`과 `_fixed`의 손이 몸 손과 조금 어긋나 그 틈으로 배경이 비쳤어요. 새로 생성하지 않고 기존 옷 그림 25벌을 가공했어요(크레딧 0).
+원인은 옷 그림의 `_erase`예요. 몸 손·팔 외곽선을 가늘게 지우는데, 옷 쪽 `_skin`과 `_fixed`의 손이 몸 손과 조금 어긋나 그 틈으로 배경이 비쳤어요. 새로 생성하지 않고 기존 옷 그림 24벌을 가공했어요(크레딧 0).
 - **손 자리:** 몸 맨살(body_mask) 팔·손에서 14px 안쪽이고 옷 천 밖이면, 옷의 `_erase`·`_skin`·손 외곽선(`_fixed`의 얇은 선)을 지워요. 그러면 몸 손이 그대로 보여요.
 - **옷 천으로 남기는 것:** `_mask`, 밝거나 색 있는 `_fixed`, 두꺼운 어두운 천(검은 원피스·퍼 커프). 여기서 3px 안쪽은 지우지 않아요.
 - **기본 티 소매 끝 높이:** 지운 틈 좌우 30px 안에 맨살이 있으면 맨살로 메워요. 지우개는 그대로 둬요.
-- **고친 옷:** top 18벌(cable_knit, cardigan_ribbon, corset_top, fur_coat, fur_collar_jacket, jersey, knit_crop, lace_blouse, leopard_tee, off_shoulder, rudolph_knit, sailor_top, santa_crop, short_padding, xmas_pink_coat, xmas_silver_crop, zip_hoodie, santa_cape), dress 7벌.
+- **고친 옷:** top 17벌(cable_knit, cardigan_ribbon, corset_top, fur_coat, fur_collar_jacket, jersey, knit_crop, lace_blouse, leopard_tee, off_shoulder, rudolph_knit, sailor_top, santa_crop, short_padding, xmas_pink_coat, xmas_silver_crop, zip_hoodie), dress 7벌.
 - **핑크 퍼 코트:** 색이 고정된 그림이라 어두운 픽셀을 모두 천으로 보고 처리했어요(`tools/handfix-dark-fabric.cjs`).
 - **확인:** `qa-hands.html`(?skin=색). `sheets/hands-before.jpg`와 `hands-after.jpg`(#8a5533), `hands-after-light.jpg`(#ffe6d8), `hands-before-after.jpg`(왼쪽 전, 오른쪽 후 확대).
 - **남은 것:** 기본 티 소매 끝 높이(위팔)의 짧은 외곽선 끊김은 고치기 전에도 있었고 그대로예요(검은 원피스, 코르셋 등). 손 틈과는 다른 문제예요.
