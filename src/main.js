@@ -2369,15 +2369,15 @@ function askShareOnce() {
     if (game.mode !== 'decor' && game.mode !== 'play') return;
     const vis = game.myRoomInfo?.visibility || 'private';
     if (vis !== 'private') return;
-    game.ui.dialog('💗 내 룸 공개', '예쁘게 꾸몄다! 친구에게 보여 줄까?\n지금은 나만 볼 수 있어 🔒 (나중에 [⚙️ 방 설정]에서도 바꿀 수 있어)', [
-      { label: '💗 친구에게 보여 주기', fn: async () => {
+    game.ui.dialog('내 룸 공개', '예쁘게 꾸몄다! 친구에게 보여 줄까?\n지금은 나만 볼 수 있어 (나중에 [방 설정]에서도 바꿀 수 있어)', [
+      { label: '친구에게 보여 주기', fn: async () => {
         game.ui.closeDialog();
         const r = await setRoomInfo({ vis: 'friends' });
-        if (r?.error) return game.toast('바꾸지 못했어요 — [⚙️ 방 설정]에서 다시 해 봐요');
+        if (r?.error) return game.toast('바꾸지 못했어요 — [방 설정]에서 다시 해 봐요');
         game.onRoomInfoSaved({ visibility: 'friends' });
-        game.toast('💗 이제 친구가 놀러 올 수 있어요');
+        game.toast('이제 친구가 놀러 올 수 있어요');
       } },
-      { label: '🔒 아직 나만', fn: () => game.ui.closeDialog() },
+      { label: '아직 나만', html: '<img class="lk-ic" src="/icons/ui-lock.webp" alt="" draggable="false"> 아직 나만', fn: () => game.ui.closeDialog() },
     ]);
   }, 700);
 }

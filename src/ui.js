@@ -187,7 +187,8 @@ export class UI {
     oEl.innerHTML = '';
     for (const o of options) {
       const b = document.createElement('button');
-      b.textContent = o.label;
+      if (o.html) b.innerHTML = o.html; // 그림 아이콘이 든 단추 (코드 안 글자만)
+      else b.textContent = o.label;
       if (iconUrl(o.icon)) { // 🖼️ 그림 아이콘 (label 앞)
         const im = document.createElement('img');
         Object.assign(im, { className: 'gi', src: iconUrl(o.icon), alt: '', draggable: false });
