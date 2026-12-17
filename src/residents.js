@@ -230,15 +230,57 @@ function sizeTag(tag, sy) {
 }
 // 화면에서 글자가 최소 크기 이상 보이게 — 이 NPC 까지 거리 기준 (멀면 판이 커짐, 가까우면 예전 크기)
 const _v = new THREE.Vector3();
-function sizeTags(res, cam) {
+// 이름표 보이기 (12/18 관리자팀)
+// - 항상: 벨라 · 하나(센터 NPC) · 지금 대화 상대 · 튜토리얼 콕이 가리키는 주민 · 바로 옆(말 걸 수 있는 거리)
+// - 그 밖: 내 캐릭터에서 화면 높이 절반보다 멀면 숨김, 가까워지면 서서히 나타남 (0.4H~0.5H 사이에서 흐려짐)
+// - 화면 위 HUD(코인 카드) · 첫10분 카드(#quest) · 미니맵/이동/도움말 단추에 걸치면 35% 반투명
+const HUD_SEL = '#hud .stats, #hud .top-right > *, #quest';
+let hudRects = [], hudAt = 0;
+const hudBoxes = () => {
+  const t = performance.now();
+  if (t - hudAt > 400) {
+    hudAt = t;
+    hudRects = [...document.querySelectorAll(HUD_SEL)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+  }
+  return hudRects;
+};
+// 튜토리얼 콕 대상 주민 id — 'npc:res_x' 글자 또는 () => npcRect('res_x') 함수 (빌드 뒤에도 'res_x' 글자는 남음)
+const kokNpc = (game) => {
+  const t = game.kok?.els?.length ? game.kok?.o?.target : null;
+  if (!t) return null;
+  return String(t).match(/res_[a-z0-9_]+/)?.[0] || null;
+};
+const _p = new THREE.Vector3(), _q = new THREE.Vector3();
+function sizeTags(res, cam, game, me) {
   if (!cam?.isPerspectiveCamera) return;
   const half = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+  const W = innerWidth, H = innerHeight;
+  const toPx = (v) => [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+  const pl = me();
+  const [mx, my] = toPx(_q.set(pl.x, pl.y ?? 0, pl.z).project(cam));
+  const boxes = hudBoxes(), kid = kokNpc(game);
   for (const n of res) {
     const tag = n.group.children.find((o) => o.userData?.badge);
     if (!tag || !n.group.visible) continue;
     const d = tag.getWorldPosition(_v).distanceTo(cam.position);
-    const pxPerWorld = (innerHeight * n.group.scale.y) / (2 * d * half); // NPC 몸 크기(group.scale)만큼 이름표도 커져 보임
-    sizeTag(tag, Math.max(TAG_BASE_Y, ((TAG_MIN * 160) / pxPerWorld) * 1.03)); // 3% 여유
+    const pxPerWorld = (H * n.group.scale.y) / (2 * d * half); // NPC 몸 크기(group.scale)만큼 이름표도 커져 보임
+    const sy = Math.max(TAG_BASE_Y, ((TAG_MIN * 160) / pxPerWorld) * 1.03); // 3% 여유
+    sizeTag(tag, sy);
+    // 거리 (화면 px): 내 캐릭터 발 ↔ 이 주민 발
+    const [nx, ny] = toPx(_p.copy(n.group.position).project(cam));
+    const far = Math.hypot(nx - mx, ny - my) / H;
+    const always = !!n.def.center || game.talkingTo === n || n.def.id === kid || n.group.position.distanceTo(_q.set(pl.x, n.group.position.y, pl.z)) < 2.2;
+    const want = always ? 1 : Math.min(1, Math.max(0, (0.5 - far) / 0.1));
+    // HUD 와 겹치나 (이름표 화면 사각형)
+    const [tx, ty] = toPx(tag.getWorldPosition(_p).project(cam));
+    const hw = (sy * tag.userData.aspect * pxPerWorld) / 2, hh = (sy * pxPerWorld) / 2;
+    const hit = boxes.some((r) => tx + hw > r.left && tx - hw < r.right && ty + hh > r.top && ty - hh < r.bottom);
+    const target = want * (hit ? 0.35 : 1);
+    const m = tag.material;
+    m.opacity += (target - m.opacity) * 0.12; // 서서히
+    if (Math.abs(target - m.opacity) < 0.01) m.opacity = target;
+    tag.visible = m.opacity > 0.02;
+    tag.userData.fade = m.opacity;
   }
 }
 
@@ -277,6 +319,6 @@ export function initResidents(game, npcs, { me, peers }) {
   step();
   setInterval(step, 1000);
   // 이름표 크기: 카메라가 움직이면 바로 따라가게 매 프레임 (6명뿐이라 가벼움)
-  const sz = () => (sizeTags(res, game.camera), requestAnimationFrame(sz));
+  const sz = () => (sizeTags(res, game.camera, game, me), requestAnimationFrame(sz));
   requestAnimationFrame(sz);
 }
