@@ -175,7 +175,7 @@ export const hasColorPickOld = (c) => !!c && !c.color && !c.fixedColor && !c.eve
 export const hasColorPick = (c) => !!c && !!CLOTH_COLOR_TABLE[Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)];
 // 상품 기본 색: 색 표 첫 색 → 제 색 → 무늬·이벤트 옷은 흰색(색 안 입힘)
 export const shopColor = (c, id = Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)) => CLOTH_COLOR_TABLE[id]?.[0] || c?.color || (c?.fixedColor || c?.event ? '#ffffff' : '#ff7fbf');
-const FUR49_WAIT = !(import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('fur49')); // 🐾 49번 겨울 퍼 상점 진열 대기 (개발 서버 ?fur49=1 로 미리 보기)
+const FUR49_WAIT = false; // 🐾 49번 겨울 퍼 상점 진열 — 3팀 D5 통과(c887bac) · 관리자팀 확인 12/18 → 진열
 export const CLOTHES = {
   tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
   heart_tee: { kind: 'top', name: '하트 티', price: 80, icon: '👚' },
