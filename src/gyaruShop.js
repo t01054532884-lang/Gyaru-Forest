@@ -47,7 +47,15 @@ const CSS = `
 #gyaru-shop .gs-ads{display:flex;flex-direction:column;gap:8px}
 #gyaru-shop .gs-ads .ad-btn{width:100%;padding:12px;border-radius:14px;font-size:15px}
 #gyaru-shop .gs-coupon{margin-top:14px;padding-top:6px;border-top:2px dashed #ffd3e8}
-#hud .coins{cursor:pointer}
+#hud .coins{cursor:pointer;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;white-space:nowrap} /* 좁은 카드(방 안 360폭)면 루비 칸이 다음 줄로 — 칸 안은 한 줄 */
+#hud .hm-chip{display:inline-flex;align-items:center;gap:3px}
+#hud .hm-chip[hidden]{display:none}
+#hud .hm-cur{width:20px;height:20px;object-fit:contain;flex:none}
+#hud .hm-plus{position:relative;flex:none;width:24px;height:24px;padding:0;border:none;background:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:1px}
+#hud .hm-plus::after{content:'';position:absolute;inset:-10px}
+#hud .hm-plus img{width:24px;height:24px;object-fit:contain;pointer-events:none}
+#hud .hm-plus.txt{border-radius:50%;background:#ff4fa0;color:#fff;font-weight:bold;font-size:17px;line-height:1;box-shadow:0 2px 0 rgba(180,30,100,.35)}
+@media (max-width:400px){#hud .coins{font-size:15px;gap:4px}#hud .hm-cur{width:18px;height:18px}}
 `;
 
 let el = null;
@@ -130,11 +138,73 @@ export function openGyaruShop(game, tab) {
   Promise.resolve(refreshAdCounts()).then(() => st.tab === 'ads' && el && paint());
 }
 
+// HUD 돈 줄: [코인 그림 숫자 +] [루비 그림 숫자 +] (관리자팀 12/18) — + 는 그림 ui-plus (아직 없으면 글자 + 로 대신)
+//   코인 + → 광고 보고 받기(iOS · 토스) / 웹은 기본 탭 · 루비 + → 루비 충전(토스) / 웹은 루비로 사기(+쿠폰)
+//   + 터치 영역 44px (::after 로 넓힘 — 줄 높이는 그대로라 360폭 한 줄 규칙 유지)
+const PLUS_SRC = '/icons/ui-plus.webp';
+function plusBtn(label, go) {
+  const b = document.createElement('button');
+  b.className = 'hm-plus';
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  b.dataset.go = go;
+  const img = new Image();
+  img.alt = '';
+  img.draggable = false;
+  img.onerror = () => {
+    img.remove();
+    b.classList.add('txt');
+    b.textContent = '+';
+  };
+  img.src = PLUS_SRC;
+  b.appendChild(img);
+  return b;
+}
+export function coinPlusTab() {
+  const t = shopTabs();
+  return t.includes('ads') ? 'ads' : t[0];
+}
+export function rubyPlusTab() {
+  const t = shopTabs();
+  return t.includes('charge') ? 'charge' : t.includes('buy') ? 'buy' : t[0];
+}
+function initHudMoney(game) {
+  const box = document.querySelector('#hud .coins');
+  const num = document.getElementById('hud-coins');
+  if (!box || !num || box.dataset.hm) return;
+  box.dataset.hm = '1';
+  const coin = document.createElement('span');
+  coin.className = 'hm-chip hm-coin';
+  coin.innerHTML = '<img class="hm-cur" src="/ui/ui-coin.png" alt="코인" draggable="false">';
+  box.textContent = ''; // 💰 글자 빼고 그림으로
+  coin.appendChild(num);
+  coin.appendChild(plusBtn('코인 받기', 'coin'));
+  box.appendChild(coin);
+  if (RUBY_SHOWN) {
+    // .ruby-wrap · [data-ruby] = ruby.js paintRuby 가 숫자·숨김을 맞춤 (숫자를 모르면 숨김)
+    const ruby = document.createElement('span');
+    ruby.className = 'hm-chip hm-ruby ruby-wrap';
+    ruby.hidden = typeof game.ruby !== 'number';
+    ruby.innerHTML = `<img class="hm-cur" src="/ui/ui-ruby.png" alt="루비" draggable="false"><b data-ruby>${typeof game.ruby === 'number' ? game.ruby.toLocaleString() : ''}</b>`;
+    ruby.appendChild(plusBtn('루비 충전', 'ruby'));
+    box.appendChild(ruby);
+    // 로그인·연결 뒤 루비 숫자 읽기 (30초 제한은 ruby.js 가 함)
+    const tick = () => game.mode === 'play' && refreshRuby(game);
+    setTimeout(tick, 4000);
+    setInterval(tick, 60000);
+  }
+  box.addEventListener('click', (e) => {
+    const go = e.target.closest('.hm-plus')?.dataset.go;
+    e.stopPropagation();
+    game.openGyaruShop(go === 'ruby' ? rubyPlusTab() : go === 'coin' ? coinPlusTab() : undefined);
+  });
+}
+
 export function initGyaruShop(game) {
   const css = document.createElement('style');
   css.textContent = CSS;
   document.head.appendChild(css);
   game.openGyaruShop = (tab) => openGyaruShop(game, tab);
-  // HUD 코인 숫자를 눌러도 열림 (기획 47번 1-1)
-  document.querySelector('#hud .coins')?.addEventListener('click', () => game.openGyaruShop());
+  // HUD 코인 숫자를 눌러도 열림 (기획 47번 1-1) + 코인·루비 + 버튼
+  initHudMoney(game);
 }
