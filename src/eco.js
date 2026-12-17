@@ -29,7 +29,7 @@ const ECO_ERR = {
 // 💎 루비로 사기 스위치 (기획 47번 · 관리자팀 12/18) — 서버 schema-64(eco_buy_theme·eco_room_expand pay · ruby_shop_buy) 적용 전에는 false
 //   true 로 바꾸면 테마 상점 [💎 구매] · 키라 방 넓히기 [💎 루비로 넓히기] 가 켜짐. 📱 iOS 앱은 RUBY_SHOWN=false 라 항상 꺼짐
 //   개발 서버에서만 ?rubybuy=1 로 버튼 모양 미리 보기 (서버 함수가 없으면 '곧 열려요'로 끝남)
-const RUBY_SERVER_READY = false;
+const RUBY_SERVER_READY = true; // 12/18 관리자팀 schema-64 운영 적용 확인 · 차감 순서 A(무료 먼저)
 const DEV_RUBY = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('rubybuy');
 export const RUBY_BUY = RUBY_SHOWN && (RUBY_SERVER_READY || DEV_RUBY);
 // 서버 함수가 아직 없을 때(적용 전) 나는 오류인지
