@@ -881,10 +881,11 @@ const game = {
     }, hello);
   },
   // 📐 방 넓히기 (기획 25 5-2, 서버 schema-41 eco_room_expand) — 성공하면 방 크기·버전을 서버 값으로
-  async expandRoom(step) {
-    const r = await ecoPay(game, 'eco_room_expand', { step, pay: 'coin' }, () => ({ error: 'need_online' }));
+  async expandRoom(step, via = 'coin') { // via = 'coin' | 'ruby' (💎 schema-64)
+    const r = await ecoPay(game, 'eco_room_expand', { step, pay: via }, () => ({ error: 'need_online' }));
     if (!r.ok) {
       if (/eco_room_expand|function|schema/i.test(r.error || '')) return { error: 'not_ready', msg: '방 넓히기는 곧 열려! 조금만 기다려 줘 📐' }; // 서버 SQL 적용 전
+      if (via === 'ruby' && r.error === 'ruby_not_ready') return { error: r.error, msg: '루비로 넓히기는 곧 열려! 조금만 기다려 줘 💎' }; // schema-64 적용 전
       return r;
     }
     game.myRoomInfo = { ...(game.myRoomInfo || {}), room_size: r.size, version: r.version };

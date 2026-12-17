@@ -10,7 +10,7 @@ import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀) 
 import { THEME_LIST, THEME_PRICE, FREE_THEMES, themeOf, PREMIUM_RUBY } from './themes.js';
 import { ROOM_ITEMS, inWinter } from './roomItems.js';
 import { getSession, rpc } from './auth.js';
-import { pay, isOnline, wishToggle, myWishes, ecoErrText } from './eco.js';
+import { pay, isOnline, wishToggle, myWishes, ecoErrText, RUBY_BUY, notDeployed } from './eco.js';
 import { room2d } from './room2d.js';
 import { esc } from './phoneKit.js';
 import { startTrial } from './trial.js';
@@ -162,6 +162,14 @@ export async function openThemeShop(game, focusId) {
       <p class="ts-foot">테마 = 홈피 색 + 방 벽지·바닥${st.tab === 'premium' ? ' · 사진은 게임 안에서 찍은 화면이에요' : ''}</p>`;
     if (focus) box.querySelector(`[data-card="${focus.id}"]`)?.scrollIntoView({ block: 'nearest' });
   };
+  // 💎 루비 단추: RUBY_BUY 꺼짐 = '(준비 중)' · 켜짐 = [💎 49 구매] → 한 번 더 [💎 49 결제하기] (진짜 돈이라 두 번 누름)
+  const rubyBtn = (t) => {
+    if (!RUBY_SHOWN) return '';
+    const rb = t.ruby || PREMIUM_RUBY;
+    if (!RUBY_BUY) return `<button disabled title="루비 준비 중">💎 ${rb} (준비 중)</button>`;
+    if (st.rubyAsk === t.id) return `<button class="main ts-ruby" data-a="buyruby" data-v="${t.id}">💎 ${rb} 결제하기</button><button data-a="rubyno" data-v="${t.id}">그만두기</button>`;
+    return `<button class="ts-ruby" data-a="rubyask" data-v="${t.id}">💎 ${rb} 구매</button>`;
+  };
   const card = (t) => {
     const has = owned.has(t.id);
     const on = current() === t.id;
@@ -181,7 +189,7 @@ export async function openThemeShop(game, focusId) {
       const ready = premiumReady(t);
       status = RUBY_SHOWN ? `💎${t.ruby || PREMIUM_RUBY} / 💰${priceOf(t).toLocaleString()}` : `💰${priceOf(t).toLocaleString()}`;
       btns = ready
-        ? `<button class="main" data-a="buy" data-v="${t.id}">💰 ${priceOf(t).toLocaleString()} 구매하기</button>${RUBY_SHOWN ? `<button disabled title="루비 준비 중">💎 ${t.ruby || 20} (준비 중)</button>` : ''}<button data-a="try" data-v="${t.id}">사용해 보기</button>`
+        ? `<button class="main" data-a="buy" data-v="${t.id}">💰 ${priceOf(t).toLocaleString()} 구매하기</button>${rubyBtn(t)}<button data-a="try" data-v="${t.id}">사용해 보기</button>`
         : `<button class="main" disabled title="보너스 소품·사진 준비 중">🎁 준비 중</button><button data-a="try" data-v="${t.id}">사용해 보기</button>`;
     } else {
       status = '🏆 시즌 주제상 보상';
@@ -271,6 +279,19 @@ export async function openThemeShop(game, focusId) {
       await toggleWish(game, id);
       return paint();
     }
+    if (a === 'rubyask' || a === 'rubyno') {
+      st.rubyAsk = a === 'rubyask' ? id : null;
+      st.msg = a === 'rubyask' ? `💎 루비 ${themeOf(id).ruby || PREMIUM_RUBY}개로 ${esc(themeOf(id).name)} 테마를 살까요?` : '';
+      return paint();
+    }
+    if (a === 'buyruby') {
+      btn.disabled = true;
+      st.rubyAsk = null;
+      const r = await buyTheme(game, id, 'ruby');
+      st.msg = r.msg;
+      if (r.ok) await applyTheme(game, id);
+      return paint();
+    }
     if (a === 'buy') {
       btn.disabled = true;
       const r = await buyTheme(game, id);
@@ -304,10 +325,12 @@ async function applyTheme(game, id) {
   return !!r;
 }
 
-async function buyTheme(game, id) {
+async function buyTheme(game, id, via = 'coin') {
   const t = themeOf(id);
   const price = priceOf(t);
   if (t.tier === 'premium' && !premiumReady(t)) return { error: 'not_ready', msg: '🎁 보너스 소품·사진이 준비되면 살 수 있어요' };
+  if (via === 'ruby' && (!RUBY_BUY || t.tier !== 'premium')) return { error: 'ruby_not_ready', msg: ecoErrText('ruby_not_ready') };
+  if (via === 'ruby' && useMock(game)) return { error: 'need_online', msg: '💎 루비 구매는 서버에 연결되면 할 수 있어요' }; // 루비는 이 기기에서 흉내 내지 않음
   if (useMock(game)) {
     const coins = game.state.coins || 0;
     if (coins < price) return { error: 'no_money', msg: noMoneyMsg(coins, price) };
@@ -320,14 +343,16 @@ async function buyTheme(game, id) {
     game.changed?.();
     return { ok: true, msg: `🎉 ${esc(t.name)} 테마를 샀어요! (🧪 개발용: 이 기기에서만)` };
   }
-  const r = await pay(game, 'eco_buy_theme', { id });
+  const r = await pay(game, 'eco_buy_theme', via === 'ruby' ? { id, pay: 'ruby' } : { id }, () => ({ error: 'need_online' }));
   if (r.ok) {
     owned.add(id);
-    sources[id] = 'coin';
+    sources[id] = via;
     // 🎁 서버가 같은 거래 안에 보너스 소품을 넣어 줌 (schema-42) → 꾸미기 소품함 가진 수
     for (const c of r.bonus || []) game.onRoomBought?.(c);
     return { ok: true, msg: `🎉 ${esc(t.name)} 테마를 샀어요!${(r.bonus || []).length ? ' 🎁 보너스 소품 ' + r.bonus.length + '개는 꾸미기·소품함에 있어요' : ''}` };
   }
+  if (via === 'ruby' && notDeployed(r)) return { error: 'ruby_not_ready', msg: ecoErrText('ruby_not_ready') }; // schema-64 적용 전
+  if (r.error === 'no_ruby') return { error: r.error, msg: `💎 루비가 모자라요 (지금 ${(r.ruby || 0).toLocaleString()} / ${r.price || t.ruby || PREMIUM_RUBY})` };
   if (r.error === 'no_money') return { error: r.error, msg: noMoneyMsg(r.coins ?? game.state.coins, r.price || price) };
   if (r.error === 'owned') {
     owned.add(id);

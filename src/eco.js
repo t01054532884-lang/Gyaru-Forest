@@ -17,12 +17,24 @@ const ECO_ERR = {
   not_started: '캐릭터를 먼저 만들어요',
   login: '서버에 연결되면 할 수 있어요',
   wrong_step: '📐 방은 순서대로만 넓힐 수 있어요',
+  no_ruby: '💎 루비가 모자라요',
+  not_for_sale: '지금은 살 수 없는 물건이에요',
+  bad_pay: '결제 방법이 이상해요 · 다시 해 주세요',
   ruby_not_ready: RUBY_SHOWN ? '💎 루비 결제는 곧 열려요' : '지금은 💰 코인으로 살 수 있어요', // 📱 iOS 앱은 루비 말 안 함
   need_online: '서버에 연결되면 할 수 있어요',
   limit: '오늘 이 광고 보상은 다 받았어요 · 내일 또 만나요 🌙', // 📺 기획 44
   expired: '광고 시간이 지났어요 · 다시 눌러 봐요',
   color: '이 색은 이제 안 팔아요 · 다른 색을 골라 주세요', // 🎨 기획 41: 목록 밖 색 (schema-53)
 };
+// 💎 루비로 사기 스위치 (기획 47번 · 관리자팀 12/18) — 서버 schema-64(eco_buy_theme·eco_room_expand pay · ruby_shop_buy) 적용 전에는 false
+//   true 로 바꾸면 테마 상점 [💎 구매] · 키라 방 넓히기 [💎 루비로 넓히기] 가 켜짐. 📱 iOS 앱은 RUBY_SHOWN=false 라 항상 꺼짐
+//   개발 서버에서만 ?rubybuy=1 로 버튼 모양 미리 보기 (서버 함수가 없으면 '곧 열려요'로 끝남)
+const RUBY_SERVER_READY = false;
+const DEV_RUBY = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('rubybuy');
+export const RUBY_BUY = RUBY_SHOWN && (RUBY_SERVER_READY || DEV_RUBY);
+// 서버 함수가 아직 없을 때(적용 전) 나는 오류인지
+export const notDeployed = (r) => /function|schema|does not exist|PGRST/i.test(String(r?.error || ''));
+
 export const ecoErrText = (e) => ECO_ERR[e] || '잠시 뒤 다시 해 주세요 🥲';
 
 export const isOnline = (game) => !!game.net?.opts; // OnlineNet 에 연결 정보가 있으면 온라인
@@ -68,11 +80,13 @@ export async function pay(game, fn, body, local) {
   busy = false;
   if (r.error) {
     if (typeof r.coins === 'number') game.state.coins = r.coins; // 서버 돈이 기준
+    if (r.error === 'no_ruby' && typeof r.ruby === 'number' && RUBY_SHOWN) import('./ruby.js').then((m) => m.setRuby(game, r.ruby));
     game.changed();
     // 🎨 기획 41: 색 있는 옷을 같은 색으로 또 사면 owned = '이미 가진 색'
     return { ...r, msg: r.error === 'owned' && body?.color && String(body?.sku || '').startsWith('cloth:') ? '이미 가진 색이에요 ✅' : ecoErrText(r.error) };
   }
   applyEco(game, r);
+  if (typeof r.ruby === 'number' && RUBY_SHOWN) import('./ruby.js').then((m) => m.setRuby(game, r.ruby)); // 💎 루비로 산 뒤 남은 루비
   game.changed();
   if (fn === 'eco_buy') game.claimFirst?.('first_buy'); // 🎁 첫 구매 50 (서버가 eco_log 로 확인)
   return { ok: true, ...r };
