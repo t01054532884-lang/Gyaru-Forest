@@ -109,8 +109,8 @@ export class MapView {
   // 누를 수 있는 것: 가게(아이콘) + 사람
   spots() {
     const out = [];
-    for (const [x, z, e, label] of this.map.mini.icons || []) out.push({ x, z, label: `${e} ${label || ''}`.trim(), r: 22 });
-    for (const p of this.cb.people?.() || []) out.push({ x: p.x, z: p.z, label: p.kind === 'npc' ? `${p.name}${p.sub ? ` (${p.sub})` : ''}` : `👭 ${p.name}`, r: 16 });
+    for (const [x, z, e, label] of this.map.mini.icons || []) out.push({ x, z, label: label || '', r: 22 });
+    for (const p of this.cb.people?.() || []) out.push({ x: p.x, z: p.z, label: p.kind === 'npc' ? `${p.name}${p.sub ? ` (${p.sub})` : ''}` : `친구 ${p.name}`, r: 16 });
     return out;
   }
 
@@ -138,7 +138,10 @@ export class MapView {
     const P = this.P;
     ctx.clearRect(0, 0, SIZE, SIZE);
     this.map.mini.draw(ctx, P, this.sc);
+    // 좁은 폰에선 캔버스가 줄어 글자가 8~9px로 보임 → 화면에서 12px 이상 되게 키움 (토스 검토 20261217-17)
+    const k = SIZE / Math.max(1, this.cv.clientWidth || SIZE), narrow = k > 1.25;
     const label = (t, x, y, size = 15, color = '#7a2a55') => {
+      size = Math.max(size, Math.ceil(11 * k));
       ctx.font = `bold ${size}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -147,6 +150,21 @@ export class MapView {
       ctx.strokeText(t, x, y);
       ctx.fillStyle = color;
       ctx.fillText(t, x, y);
+    };
+    // 가게 이름: 커진 글자가 옆 가게와 겹치면 위로 옮기고, 그래도 겹치면 작게 (좁은 폰)
+    const placed = [];
+    const hit = (r) => placed.some((q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h);
+    const shopLabel = (t, px, py) => {
+      const size = Math.max(15, Math.ceil(12.5 * k));
+      for (const sz of [size, Math.ceil(11 * k)]) {
+        ctx.font = `bold ${sz}px sans-serif`;
+        const w = ctx.measureText(t).width + 6, x = Math.min(SIZE - w / 2 - 2, Math.max(w / 2 + 2, px));
+        for (const y of [py + 22, py - 22 - sz]) {
+          const r = { x: x - w / 2, y, w, h: sz + 2 };
+          if (!hit(r)) { placed.push(r); return label(t, x, y, sz); }
+        }
+      }
+      label(t, px, py + 22, Math.ceil(11 * k));
     };
     // 사람 먼저 (가게 라벨이 위에 오게) (주민 = 보라, 친구 = 하늘)
     for (const p of this.cb.people?.() || []) {
@@ -158,7 +176,7 @@ export class MapView {
       ctx.arc(px, py, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      label(p.name, px, py - 26, 13, p.kind === 'npc' ? '#5a3a9a' : '#1a6a9a');
+      if (!narrow) label(p.name, px, py - 26, 13, p.kind === 'npc' ? '#5a3a9a' : '#1a6a9a'); // 좁으면 사람 이름은 눌러서 보기 (가게 이름과 겹침)
     }
     // 가게
     for (const [x, z, e, name] of this.map.mini.icons || []) {
@@ -181,7 +199,7 @@ export class MapView {
         ctx.textBaseline = 'middle';
         ctx.fillText(e, px, py + 1);
       }
-      if (name) label(name, px, py + 22);
+      if (name) shopLabel(name, px, py);
     }
     // 나
     const me = this.me?.();

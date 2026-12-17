@@ -1822,7 +1822,7 @@ const CSS = `
     #r2-tabs button.on{border-color:#ff4fa0;background:#ffe3ef}
     #r2-act button.main{background:#ff4fa0;border-color:#ff4fa0;color:#fff;font-weight:bold}
     #r2-list{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px;align-content:start}
-    .r2-item{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #f6d6e6;background:#fffafd;border-radius:12px;padding:4px;font-size:11px;cursor:pointer;color:#3a2a33}
+    .r2-item{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid #f6d6e6;background:#fffafd;border-radius:12px;padding:4px;font-size:12px;line-height:1.25;cursor:pointer;color:#3a2a33}
     .r2-item.on{border-color:#ff4fa0;box-shadow:0 0 0 3px #ffd1e6}
     .r2-item.none{opacity:.45}
     #r2-act{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-top:2px solid #ffd1e6}
@@ -1847,7 +1847,10 @@ const CSS = `
     #r2-act button.dim,#r2-ctl button.dim{opacity:.45;filter:grayscale(1)}
     #room2d-layer.edit{z-index:15}
     #room2d-layer.hidden{display:none}
-    @media (max-width:760px){#r2-ctl{padding:4px;gap:3px}#r2-ctl button{min-width:38px;height:38px;font-size:18px;border-radius:10px}.r2-root{flex-direction:column}#r2-side{width:auto;height:46vh;border-left:0;border-top:2px solid #ffd1e6}}`;
+    @media (max-width:760px){#r2-ctl{padding:4px;gap:3px}#r2-ctl button{min-width:38px;height:38px;font-size:18px;border-radius:10px}.r2-root{flex-direction:column}#r2-side{width:auto;height:46vh;border-left:0;border-top:2px solid #ffd1e6}}
+    /* 토스 작은 폰(360×640·740): 소품 목록이 0줄이 되고 아래 단추가 잘리던 것 (토스 검토 20261217-17) */
+    @media (max-width:760px){#r2-stage{min-height:0;overflow:hidden}#r2-act kbd{display:none}#r2-act{flex-wrap:nowrap;overflow-x:auto;padding:8px 10px;scrollbar-width:none}#r2-act button{flex:none;font-size:13px}#r2-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#r2-tabs button{flex:none;font-size:13px}#r2-sel:empty{display:none}}
+    @media (max-width:760px) and (max-height:780px){#r2-side{height:58vh}#r2-side .hd{padding:8px 12px 2px}#r2-side .r2-sub{display:none}#r2-tut{margin:4px 10px 0;padding:5px 9px}#r2-reco{margin:4px 10px 0;padding:6px}#r2-list{padding:6px 10px;min-height:96px}#r2-msg{min-height:0;padding:0 12px 4px}}`;
 let root = null, loaded = null;
 // 화면 만들기 (한 번). standalone = ?room2d=1 시험 화면(전체 화면·브라우저 저장), 아니면 게임 위 레이어
 async function build(standalone) {
@@ -1874,7 +1877,7 @@ async function build(standalone) {
   ctx = cv.getContext('2d');
   panel = document.createElement('div');
   panel.id = 'r2-side';
-  panel.innerHTML = `<div class="hd"><b><img class="r2-hic" src="/icons/ui-home.webp" alt="" draggable="false">${standalone ? '2D 쿼터뷰 방 시험' : '방 꾸미기'}</b><div style="font-size:12px;color:#8a6a7a;margin-top:4px">${standalone ? '소품 고르고 방을 눌러 놓기 · 바닥 누르면 나나가 걸어가요' : '소품 고르고 방을 눌러 놓기 · 끌어서 옮기기 · 손님은 저장한 모습을 봐요'}</div></div>
+  panel.innerHTML = `<div class="hd"><b><img class="r2-hic" src="/icons/ui-home.webp" alt="" draggable="false">${standalone ? '2D 쿼터뷰 방 시험' : '방 꾸미기'}</b><div class="r2-sub" style="font-size:12px;color:#8a6a7a;margin-top:4px">${standalone ? '소품 고르고 방을 눌러 놓기 · 바닥 누르면 나나가 걸어가요' : '소품 고르고 방을 눌러 놓기 · 끌어서 옮기기 · 손님은 저장한 모습을 봐요'}</div></div>
     <div id="r2-tut" hidden></div>
     <button id="r2-reco" hidden>추천 자리에 한 번에 놓기</button>
     <div id="r2-tabs">${KINDS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>

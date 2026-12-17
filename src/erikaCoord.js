@@ -149,7 +149,7 @@ const CSS = `
 #erika-coord .ec-row .ic{width:24px;text-align:center}
 #erika-coord .ec-hic{width:26px;height:26px;object-fit:contain;vertical-align:-7px;margin-right:6px}
 #erika-coord .ec-row .nm{flex:1;min-width:0}
-#erika-coord .ec-row .nm small{display:block;opacity:.65;font-size:11px}
+#erika-coord .ec-row .nm small{display:block;opacity:.75;font-size:12px}
 #erika-coord .ec-row .pr{white-space:nowrap;font-size:12px;opacity:.85}
 #erika-coord .ec-row .ok{color:#7fe0a4;font-weight:800;font-size:12px;white-space:nowrap}
 #erika-coord .sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #fff8;vertical-align:-1px;margin-right:3px}
@@ -159,7 +159,7 @@ const CSS = `
 #erika-coord .ec-foot button.main{background:linear-gradient(135deg,#ff2d8a,#b5179e);color:#fff}
 #erika-coord .ec-done{margin-top:10px;text-align:center;font-weight:800;color:#ffd54a}
 #erika-coord .ec-msg{margin-top:8px;padding:8px;border-radius:12px;background:#3a2a33;font-size:12px;text-align:center}
-#erika-coord .lock{color:#ffd54a;font-size:11px}
+#erika-coord .lock{color:#ffd54a;font-size:12px}
 @media (max-width:480px){#erika-coord .ec-top{grid-template-columns:110px 1fr}#erika-coord canvas{width:110px;height:165px}}
 `;
 let el = null;
