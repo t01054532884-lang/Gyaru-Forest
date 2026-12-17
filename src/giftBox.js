@@ -89,3 +89,9 @@ export const START_GIFT_ITEMS = [
   [{ name: '하트 스탠드', img: P('lamp_heart') }, { name: '보보 인형', img: P('plush_bobo') }, { name: '쇼핑백', img: P('bag_shopping') }],
   [{ name: '보보 포스터', img: P('poster_bobo') }],
 ];
+// 🎄 시작 방 크리스마스 소품 (45번 4-A-2 #3, ~2/28 시작한 사람 · 지급 = 1팀 서버) — 가진 것만 선물 ② 에 같이 보여 줌
+export const XMAS_GIFT_ITEMS = [
+  { code: 'PROP_MiniTree_Pot_A', name: '미니 트리 화분', img: P('mini_tree') },
+  { code: 'PROP_Candle_Xmas_A', name: '크리스마스 캔들', img: P('candle_xmas') },
+  { code: 'PROP_Snowglobe_A', name: '스노우볼', img: P('snowglobe') },
+];

@@ -2390,10 +2390,11 @@ function openGift(n) {
 }
 // 🎁 선물 상자 여는 연출 (2팀 giftBox.js, 기획 45 4-A-2 #1) — 못 불러오면 예전처럼 토스트
 function openGiftBox(n, title, inside) {
-  import('./giftBox.js').then(({ showGiftBox, START_GIFT_ITEMS }) => {
+  Promise.all([import('./giftBox.js'), import('./gyaruXmas.js')]).then(([{ showGiftBox, START_GIFT_ITEMS, XMAS_GIFT_ITEMS }, { isGyaruXmas }]) => {
     game.mode = 'dialog';
     const last = n === GIFTS.length - 1;
-    return showGiftBox({ title: `${title} (${n + 1}/${GIFTS.length})`, items: START_GIFT_ITEMS[n] || [], button: last ? '꾸미러 가기' : '다음 선물', note: last ? '[꾸미기]에서 [추천 자리에 한 번에 놓기]로\n받은 걸 한 번에 놓을 수도 있어' : '' })
+    const xmas = n === 1 && isGyaruXmas() ? XMAS_GIFT_ITEMS.filter((x) => game.roomOwned(x.code) > 0) : []; // 🎄 받은 크리스마스 소품 (2팀 45번)
+    return showGiftBox({ title: `${title} (${n + 1}/${GIFTS.length})`, items: [...(START_GIFT_ITEMS[n] || []), ...xmas], button: last ? '꾸미러 가기' : '다음 선물', note: last ? '[꾸미기]에서 [추천 자리에 한 번에 놓기]로\n받은 걸 한 번에 놓을 수도 있어' : '' })
       .then(() => { if (game.mode === 'dialog') game.mode = 'play'; openGift(n + 1); });
   }).catch(() => { game.toast(`${inside} 받았어!`); setTimeout(() => openGift(n + 1), 500); });
 }

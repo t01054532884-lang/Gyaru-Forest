@@ -1527,10 +1527,16 @@ const RECO = {
   FUR_Table_Cake_A: [{ x: 0, z: 5 }, { x: 0, z: 6 }, { x: 1, z: 5 }],
   WALL_Poster_Bobo_A: [{ wall: 'left', u: 5, v: 1 }, { wall: 'left', u: 4, v: 1 }, { wall: 'back', u: 4, v: 1 }],
 };
+// 위 소품이 먼저 갈 가구 (없으면 아무 윗면). 🎄 시작 방 크리스마스 소품 3개 (45번 4-A-2 #3 · ~2/28 시작한 사람 — 지급은 1팀 서버,
+//   가진 것만 놓으므로 지급 전엔 아무 일 없음): 스노우볼 → 협탁 · 캔들 → 케이크 테이블 · 미니 트리 → 책상
+const RECO_HOST = { PROP_Lamp_Heart_A: 'FUR_Desk_Pink_A', PROP_Snowglobe_A: 'FUR_Nightstand_A', PROP_Candle_Xmas_A: 'FUR_Table_Cake_A', PROP_MiniTree_Pot_A: 'FUR_Desk_Pink_A' };
+export const XMAS_STARTER = ['PROP_MiniTree_Pot_A', 'PROP_Candle_Xmas_A', 'PROP_Snowglobe_A'];
 const RECO_ORDER = { floor: 0, rug: 1, wall: 2, small: 3, top: 4 }; // 위 소품은 가구 다음
 const unplaced = () => (S.embed?.owned ? [...S.defs.values()].filter((D) => (D.img || D.draw || D.drawWall) && left(D.id) > 0) : []);
 function recoPlace() {
-  const todo = unplaced().sort((a, b) => (RECO_ORDER[a.kind] ?? 5) - (RECO_ORDER[b.kind] ?? 5));
+  // 같은 종류면 정한 자리가 있는 것 먼저 (위 소품 칸이 모자라면 자리 없는 것만 가방에 남게)
+  const pri = (D) => (RECO_ORDER[D.kind] ?? 5) * 2 + (RECO[D.id] || RECO_HOST[D.id] ? 0 : 1);
+  const todo = unplaced().sort((a, b) => pri(a) - pri(b));
   if (!todo.length) return setMsg('놓을 물건이 없어요');
   let n = 0;
   for (const D of todo) {
@@ -1540,14 +1546,20 @@ function recoPlace() {
       if (it) {
         commit(() => S.items.push({ ...it, uid: S.uid++ }));
         S.embed?.onPlace?.(S.items.at(-1), D);
-      } else if (autoPlace(D.id) === undefined && left(D.id) === k) break; // 자리 없음
+      } else {
+        const host = RECO_HOST[D.id] && S.items.find((h) => h.id === RECO_HOST[D.id] && canHost(h) && !S.items.some((p) => p.on === h.uid && p.id === D.id));
+        if (host) S.sel = host.uid; // autoPlace 는 고른 가구 위를 먼저 봄
+        if (autoPlace(D.id) === undefined && left(D.id) === k) break; // 자리 없음
+      }
       n++;
     }
   }
   S.sel = null;
   refreshPanel();
   refreshTut();
-  setMsg(`${n}개 놓았어요 — 마음에 안 들면 끌어서 옮기고 [저장]`);
+  const rest = unplaced().reduce((a, D) => a + left(D.id), 0);
+  if (!n) return setMsg('더 놓을 자리가 없어요 — 책상·협탁·테이블을 더 놓으면 그 위에 올릴 수 있어');
+  setMsg(`${n}개 놓았어요${rest ? ` · ${rest}개는 자리가 없어서 가방에 그대로` : ''} — 마음에 안 들면 끌어서 옮기고 [저장]`);
 }
 // 남은 개수 (꾸미기: 가진 수 − 놓은 수)
 const left = (id) => (S.embed?.owned?.[id] || 0) - S.items.filter((i) => i.id === id).length;
