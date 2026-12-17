@@ -45,3 +45,13 @@ node $E/tools/chroma-icon.cjs $E/raw/set-winter_fur.png $E/set-winter_fur.png pu
 - W1 회색 테두리: 퍼 가장자리의 밝고 색이 약한 픽셀(2743px)을 fixed에서 mask로 옮겨, 고른 색을 따라가게 했어요. 핫핑크 리본은 그대로예요.
 - 확인: `sheets/sheet-warmers-shoes-fix.jpg` (브라운·블랙 W1, 럭스 × 밝은·어두운 피부 × 신발 6, 잘라 내기 없음) · `sheets/sheet-warmers-layers-fix.jpg` (레이어만, 어두운 배경).
 - 뒷모습(헌팅캡·볼레로·클러치·럭스)은 생성이 필요해서 관리자팀 승인을 기다려요.
+
+## 뒷모습 2장 — 헌팅캡 · 볼레로 (12/18, 2.5크레딧)
+- 관리자팀 승인 뒤 GPT Image 2.6 1k(high)로 2장 생성(1.25 × 2 = 2.5크레딧, 누적 약 120.5/250). 앞 그림(raw/leopard_trapper.png, raw/fur_bolero.png)을 참고로 줬어요.
+  - 클러치·롱 퍼 럭스는 3팀이 코드 뒤집기(FLIP_BACK, 512ad0f)로 해결해서 생성하지 않았어요.
+- 원본: `raw/leopard_trapper_back_raw.png`(흰 배경) · `raw/fur_bolero_back_raw.png`(투명으로 나옴).
+- `tools/back49.cjs` → `public/doll/acc-leopard_trapper_back_{mask,fixed}.png` · `public/doll/top-fur_bolero_back_{mask,fixed}.png` (BACK45 방식).
+  - 헌팅캡: 호피 뒤통수 + 크림 퍼 테두리 + 귀덮개 + 핫핑크 끈·방울. 앞 폭에 그대로 맞추면 목까지 내려와서 0.82배, 머리 가운데·위 기준. 방울 높이는 앞과 같아요.
+  - 볼레로: 등판 퍼 + 짧은 퍼 소매만 (앞 트임·리본·흰 티 없음). 회색 퍼 = mask라서 볼레로 5색을 따라가요.
+- 3팀 등록: `BACK45`에 `leopard_trapper`, `fur_bolero` 추가 (볼레로는 BACK43 아님 = erase·waist 파일 없음).
+- 확인: `sheets/sheet-back-trapper-bolero.jpg` — 헤어 12 × (핑크 볼레로·밝은 피부 / 블랙·어두운 피부 / 화이트·실버 헤어) 뒷모습 + 앞모습 한 줄. 검수 페이지에서 니트 비니·리본 카디건 자리에 끼워 진짜 renderDoll로 그렸어요.
