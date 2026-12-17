@@ -334,11 +334,12 @@ function loadSvg(str) {
 //   타일 = public/doll/pattern-<id>.png (512 불투명) · 크기는 몸 크기 기준 한 가지 (큰 그림 1024 폭에서 PATTERN_PX)
 export const PATTERNS = ['leopard', 'zebra', 'check', 'heart'];
 const PATTERN_PX = 230;
-function tintPattern(mask, tile, W, H) {
+function tintPattern(mask, tile, W, H, boost = 1) {
   const t = tint(mask, '#ffffff', W, H); // 작업 캔버스 = mask 그대로 (흰색 곱하기)
   const c = t.getContext('2d');
   const pat = c.createPattern(tile, 'repeat');
-  const k = ((W / BIG.w) * PATTERN_PX) / (tile.width || 512);
+  // 마을·방의 작은 캐릭터(256)에선 무늬가 깨알처럼 뭉개져서 1.8배 크게 (1.0.2 회귀 점검 12/18)
+  const k = ((W / BIG.w) * PATTERN_PX * boost) / (tile.width || 512);
   pat.setTransform(new DOMMatrix().scale(k));
   c.globalCompositeOperation = 'multiply';
   c.fillStyle = pat;
@@ -956,7 +957,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       }
       if (im.clip) { ix.globalCompositeOperation = 'destination-in'; ix.drawImage(im.clip, ox, oy, TW, TH); }
       ctx.drawImage(ic, 0, 0);
-    } else if (im.mask && im.pat) dctx.drawImage(tintPattern(im.mask, im.pat, TW, TH), ox, oy); // 🐆 무늬
+    } else if (im.mask && im.pat) dctx.drawImage(tintPattern(im.mask, im.pat, TW, TH, big ? 1 : 1.8), ox, oy); // 🐆 무늬
     else if (im.mask) dctx.drawImage((l.name === 'hairBack' || l.name === 'hairFront' ? tintHair : tint)(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(l.recolor ? recolorImg(im.fixed, l.recolor, TW, TH) : im.fixed, ox, oy, TW, TH);
