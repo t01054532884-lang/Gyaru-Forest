@@ -161,7 +161,7 @@ function heart(c, x, y, s, col) {
   c.restore();
 }
 
-// '주민' 이름표 앞 그림 (45a C5 ui-badge-resident — 이모지 🏠 대신, 제작자 12/18). 그림이 없으면 글자만 ('주민 · 이름')
+// '주민' 이름표 = 그림 스티커 (관리자팀 46번 resident-nametag · 호피 · 리본 · 집 참 — 이모지 🏠 대신, 제작자 12/18). 그림을 못 불러오면 글자 이름표 그대로
 function badgeTags(res) {
   const img = new Image();
   img.onload = () => {
@@ -172,31 +172,29 @@ function badgeTags(res) {
       const ctx = c.getContext('2d');
       const font = '"Jua", "Malgun Gothic", sans-serif';
       const text = n.def.tagName, sub = n.def.role || '';
-      ctx.font = `48px ${font}`;
-      const w1 = ctx.measureText(text).width + 60; // 그림 자리 60
-      ctx.font = `30px ${font}`;
-      const w = Math.min(500, Math.max(w1, ctx.measureText(sub).width) + 48), h = sub ? 120 : 76, x = (512 - w) / 2, y = 160 - h - 4;
+      const H = 156, W = Math.round((H * img.naturalWidth) / img.naturalHeight), x = (512 - W) / 2;
       ctx.clearRect(0, 0, 512, 160);
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.strokeStyle = '#ff7fbf';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 36);
-      ctx.fill();
-      ctx.stroke();
+      ctx.drawImage(img, x, 2, W, H);
+      const cx = x + W * 0.585, room = W * 0.68; // 글자 자리 = 호피 칸 오른쪽 분홍 칸
+      const fit = (px, str) => {
+        ctx.font = `${px}px ${font}`;
+        const k = Math.min(1, room / ctx.measureText(str).width);
+        ctx.font = `${Math.floor(px * k)}px ${font}`;
+      };
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.drawImage(img, 256 - w1 / 2, y + 12, 54, 54);
-      ctx.fillStyle = '#d63384';
-      ctx.font = `48px ${font}`;
-      ctx.fillText(text, 256 + 30, y + 40);
-      ctx.fillStyle = '#9a6b8a';
-      ctx.font = `30px ${font}`;
-      ctx.fillText(sub, 256, y + 88);
+      ctx.fillStyle = '#c2185b';
+      fit(38, text);
+      ctx.fillText(text, cx, sub ? 72 : 86);
+      if (sub) {
+        ctx.fillStyle = '#8a4f74';
+        fit(25, sub);
+        ctx.fillText(sub, cx, 110);
+      }
       tag.material.map.needsUpdate = true;
     }
   };
-  img.src = '/icons/ui-badge-resident.webp';
+  img.src = '/ui/resident-nametag.webp';
 }
 
 // 서버 주간 코디 (catalog_meta 'resident_looks') + 혼잡하면 2명만
