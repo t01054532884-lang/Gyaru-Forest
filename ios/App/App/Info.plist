@@ -63,6 +63,17 @@
 	<true/>
 	<key>UIRequiresFullScreen</key>
 	<true/>
+	<!-- 📺 기획 44 보상형 광고 (AdMob) — 앱 ID 값은 저장소에 안 씀: Codemagic 그룹 garu 의 GAD_APPLICATION_ID (빌드 때 채워짐 · 비면 앱이 켜질 때 꺼짐 → 빌드 전 확인) -->
+	<key>GADApplicationIdentifier</key>
+	<string>$(GAD_APPLICATION_ID)</string>
+	<!-- Google 자체 광고 네트워크 (미디에이션 없음 · 맞춤 광고 끔 npa 라 ATT·NSUserTrackingUsageDescription 없음, 관리자팀 12/17) -->
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSPhotoLibraryUsageDescription</key>
