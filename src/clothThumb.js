@@ -8,7 +8,7 @@ import { CLOTHES } from './avatar.js';
 
 const LAYER = { top: 'top', bottom: 'bottom', dress: 'dress', shoes: 'shoes', legs: 'legs', acc: 'acc', neck: 'neck', hand: 'hand' };
 const cache = new Map();
-const CLEAN = new Set(['top', 'bottom', 'dress', 'shoes', 'legs', 'acc', 'neck', 'hand']);
+const CLEAN = new Set(['top', 'bottom', 'dress', 'shoes', 'legs', 'belt', 'acc', 'neck', 'hand']);
 let work = Promise.resolve(); // 큰 캔버스를 한 번에 하나씩만 (폰 메모리)
 
 export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern = 46번 무늬 (있으면 무늬로)

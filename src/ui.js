@@ -445,7 +445,7 @@ export class UI {
 
     const entries = [];
     if (this.bagTab === 'clothes') {
-      const order = { top: 0, bottom: 1, dress: 2, shoes: 3, legs: 4, acc: 5, neck: 6, hand: 7 };
+      const order = { top: 0, bottom: 1, dress: 2, shoes: 3, legs: 4, belt: 5, acc: 6, neck: 7, hand: 8 };
       const items = [...s.items].sort((a, b) => order[CLOTHES[a.id].kind] - order[CLOTHES[b.id].kind]);
       // 🎨 기획 41: 같은 옷 여러 색은 한 칸에 색 점으로 묶음 · 목록 밖 색은 '🌟 옛 색'
       const groups = new Map();

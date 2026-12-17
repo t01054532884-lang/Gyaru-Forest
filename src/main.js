@@ -120,7 +120,7 @@ for (const k of Object.keys(state.inv || {})) if (k.startsWith('seed_')) delete 
 // 🎀 리본룸 전환: 예전 튜토리얼 저장 옮기기 + 게임은 항상 내 방에서 시작
 migrateTutorial(state);
 state.wear.hand ??= null; // 예전 저장: 손 칸 (나나 곰인형 가방)
-for (const k of ['dress', 'legs', 'neck']) state.wear[k] ??= null; // 기획 23 W 새 칸: 원피스·양말·목/귀
+for (const k of ['dress', 'legs', 'neck', 'belt']) state.wear[k] ??= null; // 기획 23 W 새 칸: 원피스·양말·목/귀 · 🔗 기획 49 U1 벨트 (옛 저장 = 안 입음)
 state.mapId = 'room';
 state.pos = [0.5, 0, 2.5];
 
@@ -263,8 +263,8 @@ const game = {
     const makeup = game.makeupDraft || state.makeup;
     const expr = state.expr && state.expr !== 'basic' ? state.expr : undefined; // 😊 평소 표정 (가방에서 고름, 남에게도 이 얼굴로)
     // 🧖 온천에 들어가 있으면 수건 머리 (그림 C-3, paperdoll outfit.towel) — 머리 장식은 수건 아래라 뺌
-    if (game.towelOn) return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: null, neck: worn('neck'), hand: worn('hand'), towel: true, expr };
-    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), acc: worn('acc'), neck: worn('neck'), hand: worn('hand'), expr };
+    if (game.towelOn) return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), belt: worn('belt'), acc: null, neck: worn('neck'), hand: worn('hand'), towel: true, expr };
+    return { ...look, makeup, top: worn('top'), bottom: worn('bottom'), dress: worn('dress'), shoes: worn('shoes'), legs: worn('legs'), belt: worn('belt'), acc: worn('acc'), neck: worn('neck'), hand: worn('hand'), expr };
   },
   // 😊 평소 표정 고르기 (무료) — 마을·방·프로필 카드에서 보이는 내 얼굴
   setExpr(e) {

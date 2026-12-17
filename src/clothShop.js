@@ -15,7 +15,7 @@ import { thumbUrl } from './clothThumb.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ANKLE_LEGS = new Set(['xmas_fur_warmer', 'leg_warmer_knit']);
 const COVER_SHOES = new Set(['boots', 'long_boots', 'buckle_boots', 'fur_boots', 'ugg_mini', 'fur_ugg', 'platform', 'legwarmer']); // 양말이 부츠 윗선에서 잘리는 신발
-const KINDS = ['top', 'bottom', 'dress', 'shoes', 'legs', 'acc', 'neck', 'hand'];
+const KINDS = ['top', 'bottom', 'dress', 'shoes', 'legs', 'belt', 'acc', 'neck', 'hand']; // 🔗 belt = 기획 49 U1 새 칸 (파는 벨트가 생기기 전엔 탭 숨김)
 
 const CSS = `
 #cloth-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}
@@ -64,7 +64,7 @@ const CSS = `
 
 // 가게에서 파는 것 (가격 있고 숨김 아닌 것) — 종류별
 // 🖤 'gx' = 갸루 크리스마스 줄 (12/20~2/28 맨 앞 탭, 1/7부터 이름 '갸루 윈터') — 46번 옷 6 모아 보기 (각 종류 탭에도 그대로 나옴)
-const tabsNow = () => (isGyaruXmas() ? ['gx', ...KINDS] : KINDS);
+const tabsNow = () => { const ks = KINDS.filter((k) => k !== 'belt' || shopList(k).length); return isGyaruXmas() ? ['gx', ...ks] : ks; };
 export const shopList = (kind) => Object.entries(CLOTHES).filter(([, c]) => (kind === 'gx' ? c.gyaruXmas : c.kind === kind) && c.price && !c.hidden && (!c.winter || isWinter()) && (!c.gyaruXmas || isGyaruXmas())); // ❄️ 겨울 옷은 시즌에만 · 🖤 갸루 크리스마스 옷은 12/20~2/28
 
 export class ClothShop {

@@ -147,7 +147,7 @@ function shapeHead(geo, shapeId, R) {
 // 옷·액세서리 아이템 템플릿. 가방에는 {uid, id, color}로 들어간다.
 export const KIND_NAME = { top: '상의', bottom: '하의', dress: '원피스', shoes: '신발', legs: '양말', acc: '머리 장식', neck: '목·귀', hand: '가방', belt: '벨트' }; // belt = 기획 49 새 칸 (그리기 3팀 paperdoll · 옷장·상점 탭·outfit.belt 저장은 1팀 U1)
 // 벗을 수 있는 칸 (상의·하의·신발은 다른 옷으로만 갈아입기). 원피스를 입으면 상의·하의는 안 보임
-export const REMOVABLE = new Set(['acc', 'hand', 'dress', 'legs', 'neck']);
+export const REMOVABLE = new Set(['acc', 'hand', 'dress', 'legs', 'neck', 'belt']); // 🔗 벨트도 벗기 가능 (기획 49 U1)
 // 🎨 옷 색별 상품 (기획 41, 제작자 12/16): 10색 고르기 대신 옷마다 2~3색 = 색마다 상품 하나 (src/clothColors.js = 서버 cloth_colors)
 //   clothColorsOf(id) → [hex…] | null(무늬·색 고정 = 1개) · 첫 색 = 대표
 export const clothColorsOf = (id) => CLOTH_COLOR_TABLE[id] || null;
