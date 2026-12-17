@@ -1,0 +1,69 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>qa-fit1218</title>
+<style>body{margin:0;background:#fff;font:14px sans-serif}canvas{display:block;max-width:100%}</style></head>
+<body><div id="log">ready</div><div id="out"></div>
+<script type="module">
+// 3팀 핏 검수(12/18) 뒷모습 수정 확인 시트: dev 서버에서 /docs/art-ref/fit1218-back/qa-fit1218.html?set=tops|acc|legs|hand
+// 줄 = 옷, 칸 = 헤어 3 × (앞·뒤), 피부는 줄마다 바꿈 — 진짜 renderDoll
+import { renderDoll } from '/src/paperdoll.js';
+import { SKIN } from '/src/avatar.js';
+const W = (id, c = '#ffffff') => ({ id, color: c });
+const SETS = {
+  tops: [
+    ['핑크 퍼 코트', { top: W('xmas_pink_coat'), bottom: W('leather_pleats', '#222222') }],
+    ['코르셋 탑', { top: W('corset_top', '#222222') }],
+    ['퍼 트리밍 코트', { top: W('fur_coat') }],
+    ['스키 재킷', { top: W('ski_jacket', '#ff4fa0') }],
+    ['숏패딩', { top: W('short_padding', '#222222') }],
+  ],
+  acc: [
+    ['별 머리띠', { acc: W('xmas_star_band') }],
+    ['선글라스(머리 위)', { acc: W('sunglasses') }],
+    ['반다나', { acc: W('bandana', '#ff4fa0') }],
+    ['하트 귀걸이', { acc: W('gem_earring') }],
+    ['오너먼트 귀걸이', { acc: W('xmas_ornament_ear') }],
+  ],
+  legs: [
+    ['망사 + 투명 힐', { legs: W('fishnet', '#222222'), shoes: W('clear_heels') }],
+    ['퍼 레그워머 + 메리제인', { legs: W('xmas_fur_warmer'), shoes: W('maryjane_platform', '#1a1a1a') }],
+    ['투명 힐(맨발)', { shoes: W('clear_heels') }],
+  ],
+  hand: [
+    ['체인 백', { hand: W('chain_bag', '#222222'), top: W('xmas_pink_coat') }],
+    ['호피 토트', { hand: W('leopard_tote') }],
+    ['하트 미니백', { hand: W('mini_bag_heart', '#ff4fa0') }],
+    ['퍼 백', { hand: W('fur_bag') }],
+    ['장갑', { hand: W('mittens', '#ff4fa0'), top: W('ski_jacket') }],
+    ['토끼 인형 백', { hand: W('plush_bag_bunny') }],
+    ['폰 꾸미기', { hand: W('phone_deco') }],
+    ['선물 상자 백', { hand: W('gift_box_bag') }],
+    ['핫팩', { hand: W('hotpack') }],
+    ['보석 스트랩', { hand: W('gem_strap') }],
+  ],
+};
+const HAIRS = ['long', 'bob', 'high_pony'];
+const HC = ['#f2d27a', '#2a1a14', '#e85aa0'];
+const set = new URLSearchParams(location.search).get('set') || 'tops';
+const crop = { tops: [150, 420, 724, 760], acc: [200, 60, 624, 700], legs: [250, 1000, 524, 536], hand: [120, 500, 784, 760] }[set];
+const rows = SETS[set], cw = 200, ch = Math.round(cw * crop[3] / crop[2]), lab = 24, left = 150;
+const c = document.createElement('canvas'); c.width = left + cw * HAIRS.length * 2; c.height = 30 + rows.length * (ch + lab);
+const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+g.fillStyle = '#222'; g.font = 'bold 18px sans-serif'; g.fillText(`fit1218 ${set} — 헤어 3 × 앞/뒤, 줄마다 피부 바꿈`, 8, 22);
+const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1536;
+for (let r = 0; r < rows.length; r++) {
+  const [name, o] = rows[r], y = 30 + r * (ch + lab), skin = SKIN[(r * 3) % SKIN.length];
+  g.fillStyle = '#222'; g.font = 'bold 15px sans-serif'; g.fillText(name, 6, y + ch / 2);
+  for (let h = 0; h < HAIRS.length; h++) for (const [d, dir] of [[0, 'front'], [1, 'back']]) {
+    const outfit = { skin, hair: HC[h], hairStyle: HAIRS[h], top: W('tee'), bottom: W('skirt'), shoes: W('chunky_sneakers'), ...o };
+    cv.getContext('2d').clearRect(0, 0, 1024, 1536);
+    await renderDoll(cv, outfit, { size: 'big', dir });
+    const x = left + (h * 2 + d) * cw;
+    g.fillStyle = d ? '#eef2fb' : '#fbeef3'; g.fillRect(x, y, cw, ch);
+    g.drawImage(cv, crop[0], crop[1], crop[2], crop[3], x, y, cw, ch);
+    g.fillStyle = '#666'; g.font = '12px sans-serif'; g.fillText(`${HAIRS[h]} ${d ? '뒤' : '앞'}`, x + 4, y + ch + 15);
+  }
+}
+document.getElementById('out').append(c);
+document.getElementById('log').textContent = 'done ' + set;
+window.done = true;
+</script></body></html>
