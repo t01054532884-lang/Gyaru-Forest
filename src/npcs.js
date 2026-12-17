@@ -135,7 +135,7 @@ export const SORA = {
 export function createNPC(def, scene) {
   const group = createAvatar(def.look);
   group.position.set(...def.home);
-  const tag = textSprite(def.name, def.role, { scale: 0.8 });
+  const tag = textSprite(def.tagName || def.name, def.role, { scale: 0.8 }); // 🏠 주민은 tagName = '🏠 주민 · 이름'
   tag.position.y = 2.0;
   group.add(tag);
   scene.add(group);

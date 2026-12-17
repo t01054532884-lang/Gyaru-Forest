@@ -2,6 +2,7 @@ import { BODY_PRICES, CLOTHES, KIND_NAME, COLOR_NAMES, hasColorPick, shopColor, 
 import { isWinter } from './winter.js';
 import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 선택지 숨김
 import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS, tierPay, tierRate } from './items.js';
+import { residentTalk } from './residents.js';
 import { itemIcon } from './icons.js'; // 🖼️ 매점 재료·생선 그림
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -11,6 +12,7 @@ import { pay, isOnline } from './eco.js'; // 💰 돈은 서버 함수로만 (�
 // 농사(씨앗·작물 팔기·할머니 퀘스트)·광산(코코 보석상·광물 수레·곡괭이)·원석 공방은 기획 13번대로 지움 — 돈은 🌷 가든
 
 export function talkTo(npc, game) {
+  if (npc.def.resident) return residentTalk(npc, game); // 🏠 주민 갸루 (기획 45)
   ({ lulu, mina, sunja, sera, rena, haru, yuri, riko, koko_guide: kokoGuide, sora, kira })[npc.def.id](npc, game);
 }
 

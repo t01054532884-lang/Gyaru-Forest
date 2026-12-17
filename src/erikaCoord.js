@@ -163,12 +163,14 @@ const CSS = `
 `;
 let el = null;
 
-export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
+// 🏠 주민 갸루(residents.js)도 같은 카드: { look, who, title } 을 주면 에리카 차림 대신 그 차림 (기획 45 4장)
+export async function openErikaCoord(game, phone, { view = 'list', look: given = null, who = '에리카', title = '' } = {}) {
+  const ctx = { look: given, who, title };
   if (el?.isConnected) return;
   if (!document.getElementById('erika-coord-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'erika-coord-css', textContent: CSS }));
   el = document.createElement('div');
   el.id = 'erika-coord';
-  el.innerHTML = '<div class="ec-box"><div class="ec-head"><b>👗 에리카의 이번 시즌 코디</b><button class="ec-x" data-a="close" aria-label="닫기">✕</button></div><div class="ec-body">불러오는 중…</div></div>';
+  el.innerHTML = `<div class="ec-box"><div class="ec-head"><b>👗 ${esc(title || '에리카의 이번 시즌 코디')}</b><button class="ec-x" data-a="close" aria-label="닫기">✕</button></div><div class="ec-body">불러오는 중…</div></div>`;
   document.body.appendChild(el);
   const st = { view, msg: '' };
   const close = () => {
@@ -183,7 +185,7 @@ export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
     }
   };
   addEventListener('keydown', onKey, true);
-  const { look, source } = await loadErikaLook(game, phone?.api);
+  const { look, source } = given ? { look: given, source: 'resident' } : await loadErikaLook(game, phone?.api);
   if (!el) return;
   const body = el.querySelector('.ec-body');
   const paint = () => {
@@ -193,7 +195,7 @@ export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
     const missOther = rows.filter((r) => r.group !== 'cloth' && !r.soon && (!r.have || r.locks?.length)); // 준비 중 머리는 길 안내 안 함
     const lockCost = rows.reduce((a, r) => a + (r.lockCost || 0), 0);
     const all = rows.every((r) => r.have && !r.locks?.length);
-    const sum = `<div class="ec-sum">${source === 'server' ? '지금 에리카가 입은 그대로예요' : '에리카 기본 코디예요'}<br/>옷 <b>💰${rows.filter((r) => r.group === 'cloth').reduce((a, r) => a + r.price, 0).toLocaleString()}</b> · 화장 해금 <b>💰${lockCost.toLocaleString()}</b><br/>안 가진 옷 ${missCloth.length}개 · 해금 ${rows.reduce((a, r) => a + (r.locks?.length || 0), 0)}개</div>`;
+    const sum = `<div class="ec-sum">${source === 'server' ? '지금 에리카가 입은 그대로예요' : source === 'resident' ? `${esc(who)}의 오늘 코디예요` : '에리카 기본 코디예요'}<br/>옷 <b>💰${rows.filter((r) => r.group === 'cloth').reduce((a, r) => a + r.price, 0).toLocaleString()}</b> · 화장 해금 <b>💰${lockCost.toLocaleString()}</b><br/>안 가진 옷 ${missCloth.length}개 · 해금 ${rows.reduce((a, r) => a + (r.locks?.length || 0), 0)}개</div>`;
     const row = (r) => `<div class="ec-row"><span class="ic">${esc(r.icon)}</span><span class="nm">${r.swatch || r.color ? `<i class="sw" style="background:${esc(r.swatch || r.color)}"></i>` : ''}${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}${r.group === 'cloth' && !r.sale ? (r.oldColor ? ' · 🌟 이 색은 지금 안 팔아요 (꾸미기샵에서 다른 색)' : r.winter ? ' · ❄️ 겨울 시즌(12/15~1/6)에 팔아요' : ' · 지금은 안 팔아요') : ''}</small>` : ''}${r.locks?.length ? `<small class="lock">🔒 해금 ${r.locks.map((l) => esc(l.name)).join(', ')} · 💰${r.lockCost}</small>` : ''}</span>
       <span class="pr">${r.price ? `💰${r.price}` : ''}</span>${r.have && !r.locks?.length ? '<span class="ok">✅ 가짐</span>' : `<button class="t" data-try="${r.group}:${r.key}">입어 보기</button>`}</div>`;
     if (st.view === 'cart') {
@@ -209,7 +211,7 @@ export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
         <div class="ec-sec">👗 옷·잡화</div>${rows.filter((r) => r.group === 'cloth').map(row).join('')}
         <div class="ec-sec">💄 화장·네일</div>${rows.filter((r) => r.group === 'makeup').map(row).join('')}
         <div class="ec-foot"><button class="main" data-a="tryall">✨ 전부 입어 보기</button><button data-a="cart">🛍️ 안 가진 것 사러 가기</button></div>
-        ${all ? '<div class="ec-done">💕 에리카랑 커플 코디 완성!</div>' : ''}
+        ${all ? `<div class="ec-done">💕 ${esc(who)}랑 커플 코디 완성!</div>` : ''}
         ${st.msg ? `<div class="ec-msg">${st.msg}</div>` : ''}`;
       renderDoll(body.querySelector('canvas'), look, { size: 'big' }).catch(() => {});
     }
@@ -229,7 +231,7 @@ export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
       const rows = rowsOf(game, look);
       const pick = a === 'tryall' ? rows : rows.filter((r) => `${r.group}:${r.key}` === tr);
       close();
-      return tryOn(game, phone, pick, look);
+      return tryOn(game, phone, pick, look, ctx);
     }
     if (go) {
       close();
@@ -246,7 +248,8 @@ export async function openErikaCoord(game, phone, { view = 'list' } = {}) {
 const groupBy = (arr, f) => arr.reduce((m, x) => ((m[f(x)] ||= []).push(x), m), {});
 
 // 👀 입어 보기 = 체험 모드 (60초 · 저장·사진 막힘 그대로) — game.outfit() 을 잠깐 감쌌다가 끝나면 원래대로
-function tryOn(game, phone, rows, look) {
+function tryOn(game, phone, rows, look, ctx = {}) {
+  const who = ctx.who || '에리카';
   if (game.mode !== 'play' && game.mode !== 'phone') return game.toast('창을 닫고 다시 해 봐요');
   phone?.close?.();
   if (trialActive()) endTrial('replace');
@@ -255,9 +258,10 @@ function tryOn(game, phone, rows, look) {
   const worn = rows.reduce((o, r) => r.apply(o), base);
   game.outfit = () => ({ ...worn, expr: base.expr });
   game.refreshAvatar();
+  game.tutEvent?.('tryon'); // 👆 튜토리얼 ② 입어 보기 (기획 45)
   const missing = rows.filter((r) => r.group === 'cloth' && !r.have && r.sale);
   startTrial({
-    kind: 'outfit', id: 'erika', name: rows.length > 1 ? '에리카 코디' : rows[0]?.name || '에리카 코디', label: `👗 ${rows.length > 1 ? '에리카 코디' : rows[0]?.name || ''} 입어 보는 중`,
+    kind: 'outfit', id: ctx.look ? 'resident' : 'erika', name: rows.length > 1 ? `${who} 코디` : rows[0]?.name || `${who} 코디`, label: `👗 ${rows.length > 1 ? `${who} 코디` : rows[0]?.name || ''} 입어 보는 중`,
     ms: 60000,
     buyLabel: missing.length ? `옷 ${missing.length}개 사기` : '',
     onBuy: missing.length ? async () => ({ ok: true, msg: (await buyClothes(game, missing)).replace(/<[^>]+>/g, '') }) : null,
@@ -268,7 +272,7 @@ function tryOn(game, phone, rows, look) {
     onEnd: () => {
       game.outfit = orig;
       game.refreshAvatar();
-      setTimeout(() => openErikaCoord(game, phone), 300); // 다시 카드로 (마음에 들면 사러 가기)
+      setTimeout(() => openErikaCoord(game, phone, ctx), 300); // 다시 카드로 (마음에 들면 사러 가기)
     },
     toast: (t) => game.toast(t),
   });

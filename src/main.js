@@ -3,7 +3,8 @@ import './style.css';
 import { SHOT1, shotState, shotLayout, runShot as runShot1 } from './shot.js'; // 📸 1팀 ?shot= 장면 (room·shop-*·erika-theme, 켜는 조건은 2팀 shotFlag.js)
 import { buildWorld } from './world.js';
 import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf, REMOVABLE } from './avatar.js';
-import { createNPCs, updateNPCs } from './npcs.js';
+import { createNPCs, createNPC, updateNPCs } from './npcs.js';
+import { residentDefs, initResidents } from './residents.js'; // 🏠 주민 갸루 4명 (기획 45 · 2팀)
 import { talkTo } from './dialogue.js';
 import { UI, formatTime } from './ui.js';
 import { getObjective, stepText, stepEvent, stepBubble, nextReady, TUT_DONE, TUT_VERSION, migrateTutorial, GIFTS, CHECKLIST } from './tutorial.js';
@@ -124,6 +125,7 @@ state.pos = [0.5, 0, 2.5];
 const plazaRoot = new THREE.Group();
 const world = buildWorld(plazaRoot);
 const npcs = createNPCs(plazaRoot);
+for (const d of residentDefs()) npcs.push(createNPC(d, plazaRoot)); // 🏠 주민 갸루 (residents.js)
 // 로딩 시간 줄이기: 처음엔 광장 + 지금 있는 맵만 만들고, 나머지는 처음 갈 때(텔레포트 페이드 중) 만든다.
 // 안 만든 맵에서 지난 날은 state.maps[id].pendingDays에 세어 두었다가 만들 때 그만큼 newDay를 돌린다
 const BUILDERS = { room: () => roomMap(state), camp: () => campMap(state) };
@@ -1277,6 +1279,7 @@ if (SERVER_ON) for (const k of [5, 6, 7, 8]) READY[k] = true; // 서버가 있�
 game.menu.update(cur.id);
 game.friends = new Friends(game);
 game.phone = new Phone(game); // 📱 하단 바 [📱 폰] · P 키
+initResidents(game, npcs, { me: () => player.position, peers: () => net.peers?.size || 0 }); // 🏠 주민 주간 코디 · 멀면 안 그림 · 붐비면 2명만
 installPropFx(game); // 🌋 라바 램프 · 📱 데코폰 반짝 · 🪑 앉기
 const bigMap = () => (cur.mini?.icons?.length || 0) > 1; // 가게가 여럿인 맵(마을·캠프)만 큰 지도, 내 방은 예전처럼 월드맵
 const minimap = new Minimap(() => (bigMap() ? game.openMapView() : game.openWorldMap())); // 제작자 12/11: 큰 지도(라벨·이름·길 안내) → 그 안에서 🌍 다른 맵
