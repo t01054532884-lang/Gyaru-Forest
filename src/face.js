@@ -78,7 +78,7 @@ export const MAKEUP_CATS = [
   { id: 'lens', name: '렌즈', icon: '👁️', price: 30, shape: { basic: '기본', ...Object.fromEntries(Object.entries(LENS_DESIGNS).map(([k, [n]]) => [k, n])) }, shapeLabel: '디자인', colors: LENS,
     groups: [G('big', '📏 크기', { n: '자연', l: '크게', xl: '왕눈' }), G('ring', '⭕ 테두리', { noring: '없음', thin: '얇은 링', dark: '진한 링' })] },
   { id: 'shadow', name: '아이섀도', icon: '🎨', price: 25, shape: { none: '없음', soft: '은은하게', deep: '진하게', grad3: '3색 그라데이션' }, colors: SHADOW, amount: true,
-    groups: [G('dir', '↔️ 방향', { lid: '아이홀', wide: '가로', up: '세로', tail: '꼬리' }), G('pearl', '✨ 펄', { nopearl: '없음', pearl: '은은 펄', sparkle: '글리터' })] },
+    groups: [G('dir', '↔️ 방향', { lid: '아이홀', wide: '가로', up: '세로', tail: '꼬리' }), G('pearl', '✨ 펄', { nopearl: '없음', pearl: '은은 펄', sparkle: '글리터' }), G('low', '⬇️ 눈 밑', { nolow: '눈 위만', low: '눈 밑도' })] }, // 눈 밑 = 같은 색·진하기 (기획 48 확정: 따로 값 없음)
   { id: 'liner', name: '아이라인', icon: '✒️', price: 20, shape: { none: '없음', basic: '기본', cat: '고양이 윙', gyaru: '갸루 풀라인', tight: '점막 채우기', puppy: '처진 강아지', double: '투 윙', graphic: '그래픽(빈 윙)' }, colors: LINER,
     groups: [G('weight', '📏 굵기', { thin: '얇게', mid: '보통', bold: '두껍게' })] },
   { id: 'lashes', name: '속눈썹', icon: '🦋', price: 30, shape: { basic: '기본', volume: '풍성', doll: '인형 속눈썹', fox: '여우(끝 강조)', cluster: '다발(만화)', zigzag: '지그재그', gyarufull: '갸루 풀', colortip: '컬러 끝(핑크)' },
@@ -96,7 +96,8 @@ export const MAKEUP_CATS = [
   { id: 'lip', name: '립', icon: '💄', price: 25, shape: { basic: '기본', matte: '풀립 매트', gradient: '그라데이션', glossy: '글로시', tint: '틴트', cream: '크림', nude: '누드' }, colors: LIP, amount: true,
     groups: [G('over', '👄 오버립', { o0: '0', o1: '1', o2: '2', o3: '3' }), G('inner', '🍒 이너', { same: '같은 색', deep: '진한 안쪽' }), G('gloss', '💧 글로스', { nogloss: '없음', clear: '투명', pearlgloss: '펄', gglitter: '글리터' })] },
   // 💄 새 종류 (기획 21번 2-2) — 그림 0장, 코드로 그림
-  { id: 'aegyo', name: '애교살', icon: '🥹', price: 15, shape: { none: '없음', soft: '은은하게', line: '애교살 + 눈밑 라인', deep: '진하게' }, amount: true },
+  { id: 'aegyo', name: '애교살', icon: '🥹', price: 15, shape: { none: '없음', soft: '은은하게', line: '애교살 + 눈밑 라인', deep: '진하게' }, amount: true,
+    groups: [G('tone', '🎨 색', { beige: '베이지핑크', champ: '샴페인', pink: '핑크' }), G('glow', '✨ 펄', { pearl: '펄', nopearl: '펄 없음' })] }, // 기획 48 4-3
   { id: 'highlight', name: '하이라이터', icon: '🌟', price: 20, shape: { none: '없음', cheek: '광대', forehead: '미간', chin: '턱', browbone: '눈썹뼈', all: '전부' }, amount: true },
   { id: 'nose', name: '코', icon: '👃', price: 15, shape: { none: '없음', hl: '코 하이라이트', shade: '코 쉐딩', both: '하이라이트 + 쉐딩', gyarunose: '갸루 코' }, amount: true },
   { id: 'contour', name: '쉐딩', icon: '🌗', price: 20, shape: { none: '없음', side: '얼굴 옆선', jaw: '턱선', both: '옆선 + 턱' }, amount: true },
@@ -172,13 +173,13 @@ export function lockedInUse(makeup, unlocks = new Set(), base = null) {
 // 맨얼굴 (클렌징 = 무료)
 export const BARE_MAKEUP = {
   lens: { shape: 'basic', color: '#3a2a33', big: 'n', ring: 'noring' },
-  shadow: { shape: 'none', color: '#ff9ec4', amount: 100, dir: 'lid', pearl: 'nopearl' },
+  shadow: { shape: 'none', color: '#ff9ec4', amount: 100, dir: 'lid', pearl: 'nopearl', low: 'nolow' },
   liner: { shape: 'none', color: '#2b2230', weight: 'mid' },
   lashes: { shape: 'basic', lower: 'nolower' },
   brow: { shape: 'natural', color: '#6b4a3a', amount: 100, size: 1, pos: 1, texture: 'powder', fade: false },
   blush: { shape: 'none', color: '#ff9ec4', amount: 100, area: 'm' },
   lip: { shape: 'basic', color: '#e0607e', amount: 100, over: 'o0', inner: 'same', gloss: 'nogloss' },
-  aegyo: { shape: 'none', amount: 100 },
+  aegyo: { shape: 'none', amount: 100, tone: 'beige', glow: 'pearl' },
   highlight: { shape: 'none', amount: 100 },
   nose: { shape: 'none', amount: 100 },
   contour: { shape: 'none', amount: 100 },
@@ -222,8 +223,6 @@ function cleanCat(id, v) {
   if (cat.texture) out.texture = typeof v.texture === 'string' && Object.hasOwn(cat.texture, v.texture) ? v.texture : b.texture;
   if (cat.fade) out.fade = v.fade === true;
   for (const g of cat.groups || []) out[g.key] = typeof v[g.key] === 'string' && Object.hasOwn(g.opts, v[g.key]) ? v[g.key] : b[g.key];
-  // ⬇️ 언더 섀도 (기획 48 #4 · 데이터·패널은 1팀): { color: hex, amount: 0~100 } 일 때만, 없으면 꺼짐 (옛 저장 그대로) — 서버 mk_norm 은 아직 모름
-  if (id === 'shadow' && v.under && typeof v.under === 'object' && /^#[0-9a-f]{6}$/i.test(v.under.color)) out.under = { color: v.under.color.toLowerCase(), amount: clampInt(v.under.amount, 0, 100, 100) };
   return out;
 }
 // 어떤 모양(새·예전·섞인 것)이 와도 새 모양으로. 이미 새 모양이면 그대로 (값만 허용 범위로)
@@ -384,6 +383,86 @@ function smudged(ctx, color, blur, fn) {
   ctx.shadowColor = color;
   ctx.shadowBlur = blur * k;
   fn();
+  ctx.restore();
+}
+// 🎯 기획 48 3장 공통 규칙 (3팀 12/18)
+//   R1 자리 마스크: 화장마다 자기 자리(눈 위 · 눈 아래 · 애굣살 · 볼 · 코) 안에서만 보임 — 자리는 눈꺼풀 곡선·코 자리로 계산(그림 아님), 가장자리는 흐리게
+//   R3 섞기: 색 화장은 곱하기 70% + 일반 30% (피부색이 비침) — 얼굴 캔버스는 피부와 따로 그려서 피부색을 받아 미리 곱한 색으로 칠함
+//   R5 크기: 볼·옆선 자리는 얼굴형마다 잰 볼 높이 얼굴 반폭(opts.faceHalf) 비율 — 둥근 얼굴(HALF0)이 예전 자리
+let SKIN = null, FACE_HALF = null, BASE_T = null, zoneCanvas = null;
+const HALF0 = 180; // 둥근 얼굴 CHEEK_Y 줄 반폭 (얼굴 좌표, 12/18 잼: 둥근 180 · 계란 174 · 브이 171 · 각진 181 · 긴 171)
+const fk = () => (FACE_HALF || HALF0) / HALF0;
+const fx = (x) => FW / 2 + (x - FW / 2) * fk();
+function mulHex(c, sk) {
+  const a = parseInt(c.slice(1), 16), b = parseInt(sk.slice(1), 16);
+  return '#' + [16, 8, 0].map((k) => Math.round((((a >> k) & 255) * ((b >> k) & 255)) / 255).toString(16).padStart(2, '0')).join('');
+}
+const tone = (c) => (SKIN && /^#[0-9a-f]{6}$/i.test(c) ? mix(mulHex(c, SKIN), c, 0.3) : c);
+// 눈꺼풀 곡선을 바깥 법선(side: -1 위 · +1 아래) 쪽으로 off0 ~ off1 만큼 민 띠 + 눈꼬리 쪽 연장 (자리 마스크 모양, 음수 = 눈 안쪽)
+function lidZone(P, i, pts, side, off0, off1, tail = 0) {
+  const out = EYES[i][1], N = 20, A = [], B = [];
+  for (let k = 0; k <= N; k++) {
+    const [p, n] = lidAt(pts, k / N, side), o1 = typeof off1 === 'function' ? off1(p) : off1;
+    A.push([p[0] + n[0] * off0, p[1] + n[1] * off0]);
+    B.push([p[0] + n[0] * o1, p[1] + n[1] * o1]);
+  }
+  const [tp] = lidAt(pts, 1, side);
+  P.moveTo(A[0][0] - out * 6, A[0][1]);
+  A.forEach(([x, y]) => P.lineTo(x, y));
+  if (tail) P.lineTo(tp[0] + out * tail, tp[1] + side * tail * 0.45);
+  for (let k = B.length - 1; k >= 0; k--) P.lineTo(B[k][0], B[k][1]);
+  P.closePath();
+}
+const ZONE = {
+  // 눈 위(아이홀): 윗눈꺼풀 ~ 눈썹 아래 (큰 눈은 눈꺼풀 위 24 이상 확보)
+  lid: () => { const P = new Path2D(); for (const i of [0, 1]) { const { up } = lidsOf(i); lidZone(P, i, up, -1, -3, (p) => Math.max(24, p[1] - (BROW_Y + 18)), 30); } return P; },
+  // 눈 아래 · 애굣살: 아랫눈꺼풀 바로 밑 띠
+  under: () => { const P = new Path2D(); for (const i of [0, 1]) { const { lo } = lidsOf(i), { sy } = eyeG(i); lidZone(P, i, lo, 1, -2, 26 * Math.max(0.8, sy), 16); } return P; },
+  aegyo: () => { const P = new Path2D(); for (const i of [0, 1]) { const { lo } = lidsOf(i), { sy } = eyeG(i); lidZone(P, i, lo, 1, -2, 22 * Math.max(0.8, sy), 8); } return P; },
+  // 볼: 얼굴 아래쪽 전체에서 눈(눈 위 ~ 아랫눈꺼풀 밑 8)만 빼고 — 얼굴 밖은 paperdoll 얼굴 윤곽 마스크가 자름
+  cheek: () => { const P = new Path2D(); P.rect(0, EYE_Y - 60, FW, FH); return P; },
+  cheekCut: () => { const P = new Path2D(); for (const i of [0, 1]) { const { up, lo } = lidsOf(i); const N = 16; for (let k = 0; k <= N; k++) { const [p, n] = lidAt(up, k / N, -1); k ? P.lineTo(p[0] + n[0] * 4, p[1] + n[1] * 4) : P.moveTo(p[0] + n[0] * 4, p[1] + n[1] * 4); } for (let k = N; k >= 0; k--) { const [p, n] = lidAt(lo, k / N, 1); P.lineTo(p[0] + n[0] * 8, p[1] + n[1] * 8); } P.closePath(); } return P; },
+  nose: (nz) => { const P = new Path2D(); P.rect(nz.x - 30, EYE_Y - 30, 60, nz.tip + 12 - (EYE_Y - 30)); return P; },
+};
+// 자리 안에서만 그림: fn 을 따로 그린 뒤 자리 마스크(가장자리 feather 흐림)로 자르고 얹음 — 자리 계산이 안 되면(BASE_T 없음) 그냥 그림
+//   자리 마스크(흐림 포함)는 눈 모양·코 모양·캔버스 크기마다 한 번만 만들어 둠 (흐림을 매번 하면 큰 그림이 15 → 80ms)
+const zoneMasks = new Map(), eyeKeys = new WeakMap(), noseKeys = new WeakMap();
+let keySeq = 0;
+const objKey = (map, o) => (o ? map.get(o) ?? (map.set(o, ++keySeq), keySeq) : 0);
+function zoneMask(name, arg, feather, cutName, w, h) {
+  const key = `${name}|${cutName || ''}|${w}x${h}|${objKey(eyeKeys, EYE_GEO)}|${objKey(noseKeys, arg)}|${feather}|${BASE_T.a}`;
+  let m = zoneMasks.get(key);
+  if (m) return m;
+  if (zoneMasks.size > 64) zoneMasks.clear();
+  m = document.createElement('canvas');
+  m.width = w; m.height = h;
+  const g = m.getContext('2d');
+  g.setTransform(BASE_T);
+  g.filter = `blur(${feather * BASE_T.a}px)`;
+  g.fillStyle = '#000';
+  g.fill(ZONE[name](arg));
+  if (cutName) { g.globalCompositeOperation = 'destination-out'; g.fill(ZONE[cutName](arg)); }
+  zoneMasks.set(key, m);
+  return m;
+}
+function zoned(ctx, name, arg, fn, feather = 4, cutName = null) {
+  if (!BASE_T || typeof document === 'undefined') return fn(ctx);
+  const c = ctx.canvas, t = (zoneCanvas ||= document.createElement('canvas'));
+  if (t.width !== c.width || t.height !== c.height) { t.width = c.width; t.height = c.height; }
+  const g = t.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, t.width, t.height);
+  g.save();
+  g.setTransform(ctx.getTransform());
+  fn(g);
+  g.restore();
+  g.save();
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(zoneMask(name, arg, feather, cutName, c.width, c.height), 0, 0);
+  g.restore();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(t, 0, 0);
   ctx.restore();
 }
 // 흰 언더라인: 아랫눈꺼풀 곡선 바로 안쪽 (눈이 커 보임)
@@ -655,9 +734,9 @@ const STAGES = [
   ['concealer', () => {}],
   ['shading', (ctx, m) => {
     // 쉐딩: 얼굴 옆선·턱선 (갈색 그림자)
-    const c = m.contour.shape, a = m.contour.amount / 100, col = '#8a5a4a';
-    if (c === 'side' || c === 'both') for (const [x, rot] of [[22, 0.2], [FW - 22, -0.2]]) softBlob(ctx, x, 230, 40, 120, col, 0.32 * a, rot);
-    if (c === 'jaw' || c === 'both') softBlob(ctx, FW / 2, 410, 200, 34, col, 0.28 * a);
+    const c = m.contour.shape, a = m.contour.amount / 100, col = tone('#8a5a4a'), k = fk();
+    if (c === 'side' || c === 'both') for (const [x, rot] of [[fx(22), 0.2], [fx(FW - 22), -0.2]]) softBlob(ctx, x, 230, 40 * k, 120, col, 0.32 * a, rot); // R5: 얼굴 옆선 자리 = 얼굴 반폭 비율 · R3 곱하기 색
+    if (c === 'jaw' || c === 'both') softBlob(ctx, FW / 2, 410, 200 * k, 34, col, 0.28 * a);
   }],
   ['highlight', (ctx, m) => {
     const h = m.highlight.shape, a = m.highlight.amount / 100, W = '#ffffff';
@@ -672,8 +751,9 @@ const STAGES = [
     //   실제 그림에선 코 그림 위(7층)에 그려서 코 그림 피부에 덮이지 않음. 코드 얼굴은 예전 자리 그대로 (tip 286)
     const n = m.nose.shape, na = m.nose.amount / 100;
     if (n === 'none') return;
-    const { x, tip } = opts?.nose || { x: FW / 2, tip: 286 }, W = '#ffffff', col = '#8a5a4a';
+    const nz = opts?.nose || { x: FW / 2, tip: 286 }, { x, tip } = nz, W = '#ffffff', col = tone('#8a5a4a');
     const top = EYE_Y - 14, mid = (top + tip - 18) / 2, half = (tip - 18 - top) / 2;
+    zoned(ctx, 'nose', nz, (ctx) => { // R1: 코 자리
     if (n === 'shade' || n === 'both' || n === 'gyarunose') {
       for (const d of [-1, 1]) softBlob(ctx, x + d * 13, mid + 4, 6, half, col, 0.2 * na); // 콧대 양옆 (위는 눈썹 쪽으로 옅게)
       softBlob(ctx, x, tip + 3, 16, 4, col, 0.18 * na); // 코끝 밑 그늘
@@ -683,12 +763,14 @@ const STAGES = [
       softBlob(ctx, x, tip - 12, 4.5, 4, W, (n === 'gyarunose' ? 0.85 : 0.65) * na); // 코끝
     }
     if (n === 'gyarunose') { softBlob(ctx, x, tip - 9, 24, 12, '#ff8fb8', 0.65 * na); softBlob(ctx, x, tip - 12, 6, 4.5, W, 0.9 * na); } // 갸루 코: 코끝 핑크·반짝
+    }, 3);
   }],
   ['blush', (ctx, m) => {
-    const { shape, color } = m.blush, a = m.blush.amount / 100;
+    const { shape } = m.blush, color = tone(m.blush.color), a = m.blush.amount / 100;
     const k = { s: 0.8, m: 1, lg: 1.25 }[m.blush.area] || 1;
+    zoned(ctx, 'cheek', null, (ctx) => { // R1: 볼 자리(눈 빼고) · R5: 가로는 얼굴 너비 비율 · R3 곱하기 색
     ctx.translate(FW / 2, CHEEK_Y);
-    ctx.scale(k, k);
+    ctx.scale(k * fk(), k);
     ctx.translate(-FW / 2, -CHEEK_Y);
     if (shape === 'yopparai') {
       softBlob(ctx, FW / 2, EYE_Y + 72, 230, 26, color, 0.6 * a); // 눈밑 가로 (취한 듯)
@@ -710,24 +792,26 @@ const STAGES = [
       softBlob(ctx, FW / 2, 284, 230, 42, color, 0.6 * a);
       softBlob(ctx, FW / 2, 282, 60, 26, color, 0.55 * a);
     }
+    }, 6, 'cheekCut');
   }],
   ['brow', (ctx, m, small) => {
     for (const [cx, out] of EYES) drawBrow(ctx, cx, out, m.brow, BROW_Y, small ? CAT.brow.small : null);
   }],
   ['shadow', (ctx, m) => {
     // 💄 제작자 12/16 "발라도 차이가 거의 안 보임" → 진하기 ×1.45 · 크기 ×1.3 (실제 그림 눈꺼풀·앞머리에 가려지는 몫까지)
-    const { shape, color, dir, pearl } = m.shadow, a = Math.min(1.45, (m.shadow.amount / 100) * 1.45);
-    // ⬇️ 언더 섀도 (제작자 12/18 "눈 위 / 눈 밑 두 칸" · 기획 48 #4): shadow.under = { color, amount } — 아랫눈꺼풀 곡선 바로 밑, 눈꼬리 쪽이 진하게 번짐
-    const un = m.shadow.under;
-    if (un?.color) {
-      const ua = Math.min(1, (un.amount ?? 100) / 100);
+    const { shape, dir, pearl } = m.shadow, color = tone(m.shadow.color), a = Math.min(1.45, (m.shadow.amount / 100) * 1.45);
+    // ⬇️ 눈 밑 섀도 (제작자 12/18 "눈 위 / 눈 밑 두 칸" · 기획 48 #4): 아랫눈꺼풀 곡선 바로 밑, 눈꼬리 쪽이 진하게 번짐
+    // shadow.low = 'low' (눈 밑도): 같은 색·진하기로 아랫눈꺼풀 밑 — 기획 48 확정 '따로 값 없음'
+    if (m.shadow.low === 'low' && shape !== 'none') zoned(ctx, 'under', null, (ctx) => { // R1: 눈 아래 자리
+      const ua = Math.min(1, a / 1.45), uc = shape === 'deep' ? mix(color, '#000000', 0.15) : color;
       for (const i of [0, 1]) {
         const { lo } = lidsOf(i);
-        ctx.fillStyle = hexA(un.color, 0.55 * ua);
-        smudged(ctx, hexA(un.color, 0.7 * ua), 7, () => lidBand(ctx, lo, 1, 0.12, 1, (t) => 11 * (0.35 + 0.65 * t) * Math.min(1, (1 - t) * 6 + 0.3), 0, 1));
+        ctx.fillStyle = hexA(uc, 0.55 * ua);
+        smudged(ctx, hexA(uc, 0.7 * ua), 7, () => lidBand(ctx, lo, 1, 0.12, 1, (t) => 11 * (0.35 + 0.65 * t) * Math.min(1, (1 - t) * 6 + 0.3), 0, 1));
       }
-    }
+    }, 3);
     if (shape === 'none') return;
+    zoned(ctx, 'lid', null, (ctx) => { // R1: 눈 위(아이홀) 자리 — 펄도 이 안
     const D = ({ lid: [8, -28, 66, 44], wide: [18, -22, 86, 34], up: [4, -40, 54, 58], tail: [30, -22, 60, 40] }[dir] || [8, -28, 66, 44]).map((v, i) => (i >= 2 ? v * 1.3 : v));
     for (const [ei, [, out]] of EYES.entries()) {
       const { x: cx, y: EYE_Y } = eyeG(ei); // 눈 모양마다 눈 자리 따라감 (3팀 12/18)
@@ -759,6 +843,7 @@ const STAGES = [
         }
       }
     }
+    }, 5);
   }],
   ['drawBrow', (ctx, m) => drawStrokes(ctx, m.draw, 'b')], // ✏️ 내가 그린 눈썹 (12/17)
   ['drawShadow', (ctx, m) => drawStrokes(ctx, m.draw, 's')], // 🖌️ 내가 그린 섀도 (기획 42)
@@ -775,21 +860,25 @@ const STAGES = [
     //   밝은 베이지핑크 펄 + 위쪽 반짝 한 줄 + (라인·진하게) 아래 옅은 브라운 그림자 선 — 볼록해 보이게
     const sh = m.aegyo.shape, a = m.aegyo.amount / 100;
     if (sh === 'none') return;
-    const col = m.aegyo.color || (sh === 'deep' ? '#ffc4cc' : '#ffd8cf');
     const deep = sh === 'deep';
+    // 색 3개 (기획 48 4-3: 베이지핑크 · 샴페인 · 핑크) — 진하게는 한 톤 진하게 · 펄 켜기/끄기
+    const col = { beige: deep ? '#ffc4cc' : '#ffd8cf', champ: deep ? '#efc9a2' : '#f6dcc0', pink: deep ? '#ff9ec2' : '#ffbad0' }[m.aegyo.tone] || (deep ? '#ffc4cc' : '#ffd8cf');
+    const glow = m.aegyo.glow !== 'nopearl';
+    zoned(ctx, 'aegyo', null, (ctx) => { // R1: 애굣살 자리
     for (const i of [0, 1]) {
       const { lo } = lidsOf(i), { sy } = eyeG(i);
       const H = (deep ? 15 : 12) * Math.max(0.8, sy), bell = (t) => Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.1) / 0.8)));
       ctx.fillStyle = hexA(col, Math.min(1, (deep ? 0.95 : 0.75) * a));
       smudged(ctx, hexA(col, 0.8 * a), 6, () => lidBand(ctx, lo, 1, 0.1, 0.9, (t) => H * (0.35 + 0.65 * bell(t)), 0, 0.5));
-      ctx.fillStyle = hexA('#ffffff', 0.55 * a); // 펄 띠 (위쪽 반짝)
-      smudged(ctx, 'rgba(255,255,255,0.6)', 3, () => lidBand(ctx, lo, 1, 0.22, 0.78, (t) => 2.6 * bell(t), 0, 3));
-      if (EYE_GEO) for (const t of [0.3, 0.52, 0.72]) { const [p, n] = lidAt(lo, t, 1); star(ctx, p[0] + n[0] * 6, p[1] + n[1] * 6, 2.6, '#ffffff'); }
+      if (glow) { ctx.fillStyle = hexA('#ffffff', 0.55 * a); // 펄 띠 (위쪽 반짝)
+      smudged(ctx, 'rgba(255,255,255,0.6)', 3, () => lidBand(ctx, lo, 1, 0.22, 0.78, (t) => 2.6 * bell(t), 0, 3)); }
+      if (EYE_GEO && glow) for (const t of [0.3, 0.52, 0.72]) { const [p, n] = lidAt(lo, t, 1); star(ctx, p[0] + n[0] * 6, p[1] + n[1] * 6, 2.6, '#ffffff'); }
       if (sh === 'line' || deep) {
         ctx.fillStyle = hexA('#a86e5e', (deep ? 0.6 : 0.42) * a);
         smudged(ctx, hexA('#a86e5e', 0.35 * a), 3, () => lidBand(ctx, lo, 1, 0.16, 0.84, (t) => (deep ? 2.8 : 2.1) * bell(t), 0, 0.5 + H * 0.92));
       }
     }
+    }, 3);
   }],
   ['liner', (ctx, m) => {
     // ✒️ 아이라인 (제작자 12/18 "눈과 싱크 안 맞음 · 같은 굵기 선이라 부자연스러움" · 기획 48 R4)
@@ -1166,6 +1255,9 @@ export function drawFace(canvas, makeup, opts = {}) {
   ctx.setTransform(s, 0, 0, s, 0, 0);
   const m = normalizeMakeup(makeup);
   EYE_GEO = opts.eye || null;
+  SKIN = typeof opts.skin === 'string' && /^#[0-9a-f]{6}$/i.test(opts.skin) ? opts.skin : null; // R3 곱하기 색
+  FACE_HALF = opts.faceHalf || null; // R5 얼굴 너비
+  BASE_T = ctx.getTransform(); // R1 자리 마스크 좌표
   for (const [id, draw] of STAGES) {
     if (opts.only && !opts.only.includes(id)) continue;
     ctx.save();
@@ -1173,6 +1265,7 @@ export function drawFace(canvas, makeup, opts = {}) {
     ctx.restore();
   }
   EYE_GEO = null;
+  SKIN = FACE_HALF = BASE_T = null;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 

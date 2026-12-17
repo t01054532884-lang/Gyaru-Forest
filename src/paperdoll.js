@@ -566,12 +566,12 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
 // 얼굴(메이크업 v2) 캔버스 → 템플릿 눈 위치에 맞춤. 큰 그림은 2배(1024) 얼굴, 작은 그림은 512 얼굴(작은 얼굴 보정)
 const faceCanvases = {};
 let faceClipCanvas = null;
-function faceCanvas(makeup, big, expr, stages, iris, eye, nose) {
+function faceCanvas(makeup, big, expr, stages, iris, eye, nose, look = {}) {
   const k = big ? 'big' : 'small';
   const c = (faceCanvases[k] ||= document.createElement('canvas'));
   c.width = FW * (big ? 2 : 1);
   c.height = FH * (big ? 2 : 1);
-  drawFace(c, makeup, stages ? { only: stages, iris, eye, nose } : {});
+  drawFace(c, makeup, stages ? { only: stages, iris, eye, nose, ...look } : look); // look = 피부색(R3 곱하기) · 볼 높이 얼굴 반폭(R5)
   if (!stages && (expr === 'wink' || expr === 'smile')) {
     // 표정 자리표시: 웃음 = 두 눈 ^^, 윙크 = 오른눈만 ^
     const x = c.getContext('2d');
@@ -716,7 +716,11 @@ export function drawEyeBoxes(outfit, brow = false) {
     return { ...b, rectDoll: [FACE_X + rx * FACE_S, FACE_Y + ry * FACE_S, rw * FACE_S, rh * FACE_S], toDoll: (u, v) => { const [x, y] = b.toFace(u, v); return [FACE_X + x * FACE_S, FACE_Y + y * FACE_S]; }, fromDoll: (X, Y) => b.fromFace((X - FACE_X) / FACE_S, (Y - FACE_Y) / FACE_S), scale: FACE_S };
   });
 }
+const eyeGeoCache = {}; // 눈 모양마다 같은 객체 (face.js 자리 마스크 캐시 키)
 function eyeGeo(id) {
+  return (eyeGeoCache[EYE_BOX[id] ? id : 'normal'] ||= eyeGeo0(id));
+}
+function eyeGeo0(id) {
   const b = EYE_BOX[id] || EYE_BOX.normal;
   const lids = EYE_LIDS[id] || EYE_LIDS.normal;
   const pts = (a) => a.reduce((o, v, i) => (i % 2 ? o[o.length - 1].push(v) : o.push([v]), o), []);
@@ -753,6 +757,8 @@ function faceMaskOf(shape) {
     const g = m.getContext('2d');
     g.fillStyle = '#fff';
     for (let y = y0; y <= y1; y++) if (hi[y] >= lo[y]) g.fillRect(lo[y] - 1, y, hi[y] - lo[y] + 3, 1);
+    const yc = Math.round(FACE_Y + 300 * FACE_S); // 볼 높이(face.js CHEEK_Y) 얼굴 반폭 → 블러셔·옆선 자리 비율 (기획 48 R5)
+    if (hi[yc] >= lo[yc]) m.half = (hi[yc] - lo[yc]) / 2 / FACE_S;
     return m;
   })());
 }
@@ -984,7 +990,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (l.name === 'face') {
       // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림
       const stages = l.stages && (expr === 'smile' && withDefault(outfit?.makeup).lip.shape === 'basic' ? l.stages.filter((x) => x !== 'lip') : l.stages);
-      const fc = faceCanvas(outfit?.makeup, big, expr, stages, l.iris, l.eye, l.nose);
+      const fc = faceCanvas(outfit?.makeup, big, expr, stages, l.iris, l.eye, l.nose, { skin: outfit?.skin || '#f6c7a8', faceHalf: faceMask?.half });
       if (faceMask && l.clipFace) {
         const t = (faceClipCanvas ||= document.createElement('canvas'));
         if (t.width !== W || t.height !== H) { t.width = W; t.height = H; }
