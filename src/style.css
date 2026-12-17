@@ -1129,6 +1129,8 @@ body:has(#fancy-shop) #btn-settings, body:has(#fancy-shop) #chat, body:has(#them
 #closet .chip .new-tag { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 999px; background: #ff3d9a; color: #fff; font-size: 10px; font-weight: 900; line-height: 16px; vertical-align: 1px; }
 #minimap-name img.gi { width: 1.25em; height: 1.25em; vertical-align: -0.3em; }
 .first-note img.gi { width: 1.6em; height: 1.6em; vertical-align: -0.45em; }
+#home-card .hc-banner img.hc-def { object-fit: contain; padding: 4px; box-sizing: border-box; }
+#home-card .hc-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px; }
 /* 표정 단추 그림 (cd5c465 · 32px 이상, 관리자팀 12/18) */
 #doll-stage .ds-expr button[data-e] { padding: 0; display: flex; align-items: center; justify-content: center; }
 #doll-stage .ds-expr img.face-ic { width: 34px; height: 34px; object-fit: contain; pointer-events: none; }
