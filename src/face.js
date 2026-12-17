@@ -97,7 +97,7 @@ export const MAKEUP_CATS = [
     groups: [G('over', '👄 오버립', { o0: '0', o1: '1', o2: '2', o3: '3' }), G('inner', '🍒 이너', { same: '같은 색', deep: '진한 안쪽' }), G('gloss', '💧 글로스', { nogloss: '없음', clear: '투명', pearlgloss: '펄', gglitter: '글리터' })] },
   // 💄 새 종류 (기획 21번 2-2) — 그림 0장, 코드로 그림
   { id: 'aegyo', name: '애교살', icon: '🥹', price: 15, shape: { none: '없음', soft: '은은하게', line: '애교살 + 눈밑 라인', deep: '진하게' }, amount: true },
-  { id: 'highlight', name: '하이라이터', icon: '🌟', price: 20, shape: { none: '없음', cheek: '광대', forehead: '이마', chin: '턱', browbone: '눈썹뼈', all: '전부' }, amount: true },
+  { id: 'highlight', name: '하이라이터', icon: '🌟', price: 20, shape: { none: '없음', cheek: '광대', forehead: '미간', chin: '턱', browbone: '눈썹뼈', all: '전부' }, amount: true },
   { id: 'nose', name: '코', icon: '👃', price: 15, shape: { none: '없음', hl: '코 하이라이트', shade: '코 쉐딩', both: '하이라이트 + 쉐딩', gyarunose: '갸루 코' }, amount: true },
   { id: 'contour', name: '쉐딩', icon: '🌗', price: 20, shape: { none: '없음', side: '얼굴 옆선', jaw: '턱선', both: '옆선 + 턱' }, amount: true },
   { id: 'foundation', name: '파데 질감', icon: '🧴', price: 20, shape: { none: '기본', matte: '매트', semi: '세미 매트', dewy: '물광' } },
@@ -613,7 +613,8 @@ const STAGES = [
   ['highlight', (ctx, m) => {
     const h = m.highlight.shape, a = m.highlight.amount / 100, W = '#ffffff';
     if (h === 'cheek' || h === 'all') for (const x of [88, FW - 88]) softBlob(ctx, x, 262, 40, 20, W, 0.55 * a, x < FW / 2 ? -0.3 : 0.3);
-    if (h === 'forehead' || h === 'all') softBlob(ctx, FW / 2, 96, 70, 26, W, 0.45 * a);
+    // 미간 (관리자팀 12/18: '이마'는 긴 앞머리에 다 가려 안 보였음 → 앞머리 밑 미간으로, 저장 키는 forehead 그대로 — 서버·예전 저장값 호환)
+    if (h === 'forehead' || h === 'all') softBlob(ctx, FW / 2, EYE_Y - 18, 14, 22, W, 0.75 * a);
     if (h === 'chin' || h === 'all') softBlob(ctx, FW / 2, 392, 26, 14, W, 0.5 * a);
     if (h === 'browbone' || h === 'all') for (const [cx, out] of EYES) softBlob(ctx, cx + out * 34, BROW_Y + 26, 28, 13, W, 0.8 * a); // 앞머리에 가려 안 보였음 → 조금 아래·진하게 (3팀 12/18)
     // 코 하이라이트: 콧대 한 줄 + 코끝 (갸루 코는 더 반짝)
