@@ -7,7 +7,7 @@
 //      광고 그룹 ID = 빌드 환경 변수 VITE_TOSS_AD_SHOP / VITE_TOSS_AD_BOOST / VITE_TOSS_AD_DAILY (없으면 VITE_TOSS_AD_REWARDED 하나를 같이)
 //      ID 가 없으면 그 자리 광고 버튼 안 보임. 시험 광고 그룹 = VITE_TOSS_AD_TEST_ID (개발 빌드·VITE_TOSS_AD_TEST=1 일 때만 — 실제 ID 로 시험하면 제재)
 //  - 📱 iOS: Google AdMob (@capacitor-community/admob 네이티브 플러그인 — 관리자팀이 설치·Info.plist·ATT. 없으면 버튼 안 보임)
-//      광고 단위 = VITE_ADMOB_REWARDED_IOS · 시험 = VITE_ADMOB_TEST=1 + VITE_ADMOB_TEST_UNIT_IOS (Google 공식 시험 단위) · 맞춤 광고 끔(npa)
+//      광고 단위 = .env.ios VITE_ADMOB_SHOP_IOS / _BOOST_IOS / _DAILY_IOS (하나만이면 VITE_ADMOB_REWARDED_IOS) · 시험 = VITE_ADMOB_TEST=1 + VITE_ADMOB_TEST_UNIT_IOS (Google 공식 시험 단위) · 맞춤 광고 끔(npa)
 //      SSV: options.ssv = { userId, customData: nonce } → AdMob 이 Worker 로 직접 알림
 //  - 🌐 웹: 광고 없음 (제작자 확정). 개발 서버(npm run dev)나 ?adtest=1 에서만 가짜 광고(1초 뒤 보상) — 서버는 catalog_meta 'ads_web_test' 가 켜져 있어야 줌
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -74,11 +74,19 @@ async function tossAds(adGroupId) {
 
 // 📱 iOS: AdMob (플러그인 이름 'AdMob' — @capacitor-community/admob · 이벤트 이름은 그 플러그인 RewardAdPluginEvents 값)
 const EV = { rewarded: 'onRewardedVideoAdReward', dismissed: 'onRewardedVideoAdDismissed', failed: 'onRewardedVideoAdFailedToShow' };
+let admobInit = null;
+// 자리마다 광고 단위 (.env.ios — 공개값: AdMob 광고 단위 ID 는 앱에 들어가는 값이라 저장소에 둬도 됨 · 관리자팀 12/17)
+export function admobUnits(e = env) {
+  if (e.VITE_ADMOB_TEST === '1') { const t = e.VITE_ADMOB_TEST_UNIT_IOS || ''; return { shop: t, boost: t, daily2x: t }; } // Google 시험 단위도 환경 변수로
+  const one = e.VITE_ADMOB_REWARDED_IOS || '';
+  return { shop: e.VITE_ADMOB_SHOP_IOS || one, boost: e.VITE_ADMOB_BOOST_IOS || one, daily2x: e.VITE_ADMOB_DAILY_IOS || one };
+}
 async function admobAds(unit) {
   if (!Capacitor.isPluginAvailable?.('AdMob')) return none; // 네이티브 플러그인 아직 없음 → 버튼 안 보임
   const AdMob = registerPlugin('AdMob');
   const TEST = env.VITE_ADMOB_TEST === '1';
-  await AdMob.initialize({ initializeForTesting: TEST });
+  admobInit ||= AdMob.initialize({ initializeForTesting: TEST }); // 자리가 3개여도 한 번만
+  await admobInit;
   return {
     ready: () => true, // SSV 값(nonce)이 광고마다 달라서 누를 때 불러옴
     show: (ssv) => new Promise((resolve) => {
@@ -103,8 +111,9 @@ export async function initAds() {
       const made = {};
       for (const p of PLACES) if (ids[p]) impls[p] = made[ids[p]] ||= await tossAds(ids[p]);
     } else if (PLAT === 'ios') {
-      const unit = env.VITE_ADMOB_TEST === '1' ? env.VITE_ADMOB_TEST_UNIT_IOS /* Google 시험 단위도 환경 변수로 */ : env.VITE_ADMOB_REWARDED_IOS;
-      if (unit) { const a = await admobAds(unit); for (const p of PLACES) impls[p] = a; }
+      const units = admobUnits();
+      const made = {};
+      for (const p of PLACES) if (units[p]) impls[p] = made[units[p]] ||= await admobAds(units[p]);
     } else if (DEV || /[?&]adtest=1/.test(location.search)) for (const p of PLACES) impls[p] = fake();
   } catch (e) {
     console.warn('광고 준비 실패', e);

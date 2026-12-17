@@ -41,7 +41,7 @@ import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo }
 import { READY } from './tutorial.js';
 import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus } from './eco.js';
 import { initAds } from './ads.js';
-import { initAdReward, offerDaily2x } from './adReward.js';
+import { initAdReward, offerDaily2x, refreshAdCounts } from './adReward.js';
 import { loadServerFeatures } from './features.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { MenuBar } from './menubar.js';
@@ -1460,6 +1460,7 @@ function attachRoomNet(n) {
   syncMyRoom();
   syncEconomy();
   syncWishes();
+  refreshAdCounts(); // 📺 서버에 광고 함수(schema-58)가 있을 때만 광고 버튼 보임
   syncMakeupUnlocks();
   // 방 주인이 꾸미기를 저장하면 방 안 사람들은 다시 불러오기
   n.on('room-updated', async () => {

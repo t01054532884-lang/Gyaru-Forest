@@ -5,10 +5,12 @@
 // ④ 코인·영양제는 서버 값으로 다시 (eco_state) · 버튼들 '오늘 n/5' 새로
 import { ads, AD_PLACES } from './ads.js';
 import { adStart, adClaim, adToday, ecoState, applyEco, isOnline, ecoErrText } from './eco.js';
-import { getSession } from './auth.js';
+import { getSession, myAccount } from './auth.js';
 
 const used = { shop: 0, boost: 0, daily2x: 0 }; // 오늘 받은 횟수 (서버 ad_today 값)
 let game = null, busy = false, day = '';
+// 버튼은 서버가 켜졌을 때만 (schema-58 적용 전엔 ad_today 가 없음 → 안 보임) · 토스판은 '토스로 로그인한 계정'만 (schema-58 보강: toss_only)
+let serverOk = false;
 const kstDay = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 export function initAdReward(g) {
@@ -27,7 +29,13 @@ export function initAdReward(g) {
 export async function refreshAdCounts() {
   if (!game || !isOnline(game) || !Object.keys(AD_PLACES).some((p) => ads.supported(p))) return;
   const r = await adToday();
-  if (!r.error) for (const p of Object.keys(used)) used[p] = r[p] || 0;
+  if (r.error) { serverOk = false; return; }
+  if (ads.plat === 'toss') {
+    const a = await myAccount().catch(() => null);
+    if (!a?.providers?.includes('toss')) { serverOk = false; return; }
+  }
+  serverOk = true;
+  for (const p of Object.keys(used)) used[p] = r[p] || 0;
   day = kstDay();
   paintAdButtons();
 }
@@ -35,7 +43,7 @@ export async function refreshAdCounts() {
 // 버튼 HTML (이 판에 광고가 없으면 '' — 웹 출시본·광고 ID 없는 토스 빌드)
 // daily2x 는 오늘 첫 활동 보상을 받은 뒤에만 (main.js dailyFirst 알림 안)
 export function adButtonHtml(place, cls = 'soft') {
-  if (!ads.supported(place)) return '';
+  if (!serverOk || !ads.supported(place)) return '';
   return `<button class="${cls} ad-btn" data-ad="${place}">${btnText(place)}</button>`;
 }
 function btnText(place) {
@@ -63,6 +71,8 @@ export async function watchAd(place) {
     const t = await adStart(place, ads.plat);
     if (t.error) {
       if (t.error === 'limit') { used[place] = AD_PLACES[place].max; paintAdButtons(); return game.toast('📺 오늘 이 광고 보상은 다 받았어요 · 내일 또 만나요 🌙'); }
+      if (t.error === 'toss_only') return game.toast('📺 토스로 로그인하면 광고 보상을 받을 수 있어요');
+      if (t.error === 'wait') return game.toast('📺 조금 뒤에 다시 볼 수 있어요 (1분)');
       if (t.error === 'no_daily') return game.toast('🌞 오늘 첫 활동 보상을 먼저 받아요 (방 저장·정원 수확)');
       return game.toast(ecoErrText(t.error));
     }
@@ -93,7 +103,7 @@ export async function watchAd(place) {
 
 // 🌞 오늘 첫 활동 보상 받은 직후: '📺 광고 보고 한 번 더 받기' 작은 카드 (12초 뒤 사라짐 · 광고 없는 판은 안 나옴)
 export function offerDaily2x(amount, boosts) {
-  if (!ads.supported('daily2x')) return;
+  if (!serverOk || !ads.supported('daily2x')) return;
   document.getElementById('ad-daily')?.remove();
   const d = document.createElement('div');
   d.id = 'ad-daily';

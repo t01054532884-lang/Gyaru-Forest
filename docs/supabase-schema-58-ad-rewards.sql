@@ -1,4 +1,6 @@
--- schema-58 (초안 · 개발 1팀 12/17 · 관리자팀 검토 + 제작자 확인 뒤 적용): 📺 보상형 광고 보상 (기획 44, 제작자 12/17 확정)
+-- schema-58 (보강판 · 개발 1팀 12/17 · 관리자팀 검토 + 제작자 확인 뒤 적용 — 광고 켤 때까지 보류): 📺 보상형 광고 보상 (기획 44, 제작자 12/17 확정)
+-- 보강 (관리자팀 12/17, docs/ad44-toss-reward-hardening.md 1·2번): 토스 콘솔에 서버 검증·콜백이 없음 →
+--   토스 보상은 '토스로 로그인한 계정'(toss_accounts, 연결 중)만 · 토스는 안 쓴 표 1장만 · 같은 자리 보상 뒤 60초 지나야 다음 표
 --
 -- 자리 · 보상 · 하루 횟수 (한국 날짜, kst_today)
 --   shop    상점 '광고 보고 100💰'        → 코인 100           하루 5번
@@ -7,14 +9,16 @@
 --   합계 최대 8번 · 루비 없음 · 광고 코인은 판매 상한과 따로
 --
 -- 흐름 (중복 방지 = 표 번호 nonce 하나에 보상 한 번)
---   ① ad_start(place, plat)  → { nonce, used, max } · 상한이면 { error: 'limit' } · 5분 안에 안 쓴 표가 3장 넘으면 { error: 'busy' }
+--   ① ad_start(place, plat)  → { nonce, used, max } · 상한이면 { error: 'limit' } · 5분 안에 안 쓴 표가 3장(토스 1장) 넘으면 { error: 'busy' }
+--      토스: 토스 로그인 계정 아니면 { error: 'toss_only' } · 같은 자리 마지막 보상 60초 안이면 { error: 'wait' }
 --   ② 광고 (화면)
 --   ③ 토스·웹 시험: ad_claim(nonce) — 내 표 · 발급 15초 뒤 ~ 5분 안 · 아직 안 받은 것만 → 지급 { ok, used, reward }
 --      iOS: AdMob 서버 확인(SSV) → Worker /ads/ssv (서명 확인) → ad_ssv(nonce, user_id) (service_role 만) → 지급
 --           화면의 ad_claim 은 iOS 표면 '받았는지'만 알려 줌 ({ pending: true } 또는 { ok, already: true })
 --   ④ ad_rewards 표에 기록 · eco_log 'ad:<place>'
 -- 웹: 제작자 확정 '웹 광고 없음' → plat 'web' 은 catalog_meta 'ads_web_test' = true 일 때만 (관리자팀 시험용, 평소 꺼 둠)
--- 확인할 것(관리자팀): 토스 광고에 서버 확인(SSV)이 있으면 토스도 iOS 처럼 바꿀 수 있어요 (그 전엔 15초·5분·하루 상한으로 막음)
+-- 토스 콘솔에 서버 확인(SSV)이 없음 (관리자팀 12/17 확인) → 위 보강 + 15초·5분·하루 상한 · 매일 점검 쿼리는 docs/ad44-toss-reward-hardening.md 2-3
+-- 확인할 것(관리자팀): toss_accounts 는 schema-49 (적용됨)
 -- 확인할 것(관리자팀): eco_row(), kst_today(), g_today(), g_int() 는 schema-08·13 것을 그대로 씀
 
 begin;
@@ -80,13 +84,17 @@ revoke execute on function public.ad_grant(uuid) from public, anon, authenticate
 -- ── 3) 표 받기 ──
 create or replace function public.ad_start(place text, plat text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r player_economy; today date := kst_today(); lim integer; cnt integer; open_n integer; n uuid; web_ok boolean;
+declare r player_economy; today date := kst_today(); lim integer; cnt integer; open_n integer; n uuid; web_ok boolean; last_at timestamptz;
 begin
   r := eco_row();
   if place not in ('shop', 'boost', 'daily2x') or plat not in ('toss', 'ios', 'web') then return jsonb_build_object('error', 'bad_value'); end if;
   if plat = 'web' then
     select coalesce(value = 'true'::jsonb, false) into web_ok from catalog_meta where key = 'ads_web_test';
     if not coalesce(web_ok, false) then return jsonb_build_object('error', 'no_ads'); end if;
+  end if;
+  -- 💙 토스: 서버 확인이 없어서 토스로 로그인한 계정만 (토스 계정 1 = 갸루 계정 1 → 사람당 하루 상한을 못 넘음)
+  if plat = 'toss' and not exists (select 1 from toss_accounts t where t.user_id = auth.uid() and t.unlinked_at is null) then
+    return jsonb_build_object('error', 'toss_only');
   end if;
   select coalesce((value->>place)::int, 0) into lim from catalog_meta where key = 'ad_limits';
   select count(*) into cnt from ad_rewards a where a.user_id = auth.uid() and a.day = today and a.place = ad_start.place and a.status = 'granted';
@@ -96,7 +104,11 @@ begin
     return jsonb_build_object('error', 'no_daily');
   end if;
   select count(*) into open_n from ad_rewards a where a.user_id = auth.uid() and a.status = 'started' and a.created_at > now() - interval '5 minutes';
-  if open_n >= 3 then return jsonb_build_object('error', 'busy'); end if;
+  if open_n >= case when plat = 'toss' then 1 else 3 end then return jsonb_build_object('error', 'busy'); end if;
+  if plat = 'toss' then
+    select max(a.granted_at) into last_at from ad_rewards a where a.user_id = auth.uid() and a.day = today and a.place = ad_start.place and a.status = 'granted';
+    if last_at is not null and last_at > now() - interval '60 seconds' then return jsonb_build_object('error', 'wait'); end if;
+  end if;
   insert into ad_rewards (user_id, day, place, plat) values (auth.uid(), today, place, plat) returning nonce into n;
   return jsonb_build_object('ok', true, 'nonce', n, 'used', cnt, 'max', lim);
 end $$;
@@ -151,7 +163,9 @@ commit;
 -- 확인 (점검 계정 · 웹 시험은 잠깐 ads_web_test = true 로 켜고 끝나면 false)
 -- select ad_today();                                  -- {} + limits
 -- select ad_start('shop', 'web');                     -- ads_web_test 꺼져 있으면 { error: no_ads }
--- select ad_start('shop', 'toss');                    -- { ok, nonce, used: 0, max: 5 }
+-- select ad_start('shop', 'toss');                    -- 토스 로그인 계정 아니면 { error: toss_only } · 맞으면 { ok, nonce, used: 0, max: 5 }
+-- select ad_start('shop', 'toss');                    -- 바로 한 번 더 → { error: busy } (안 쓴 표 1장)
 -- select ad_claim('<nonce>');                         -- 15초 안이면 too_fast, 뒤엔 { ok, used: 1, reward: {coins:100} }
 -- select ad_claim('<nonce>');                         -- 같은 표 다시 → { ok, already: true } (코인 그대로)
+-- select ad_start('shop', 'toss');                    -- 보상 뒤 60초 안 → { error: wait }
 -- select ad_start('daily2x', 'toss');                 -- 오늘 첫 활동 전이면 { error: no_daily }
