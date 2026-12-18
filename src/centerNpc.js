@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { on, onFeatures } from './features.js';
 import { isOnline } from './eco.js';
 import { shopTabs } from './gyaruShop.js';
+import { CHAPTER } from './tutorial.js';
 // 벨라 아래 줄 = 판마다 상점 창 탭과 같게 (1팀 shopTabs): iOS '광고 · 쿠폰' · 웹 '루비 · 쿠폰' · 토스 '루비 · 광고 · 쿠폰' (쿠폰 칸은 모든 판) · 개발 서버 ?gshop=ios|toss 로 미리 보기
 // (gyaruShop → … → centerNpc 순환 import 라 모듈 맨 위에서 부르면 PREVIEW 초기화 전 — 이름표 그릴 때 부름)
 export const shopSub = () => {
@@ -29,7 +30,7 @@ const MK_HANA = { lens: '#ff6fb5', liner: 'cat', lashes: 'doll', blush: 'round',
 // 기획 47번 N1 · N2 (지금 몸 · 옷 조합)
 export const CENTER_NPCS = [
   {
-    id: 'res_bella', key: 'bella', name: '벨라', center: 'shop', tag: '갸루 상점 · 벨라', style: '', sub: shopSub,
+    id: 'res_bella', key: 'bella', name: '벨라', center: 'shop', booth: S.booth, tag: '갸루 상점 · 벨라', style: '', sub: shopSub,
     home: [S.booth[0] + 1.15, 0, S.booth[1] + 0.85], wander: 0, // 부스 카운터 오른쪽 앞 (부스를 안 가리게)
     look: { skin: '#e8b48a', hair: '#fff3c4', hairStyle: 'long', faceShape: 'vline', top: { id: 'corset_top', color: '#1c1018' }, bottom: { id: 'leather_pleats', color: '#1c1018' }, shoes: { id: 'platform', color: '#1c1018' }, neck: { id: 'cross_chain' }, makeup: MK_BELLA },
     lines: ['어서 와~ 갸루 상점이야', '루비 충전도 광고 보상도 여기서!', '쿠폰 있으면 나한테 넣어 줘'],
@@ -112,6 +113,7 @@ export function initCenterNpcs(game, npcs) {
   setInterval(check, 30000);
   setTimeout(check, 4000);
   game.refreshAttendBubble = check;
+  boothIntro(game, npcs);
   let t0 = 0;
   const tick = (t) => {
     if (bub?.visible) {
@@ -127,4 +129,88 @@ export function initCenterNpcs(game, npcs) {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame((t) => ((t0 = t), tick(t)));
+}
+
+// 처음 마을에 온 날: 부스 위 반짝이 3초 + 튜토리얼 ③(빌리지 구경) 중이면 콕 가이드가 벨라를 한 번 짚어 줌 (기획 47번 1장)
+// - 스위치 centerNpc 꺼져 있으면 아무것도 안 함 (반짝이 · 콕 · 저장 모두 없음)
+// - 한 번만 (localStorage) · 짚은 뒤 3.5초(또는 누르면) 원래 튜토리얼 안내(모모)로 돌아감
+const INTRO_KEY = 'garu.boothIntro47';
+function boothIntro(game, npcs) {
+  const bella = npcs.find((n) => n.def.center === 'shop');
+  if (!bella) return;
+  const _w = new THREE.Vector3();
+  const rect = () => {
+    if (!bella.group.visible || !game.camera) return null;
+    _w.copy(bella.group.position).setY(bella.group.position.y + 1.2).project(game.camera);
+    if (_w.z > 1) return null;
+    const x = (_w.x * 0.5 + 0.5) * innerWidth, y = (-_w.y * 0.5 + 0.5) * innerHeight;
+    return { x: x - 34, y: y - 60, w: 68, h: 120 };
+  };
+  let busy = false, at = 0;
+  const tryIt = () => {
+    if (game.mapId !== 'plaza' || game.mode !== 'play') return void (at = 0);
+    at ||= performance.now(); // 광장에서 페이드가 끝난 시각 — 원래 ③ 안내(약 1.5초 뒤)가 먼저 뜬 다음에 덮어씀 (2.5초 뒤)
+    if (busy || !on('centerNpc') || localStorage.getItem(INTRO_KEY) || performance.now() - at < 2500) return;
+    if (!bella.group.visible || !bella.group.parent || document.querySelector('#dialog:not(.hidden), #erika-coord, #map-view')) return;
+    busy = true;
+    localStorage.setItem(INTRO_KEY, '1');
+    sparkle(bella.group.parent, bella.def.booth);
+    if (CHAPTER(game.state?.tut) !== 3 || !game.kok) return;
+    let back = 0;
+    const done = () => {
+      if (back) return;
+      back = setTimeout(() => game.tutPrompt?.(), 0); // 원래 ③ 안내(모모 짚기)로
+    };
+    game.kok.show({ target: rect, dim: false, step: 3, total: 4, text: `여기가 갸루 상점이야! ${shopSub()}은 벨라한테`, onTap: done, onSkip: () => game.tutSkip?.() });
+    setTimeout(done, 3500);
+  };
+  setInterval(tryIt, 500);
+}
+
+// 부스 위 반짝이 3초 (별 모양 작은 스프라이트 9개가 번갈아 깜빡)
+let starTex = null;
+export function sparkle(root, at) {
+  if (!starTex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.3, 'rgba(255,190,225,1)');
+    g.addColorStop(1, 'rgba(255,61,154,0.15)'); // 핫핑크 테두리 — 밝은 바닥에서도 보이게
+    x.fillStyle = g;
+    x.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 ? 7 : 30, a = (i * Math.PI) / 4 - Math.PI / 2;
+      x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r);
+    }
+    x.fill();
+    starTex = new THREE.CanvasTexture(c);
+    starTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const stars = [];
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false }));
+    s.position.set(at[0] + (Math.random() - 0.5) * 2.8, 0.9 + Math.random() * 1.8, at[1] + 0.5 + Math.random() * 0.4); // 부스 앞면 (위쪽은 폰에서 첫10분 카드에 가림)
+    s.userData.ph = Math.random() * Math.PI * 2;
+    s.renderOrder = 11;
+    root.add(s);
+    stars.push(s);
+  }
+  const t0 = performance.now();
+  const tick = (t) => {
+    const k = (t - t0) / 1000;
+    if (k > 3) {
+      for (const s of stars) (root.remove(s), s.material.dispose());
+      return;
+    }
+    const fade = Math.min(1, k / 0.3, (3 - k) / 0.5);
+    for (const s of stars) {
+      const v = (Math.sin(k * 7 + s.userData.ph) + 1) / 2;
+      s.scale.setScalar(0.5 + v * 0.5);
+      s.material.opacity = fade * (0.35 + v * 0.65);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
