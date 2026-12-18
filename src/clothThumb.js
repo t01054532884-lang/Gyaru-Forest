@@ -9,6 +9,8 @@ import { CLOTHES } from './avatar.js';
 const LAYER = { top: 'top', bottom: 'bottom', dress: 'dress', shoes: 'shoes', legs: 'legs', acc: 'acc', neck: 'neck', hand: 'hand' };
 const cache = new Map();
 const CLEAN = new Set(['top', 'bottom', 'dress', 'shoes', 'legs', 'belt', 'acc', 'neck', 'hand']);
+// 👛 가방 둘레만 (관리자팀 12/18): 손에 쥔 끈·손끝 조각이 가방 위에 떠 보이는 옷 → 가장 큰 덩어리(가방)만 남김. 인형 그림은 그대로
+const MAIN_ONLY = new Set(['fur_clutch']);
 let work = Promise.resolve(); // 큰 캔버스를 한 번에 하나씩만 (폰 메모리)
 
 export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern = 46번 무늬 (있으면 무늬로)
@@ -34,6 +36,7 @@ async function make(id, c, col, px, pattern) {
   const g = big.getContext('2d', { willReadFrequently: true });
   const img = g.getImageData(0, 0, big.width, big.height);
   if (CLEAN.has(c.kind)) cleanProduct(img, await bodyLines(big.width, big.height));
+  if (MAIN_ONLY.has(id)) keepMain(img);
   const d = img.data;
   let x0 = big.width, y0 = big.height, x1 = -1, y1 = -1;
   for (let y = 0; y < big.height; y += 2) {
@@ -86,4 +89,25 @@ function cleanProduct(img, bl, R = 7) {
     comps.push(t); }
   const min = Math.max(0, ...comps) * 0.02;
   for (let p = 0; p < N; p++) if (on[p] && comps[lab[p]] < min) d[p * 4 + 3] = 0;
+}
+
+// 가장 큰 덩어리만 남김 (8방향 이웃, 알파 > 24)
+function keepMain(img) {
+  const { width: W, height: H, data: d } = img, N = W * H, lab = new Int32Array(N);
+  let best = 0, bestN = 0, n = 0;
+  const st = [];
+  for (let p0 = 0; p0 < N; p0++) {
+    if (lab[p0] || d[p0 * 4 + 3] <= 24) continue;
+    n++; let cnt = 0; lab[p0] = n; st.push(p0);
+    while (st.length) {
+      const p = st.pop(); cnt++;
+      const x = p % W, y = (p / W) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const q = yy * W + xx; if (!lab[q] && d[q * 4 + 3] > 24) { lab[q] = n; st.push(q); }
+      }
+    }
+    if (cnt > bestN) { bestN = cnt; best = n; }
+  }
+  for (let p = 0; p < N; p++) if (lab[p] !== best) d[p * 4 + 3] = 0;
 }
