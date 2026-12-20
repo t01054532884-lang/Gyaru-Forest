@@ -75,15 +75,77 @@ export function addCenterProps(m, root, F) {
 }
 
 // 누르기 (residents.js residentTalk → 여기)
+// 누르기 (residents.js residentTalk → 여기) — 12/21 제작자: 대화창에 닫기가 없어 못 나감
+// startTalk 가 game.mode = 'dialog' 로 바꾸는데 예전엔 바로 상점 · 출석판(또는 토스트만)을 열고 endTalk 를 안 불러서
+// 창을 닫아도 대화 상태로 남아 움직일 수 없었음 → 작은 대화 카드 + 닫기(오른쪽 위) · 바깥 누르기 · Esc · 뒤로가기 모두 endTalk
+const TALK_CSS = `
+#cn-talk{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(40,10,30,.42)}
+#cn-talk .cn-box{width:min(560px,100%);background:#fff8fb;border:3px solid #ff4fa0;border-bottom:none;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(255,79,160,.25);overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:761px){#cn-talk{align-items:center}#cn-talk .cn-box{border-bottom:3px solid #ff4fa0;border-radius:24px}}
+#cn-talk .cn-head{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;background:linear-gradient(180deg,#ffe1f0,#fff4fa)}
+#cn-talk .cn-head b{flex:1;font-size:18px;color:#d63384}
+#cn-talk .cn-x{border:none;background:#ffe6f2;border-radius:50%;width:36px;height:36px;font-size:18px;color:#b3306e;cursor:pointer;flex:none}
+#cn-talk .cn-line{margin:6px 18px 4px;font-size:16px;line-height:1.5;color:#5a2a47}
+#cn-talk .cn-note{margin:2px 18px 0;font-size:13px;color:#8a4f74}
+#cn-talk .cn-row{display:flex;gap:8px;padding:12px 16px 16px}
+#cn-talk .cn-row button{flex:1;padding:12px;border-radius:14px;border:2px solid #ffb3d6;background:#fff;color:#b3306e;font-size:15px;font-family:inherit;cursor:pointer}
+#cn-talk .cn-row button.main{background:linear-gradient(180deg,#ff6fb5,#ff3d9a);border-color:#ff3d9a;color:#fff}
+`;
+let talkEl = null;
 export function centerTalk(npc, game) {
   game.kok?.hide();
   const r = npc.def;
-  if (r.center === 'shop') return game.openGyaruShop?.();
-  if (r.center === 'attend') {
-    if (!isOnline(game)) return game.toast(`${r.name}: ${r.lines[0]} (출석판은 로그인하면 볼 수 있어요)`);
-    game.toast(`${r.name}: ${r.lines[Math.floor(Math.random() * r.lines.length)]}`);
-    return game.openAttendance7?.();
+  if (!document.getElementById('cn-talk-css')) {
+    const st = document.createElement('style');
+    st.id = 'cn-talk-css';
+    st.textContent = TALK_CSS;
+    document.head.appendChild(st);
   }
+  talkEl?.remove();
+  const online = isOnline(game);
+  const shop = r.center === 'shop';
+  // 벨라 한마디도 판마다 (웹엔 루비 충전 · 광고가 없음) — '루비 충전도 광고 보상도' 대신 shopSub()
+  const lines = shop ? r.lines.map((s) => (s.includes('루비 충전도') ? `${shopSub()} 다 여기서!` : s)) : r.lines;
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  const act = shop ? '갸루 상점 열기' : '출석판 보기';
+  const note = !shop && !online ? '<div class="cn-note">출석판은 로그인하면 볼 수 있어요</div>' : '';
+  const el = (talkEl = document.createElement('div'));
+  el.id = 'cn-talk';
+  el.innerHTML = `<div class="cn-box" role="dialog" aria-label="${r.tag}"><div class="cn-head"><b>${r.tag}</b><button class="cn-x" data-a="close" aria-label="닫기">✕</button></div><div class="cn-line">${line}</div>${note}<div class="cn-row">${shop || online ? `<button class="main" data-a="go">${act}</button>` : ''}<button data-a="close">나중에</button></div></div>`;
+  document.body.appendChild(el);
+  // 뒤로가기(안드로이드 · 토스 · 브라우저) = 한 칸 history 를 쌓아 두고 popstate 에 닫기
+  let closed = false, pushed = false;
+  try {
+    history.pushState({ cnTalk: 1 }, '');
+    pushed = true;
+  } catch {}
+  const close = (fromBack) => {
+    if (closed) return;
+    closed = true;
+    el.remove();
+    if (talkEl === el) talkEl = null;
+    removeEventListener('keydown', onKey, true);
+    removeEventListener('popstate', onPop);
+    if (pushed && !fromBack && history.state?.cnTalk) history.back();
+    if (game.talkingTo === npc || game.mode === 'dialog') game.endTalk();
+  };
+  const onKey = (e) => {
+    if (e.code === 'Escape') {
+      e.stopImmediatePropagation();
+      close();
+    }
+  };
+  const onPop = () => close(true);
+  addEventListener('keydown', onKey, true);
+  addEventListener('popstate', onPop);
+  el.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'close' || e.target === el) return close();
+    if (a === 'go') {
+      close();
+      return shop ? game.openGyaruShop?.() : game.openAttendance7?.();
+    }
+  });
 }
 
 // 하나 머리 위 도장 말풍선 (오늘 안 찍었으면) — 30초마다 출석 상태 확인 · 통통 튀기
