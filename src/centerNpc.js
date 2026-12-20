@@ -213,7 +213,7 @@ function boothIntro(game, npcs) {
     const q = rect();
     if (!q) return false;
     const bottomOf = (s) => Math.max(0, ...[...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).filter((b) => b.height).map((b) => b.bottom));
-    const top = bottomOf('#hud .stats, #quest') + 4;
+    const top = bottomOf('#hud .stats, #quest, #checklist') + 4; // #checklist: 1팀 738820b 처음 해 보기 한 줄 카드 (튜토리얼 뒤에만, #quest 와 같이 안 나옴)
     const bar = document.querySelector('#menubar')?.getBoundingClientRect();
     const bot = (bar?.height ? bar.top : innerHeight) - 4;
     return q.x >= 4 && q.x + q.w <= innerWidth - 4 && q.y >= top && q.y + q.h <= bot;

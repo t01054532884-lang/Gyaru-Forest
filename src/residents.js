@@ -234,8 +234,8 @@ const _v = new THREE.Vector3();
 // 이름표 보이기 (12/18 관리자팀)
 // - 항상: 벨라 · 하나(센터 NPC) · 지금 대화 상대 · 튜토리얼 콕이 가리키는 주민 · 바로 옆(말 걸 수 있는 거리)
 // - 그 밖: 내 캐릭터에서 화면 높이 절반보다 멀면 숨김, 가까워지면 서서히 나타남 (0.4H~0.5H 사이에서 흐려짐)
-// - 화면 위 HUD(코인 카드) · 첫10분 카드(#quest) · 미니맵/이동/도움말 단추, 아래 메뉴줄 · 톱니 · 대화 단추에 걸치면 35% 반투명
-const HUD_SEL = '#hud .stats, #hud .top-right > *, #quest, #menubar, #btn-settings, #action-btn'; // 위: 코인 카드 · 도움말/미니맵/이동 · 첫10분 / 아래: 메뉴줄 · 톱니 · 대화 단추 (숨겨진 건 크기 0 이라 빠짐)
+// - 화면 위 HUD(코인 카드) · 첫10분 카드(#quest) · 처음 해 보기 카드(#checklist, 1팀 738820b) · 미니맵/이동/도움말 단추, 아래 메뉴줄 · 톱니 · 대화 단추에 걸치면 35% 반투명
+const HUD_SEL = '#hud .stats, #hud .top-right > *, #quest, #checklist, #menubar, #btn-settings, #action-btn'; // 위: 코인 카드 · 도움말/미니맵/이동 · 첫10분 / 아래: 메뉴줄 · 톱니 · 대화 단추 (숨겨진 건 크기 0 이라 빠짐)
 let hudRects = [], hudAt = 0;
 const hudBoxes = () => {
   const t = performance.now();
