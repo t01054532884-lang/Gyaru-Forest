@@ -1169,3 +1169,13 @@ img.lk-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px
 /* 토스 360×640 점검 (2팀 12/18): 토스트가 오른쪽 위 지도·[이동] 줄을 가리지 않게 왼쪽에 · 윗 HUD 공개 범위·사람 수는 한 줄 */
 @media (max-width: 760px) { #toasts { left: 12px; transform: none; width: calc(100vw - 132px); align-items: flex-start; } }
 @media (max-width: 400px) { #hud-clock { font-size: 13px; white-space: nowrap; } #hud-clock img.gi { width: 18px; height: 18px; } }
+
+/* 📱 처음 해 보기 = 한 줄 미션 카드 (제작자 12/21 '초반 미션이 방을 다 가림') — 위 HUD 카드 아래 (top 은 main.js placeChecklist) */
+#checklist { width: auto; max-width: min(320px, calc(100vw - 24px)); bottom: auto !important; padding: 4px 4px 4px 6px; display: flex; align-items: center; gap: 4px; border-width: 2px; border-radius: 18px; background: #fff; box-shadow: 0 3px 10px rgba(120, 30, 80, 0.18); }
+#checklist .ck-one { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; border: none; background: none; padding: 4px 2px; min-height: 32px; font: inherit; font-size: 13px; font-weight: 700; color: #3a1a2e; text-align: left; cursor: pointer; }
+#checklist .ck-step { flex: 0 0 auto; padding: 1px 8px; border-radius: 999px; background: #ff4fa0; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
+#checklist .ck-t { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; word-break: keep-all; font-size: 12px; } /* 긴 미션(정원 5단계)도 2줄까지 */
+#checklist .ck-coin { flex: 0 0 auto; }
+#checklist .ck-x { flex: 0 0 28px; width: 28px; height: 28px; border: none; border-radius: 50%; background: #ffe6f2; color: #b3306e; font-size: 13px; cursor: pointer; position: relative; }
+#checklist .ck-x::after { content: ''; position: absolute; inset: -8px; } /* 누르는 칸 44px */
+@media (max-width: 760px) { #checklist { max-width: calc(100vw - 130px); } } /* 오른쪽 위 지도 칸과 안 겹치게 */
