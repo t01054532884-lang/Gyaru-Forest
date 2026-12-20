@@ -1179,3 +1179,4 @@ img.lk-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px
 #checklist .ck-x { flex: 0 0 28px; width: 28px; height: 28px; border: none; border-radius: 50%; background: #ffe6f2; color: #b3306e; font-size: 13px; cursor: pointer; position: relative; }
 #checklist .ck-x::after { content: ''; position: absolute; inset: -8px; } /* 누르는 칸 44px */
 @media (max-width: 760px) { #checklist { max-width: calc(100vw - 130px); } } /* 오른쪽 위 지도 칸과 안 겹치게 */
+#checklist .ck-coin { display: inline-flex; align-items: center; gap: 2px; } #checklist .ck-coin .hm-cur { width: 16px; height: 16px; } /* 💰 이모지 대신 HUD 코인 그림 (관리자팀 12/21) */

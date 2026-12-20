@@ -2461,7 +2461,7 @@ function renderChecklist() {
   }
   const [t0, k0, go, coin] = left[0], n = CHECKLIST.length - left.length + 1; // 지금 할 미션 하나 (n번째 / 전체)
   const t = CK_SHORT[k0] || t0; // 한 줄 카드엔 짧은 이름 (긴 정원 5단계 등)
-  const html = `<button class="ck-one" data-go="${go}"><span class="ck-step">미션 ${n}/${CHECKLIST.length}</span><span class="ck-t">${t}</span>${coin ? `<b class="ck-coin">+${coin}💰</b>` : ''}</button><button class="ck-x" data-x title="숨기기" aria-label="숨기기">✕</button>`;
+  const html = `<button class="ck-one" data-go="${go}"><span class="ck-step">미션 ${n}/${CHECKLIST.length}</span><span class="ck-t">${t}</span>${coin ? `<b class="ck-coin">+${coin}<img class="hm-cur" src="/ui/ui-coin.png" alt="코인" draggable="false"></b>` : ''}</button><button class="ck-x" data-x title="숨기기" aria-label="숨기기">✕</button>`;
   if (checkEl.dataset.h !== html) { checkEl.innerHTML = html; checkEl.dataset.h = html; }
   placeChecklist();
 }
