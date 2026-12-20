@@ -146,12 +146,23 @@ function boothIntro(game, npcs) {
     const x = (_w.x * 0.5 + 0.5) * innerWidth, y = (-_w.y * 0.5 + 0.5) * innerHeight;
     return { x: x - 34, y: y - 60, w: 68, h: 120 };
   };
+  // 벨라 머리 위 짚을 칸이 화면 안 · 위 HUD(코인 카드 · 첫10분 카드) 아래 · 아래 메뉴줄 위에 다 들어오나
+  const onScreen = () => {
+    const q = rect();
+    if (!q) return false;
+    const bottomOf = (s) => Math.max(0, ...[...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).filter((b) => b.height).map((b) => b.bottom));
+    const top = bottomOf('#hud .stats, #quest') + 4;
+    const bar = document.querySelector('#menubar')?.getBoundingClientRect();
+    const bot = (bar?.height ? bar.top : innerHeight) - 4;
+    return q.x >= 4 && q.x + q.w <= innerWidth - 4 && q.y >= top && q.y + q.h <= bot;
+  };
   let busy = false, at = 0;
   const tryIt = () => {
     if (game.mapId !== 'plaza' || game.mode !== 'play') return void (at = 0);
     at ||= performance.now(); // 광장에서 페이드가 끝난 시각 — 원래 ③ 안내(약 1.5초 뒤)가 먼저 뜬 다음에 덮어씀 (2.5초 뒤)
     if (busy || !on('centerNpc') || localStorage.getItem(INTRO_KEY) || performance.now() - at < 2500) return;
     if (!bella.group.visible || !bella.group.parent || document.querySelector('#dialog:not(.hidden), #erika-coord, #map-view')) return;
+    if (!onScreen()) return; // 12/21 실서버: 광장 입구(북쪽)에 도착하면 360폭에선 벨라가 화면 밖 → 콕이 말풍선만 뜸. 벨라가 화면(HUD 카드 아래 ~ 메뉴줄 위)에 들어오면 그때
     busy = true;
     localStorage.setItem(INTRO_KEY, '1');
     sparkle(bella.group.parent, bella.def.booth);
