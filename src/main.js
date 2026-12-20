@@ -2431,7 +2431,9 @@ function openGiftBox(n, title, inside) {
   }).catch(() => { game.toast(`${inside} 받았어!`); setTimeout(() => openGift(n + 1), 500); });
 }
 // ✨ 처음 해 보기 체크리스트 (튜토리얼 뒤, 다 하면 사라짐) — 보상은 그 행동의 claim_first
+// 📱 제작자 12/21 '초반 미션 화면이 방을 다 가림' → 한 번에 하나만: 위 HUD 카드 아래 작은 한 줄 '미션 2/6 · …' · 누르면 그 미션으로 · 끝나면 다음 미션
 let checkEl = null;
+const CK_SHORT = { first_roomshot: '방 사진 저장하기', first_sell: '정원 데이지 키워 납품', room_info: '방 이름·태그 정하기', first_buy: '상점에서 사서 방에 놓기', first_visit: '이웃 방 구경 가기' };
 function renderChecklist() {
   if (state.tut < TUT_DONE) return checkEl?.remove();
   const done = (k) => !!(game.claims?.['first:' + k] || game.claims?.[k] || (k === 'free:brow' && game.claims?.free?.brow));
@@ -2448,7 +2450,6 @@ function renderChecklist() {
         game.changed();
         return renderChecklist();
       }
-      if (e.target.closest('.ck-head')) return checkEl.classList.toggle('open');
       if (!go || game.mode !== 'play') return;
       if (go === 'photo') return cur.id === 'room' && !game.roomOwner ? game.openPhoto() : (game.goRoom(), game.toast('내 방에서 위 [사진]을 눌러 봐'));
       if (go === 'garden') return game.gardenUI?.open();
@@ -2458,17 +2459,20 @@ function renderChecklist() {
       if (go === 'village') return game.goVillage();
     };
   }
-  const coins = left.reduce((a, r) => a + (r[3] || 0), 0);
-  checkEl.innerHTML = `<div class="ck-head"><span class="ck-title">처음 해 보기 ${CHECKLIST.length - left.length}/${CHECKLIST.length}${coins ? ` <b class="ck-sum">+${coins}💰</b>` : ''}</span><button data-x title="숨기기">✕</button></div>` +
-    CHECKLIST.map(([t, k, go, coin]) => `<button class="ck-row${done(k) ? ' done' : ''}" data-go="${go}"><i class="ck-box"></i>${t}${coin && !done(k) ? ` <b class="ck-coin">+${coin}💰</b>` : ''}</button>`).join('');
-  // 45번 4-A-2 #5: 튜토리얼 끝나고 처음 한 번은 펼쳐서 보여 주기 (💰 보상 숫자 같이)
-  if (!state.checklistShown) {
-    state.checklistShown = true;
-    checkEl.classList.add('open');
-    game.changed();
-  }
+  const [t0, k0, go, coin] = left[0], n = CHECKLIST.length - left.length + 1; // 지금 할 미션 하나 (n번째 / 전체)
+  const t = CK_SHORT[k0] || t0; // 한 줄 카드엔 짧은 이름 (긴 정원 5단계 등)
+  const html = `<button class="ck-one" data-go="${go}"><span class="ck-step">미션 ${n}/${CHECKLIST.length}</span><span class="ck-t">${t}</span>${coin ? `<b class="ck-coin">+${coin}💰</b>` : ''}</button><button class="ck-x" data-x title="숨기기" aria-label="숨기기">✕</button>`;
+  if (checkEl.dataset.h !== html) { checkEl.innerHTML = html; checkEl.dataset.h = html; }
+  placeChecklist();
 }
-setInterval(renderChecklist, 5000);
+// 위 HUD 카드(코인) 바로 아래 · 방 가운데·캐릭터를 안 가리게 (2팀 벨라 짚기는 HUD 카드 아래부터 봄 → 이 카드 높이 ≈ 36px)
+function placeChecklist() {
+  if (!checkEl) return;
+  const r = document.querySelector('#hud .stats')?.getBoundingClientRect();
+  checkEl.style.top = `${r && r.height ? Math.round(r.bottom + 6) : 130}px`;
+}
+addEventListener('resize', placeChecklist);
+setInterval(renderChecklist, 2000); // 미션을 끝내면 2초 안에 다음 미션으로
 // 💗 찜 (결제 없이 갖고 싶어요 — 테스트 판단 기준 4번). 지금은 이 기기 + 진행 저장, 서버 함수가 나오면 같이 보냄
 // 서버(wish_toggle·my_wishes)가 기준, 혼자 하기면 이 기기(state.wish). 처음 서버에 붙으면 예전 state.wish 를 한 번 옮김
 let wishes = null; // 서버 찜 Set (null = 아직 못 받음)
