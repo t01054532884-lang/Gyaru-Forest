@@ -6,6 +6,8 @@ import { settings } from './settings.js';
 import { on } from './features.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 사용자가 쓴 닉네임·글 = data-raw (emojiArt 가 이모지를 그림으로 안 바꿈 — 앞의 📢·💌 는 우리 글이라 그림으로, 1팀 12/23)
+const raw = (s) => `<span data-raw>${esc(s)}</span>`;
 const BLOCKED = {
   private: '⚠️ 개인정보가 노출되는 채팅은 막혀있습니다',
   bad: '⚠️ 욕설·비속어는 보낼 수 없어요',
@@ -100,21 +102,21 @@ export class ChatBox {
       this.setStatus();
     });
     net.on('system', (t) => this.push('map', esc(t), 'sys'));
-    net.on('chat', (m) => this.push('map', `<b>${esc(m.nick)}</b> ${esc(m.text)}`, m.uid === net.me ? 'me' : ''));
+    net.on('chat', (m) => this.push('map', `<b>${raw(m.nick)}</b> ${raw(m.text)}`, m.uid === net.me ? 'me' : ''));
     net.on('global', (m) => {
-      const html = `📢 <b>${esc(m.nick)}</b>${m.map && MAP_INFO[m.map] ? `<small>${MAP_INFO[m.map].emoji}</small>` : ''} ${esc(m.text)}`;
+      const html = `📢 <b>${raw(m.nick)}</b>${m.map && MAP_INFO[m.map] ? `<small>${MAP_INFO[m.map].emoji}</small>` : ''} ${raw(m.text)}`;
       this.push('global', html, 'global' + (m.uid === net.me ? ' me' : ''));
       if (settings.globalInMap) this.push('map', html, 'global', true);
     });
     net.on('whisper', (m) => {
       const other = m.mine ? m.toNick : m.fromNick;
       this.remember(other);
-      const html = m.mine ? `💌 나 → <b>${esc(m.toNick)}</b> ${esc(m.text)}` : `💌 <b>${esc(m.fromNick)}</b> → 나 ${esc(m.text)}`;
+      const html = m.mine ? `💌 나 → <b>${raw(m.toNick)}</b> ${raw(m.text)}` : `💌 <b>${raw(m.fromNick)}</b> → 나 ${raw(m.text)}`;
       this.push('whisper', html, 'whisper' + (m.mine ? ' me' : ''));
       if (!m.mine && this.tab !== 'whisper') game.toast(`💌 ${m.fromNick}: ${m.text}`);
     });
     net.on('whisper-fail', (f) => {
-      const t = `💌 ${f.to ? esc(f.to) + ' — ' : ''}${WHISPER_FAIL[f.reason] || WHISPER_FAIL.server}`;
+      const t = `💌 ${f.to ? raw(f.to) + ' — ' : ''}${WHISPER_FAIL[f.reason] || WHISPER_FAIL.server}`;
       this.push('whisper', t, 'warn');
       game.toast(WHISPER_FAIL[f.reason] || WHISPER_FAIL.server);
     });
