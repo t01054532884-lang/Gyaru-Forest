@@ -8,7 +8,7 @@
 // - iOS 15: 정규식 뒤보기 X (유니코드 속성 \p{…} 는 Safari 11.1+)
 export const RAW_ATTR = 'data-raw';
 const USER_TEXT = [
-  '#chat-log', '.chat-line', // 채팅 줄 (닉네임 + 글)
+  // 채팅 줄은 2팀 d564c19 부터 닉네임·글만 <span data-raw> → 줄 통째 제외는 뺌 (앞의 📢·💌 는 그림으로)
   '.dm-bub', '.dm-line', '.dm-nick', // DM
   '.nt-ct', '.nt-c b', // 운영 소식 댓글
   '.hc-nick', '.hp-notes', '.hp-pending', // 홈피 닉네임 · 친구평

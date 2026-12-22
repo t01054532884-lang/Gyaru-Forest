@@ -1,6 +1,6 @@
 # 그림 표에 없는 이모지 (12/23 다시 뽑음, 1팀)
 
-표: public/icons/emoji-map.json (195종 연결) · 개수 = src 코드 안 쓰인 횟수(주석 뺌) · 연결된 곳 1590 / 남은 곳 211
+표: public/icons/emoji-map.json (174종 연결) · 개수 = src 코드 안 쓰인 횟수(주석 뺌) · 연결된 곳 1542 / 남은 곳 259
 많이 쓰는 것부터 그려 주시면 화면에서 바로 바뀌어요. 새 그림은 public/icons/e-<이름>.webp (96 투명) 로 넣고 emoji-map.json 에 한 줄 추가.
 개발 모드 화면에서 실제로 나온 빠진 이모지는 window.__emojiMissing 에 모여요.
 
@@ -13,25 +13,36 @@
 | 🚫 | 7 | friends, groups, photoUpload, policyText, social |
 | 🚪 | 7 | groups, main, social |
 | 👁 | 6 | avatar, dialogue, face, makeupPanel, room |
+| 🧥 | 6 | avatar |
 | ✂ | 6 | dialogue, gardenUI |
 | 🙈 | 6 | dmApi, eco, groups, home |
 | ⛲ | 6 | maps, mapView, world |
 | 💔 | 5 | dialogue, friends, groups, main |
+| 🎅 | 4 | avatar |
 | 🤍 | 4 | avatar, fancyShop, themes |
+| 🧦 | 4 | avatar, dialogue |
+| 🧣 | 4 | avatar |
 | 🟢 | 4 | chat, friends |
 | 💉 | 4 | erikaCoord, maps, mapView, world |
+| 🖌 | 4 | face, makeupPanel, nailShop |
 | 😴 | 4 | gardenUI, homeNet, storyBrowse |
 | 🗑 | 4 | groups, home |
 | ▶ | 4 | home, themeShop, visit |
+| 🦌 | 3 | avatar |
 | 🧱 | 3 | dialogue, room |
+| 😎 | 3 | dialogue, homeNet |
 | ⚪ | 3 | dialogue, friends |
 | 📐 | 3 | dialogue, eco, main |
 | 📵 | 3 | dmApi, groups |
+| 🥰 | 3 | homeNet, shotData, storyBrowse |
 | 💤 | 3 | main, sleepScene |
 | 😵 | 3 | main, ui |
 | 📂 | 3 | makeupPanel, officialInbox |
 | 💙 | 2 | auth, garden |
 | 👃 | 2 | avatar, face |
+| 🩳 | 2 | avatar |
+| 👖 | 2 | avatar |
+| 👛 | 2 | avatar |
 | ✝ | 2 | avatar |
 | ⭕ | 2 | avatar, face |
 | 🧢 | 2 | avatar |
@@ -45,9 +56,12 @@
 | ⌛ | 2 | groups |
 | 🔗 | 2 | groups |
 | ◀ | 2 | home, themeShop |
+| 🌠 | 2 | main, maps |
 | 🧼 | 2 | makeupPanel |
 | 🌋 | 2 | propFx |
 | 🎟 | 2 | ruby |
+| 👕 | 1 | avatar |
+| 🎽 | 1 | avatar |
 | ⚓ | 1 | avatar |
 | 🏁 | 1 | avatar |
 | 🎾 | 1 | avatar |
@@ -56,11 +70,13 @@
 | 🐱 | 1 | avatar |
 | 🦪 | 1 | avatar |
 | 🎿 | 1 | avatar |
+| 🧤 | 1 | avatar |
 | 🐾 | 1 | avatar |
 | 🤎 | 1 | avatar |
 | 🌍 | 1 | chat |
 | 🔴 | 1 | chat |
 | 💯 | 1 | dialogue |
+| 👘 | 1 | dialogue |
 | 📼 | 1 | dialogue |
 | 😳 | 1 | dmApi |
 | 🔇 | 1 | dmApi |
@@ -82,10 +98,15 @@
 | 🔕 | 1 | groups |
 | ⏸ | 1 | home |
 | 🍚 | 1 | homeNet |
+| 🏃 | 1 | homeNet |
 | 🎮 | 1 | homeNet |
+| 🥺 | 1 | homeNet |
 | 😤 | 1 | homeNet |
+| 🤩 | 1 | homeNet |
 | 😵‍💫 | 1 | homeNet |
 | 🫠 | 1 | homeNet |
+| 🐠 | 1 | items |
+| 🐡 | 1 | items |
 | 🥫 | 1 | items |
 | 👆 | 1 | kokGuide |
 | ✋ | 1 | main |
