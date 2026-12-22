@@ -9,7 +9,7 @@ const B = { x0: 556, x1: 700, y0: 838, y1: 930, r: 18 }; // 겨드랑이 밑 (49
 const body = `M${B.x0 + 8} ${B.y0} L${B.x1 - 8} ${B.y0} Q${B.x1 + 2} ${B.y0} ${B.x1 + 4} ${B.y0 + 14} L${B.x1 + 8} ${B.y1 - B.r} Q${B.x1 + 8} ${B.y1} ${B.x1 - B.r} ${B.y1} L${B.x0 + B.r} ${B.y1} Q${B.x0 - 8} ${B.y1} ${B.x0 - 8} ${B.y1 - B.r} L${B.x0 - 4} ${B.y0 + 14} Q${B.x0 - 2} ${B.y0} ${B.x0 + 8} ${B.y0}Z`;
 const flap = `M${B.x0 - 3} ${B.y0 + 8} Q${B.x0} ${B.y0 - 2} ${B.x0 + 10} ${B.y0 - 2} L${B.x1 - 10} ${B.y0 - 2} Q${B.x1} ${B.y0 - 2} ${B.x1 + 3} ${B.y0 + 8} L${B.x1 + 5} ${B.y0 + 40} Q${(B.x0 + B.x1) / 2} ${B.y0 + 62} ${B.x0 - 5} ${B.y0 + 40}Z`;
 // 끈: 은색 체인 (49번 "에나멜 핑크 · 체인 + 하트 참"과 한 상품) — 두 고리에서 어깨 위로
-const RL = [B.x0 + 14, B.y0 - 10], RR = [B.x1 - 14, B.y0 - 10], TOP = [622, 702];
+const RL = [B.x0 + 14, B.y0 - 10], RR = [B.x1 - 14, B.y0 - 10], TOP = [641, 721]; // 어깨선(몸 그림 x630 y713 · x650 y738) 위에 걸침
 const strapPath = `M${RL[0] - 6} ${RL[1]} Q${RL[0] + 2} ${(RL[1] + TOP[1]) / 2 + 10} ${TOP[0] - 9} ${TOP[1]} L${TOP[0] + 7} ${TOP[1] + 2} Q${RL[0] + 16} ${(RL[1] + TOP[1]) / 2 + 14} ${RL[0] + 7} ${RL[1]}Z`
   + `M${RR[0] - 6} ${RR[1]} Q${RR[0] - 18} ${(RR[1] + TOP[1]) / 2 + 30} ${TOP[0] + 4} ${TOP[1] + 4} L${TOP[0] + 18} ${TOP[1] + 8} Q${RR[0] - 2} ${(RR[1] + TOP[1]) / 2 + 30} ${RR[0] + 7} ${RR[1]}Z`;
 const bez = (p, c, q, t) => [(1 - t) ** 2 * p[0] + 2 * (1 - t) * t * c[0] + t * t * q[0], (1 - t) ** 2 * p[1] + 2 * (1 - t) * t * c[1] + t * t * q[1]];
@@ -52,7 +52,7 @@ function layers(back) {
   const glossFlap = back ? '' : `<g clip-path="url(#cf)"><path d="M${B.x0 + 8} ${B.y0 + 10} Q${B.x0 + 40} ${B.y0 + 3} ${CX - 34} ${B.y0 + 6}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".95"/>
   <ellipse cx="${B.x1 - 30}" cy="${B.y0 + 14}" rx="22" ry="6" fill="#fff" opacity=".5" filter="url(#b2)"/><circle cx="${CX - 44}" cy="${B.y0 + 8}" r="3.2" fill="#fff"/></g>`;
   const strapGloss = `<g clip-path="url(#cs)"><path d="M${RL[0] - 1} ${RL[1] - 14} Q${RL[0] + 6} ${(RL[1] + TOP[1]) / 2} ${TOP[0] - 3} ${TOP[1] + 12}" stroke="#fff" stroke-width="2.6" fill="none" opacity=".9"/><path d="M${RR[0] - 3} ${RR[1] - 14} Q${RR[0] - 12} ${(RR[1] + TOP[1]) / 2 + 30} ${TOP[0] + 11} ${TOP[1] + 18}" stroke="#fff" stroke-width="2.2" fill="none" opacity=".7"/></g>`;
-  let fixed = `${chainLeg([RL[0], RL[1] - 8], [RL[0] + 8, (RL[1] + TOP[1]) / 2 + 6], [TOP[0] - 2, TOP[1]])}${chainLeg([RR[0], RR[1] - 8], [RR[0] - 12, (RR[1] + TOP[1]) / 2 + 26], [TOP[0] + 8, TOP[1] + 4])}
+  let fixed = `${chainLeg([RL[0], RL[1] - 8], [RL[0] + 8, (RL[1] + TOP[1]) / 2 + 6], [TOP[0] - 2, TOP[1]])}${chainLeg([RR[0], RR[1] - 8], [RR[0] - 12, (RR[1] + TOP[1]) / 2 + 26], [TOP[0] + 8, TOP[1] + 4])}${chainLeg([TOP[0] - 2, TOP[1]], [TOP[0] + 2, TOP[1] - 9], [TOP[0] + 12, TOP[1] - 6])}
   <path d="${body}" fill="none" stroke="${LINE}" stroke-width="7.5" stroke-linejoin="round"/>${gloss}
   <path d="M${B.x0 + 10} ${B.y1 - 9} Q${CX} ${B.y1 - 4} ${B.x1 - 10} ${B.y1 - 9}" stroke="${LINE}" stroke-width="2" fill="none" opacity=".55" stroke-dasharray="5 5"/>`;
   if (!back) fixed += `<path d="${flap}" fill="none" stroke="${LINE}" stroke-width="7" stroke-linejoin="round"/>${glossFlap}

@@ -10,9 +10,10 @@ const NEW = { id: 'enamel_mini_shoulder', host: 'chain_bag', base: '/docs/art-re
 const load = (src) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
 const keys = ['mask', 'skin', 'fixed', 'erase', 'back_mask', 'back_fixed'];
 const orig = {};
+let CUR = NEW.base;
 function seed(on) {
   for (const k of keys) { const key = `/doll/hand-${NEW.host}_${k}.png`; if (!(key in orig)) orig[key] = imgCache.get(key); imgCache.delete(key);
-    imgCache.set(key, on ? load(`${NEW.base}_${k}.png?v=${Date.now()}`) : load(`${key}?v=o`)); }
+    imgCache.set(key, on ? load(`${CUR}_${k}.png?v=${Date.now()}`) : load(`${key}?v=o`)); }
 }
 const look = (skin, hair, hs, hand) => ({ skin, hair, hairStyle: hs, top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#1c1018' }, shoes: { id: 'chunky_sneaker', color: '#ffffff' }, hand });
 async function doll(o, dir, isNew) { seed(isNew); const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1536; await renderDoll(cv, o, { size: 'big', dir }); return cv; }
@@ -36,6 +37,32 @@ window.grid = async (col = '#1c1018') => {
   for (let si = 0; si < skins.length; si++) for (let hi = 0; hi < hairs.length; hi++) {
     const cv = await doll(look(skins[si], cols[(hi + si) % 5], hairs[hi], { id: 'chain_bag', color: col }), 'front', true);
     const y = 40 + si * (ch + lab); g.drawImage(cv, hi * cw, y, cw, ch); g.fillStyle = '#555'; g.font = '12px sans-serif'; g.fillText(`${hairs[hi]} · 피부${si + 1}`, hi * cw + 4, y + ch + 14);
+  }
+  seed(false); return c.toDataURL('image/jpeg', 0.85);
+};
+// 가방 4개 한 장: 기존 2 + 새 4 (앞·뒤)
+const NEW4 = [['enamel_mini_shoulder', '#ff3d9a', '미니 숄더 에나멜'], ['zebra_bowling', '#ffffff', '지브라 볼링백'], ['stud_box', '#1c1018', '스터드 버클 박스백'], ['phone_pouch', '#ff3d9a', '하트 참 폰 파우치']];
+window.cmp4 = async () => {
+  const cells = [[null, 'chain_bag', '#ffffff', '기존 체인백'], [null, 'leopard_tote', '#ffffff', '기존 호피 토트'], ...NEW4.map(([id, c, n]) => [id, 'chain_bag', c, '새 ' + n])];
+  const cw = 240, ch = 360, zoom = 240, c = document.createElement('canvas'); c.width = cw * cells.length; c.height = 40 + (ch + zoom + 30) * 2;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#222'; g.font = 'bold 22px sans-serif';
+  g.fillText('기획 50 가방 4개 vs 기존 가방 — 진짜 renderDoll (위: 앞 · 아래: 뒤, 아래 칸 = 확대)', 10, 28);
+  for (const [row, dir] of [[0, 'front'], [1, 'back']]) for (let i = 0; i < cells.length; i++) {
+    const [nid, id, col, name] = cells[i]; if (nid) CUR = '/docs/art-ref/sample50/doll/hand-' + nid;
+    const cv = await doll(look('#ffe6d8', '#2b2230', 'twin', { id, color: col }), dir, !!nid);
+    const y = 40 + row * (ch + zoom + 30); g.drawImage(cv, i * cw, y, cw, ch);
+    g.drawImage(cv, 262, 620, 520, 520, i * cw, y + ch, zoom, zoom); g.fillStyle = nid ? '#c0136a' : '#555'; g.font = 'bold 15px sans-serif'; g.fillText(name, i * cw + 6, y + ch + zoom + 20);
+  }
+  seed(false); return c.toDataURL('image/jpeg', 0.9);
+};
+window.grid4 = async () => {
+  const skins = SKIN, hs = Object.keys(HAIR_STYLES), cw = 150, ch = 225, lab = 18, cols = ['#f2d27a', '#2a1a14', '#e85aa0', '#c8c8d0', '#8a5533'];
+  const c = document.createElement('canvas'); c.width = cw * NEW4.length * 2; c.height = 40 + (ch + lab) * skins.length; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#222'; g.font = 'bold 20px sans-serif'; g.fillText(`가방 4개 × 피부 ${skins.length} × 헤어 2 — 진짜 renderDoll`, 10, 28);
+  for (let b = 0; b < NEW4.length; b++) for (let si = 0; si < skins.length; si++) for (let h = 0; h < 2; h++) {
+    CUR = '/docs/art-ref/sample50/doll/hand-' + NEW4[b][0]; const hair = hs[(si * 2 + h + b * 3) % hs.length];
+    const cv = await doll(look(skins[si], cols[(si + h) % 5], hair, { id: 'chain_bag', color: NEW4[b][1] }), 'front', true);
+    const x = (b * 2 + h) * cw, y = 40 + si * (ch + lab); g.drawImage(cv, x, y, cw, ch); g.fillStyle = '#555'; g.font = '11px sans-serif'; g.fillText(`${NEW4[b][2]} · ${hair} · 피부${si + 1}`, x + 3, y + ch + 13);
   }
   seed(false); return c.toDataURL('image/jpeg', 0.85);
 };
