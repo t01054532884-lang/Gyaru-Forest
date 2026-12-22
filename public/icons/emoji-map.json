@@ -174,7 +174,26 @@
   "😝": "/icons/e-face-wink.webp",
   "😛": "/icons/e-face-wink.webp",
   "👏": "/icons/ui-hello.webp",
-  "🛋": "/room2d/props/sofa_heart.webp"
+  "🛋": "/room2d/props/sofa_heart.webp",
+  "🧵": "/room2d/props/rug_heart.webp",
+  "🤍": "/icons/e-heart-empty.webp",
+  "🖤": "/icons/e-heart-black.webp",
+  "💔": "/icons/e-heart-broken.webp",
+  "🥇": "/icons/e-medal-1.webp",
+  "🥈": "/icons/e-medal-2.webp",
+  "🥉": "/icons/e-medal-3.webp",
+  "🔓": "/icons/e-unlock.webp",
+  "⏳": "/icons/e-hourglass.webp",
+  "⌛": "/icons/e-hourglass.webp",
+  "✂": "/icons/e-scissors.webp",
+  "🚪": "/icons/e-door.webp",
+  "📏": "/icons/e-ruler.webp",
+  "📐": "/icons/e-ruler.webp",
+  "💇": "/icons/e-hair.webp",
+  "😴": "/icons/e-sleep.webp",
+  "💤": "/icons/e-sleep.webp",
+  "🚫": "/icons/e-no.webp",
+  "📵": "/icons/e-no.webp"
  },
- "_keep": "뜻이 갈리는 것은 한 그림으로 묶지 않기: 🤍(찜 안 함) 💔(빼기·삭제) 🥇🥈🥉(순위) 🔓(해금) 색 하트 — 전용 그림이 오면 하나씩 (관리자팀 12/23) · 같은 화면에 나란히 나와 구분해야 하는 것도 묶지 않기(1팀 12/23): 옷 종류 👕👖👘🧦🧣🧤🧥, 기분 😊🥰🤩😎🥺, 운동🏃·외출🚶, 🎨🖌 네일 탭, ⭐🌠, 물고기 🐟🐠🐡, 👛👜, 🎄🎅🦌"
+ "_keep": "🤍 💔 🥇🥈🥉 🔓 🖤 전용 그림 넣음(그림 세션 12/23). 뜻이 갈리는 것은 한 그림으로 묶지 않기 (관리자팀 12/23) · 같은 화면에 나란히 나와 구분해야 하는 것도 묶지 않기(1팀 12/23): 옷 종류 👕👖👘🧦🧣🧤🧥, 기분 😊🥰🤩😎🥺, 운동🏃·외출🚶, 🎨🖌 네일 탭, ⭐🌠, 물고기 🐟🐠🐡, 👛👜, 🎄🎅🦌"
 }

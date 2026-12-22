@@ -57,7 +57,7 @@ const sp = async (f, opt) => sharp(path.join(R, f)).resize(opt).png().toBuffer()
     <circle cx="${cx}" cy="${cy}" r="250" fill="url(#fg)"/><circle cx="${tx}" cy="${ty - 20}" r="80" fill="url(#wg)"/><circle cx="${shx}" cy="${shy - 40}" r="80" fill="url(#wg)"/><circle cx="${hx}" cy="${hy - 30}" r="60" fill="url(#wg)"/><circle cx="${ox}" cy="${oy}" r="100" fill="url(#cg)"/>
     <ellipse cx="${fx + 30}" cy="${fy - 30}" rx="22" ry="20" fill="#fff8d8" opacity=".75"/><g filter="url(#bl)">${bulbs}${flies}</g>${bulbs}</svg>`);
   const top = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}">${wire}</svg>`);
-  const comp = await sharp(day).composite([{ input: night, blend: 'multiply' }, { input: top }, { input: glow, blend: 'screen' }, at(fire, cx, cy + 6, 44, 58, .5, .8),
+  const comp = await sharp(day).composite([{ input: night, blend: 'multiply' }, ...(await Promise.all([[tent, up(SPOT.base, 34), 104, 86], [ham, up(SPOT.ham, 30), 120, 120], [shop, up(SPOT.shop, 36), 90, 104]].map(async ([b, p, w, h]) => at(await sharp(b).linear([.86, .86, .94], [0, 0, 6]).png().toBuffer(), ...p, w, h)))), { input: top }, { input: glow, blend: 'screen' }, at(fire, cx, cy + 6, 44, 58, .5, .8),
     { input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}"><rect width="${W}" height="${W}" fill="#c8d0f0" opacity=".1"/></svg>`) }]).modulate({ saturation: .9 }).png().toBuffer();
   await sharp(comp).webp({ quality: 74, effort: 6 }).toFile(OUT);
   console.log('ok', OUT, (require('fs').statSync(OUT).size / 1024).toFixed(1) + 'KB');
