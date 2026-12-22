@@ -1,7 +1,7 @@
 // 미니맵(오른쪽 위) + 월드맵 창 + 텔레포트 카운트다운
 import { MAP_INFO, MAP_ORDER, MAP_COUNTED } from './maps.js';
 import { PLAZA_SERVER } from './config.js';
-import { shopIcon, hasShopIcon, ICON_BG } from './mapView.js';
+import { shopIcon, hasShopIcon, ICON_BG, drawMapBg } from './mapView.js';
 import { gi } from './icons.js';
 // 미니맵 이름 앞 그림 (이모지 대신 · 관리자팀 12/18) — id 가 없으면 이름으로
 const MAP_ICON = { room: 'ui-home', plaza: 'ui-village', camp: 'map-icon-camp-fire', '내 방': 'ui-home', '마을': 'ui-village', '힐링캠프': 'map-icon-camp-fire' };
@@ -49,7 +49,7 @@ export class Minimap {
     this.P = (x, z) => [ox + (x - mm.x0) * this.sc, oz + (z - mm.z0) * this.sc];
     const ctx = this.bg.getContext('2d');
     ctx.clearRect(0, 0, SIZE, SIZE);
-    mm.draw(ctx, this.P, this.sc);
+    drawMapBg(ctx, map, this.P, this.sc, () => this.map === map && this.setMap(map)); // 큰 지도 바탕 그림을 줄여 같이 씀 (없으면 네모 지도)
     ctx.font = '26px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
