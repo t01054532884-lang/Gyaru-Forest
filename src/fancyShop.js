@@ -6,6 +6,12 @@ import { ROOM_ITEMS, isOpen } from './roomItems.js';
 import { adButtonHtml } from './adReward.js';
 import { itemThumb } from './room2d.js';
 import { themeOf } from './themes.js';
+import { RUBY_SHOWN } from './platform.js';
+import { RUBY_BUY } from './eco.js';
+// 💎 루비 소품 (roomItems ruby 칸, 기획 50 라인스톤 화장대 💎25 · 12/23): 코인으로는 안 팖 · 📱 iOS 앱(RUBY_SHOWN=false)은 목록·찜 어디에도 안 나옴
+//   [💎 25 구매] → 한 번 더 [💎 25 결제하기] (테마 상점과 같이 두 번 누름) · 루비 결제가 안 열린 판(RUBY_BUY=false)은 '(준비 중)'
+const rubyOf = (d) => (d?.ruby && RUBY_SHOWN ? d.ruby : 0);
+const priceTag = (d) => (d.ruby ? `💎${d.ruby}` : `${d.price}💰`);
 // 🎁 테마 보너스 소품 (제작자 12/14): 상점에도 보이되 가격 대신 '🎁 ○○ 테마를 사면 받아요' · 직접 구매·찜은 막음 (서버도 'bonus' 라 eco_buy 로 못 삼)
 const bonusOf = (d) => (d?.theme ? themeOf(d.theme) : null);
 
@@ -55,7 +61,7 @@ export class FancyShop {
   }
 
   list() {
-    const all = Object.entries(ROOM_ITEMS).filter(([, d]) => d.art && ((d.price > 0 && isOpen(d)) || (d.theme && bonusOf(d)?.id === d.theme && !themeOf(d.theme).hidden)));
+    const all = Object.entries(ROOM_ITEMS).filter(([, d]) => d.art && (((d.ruby ? rubyOf(d) > 0 : d.price > 0) && isOpen(d)) || (d.theme && bonusOf(d)?.id === d.theme && !themeOf(d.theme).hidden)));
     if (this.kind === 'wish') return all.filter(([code, d]) => !d.theme && this.cb.wished?.(code));
     if (this.kind === 'new') return all.filter(([, d]) => d.newLine && !d.theme);
     return all.filter(([, d]) => d.kind2d === this.kind);
@@ -77,7 +83,7 @@ export class FancyShop {
     this.kind = kind || 'new';
     if (!this.list().length) this.kind = 'floor';
     this.code = this.list()[0]?.[0] || null;
-    if (code && ROOM_ITEMS[code]) this.code = code; // 체험 끝나고 돌아오면 그 물건
+    if (code && ROOM_ITEMS[code] && (!ROOM_ITEMS[code].ruby || rubyOf(ROOM_ITEMS[code]))) this.code = code; // 📱 iOS 는 루비 소품으로 열지 않음 // 체험 끝나고 돌아오면 그 물건
     this.render();
   }
 
@@ -98,7 +104,7 @@ export class FancyShop {
       <div class="fs-tabs">${FANCY_KINDS.map(([k, n]) => `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="fs-grid">${list.length ? list.map(([code, d]) => {
         const n = this.cb.owned?.(code) || 0;
-        return `<button class="card${code === this.code ? ' on' : ''}" data-code="${esc(code)}">${n ? `<span class="tag">${n}개 있음</span>` : ''}${d.newLine && this.kind !== 'new' ? '<span class="new">신상</span>' : ''}<span class="ph" data-th="${esc(code)}"></span><div class="nm">${this.cb.wished?.(code) ? '💗 ' : ''}${esc(d.name)}</div><div class="pr">${d.theme ? `🎁 ${esc(bonusOf(d).name)}` : `${d.price}💰`}</div></button>`;
+        return `<button class="card${code === this.code ? ' on' : ''}" data-code="${esc(code)}">${n ? `<span class="tag">${n}개 있음</span>` : ''}${d.newLine && this.kind !== 'new' ? '<span class="new">신상</span>' : ''}<span class="ph" data-th="${esc(code)}"></span><div class="nm">${this.cb.wished?.(code) ? '💗 ' : ''}${esc(d.name)}</div><div class="pr">${d.theme ? `🎁 ${esc(bonusOf(d).name)}` : priceTag(d)}</div></button>`;
       }).join('') : `<div style="grid-column:1/-1;color:#9a6a80;padding:20px;text-align:center">${this.kind === 'wish' ? '아직 찜한 게 없어요 — 마음에 드는 걸 골라 💗 눌러 둬요' : '아직 없어요'}</div>`}</div>`;
     for (const ph of side.querySelectorAll('[data-th]')) {
       const c = itemThumb(ph.dataset.th, 80);
@@ -125,6 +131,21 @@ export class FancyShop {
         <div class="fs-act">${this.cb.onTry ? '<button data-a="try">✨ 놓아 보기</button>' : ''}</div><div class="fs-msg"></div>`;
       const big0 = itemThumb(this.code, 200);
       if (big0) box.querySelector('[data-big]').replaceWith(big0);
+      return;
+    }
+    const rb = rubyOf(d);
+    if (rb) {
+      const btn = !RUBY_BUY
+        ? `<button class="main" disabled title="루비 준비 중">💎 ${rb} (준비 중)</button>`
+        : this.confirm
+          ? `<button data-a="back">그만두기</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>💎 ${rb} 결제하기</button>`
+          : `<button class="main" data-a="buy" ${this.busy ? 'disabled' : ''}>💎 ${rb} 구매</button>`;
+      box.innerHTML = `<span data-big></span><b>${esc(d.name)}</b><div style="font-size:13px">${esc(KIND_NAME[d.kind2d] || '')}${n ? ` · 지금 ${n}개 있음` : ''}</div><div style="font-size:18px;font-weight:800;color:#e0307e">💎 ${rb}</div>
+        <div style="font-size:12px;opacity:.8">루비 소품이에요 · 코인으로는 안 팔아요</div>
+        <div class="fs-act">${btn}${this.confirm ? '' : (this.cb.onTry ? '<button data-a="try">✨ 놓아 보기</button>' : '') + `<button class="fs-heart" data-a="wish" title="${wish ? '찜 빼기' : '찜'}">${wish ? '💗' : '🤍'}</button>`}</div>
+        <div class="fs-msg"></div>`;
+      const bigR = itemThumb(this.code, 200);
+      if (bigR) box.querySelector('[data-big]').replaceWith(bigR);
       return;
     }
     box.innerHTML = `<span data-big></span><b>${esc(d.name)}</b><div style="font-size:13px">${esc(KIND_NAME[d.kind2d] || '')}${n ? ` · 지금 ${n}개 있음` : ''}</div><div style="font-size:18px;font-weight:800;color:#e0307e">${d.price}💰</div>
@@ -169,7 +190,7 @@ export class FancyShop {
     if (b.dataset.a === 'buy') {
       this.confirm = true;
       this.renderPick();
-      return this.msg(`${d.name}, ${d.price}💰이야. 살래?`);
+      return this.msg(rubyOf(d) ? `${d.name}, 💎${rubyOf(d)} 루비야. 한 번 더 누르면 결제돼` : `${d.name}, ${d.price}💰이야. 살래?`);
     }
     if (b.dataset.a === 'back') {
       this.confirm = false;

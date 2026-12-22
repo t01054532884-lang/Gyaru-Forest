@@ -1001,7 +1001,7 @@ export class RoomEditor {
     const room = this.map.room;
     const inTab = (d) => (this.tab === 'floor' ? d.kind === 'floor' || d.kind === 'wallpaper' : d.kind === this.tab);
     // 가진 것 먼저, 안 가진 건 뒤에 🔒
-    const entries = Object.entries(ROOM_ITEMS).filter(([id, d]) => inTab(d) && (isOpen(d) || this.map.owned[id] > 0)).sort(([a], [b]) => ((this.map.owned[b] || 0) > 0) - ((this.map.owned[a] || 0) > 0));
+    const entries = Object.entries(ROOM_ITEMS).filter(([id, d]) => inTab(d) && ((isOpen(d) && !d.ruby) || this.map.owned[id] > 0)).sort(([a], [b]) => ((this.map.owned[b] || 0) > 0) - ((this.map.owned[a] || 0) > 0));
     for (const [id, d] of entries) {
       const owned = (this.map.owned[id] || 0) > 0;
       const b = document.createElement('button');

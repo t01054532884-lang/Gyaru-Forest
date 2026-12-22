@@ -69,7 +69,7 @@ async function buyRoom(npc, game, code) {
   fancyShop(npc, game, `${d.name} 득템! 💖 [🎀 꾸미기]에서 놓아 봐`);
 }
 function wishList(npc, game) {
-  const list = (game.wishList?.() || game.state.wish || []).map((k) => (k.startsWith('room:') ? k.slice(5) : k)).filter((k) => (ROOM_ITEMS[k] && isOpen(ROOM_ITEMS[k])) || CLOTHES[k.split(':')[1]]);
+  const list = (game.wishList?.() || game.state.wish || []).map((k) => (k.startsWith('room:') ? k.slice(5) : k)).filter((k) => (ROOM_ITEMS[k] && isOpen(ROOM_ITEMS[k]) && !ROOM_ITEMS[k].ruby) || CLOTHES[k.split(':')[1]]);
   game.ui.dialog(npc.def.name, list.length ? '💗 찜해 둔 것들! 세일·신상 소식 오면 알려 줄게' : '아직 찜한 게 없어~ 마음에 드는 거 💗 눌러 둬!', [
     ...list.filter((k) => ROOM_ITEMS[k]).map((k) => ({ label: `💗 ${ROOM_ITEMS[k].name} · ${ROOM_ITEMS[k].price}💰`, fn: () => fancyItem(npc, game, k) })),
     { label: '↩ 돌아가기', fn: () => fancyShop(npc, game) },

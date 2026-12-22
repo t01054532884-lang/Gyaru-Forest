@@ -42,7 +42,8 @@ import { startLayout, startLayout2D, ROOM_ITEMS } from './roomItems.js';
 import { VisitUI, GuestbookUI, RoomInfoUI, RoomBar } from './visit.js';
 import { getRoom, saveRoom, roomsOnline, myUid, errText, VIS_TEXT, setRoomInfo } from './roomNet.js';
 import { READY } from './tutorial.js';
-import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus, notDeployed } from './eco.js';
+import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 소품 숨김 (2팀 12/23)
+import { pay as ecoPay, applyEco, ecoState, ecoStart, ecoFirstLook, saveProgress, loadProgress, isOnline, claimFirst, claimAttendance, claimDailyFirst, wishToggle, myWishes, ecoErrText, claimSleepBonus, notDeployed, RUBY_BUY } from './eco.js';
 import { initAds } from './ads.js';
 import { initAdReward, offerDaily2x, refreshAdCounts } from './adReward.js';
 import { initAttendance7 } from './attendance7.js';
@@ -403,6 +404,7 @@ const game = {
   // 🎀 루루 팬시숍 (제작자 12/11): 방 소품 그림 카드 → 고르고 [사기] = 서버 eco_buy room:<code>
   async buyRoomItem(code) {
     const d = ROOM_ITEMS[code];
+    if (d?.ruby) return game.buyRoomItemRuby(code); // 💎 루비 소품 (2팀 12/23)
     if (!d?.price) return { error: 'bad', msg: '파는 물건이 아니에요' };
     if (state.coins < d.price) return { error: 'no_money', msg: '앗 돈이 모자라~ 🥲' };
     const r = await ecoPay(game, 'eco_buy', { sku: `room:${code}`, qty: 1 }, () => void (state.coins -= d.price));
@@ -413,10 +415,28 @@ const game = {
     game.claimFirst('first_buy');
     return { ok: true, msg: `🎉 ${d.name} 득템! 그 자리 그대로 내 방에 저장해요` };
   },
+  // 💎 루비 소품 사기 (기획 50 라인스톤 화장대 💎25 · 2팀 12/23) — 서버 ruby_shop_buy 'room:<code>' (schema-64·70) · 이 기기에서 흉내 안 냄
+  //   안내 말은 다른 루비 상품(테마·세트)과 같음: 곧 열려요 · 루비가 모자라요(지금 n / 값) · 서버에 연결되면
+  async buyRoomItemRuby(code) {
+    const d = ROOM_ITEMS[code];
+    if (!d?.ruby || !RUBY_SHOWN) return { error: 'bad', msg: '파는 물건이 아니에요' };
+    if (!RUBY_BUY) return { error: 'ruby_not_ready', msg: ecoErrText('ruby_not_ready') };
+    const r = await ecoPay(game, 'ruby_shop_buy', { sku: `room:${code}` }, () => ({ error: 'need_online' }));
+    if (r.error) {
+      if (notDeployed(r) || r.error === 'not_for_sale') return { error: 'ruby_not_ready', msg: ecoErrText('ruby_not_ready') };
+      if (r.error === 'no_ruby') return { ...r, msg: `💎 루비가 모자라요 (지금 ${(r.ruby || 0).toLocaleString()} / ${r.price || d.ruby})` };
+      if (r.error === 'need_online') return { ...r, msg: '💎 루비 구매는 서버에 연결되면 할 수 있어요' };
+      return r;
+    }
+    game.onRoomBought(code, r);
+    fx('harvest', player.position.clone().setY(1.2));
+    game.changed();
+    return { ok: true, msg: `🎉 ${d.name} 득템! 그 자리 그대로 내 방에 저장해요` };
+  },
   // ✨ 놓아 보기 (체험 모드, 12/13 승인): 팬시숍 → 내 방 꾸미기에 반투명 '체험 중'으로 3분 → [구매하기]면 그 자리 그대로 저장
   async tryRoomItem(code) {
     const d = ROOM_ITEMS[code];
-    if (!d || !CHAR2D) return;
+    if (!d || !CHAR2D || (d.ruby && !RUBY_SHOWN)) return; // 📱 iOS 앱은 루비 소품 놓아 보기 없음
     game.fancyShop.close();
     if (cur.id !== 'room' || game.roomOwner) {
       game.goRoom?.();
@@ -432,8 +452,8 @@ const game = {
       name: d.name,
       ms: 3 * 60 * 1000,
       toast: game.toast,
-      buyLabel: `💳 ${d.price}💰 구매하기`,
-      onBuy: () => game.buyRoomItem(code),
+      buyLabel: d.ruby ? `💎 ${d.ruby} 구매하기` : `💳 ${d.price}💰 구매하기`,
+      onBuy: d.ruby ? rubyTwoTap(d, () => game.buyRoomItem(code)) : () => game.buyRoomItem(code),
       onBought: () => room2d.trialKeep(),
       onEnd: (why) => {
         if (!room2d.editing) return;
@@ -2510,6 +2530,18 @@ async function syncWishes() {
 }
 // 🎀 방 소품 산 수 → 꾸미기 목록의 가진 수
 game.roomOwned = (code) => getMap('room').owned?.[code] || 0;
+// 💎 체험 막대의 루비 [구매하기]는 한 번 더 눌러야 결제 (테마 상점처럼 두 번 · 5초 안에) — 2팀 12/23
+function rubyTwoTap(d, buy) {
+  let armed = 0;
+  return async () => {
+    if (Date.now() - armed > 5000) {
+      armed = Date.now();
+      return { ok: false, msg: `💎 ${d.ruby} 루비로 살까요? 한 번 더 누르면 결제돼요` };
+    }
+    armed = 0;
+    return buy();
+  };
+}
 game.onRoomBought = (code, r) => {
   const room = getMap('room');
   if (r?.room_items && typeof r.room_items === 'object') room.owned = { ...r.room_items };

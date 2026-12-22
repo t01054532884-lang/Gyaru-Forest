@@ -218,9 +218,9 @@ const R2D = [
   ['wx_ottoman_fur', 'FUR_WX_Ottoman_Fur_A', 'floor', [1, 1], '화이트 퍼 스툴', 0, 0, { theme: 'white_xmas', sit: true }],
   ['wx_fireplace', 'FUR_WX_Fireplace_A', 'floor', [2, 1], '화이트 벽난로', 0, 0, { theme: 'white_xmas', light: true }],
   // 💎 루비 소품 (기획 50 · 1팀 그림 f84ec6d · 서버 schema-70 C) ruby_shop 'room:FUR_Vanity_Tri_A' 💎25 제안, 적용 전)
-  //   ruby = 루비 값(코인으로 안 팖, 가격 0) · hidden = 제작자 확인 전이라 상점·찜·추천에 안 나옴 (가진 사람은 소품함에서 놓을 수 있음)
+  //   ruby = 루비 값(코인으로 안 팖, 가격 0) — 제작자 💎25 확정 12/23 → 숨김 풂. 📱 iOS(RUBY_SHOWN=false)는 상점·찜·놓아 보기에서 뺌 (fancyShop · main)
   //   뒷모습 그림이 없어 앞·뒤집기 2방향만 (room2d canBack 이 back 그림 없으면 막음) · 진열할 땐 iOS(RUBY_SHOWN=false)에서 빼기
-  ['vanity_tri', 'FUR_Vanity_Tri_A', 'floor', [2, 1], '라인스톤 3면 거울 화장대', 0, 0, { ruby: 25, hidden: true, surfaceK: 0.45, light: true }],
+  ['vanity_tri', 'FUR_Vanity_Tri_A', 'floor', [2, 1], '라인스톤 3면 거울 화장대', 0, 0, { ruby: 25, surfaceK: 0.45, light: true }],
 ];
 // 신상 공개일이 지났는지 (openAt 없으면 늘 공개) — 상점·꾸미기 '살 수 있는 것' 목록에서 씀. 이미 가진 건 언제든 놓을 수 있음
 // ❄️ 겨울 시즌 (winter.js WINTER 와 같은 날짜 — three 를 안 부르려고 여기 따로): 12/15 ~ 1/6, 테스트 주소 ?winter=1 / ?winter=0
