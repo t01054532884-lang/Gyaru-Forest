@@ -739,7 +739,8 @@ function eyeGeo0(id) {
   return b.map(([cx, cy, w, h], i) => Object.assign([(cx - FACE_X) / FACE_S, (cy - FACE_Y) / FACE_S, (w / 2 / FACE_S) * 1.03, (h / 2 / FACE_S) * 1.12], { lids: { up: pts(lids[i][0]), lo: pts(lids[i][1]) } }));
 }
 // 👃 코 모양별 코 자리 (얼굴 좌표: 가운데 x, 콧대 위 top, 코끝 아래 tip) — public/doll/face-nose-<id>_skin.png 그림 범위에서 잼 (3팀 12/18 "코 하이라이트·쉐딩·갸루 코가 코 자리와 안 맞음")
-const NOSE_GEO = { dot: { x: 253, top: 251, tip: 292 }, small: { x: 254.5, top: 263, tip: 292 }, button: { x: 255, top: 246, tip: 292 }, line: { x: 255, top: 207, tip: 292 }, upturn: { x: 254, top: 279, tip: 292 }, sharp: { x: 254.5, top: 212, tip: 292 } };
+// 12/22 기획 50 새 코(nose-50.mjs, 코끝 몸 틀 511,566): 번진 그늘 말고 코 모양 기준 — top = 콧대·코끝 빛 위끝, tip = 코끝 빛(-3~-5)이 tip-12 에 오게
+const NOSE_GEO = { dot: { x: 254.9, top: 277, tip: 292 }, small: { x: 254.9, top: 256.5, tip: 292 }, button: { x: 254.9, top: 275.4, tip: 291 }, line: { x: 254.9, top: 208.6, tip: 292 }, upturn: { x: 254.9, top: 249.6, tip: 290 }, sharp: { x: 254.9, top: 197.2, tip: 292 } };
 // 🙂 얼굴 윤곽 마스크 (큰 그림 1024 틀): 얼굴형마다 맨몸 그림에서 볼 자리부터 피부색을 채워 나가 줄마다 왼끝~오른끝을 칠함 (귀·목·배경 제외)
 //   메이크업(블러셔·쉐딩·하이라이터 등)이 얼굴 밖·귀까지 칠해지던 것 → 얼굴 그림 단계는 이 안에서만 (3팀 12/18)
 const faceMasks = {};
