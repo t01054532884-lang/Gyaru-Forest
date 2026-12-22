@@ -4,7 +4,7 @@
 // · 모임 배지: public/ui/group-badge-<모양>.webp 가 있으면 그 그림(틀 없이 스티커만), 없으면 여기서 그린 배지(호피 테두리·실버 링·모임 색·이름 첫 글자)
 // · 스토리 그림: 올린 사람 코디 전신 + 지금 하는 일 배경 (public/ui/story-bg-<pose>.webp 가 있으면 그 그림)
 // 쓰는 법: HTML 에 faceImg(uid) / badgeImg(group) 를 넣으면, 화면에 붙는 순간 알아서 그림을 채워요 (MutationObserver)
-import { renderDoll } from './paperdoll.js';
+import { renderDoll, layersOf, imgCache } from './paperdoll.js';
 import { normalizeMakeup } from './face.js';
 import { getSession, rpc } from './auth.js';
 import { loadErikaLook } from './erikaCoord.js';
@@ -373,4 +373,113 @@ async function drawGroupPhoto(group, looks) {
     x.restore();
   }
   return c.toDataURL('image/jpeg', 0.88);
+}
+
+// ── 스토리 카드 그림 (2팀 50번 · 관리자팀 12/22 "인형 뜨는 속도" · "글자·그늘이 치마·신발을 가림") ──
+// 재 보니 renderDoll 자체는 그림 파일이 받아져 있으면 한 장 10~30ms. 처음 한 장 200~300ms(PC)는 옷 그림 파일 받기·풀기이고,
+// 그리기 줄(한 번에 하나) 때문에 사람마다 차례로 받고 풂 → ① 보일 사람들의 옷 그림을 한꺼번에 받고 풀어서 paperdoll 그림 기억에 넣어 둠
+// ② 카드 크기(360×450)로 작게 · 인형을 위로 작게(아래 25%는 글자 자리라 치마·신발이 안 가려짐)
+// ③ 한 번 그린 카드는 기억 + 이 기기에 최근 12장 저장 → 창을 다시 열거나 새로 고쳐도 바로
+const warmed = new Set();
+export async function prefetchLooks(uids) {
+  const looksArr = await Promise.all([...new Set(uids)].map((u) => lookOf(u).catch(() => null)));
+  for (const look of looksArr) {
+    if (!look) continue;
+    let layers = [];
+    try {
+      layers = layersOf({ ...look, makeup: normalizeMakeup(look.makeup || {}) });
+    } catch {}
+    const urls = new Set();
+    const walk = (o, d = 0) => {
+      if (!o || d > 3) return;
+      if (typeof o === 'string') {
+        if (/^\/[^ ]+\.(png|webp|jpg)$/.test(o)) urls.add(o);
+      } else if (typeof o === 'object') for (const v of Object.values(o)) walk(v, d + 1);
+    };
+    for (const l of layers) walk(l.part);
+    for (const u of urls) {
+      if (warmed.has(u) || imgCache.has(u)) continue;
+      warmed.add(u);
+      if (imgCache.size > 120) continue; // paperdoll 그림 기억 칸(160)을 밀어내지 않게
+      // paperdoll 그림 기억(imgCache)에 '받고 풀어 둔' 그림을 미리 넣음 — 처음 쓸 때 풀기(디코드)가 한 장씩 차례로 걸리던 것을 한꺼번에
+      imgCache.set(u, new Promise((res) => {
+        const im = new Image();
+        im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => res(im));
+        im.onerror = () => res(null);
+        im.src = u;
+      }));
+    }
+  }
+}
+const CARD_LS = 'garu-storycard-v1', CARD_MAX = 12;
+const cardMem = new Map();
+const hash = (s) => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+};
+const cardLs = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CARD_LS) || '[]');
+  } catch {
+    return [];
+  }
+};
+export async function storyCardUrl(uid, story) {
+  const pose = ALIAS[story?.pose] || story?.pose || 'outing';
+  let look = null;
+  try {
+    look = await lookOf(uid);
+  } catch {}
+  const key = hash(`card3|${pose}|${JSON.stringify(look)}`);
+  if (cardMem.has(key)) return cardMem.get(key);
+  const saved = cardLs().find((x) => x[0] === key);
+  if (saved) {
+    const p = Promise.resolve(saved[1]);
+    cardMem.set(key, p);
+    return p;
+  }
+  const job = drawStoryCard(pose, look).then((u) => {
+    if (u) {
+      try {
+        const list = cardLs().filter((x) => x[0] !== key);
+        list.push([key, u]);
+        while (list.length > CARD_MAX) list.shift();
+        localStorage.setItem(CARD_LS, JSON.stringify(list));
+      } catch {} // 자리가 모자라면 이번 실행 동안만 기억
+    }
+    return u;
+  });
+  cardMem.set(key, job);
+  job.catch(() => cardMem.delete(key));
+  return job;
+}
+async function drawStoryCard(pose, look) {
+  const W = 360, H = 450;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  const bg = await loadImg(`/ui/story-bg-${pose}.webp`);
+  if (bg && bg.naturalWidth) {
+    const s = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
+    x.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+  } else {
+    const [a, b] = POSE_BG[pose] || POSE_BG.outing;
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+  }
+  if (look) {
+    const d = await dollCanvas(look);
+    const dh = 300, dw = dh * (512 / 768);
+    x.fillStyle = 'rgba(0,0,0,.18)';
+    x.beginPath();
+    x.ellipse(W / 2, 8 + dh - 6, dw * 0.32, 9, 0, 0, Math.PI * 2);
+    x.fill();
+    x.drawImage(d, (W - dw) / 2, 8, dw, dh); // 발끝 ≈ 308 (카드 68%) — 아래는 글자 자리 (두 줄 상자)
+  }
+  return c.toDataURL('image/jpeg', 0.82);
 }

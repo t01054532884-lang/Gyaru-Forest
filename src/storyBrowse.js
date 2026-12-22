@@ -5,7 +5,7 @@
 import { storyFeed } from './homeNet.js';
 import { esc } from './phoneKit.js';
 import { demoStoryFeed } from './dmApi.js';
-import { badgeImg, storyArtUrl, storyBgUrl } from './avatarArt.js';
+import { badgeImg, storyCardUrl, storyBgUrl, prefetchLooks } from './avatarArt.js';
 import { signedUrls } from './photoUpload.js'; // 사진 스토리 = 올린 사진 (1팀 보기 창과 같은 서명 주소) // 🖼️ 친구 코디 얼굴 · 모임 배지 그림 // 📸 스크린샷 장면 (?shot=story)
 
 // 50번 (제작자 12/22 "스토리가 AI 티가 난다"): 흰 둥근 줄 목록 → 살짝 기운 사진 카드 더미
@@ -34,10 +34,11 @@ const CSS = `
 #story-browse .sb-ph{position:absolute;inset:5px;border-radius:3px;overflow:hidden;background:#2c1f2e center/cover no-repeat}
 #story-browse .sb-ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
 #story-browse .sb-ph img.ok{opacity:1}
-#story-browse .sb-cap{position:absolute;left:5px;right:5px;bottom:5px;padding:34px 9px 14px;border-radius:0 0 3px 3px;background:linear-gradient(rgba(12,4,12,0),rgba(12,4,12,.55) 35%,rgba(12,4,12,.88));text-shadow:0 1px 2px rgba(0,0,0,.7)}
-#story-browse .sb-cap b{display:block;font-size:15px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#story-browse .sb-cap small{display:block;font-size:11px;color:#ffc9e3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#story-browse .sb-cap span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.35;margin-top:4px;font-weight:700;word-break:keep-all}
+#story-browse .sb-cap{position:absolute;left:10px;bottom:12px;max-width:calc(100% - 20px);padding:5px 8px 6px;border-radius:8px;background:rgba(12,4,12,.74);text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#story-browse .sb-l1{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden}
+#story-browse .sb-cap b{flex:none;max-width:62%;font-size:13.5px;font-weight:900;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+#story-browse .sb-cap small{min-width:0;font-size:10.5px;color:#ffc9e3;overflow:hidden;text-overflow:ellipsis}
+#story-browse .sb-l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:1.3;margin-top:1px;font-weight:700}
 #story-browse .sb-cap img.av-badge.av-mini{width:15px;height:15px;vertical-align:-3px}
 #story-browse .sb-mood{position:absolute;top:-8px;right:-8px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:21px;box-shadow:0 3px 6px rgba(0,0,0,.4);transform:rotate(10deg)}
 #story-browse .sb-cnt{position:absolute;top:12px;left:12px;background:rgba(12,4,12,.75);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
@@ -126,6 +127,7 @@ export async function openStoryBrowse(game) {
       by.get(s.owner).list.push(s);
     }
     st.people = [...by.values()];
+    prefetchLooks(st.people.filter((p) => !p.list[0].path).map((p) => (p.mine ? 'me' : p.uid))); // 옷 그림 파일 한꺼번에 미리 받기
   }
   const unseen = (p) => p.list.some((s) => !s.seen && !s.mine);
   const ago = (t) => {
@@ -141,7 +143,7 @@ export async function openStoryBrowse(game) {
   const artOf = (p) => {
     const s = p.list[0];
     if (!st.art.has(s.id)) {
-      const job = s.path ? signedUrls('stories', [s.path]).then((m) => m.get(s.path) || null) : storyArtUrl(p.mine ? 'me' : p.uid, s);
+      const job = s.path ? signedUrls('stories', [s.path]).then((m) => m.get(s.path) || null) : storyCardUrl(p.mine ? 'me' : p.uid, s);
       st.art.set(s.id, job.catch(() => null));
     }
     return st.art.get(s.id);
@@ -168,7 +170,7 @@ export async function openStoryBrowse(game) {
         ${p.list.length > 1 ? `<span class="sb-cnt">${p.list.length}장</span>` : ''}
         ${s.emoji ? `<span class="sb-mood">${esc(s.emoji)}</span>` : ''}
         ${unseen(p) ? '<span class="sb-new">NEW</span>' : ''}
-        <span class="sb-cap"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${when}</small>${line ? `<span>${esc(line)}</span>` : ''}</span></button>`;
+        <span class="sb-cap"><span class="sb-l1"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${when}</small></span>${line ? `<span class="sb-l2">${esc(line)}</span>` : ''}</span></button>`;
     };
     const add = () => `<button class="sb-card sb-add" data-a="new" style="${tilt()}"><span class="sb-ph"><span class="sb-plus"></span>내 스토리 올리기</span></button>`;
     const nF = st.people.filter((p) => !p.mine && st.friendSet.has(p.uid)).length, nG = st.people.filter((p) => !p.mine && st.groupOf.has(p.uid)).length;
