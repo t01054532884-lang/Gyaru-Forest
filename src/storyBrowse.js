@@ -5,30 +5,50 @@
 import { storyFeed } from './homeNet.js';
 import { esc } from './phoneKit.js';
 import { demoStoryFeed } from './dmApi.js';
-import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 친구 코디 얼굴 · 모임 배지 그림 // 📸 스크린샷 장면 (?shot=story)
+import { badgeImg, storyArtUrl, storyBgUrl } from './avatarArt.js';
+import { signedUrls } from './photoUpload.js'; // 사진 스토리 = 올린 사진 (1팀 보기 창과 같은 서명 주소) // 🖼️ 친구 코디 얼굴 · 모임 배지 그림 // 📸 스크린샷 장면 (?shot=story)
 
+// 50번 (제작자 12/22 "스토리가 AI 티가 난다"): 흰 둥근 줄 목록 → 살짝 기운 사진 카드 더미
+// · 판은 검정 + 핫핑크 (연분홍 X) · 무늬는 CSS·SVG로 직접 그린 호피 점 (그림 생성 없음)
+// · 카드 = 그 사람 최근 스토리 한 장 (사진이면 사진, 기분·글이면 코디 그림) · 이름·시각·한 줄 글은 사진 위 (아래쪽 어둡게 깔아 읽기)
+// · 모서리 = 기분 이모지 스티커(이용자가 고른 것) · 장 수 · NEW 테이프 · 안 본 것은 핫핑크 테두리, 본 것은 흰 테두리
+const LEO = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><g fill='none' stroke='%23ff2e93' stroke-width='4' stroke-linecap='round' opacity='.16'><path d='M14 18c6-6 15-4 17 3'/><path d='M60 10c7 2 9 10 4 15'/><path d='M96 22c-5 6-3 14 4 16'/><path d='M30 60c-6 4-5 13 2 15'/><path d='M74 54c6-5 15-2 16 5'/><path d='M104 78c-7 0-11 8-6 13'/><path d='M18 100c5 5 14 4 16-3'/><path d='M60 96c6-4 14 0 13 7'/></g><g fill='%23ff2e93' opacity='.12'><circle cx='24' cy='24' r='3'/><circle cx='66' cy='18' r='2.5'/><circle cx='100' cy='30' r='3'/><circle cx='36' cy='68' r='2.5'/><circle cx='82' cy='62' r='3'/><circle cx='100' cy='86' r='2.5'/><circle cx='26' cy='104' r='3'/><circle cx='68' cy='102' r='2.5'/></g></svg>\")";
 const CSS = `
-#story-browse{position:fixed;inset:0;z-index:23;background:rgba(60,30,60,.4);display:grid;place-items:center;padding:12px;padding-bottom:calc(12px + var(--bar-lift,0px))}
-#story-browse .sb-box{width:min(420px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#fff7fb;color:#5a2a44;border:4px solid #ffb3d6;border-radius:22px;padding:14px}
-#story-browse .sb-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-#story-browse .sb-head b{flex:1;font-size:17px}
-#story-browse .x{border:none;background:#ffe3f0;color:#b3306e;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer}
-#story-browse .sb-tabs{display:flex;gap:6px;margin-bottom:8px}
-#story-browse .sb-tabs button{flex:1;border:2px solid #ffb3d6;background:#fff;color:#b3306e;border-radius:999px;padding:8px;font-weight:800;font-size:14px;cursor:pointer}
-#story-browse .sb-tabs button.on{background:#ff4fa0;border-color:#ff4fa0;color:#fff}
-#story-browse .sb-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px}
-#story-browse .sb-chips button{flex:none;border:1.5px solid #ffcfe4;background:#fff;color:#8a4a6a;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
-#story-browse .sb-chips button.on{background:#ffe3f0;border-color:#ff7fbf;color:#b3306e}
-#story-browse .sb-row{display:flex;align-items:center;gap:10px;width:100%;border:none;background:#fff;border-radius:16px;padding:8px 10px;margin-bottom:6px;cursor:pointer;text-align:left;color:inherit;font:inherit;box-shadow:0 1px 0 #ffd6ea}
-#story-browse .ring{flex:none;width:46px;height:46px;border-radius:50%;padding:3px;background:#e8d8e0;display:grid;place-items:center}
-#story-browse .sb-row.unseen .ring{background:conic-gradient(#ff4fa0,#ffb36b,#b58cff,#ff4fa0)}
-#story-browse .ring i{width:100%;height:100%;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-size:20px;overflow:hidden}
-#story-browse .sb-nm{flex:1;min-width:0}
-#story-browse .sb-nm b{display:block;font-size:14px}
-#story-browse .sb-nm small{display:block;font-size:11px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#story-browse .sb-new{font-size:11px;font-weight:800;color:#ff4fa0;white-space:nowrap}
-#story-browse .sb-empty{text-align:center;padding:26px 8px;font-size:14px;opacity:.85;line-height:1.6}
-#story-browse .sb-empty button{margin-top:10px;border:none;background:#ff4fa0;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer}
+#story-browse{position:fixed;inset:0;z-index:23;background:rgba(20,8,16,.55);display:grid;place-items:center;padding:12px;padding-bottom:calc(12px + var(--bar-lift,0px))}
+#story-browse .sb-box{width:min(440px,100%);max-height:calc(100vh - 40px);overflow:auto;background:${LEO} 0 0/120px 120px,#17101a;color:#fff;border:2px solid #ff2e93;border-radius:20px;padding:14px 12px 20px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#story-browse .sb-head{display:flex;align-items:flex-end;gap:8px;margin:0 4px 10px}
+#story-browse .sb-head b{font-size:22px;font-weight:900;letter-spacing:-.5px;line-height:1}
+#story-browse .sb-head small{flex:1;font-size:11px;color:#ffb3d6;opacity:.8;padding-bottom:2px}
+#story-browse .x{border:none;background:#2c1f2e;color:#ff7fbf;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer;align-self:center}
+#story-browse .sb-tabs{display:flex;gap:18px;margin:0 6px 10px;border-bottom:1px solid #3a2a3c}
+#story-browse .sb-tabs button{border:none;background:none;color:#a98aa0;padding:6px 0 8px;font-weight:800;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;font-family:inherit}
+#story-browse .sb-tabs button.on{color:#fff;border-bottom-color:#ff2e93}
+#story-browse .sb-tabs i{font-style:normal;font-size:12px;color:#ff7fbf;margin-left:3px}
+#story-browse .sb-chips{display:flex;gap:6px;overflow-x:auto;padding:0 4px 8px;margin-bottom:2px}
+#story-browse .sb-chips button{flex:none;border:1px solid #4a3349;background:transparent;color:#d9bfd0;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+#story-browse .sb-chips button.on{background:#ff2e93;border-color:#ff2e93;color:#fff}
+#story-browse .sb-deck{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:6px 6px 22px}
+#story-browse .sb-card{position:relative;aspect-ratio:4/5;border:none;padding:0;margin:0 0 -6px;background:#fff;border-radius:6px;cursor:pointer;color:#fff;font:inherit;text-align:left;box-shadow:0 8px 16px rgba(0,0,0,.5);transform:rotate(var(--r,0deg)) translateY(var(--y,0px));transition:transform .15s}
+#story-browse .sb-card:active{transform:rotate(0deg) scale(.97)}
+#story-browse .sb-card.unseen{background:#ff2e93}
+#story-browse .sb-ph{position:absolute;inset:5px;border-radius:3px;overflow:hidden;background:#2c1f2e center/cover no-repeat}
+#story-browse .sb-ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+#story-browse .sb-ph img.ok{opacity:1}
+#story-browse .sb-cap{position:absolute;left:5px;right:5px;bottom:5px;padding:34px 9px 14px;border-radius:0 0 3px 3px;background:linear-gradient(rgba(12,4,12,0),rgba(12,4,12,.55) 35%,rgba(12,4,12,.88));text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#story-browse .sb-cap b{display:block;font-size:15px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#story-browse .sb-cap small{display:block;font-size:11px;color:#ffc9e3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#story-browse .sb-cap span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.35;margin-top:4px;font-weight:700;word-break:keep-all}
+#story-browse .sb-cap img.av-badge.av-mini{width:15px;height:15px;vertical-align:-3px}
+#story-browse .sb-mood{position:absolute;top:-8px;right:-8px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:21px;box-shadow:0 3px 6px rgba(0,0,0,.4);transform:rotate(10deg)}
+#story-browse .sb-cnt{position:absolute;top:12px;left:12px;background:rgba(12,4,12,.75);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+#story-browse .sb-new{position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(-3deg);background:#111;color:#ff2e93;border:1.5px solid #ff2e93;font-size:11px;font-weight:900;letter-spacing:1px;padding:1px 9px;border-radius:3px}
+#story-browse .sb-add{background:transparent;box-shadow:none;border:2px dashed #ff7fbf}
+#story-browse .sb-add .sb-ph{background:rgba(255,46,147,.08);display:grid;place-items:center;align-content:center;gap:8px;color:#ffb3d6;font-weight:800;font-size:13px}
+#story-browse .sb-plus{width:44px;height:44px;border-radius:50%;background:#ff2e93;position:relative}
+#story-browse .sb-plus::before,#story-browse .sb-plus::after{content:'';position:absolute;left:50%;top:50%;width:20px;height:3px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)}
+#story-browse .sb-plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+#story-browse .sb-empty{grid-column:1/-1;text-align:center;padding:22px 8px 6px;font-size:14px;color:#e9d3df;line-height:1.6}
+#story-browse .sb-empty button{margin-top:10px;border:none;background:#ff2e93;color:#fff;border-radius:999px;padding:9px 18px;font-weight:800;cursor:pointer;font-family:inherit}
 `;
 
 // 개발 mock(혼자 하기): 가짜 스토리 몇 개 (친구 미미·채아, 모임 하나·소라)
@@ -50,7 +70,7 @@ export async function openStoryBrowse(game) {
   const mock = api?.kind === 'mock';
   const el = document.createElement('div');
   el.id = 'story-browse';
-  el.innerHTML = '<div class="sb-box"><div class="sb-head"><b>👀 스토리 구경하기</b><button class="x" data-a="close" aria-label="닫기">✕</button></div><div class="sb-body"><div class="sb-empty">불러오는 중…</div></div></div>';
+  el.innerHTML = '<div class="sb-box"><div class="sb-head"><b>스토리</b><small>24시간 동안만 보여요</small><button class="x" data-a="close" aria-label="닫기">✕</button></div><div class="sb-body"><div class="sb-deck"><div class="sb-empty">불러오는 중…</div></div></div></div>';
   document.body.appendChild(el);
   const body = el.querySelector('.sb-body');
   const st = { tab: 'friend', group: 'all' };
@@ -77,7 +97,7 @@ export async function openStoryBrowse(game) {
 
   // 온라인이 아니면 (닉네임 전 · 서버 없음) 안내만
   if (!mock && !game.net?.ws) {
-    body.innerHTML = `<div class="sb-empty">친구·모임 스토리는 서버에 연결되면 볼 수 있어요 💗${game.needNick ? '<br/><button data-a="nick">✏️ 닉네임 정하기</button>' : ''}</div>`;
+    body.innerHTML = `<div class="sb-empty">친구·모임 스토리는 서버에 연결되면 볼 수 있어요${game.needNick ? '<br/><button data-a="nick">닉네임 정하기</button>' : ''}</div>`;
   } else {
     // 스토리 · 친구 · 내 모임 멤버 한꺼번에
     const [feed, friends, groups] = await Promise.all([
@@ -112,7 +132,20 @@ export async function openStoryBrowse(game) {
     const m = Math.max(1, Math.round((Date.now() - new Date(t).getTime()) / 60000));
     return m < 60 ? `${m}분 전` : `${Math.round(m / 60)}시간 전`;
   };
-  const preview = (s) => (s.text ? s.text : s.path ? '📸 사진' : s.kind === 'mood' ? `${s.emoji || ''} 기분` : '스토리');
+  const POSE_KO = { study: '공부', cafe: '카페', lying: '뒹굴', meal: '밥', workout: '운동', outing: '외출', makeup: '화장 중', sleeping: '자는 중', sleep: '자는 중', party: '파티', shopping: '쇼핑', shop: '쇼핑', music: '음악', gaming: '게임' };
+  const preview = (s) => s.text || (s.pose && POSE_KO[s.pose]) || (s.path ? '사진' : '');
+  // 카드마다 조금씩 다르게 기울이기 (±2도) · 오른쪽 줄은 살짝 내려서 겹쳐 쌓인 느낌
+  const TILT = [-2, 1.6, 1.1, -1.7, -0.9, 2, 1.4, -1.3];
+  // 카드 그림: 사진 스토리 = 올린 사진 / 기분·글 = 올린 사람 코디 + 하는 일 배경 (avatarArt, 한 번 그리면 다시 씀)
+  st.art = st.art || new Map(); // 스토리 id → Promise<url>
+  const artOf = (p) => {
+    const s = p.list[0];
+    if (!st.art.has(s.id)) {
+      const job = s.path ? signedUrls('stories', [s.path]).then((m) => m.get(s.path) || null) : storyArtUrl(p.mine ? 'me' : p.uid, s);
+      st.art.set(s.id, job.catch(() => null));
+    }
+    return st.art.get(s.id);
+  };
   function paint() {
     if (!st.people) return;
     const mine = st.people.find((p) => p.mine);
@@ -120,17 +153,39 @@ export async function openStoryBrowse(game) {
     if (st.tab === 'friend') list = list.filter((p) => st.friendSet.has(p.uid));
     else list = list.filter((p) => st.groupOf.has(p.uid) && (st.group === 'all' || st.groupOf.get(p.uid).some((g) => g.id === st.group)));
     list.sort((a, b) => unseen(b) - unseen(a) || new Date(b.list[0].hour) - new Date(a.list[0].hour));
-    const row = (p) => {
-      const sub = [p.list.length > 1 ? `${p.list.length}개` : '', ago(p.list[0].hour), preview(p.list[0])].filter(Boolean).join(' · ');
-      const gs = st.tab === 'group' ? st.groupOf.get(p.uid) || [] : [];
-      const tag = gs.map((g) => g.name).join(' · ');
-      return `<button class="sb-row${unseen(p) ? ' unseen' : ''}" data-u="${esc(p.uid)}"><span class="ring"><i>${faceImg(p.mine ? 'me' : p.uid)}</i></span><span class="sb-nm"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${gs.length ? badgeImg(gs[0], 'av-mini') : ''}${esc(tag ? `${tag} · ${sub}` : sub)}</small></span>${unseen(p) ? '<span class="sb-new">NEW</span>' : ''}</button>`;
+    let k = 0;
+    const tilt = () => {
+      const i = k++;
+      return `--r:${TILT[i % TILT.length]}deg;--y:${i % 2 ? 18 : 0}px;z-index:${i + 1}`;
     };
+    const card = (p) => {
+      const s = p.list[0];
+      const gs = st.tab === 'group' ? st.groupOf.get(p.uid) || [] : [];
+      const when = [gs.length ? badgeImg(gs[0], 'av-mini') + esc(gs.map((g) => g.name).join(' · ')) : '', esc(ago(s.hour))].filter(Boolean).join(' · ');
+      const line = preview(s);
+      return `<button class="sb-card${unseen(p) ? ' unseen' : ''}" data-u="${esc(p.uid)}" style="${tilt()}">
+        <span class="sb-ph"${storyBgUrl(s) ? ` style="background-image:url(${storyBgUrl(s)})"` : ''}><img data-sa="${esc(p.uid)}" alt=""></span>
+        ${p.list.length > 1 ? `<span class="sb-cnt">${p.list.length}장</span>` : ''}
+        ${s.emoji ? `<span class="sb-mood">${esc(s.emoji)}</span>` : ''}
+        ${unseen(p) ? '<span class="sb-new">NEW</span>' : ''}
+        <span class="sb-cap"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${when}</small>${line ? `<span>${esc(line)}</span>` : ''}</span></button>`;
+    };
+    const add = () => `<button class="sb-card sb-add" data-a="new" style="${tilt()}"><span class="sb-ph"><span class="sb-plus"></span>내 스토리 올리기</span></button>`;
     const nF = st.people.filter((p) => !p.mine && st.friendSet.has(p.uid)).length, nG = st.people.filter((p) => !p.mine && st.groupOf.has(p.uid)).length;
-    body.innerHTML = `<div class="sb-tabs"><button data-t="friend" class="${st.tab === 'friend' ? 'on' : ''}">💞 친구 ${nF || ''}</button><button data-t="group" class="${st.tab === 'group' ? 'on' : ''}">🎀 모임 ${nG || ''}</button></div>
+    const empty = list.length ? '' : `<div class="sb-empty">아직 올라온 스토리가 없어요${st.tab === 'group' && !st.groups.length ? '<br/>모임에 들어가면 모임 사람들 스토리도 여기 보여요' : ''}</div>`;
+    body.innerHTML = `<div class="sb-tabs"><button data-t="friend" class="${st.tab === 'friend' ? 'on' : ''}">친구<i>${nF || ''}</i></button><button data-t="group" class="${st.tab === 'group' ? 'on' : ''}">모임<i>${nG || ''}</i></button></div>
       ${st.tab === 'group' && st.groups.length > 1 ? `<div class="sb-chips"><button data-g="all" class="${st.group === 'all' ? 'on' : ''}">전체</button>${st.groups.map((g) => `<button data-g="${esc(g.id)}" class="${st.group === g.id ? 'on' : ''}">${badgeImg(g, 'av-mini')}${esc(g.name)}</button>`).join('')}</div>` : ''}
-      ${mine ? row(mine) : ''}
-      ${list.map(row).join('') || `<div class="sb-empty">아직 올라온 스토리가 없어요 🌙${st.tab === 'group' && !st.groups.length ? '<br/>모임에 들어가면 모임 사람들 스토리도 여기 보여요' : ''}<br/><button data-a="new">➕ 내 스토리 올리기</button></div>`}`;
+      <div class="sb-deck">${mine ? card(mine) : add()}${list.map(card).join('')}${empty}</div>`;
+    // 그림 채우기 (그리는 동안은 어두운 칸 → 다 되면 서서히)
+    for (const im of body.querySelectorAll('img[data-sa]')) {
+      const p = st.people.find((x) => x.uid === im.dataset.sa);
+      if (!p) continue;
+      artOf(p).then((u) => {
+        if (!u || !im.isConnected) return;
+        im.onload = () => im.classList.add('ok');
+        im.src = u;
+      });
+    }
   }
   paint();
   el.onclick = (e) => {
