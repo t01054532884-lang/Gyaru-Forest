@@ -4,7 +4,7 @@
 import { on, FLAVOR } from './features.js';
 import { WEB_URL } from './config.js';
 import { errText, GROUP_MAX, previewText } from './dmApi.js';
-import { esc, head, sheet, ask, shortTime, emptyCard } from './phoneKit.js';
+import { esc, raw, head, sheet, ask, shortTime, emptyCard } from './phoneKit.js';
 import { faceImg, badgeImg, groupPhotoUrl, storyArtUrl, storyBgUrl } from './avatarArt.js'; // 🖼️ 친구 얼굴·모임 배지 그림 (이모지 대신) · 50번 모임 표지·오늘의 컷
 import { storyFeed } from './homeNet.js';
 import { demoStoryFeed } from './dmApi.js';
@@ -148,12 +148,12 @@ export class PeopleApp {
     body.innerHTML = `<button class="gp-wide main" data-a="create">＋ 새 모임 만들기</button>
       <div class="gp-sec">💌 받은 모임 초대 ${invites.length}</div>
       ${invites.length ? invites.map((i) => `<div class="dm-row"><span class="dm-av grp" style="--gc:${esc(i.group.color || '#ff7fbf')}">${badgeImg(i.group)}</span>
-        <span class="dm-mid"><b>${esc(i.group.name)}</b><small>${esc(i.from_nick)}님이 초대했어요 · ${i.group.member_count}명 · ${shortTime(i.at)}</small></span>
+        <span class="dm-mid"><b>${raw(i.group.name)}</b><small>${esc(i.from_nick)}님이 초대했어요 · ${i.group.member_count}명 · ${shortTime(i.at)}</small></span>
         <span class="pp-acts"><button class="main" data-ok="${esc(i.id)}">수락</button><button data-no="${esc(i.id)}">거절</button></span></div>`).join('')
         : '<div class="gp-empty sm">받은 초대가 없어요</div>'}
       <div class="gp-sec"><img class="gp-bi" src="/icons/ui-tab-groups.webp" alt="" draggable="false">내 모임 ${gs.length}</div>
       ${gs.length ? gs.map((g) => `<button class="dm-row" data-g="${esc(g.id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span>
-        <span class="dm-mid"><b>${esc(g.name)} ${g.role === 'owner' ? '<small>👑</small>' : ''}</b><small>${g.member_count}/${GROUP_MAX}명${g.pending_requests ? ` · 참여 요청 ${g.pending_requests}` : ''}</small></span><span class="dm-right">›</span></button>`).join('')
+        <span class="dm-mid"><b>${raw(g.name)} ${g.role === 'owner' ? '<small>👑</small>' : ''}</b><small>${g.member_count}/${GROUP_MAX}명${g.pending_requests ? ` · 참여 요청 ${g.pending_requests}` : ''}</small></span><span class="dm-right">›</span></button>`).join('')
         : emptyCard({ img: '/ui/group-badge-ribbon.webp', sm: true, title: '아직 들어간 모임이 없어요', sub: '친한 친구들과 모임을 만들면 💬 단체방이 자동으로 생겨요 🎀<br/>친구가 보낸 모임 초대는 위 💌 칸에 와요' })}
       <p class="gp-note">💡 모임은 최대 ${GROUP_MAX}명. 모임을 나가도 다른 멤버에게 알림이 가지 않아요.</p>`;
     body.onclick = async (e) => {
@@ -495,7 +495,7 @@ export class PeopleApp {
     }
     const owner = g.role === 'owner';
     if (!document.getElementById('pp-grp-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pp-grp-css', textContent: GRP_CSS }));
-    s.innerHTML = `${head(`${esc(g.name)}`, { right: owner ? '<button class="gp-ib" data-a="edit" title="바꾸기">✏️</button>' : '' })}
+    s.innerHTML = `${head(`${raw(g.name)}`, { right: owner ? '<button class="gp-ib" data-a="edit" title="바꾸기">✏️</button>' : '' })}
       <div class="pp-group">
         <div class="pp-cover" style="--gc:${esc(g.color)}"><img alt="${esc(g.name)} 단체 사진"><span class="pp-badge">${badgeImg(g)}</span><span class="pp-cnt">${ms.length}/${GROUP_MAX}명</span></div>
         <div class="gp-row-btns">${on('dm') ? `<button class="main" data-a="chat"><img class="gi" src="/icons/ui-dm.webp" alt="" draggable="false">단체방</button>` : ''}<button data-a="invite" ${ms.length >= GROUP_MAX ? 'disabled' : ''}><img class="gi" src="/icons/ui-invite.webp" alt="" draggable="false">친구 초대</button>
@@ -746,10 +746,10 @@ export class NotiApp {
     s.innerHTML = `${head('🔔 알림')}<div class="noti">
       ${fr.length ? `<div class="gp-sec">💗 친구 신청</div><button class="dm-row" data-a="friends"><span class="dm-av">💗</span><span class="dm-mid"><b>친구 신청 ${fr.length}개</b><small>${esc(fr.slice(0, 3).map((r) => r.nick).join(', '))}${fr.length > 3 ? ' …' : ''}</small></span><span class="dm-right">›</span></button>` : ''}
       ${invites.length ? `<div class="gp-sec">💌 모임 초대</div>${invites.map((i) => `<div class="dm-row"><span class="dm-av grp" style="--gc:${esc(i.group.color || '#ff7fbf')}">${badgeImg(i.group)}</span>
-        <span class="dm-mid"><b>${esc(i.group.name)}</b><small>${esc(i.from_nick)}님이 초대했어요 · ${i.group.member_count}명 · ${shortTime(i.at)}</small></span>
+        <span class="dm-mid"><b>${raw(i.group.name)}</b><small>${esc(i.from_nick)}님이 초대했어요 · ${i.group.member_count}명 · ${shortTime(i.at)}</small></span>
         <span class="pp-acts"><button class="main" data-ok="${esc(i.id)}">수락</button><button data-no="${esc(i.id)}">거절</button></span></div>`).join('')}` : ''}
       ${requests.length ? `<div class="gp-sec">🙋 내 모임 참여 요청</div>${requests.map((g) => `<button class="dm-row" data-g="${esc(g.id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span>
-        <span class="dm-mid"><b>${esc(g.name)}</b><small>참여 요청 ${g.pending_requests}개 — 👑 수락해 주세요</small></span><span class="dm-right">›</span></button>`).join('')}` : ''}
+        <span class="dm-mid"><b>${raw(g.name)}</b><small>참여 요청 ${g.pending_requests}개 — 👑 수락해 주세요</small></span><span class="dm-right">›</span></button>`).join('')}` : ''}
       ${unread.length ? `<div class="gp-sec">💬 안 읽은 DM</div>${unread.slice(0, 8).map((t) => `<button class="dm-row unread" data-t="${esc(t.id)}"><span class="dm-av${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${t.kind === 'group' && t.group ? badgeImg(t.group) : t.other?.uid ? faceImg(t.other.uid) : esc(t.emoji || '🙂')}</span>
         <span class="dm-mid"><b>${esc(t.title)}</b><small>${esc(previewText(t.last))}</small></span><span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small><i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i></span></button>`).join('')}` : ''}
       ${none ? emptyCard({ img: '/icons/ui-noti.webp', title: '새 알림이 없어요 🔕', sub: '친구 신청 · 모임 초대 · 안 읽은 DM이 오면 여기 모여요' }) : ''}

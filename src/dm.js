@@ -14,7 +14,7 @@ if (typeof window !== 'undefined')
   }, true);
 import { prepPhoto, PREP_ERR } from './photoPrep.js';
 import { photoNoticeCard, photoPreviewCard } from './photoUpload.js'; // 📷 사진 공통 길 (1팀 스토리도 같은 카드)
-import { esc, head, shortTime, clock, dayLabel, sheet, ask, onLongPress, emptyCard } from './phoneKit.js';
+import { esc, raw, head, shortTime, clock, dayLabel, sheet, ask, onLongPress, emptyCard } from './phoneKit.js';
 import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 얼굴·모임 배지 그림
 import { initDmSkin, applyDmBg, dmBgOf, pickDmBg } from './dmSkin.js'; // 50번: 방 배경 4종 · 갸루 말풍선
 import { gi } from './icons.js';
@@ -153,7 +153,7 @@ export class DmApp {
     const row = (t) => `<button class="dm-row${t.unread ? ' unread' : ''}${t.hidden ? ' is-hidden' : ''}" data-t="${esc(t.id)}">
       <span class="dm-av${t.kind === 'group' ? ' grp' : ''}" style="${t.group?.color ? `--gc:${esc(t.group.color)}` : ''}">${avOf(t)}</span>
       <span class="dm-mid"><b>${t.pinned ? '<img class="gp-bi" src="/icons/ui-pin.webp" alt="고정" draggable="false">' : ''}${esc(t.title)}${this.isOfficial(t.other?.uid) ? ' <i class="off-badge">공식</i>' : ''}${t.kind === 'group' ? ` <small>${t.group?.member_count || ''}</small>` : ''}</b>
-        <small>${t.readonly_reason ? '읽기만 할 수 있어요 · ' : ''}${esc(previewText(t.last))}</small></span>
+        <small>${t.readonly_reason ? '읽기만 할 수 있어요 · ' : ''}${raw(previewText(t.last))}</small></span>
       <span class="dm-right"><small>${t.last ? shortTime(t.last.at) : ''}</small>${t.unread ? `<i class="dm-badge">${t.unread > 99 ? '99+' : t.unread}</i>` : ''}</span></button>`;
     el.innerHTML = shown.length
       ? shown.map(row).join('')
@@ -194,7 +194,7 @@ export class DmApp {
     const el = s.querySelector('.dm-list');
     if (!el) return;
     const groupRows = Array.isArray(groups) && groups.length
-      ? `<div class="gp-sec"><img class="gp-bi" src="/icons/ui-tab-groups.webp" alt="" draggable="false">모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span><span class="dm-mid"><b>${esc(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
+      ? `<div class="gp-sec"><img class="gp-bi" src="/icons/ui-tab-groups.webp" alt="" draggable="false">모임 단체방</div>${groups.map((g) => `<button class="dm-row" data-th="${esc(g.thread_id)}"><span class="dm-av grp" style="--gc:${esc(g.color)}">${badgeImg(g)}</span><span class="dm-mid"><b>${raw(g.name)}</b><small>${g.member_count}명</small></span></button>`).join('')}`
       : '';
     const noFriend = ![...people.values()].some((p) => !p.official); // 공식 갸루만 있으면 '친구 없음' 카드도 같이
     el.innerHTML = `<div class="gp-sec"><img class="gp-bi" src="/icons/ui-tab-friends.webp" alt="" draggable="false">친구 · 같은 모임 멤버</div>${people.size
@@ -447,7 +447,7 @@ export class DmApp {
         const visit = x.kind === 'roomshot' && x.room
           ? `<div class="dm-card-foot"><span>${gi('ui-home', '', 'dm-ic')}${esc(x.room.nick || x.nick)}의 룸</span>${x.room.owner && x.room.can_visit !== false ? `<button data-visit="${esc(x.room.owner)}" data-nick="${esc(x.room.nick || x.nick)}">${gi('ui-visit', '', 'dm-ic')}놀러 가기</button>` : ''}</div>` : '';
         body = `<div class="dm-card ${x.kind}">${img}${visit}</div>`;
-      } else body = `<div class="dm-bub">${esc(x.text)}</div>`;
+      } else body = `<div class="dm-bub" data-raw>${esc(x.text)}</div>`;
       const reacts = Object.entries(x.reactions || {}).filter(([, n]) => n > 0);
       const rx = reacts.length ? `<div class="dm-rx">${reacts.map(([e, n]) => `<span class="${x.mine_reaction === e ? 'mine' : ''}">${e}${n > 1 ? n : ''}</span>`).join('')}</div>` : '';
       let foot = '';

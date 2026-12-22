@@ -1,5 +1,7 @@
 // 📱 갸루 폰 공용 도구 (phone.js · dm.js · groups.js 가 같이 씀)
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 사용자가 쓴 글 (모임 이름·메시지·미리보기·스토리 글) — data-raw 를 달아 emojiArt(1팀)가 이모지를 그림으로 안 바꿈 (제작자 12/23)
+export const raw = (s) => `<span data-raw>${esc(s)}</span>`;
 
 // 짧은 시각: 방금 · 5분 · 오후 3:12 · 어제 · 12/3
 export function shortTime(at) {

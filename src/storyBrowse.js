@@ -3,7 +3,7 @@
 // 24시간 스토리(story_feed) → [💞 친구]·[🎀 모임] 탭으로 나눠요 (서버가 관계를 안 줘서: 친구 목록 · 내 모임 멤버로 나눔)
 // 한 사람을 누르면 1팀 스토리 보기 창(home.stories.view — 넘기기·지우기·신고 그대로)
 import { storyFeed } from './homeNet.js';
-import { esc } from './phoneKit.js';
+import { esc, raw } from './phoneKit.js';
 import { demoStoryFeed } from './dmApi.js';
 import { badgeImg, storyCardUrl, storyBgUrl, prefetchLooks } from './avatarArt.js';
 import { signedUrls } from './photoUpload.js'; // 사진 스토리 = 올린 사진 (1팀 보기 창과 같은 서명 주소) // 🖼️ 친구 코디 얼굴 · 모임 배지 그림 // 📸 스크린샷 장면 (?shot=story)
@@ -166,20 +166,20 @@ export async function openStoryBrowse(game) {
       const s = p.list[0];
       const gs = st.tab === 'group' ? st.groupOf.get(p.uid) || [] : [];
       // 시각은 늘 다 보이게, 좁으면 모임 이름만 줄임 (관리자팀 12/22 · 360px 에서 '2시…' 로 잘리던 것)
-      const when = (gs.length ? `<span class="sb-g">${badgeImg(gs[0], 'av-mini')}${esc(gs.map((g) => g.name).join(' · '))}</span><span class="sb-dot">·</span>` : '') + `<span class="sb-t">${esc(ago(s.hour))}</span>`;
+      const when = (gs.length ? `<span class="sb-g">${badgeImg(gs[0], 'av-mini')}${raw(gs.map((g) => g.name).join(' · '))}</span><span class="sb-dot">·</span>` : '') + `<span class="sb-t">${esc(ago(s.hour))}</span>`;
       const line = preview(s);
       return `<button class="sb-card${unseen(p) ? ' unseen' : ''}" data-u="${esc(p.uid)}" style="${tilt()}">
         <span class="sb-ph"${storyBgUrl(s) ? ` style="background-image:url(${storyBgUrl(s)})"` : ''}><img data-sa="${esc(p.uid)}" alt=""></span>
         ${p.list.length > 1 ? `<span class="sb-cnt">${p.list.length}장</span>` : ''}
         ${s.emoji ? `<span class="sb-mood">${esc(s.emoji)}</span>` : ''}
         ${unseen(p) ? '<span class="sb-new">NEW</span>' : ''}
-        <span class="sb-cap"><span class="sb-l1"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${when}</small></span>${line ? `<span class="sb-l2">${esc(line)}</span>` : ''}</span></button>`;
+        <span class="sb-cap"><span class="sb-l1"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${when}</small></span>${line ? `<span class="sb-l2" data-raw>${esc(line)}</span>` : ''}</span></button>`;
     };
     const add = () => `<button class="sb-card sb-add" data-a="new" style="${tilt()}"><span class="sb-ph"><span class="sb-plus"></span>내 스토리 올리기</span></button>`;
     const nF = st.people.filter((p) => !p.mine && st.friendSet.has(p.uid)).length, nG = st.people.filter((p) => !p.mine && st.groupOf.has(p.uid)).length;
     const empty = list.length ? '' : `<div class="sb-empty">아직 올라온 스토리가 없어요${st.tab === 'group' && !st.groups.length ? '<br/>모임에 들어가면 모임 사람들 스토리도 여기 보여요' : ''}</div>`;
     body.innerHTML = `<div class="sb-tabs"><button data-t="friend" class="${st.tab === 'friend' ? 'on' : ''}">친구<i>${nF || ''}</i></button><button data-t="group" class="${st.tab === 'group' ? 'on' : ''}">모임<i>${nG || ''}</i></button></div>
-      ${st.tab === 'group' && st.groups.length > 1 ? `<div class="sb-chips"><button data-g="all" class="${st.group === 'all' ? 'on' : ''}">전체</button>${st.groups.map((g) => `<button data-g="${esc(g.id)}" class="${st.group === g.id ? 'on' : ''}">${badgeImg(g, 'av-mini')}${esc(g.name)}</button>`).join('')}</div>` : ''}
+      ${st.tab === 'group' && st.groups.length > 1 ? `<div class="sb-chips"><button data-g="all" class="${st.group === 'all' ? 'on' : ''}">전체</button>${st.groups.map((g) => `<button data-g="${esc(g.id)}" class="${st.group === g.id ? 'on' : ''}">${badgeImg(g, 'av-mini')}${raw(g.name)}</button>`).join('')}</div>` : ''}
       <div class="sb-deck">${mine ? card(mine) : add()}${list.map(card).join('')}${empty}</div>`;
     // 그림 채우기 (그리는 동안은 어두운 칸 → 다 되면 서서히)
     for (const im of body.querySelectorAll('img[data-sa]')) {
