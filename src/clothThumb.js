@@ -22,6 +22,7 @@ const bakedReady = (typeof fetch === 'undefined' || noBake ? Promise.resolve() :
   .then((j) => { baked = new Set(j?.keys || []); })
   .catch(() => {})).then(() => { baked ||= new Set(); });
 export const bakedThumbSrc = (id, col) => `/doll/th/${id}-${col.slice(1)}.webp`;
+export const bakedHas = (key) => !!baked?.has(key); // 목록을 아직 못 받았으면 false (헤어 미리보기 등)
 
 const jobs = []; // { gen, run, resolve }
 let gen = 0, genOpen = false, busy = false;
