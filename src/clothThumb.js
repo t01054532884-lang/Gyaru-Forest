@@ -11,7 +11,35 @@ const cache = new Map();
 const CLEAN = new Set(['top', 'bottom', 'dress', 'shoes', 'legs', 'belt', 'acc', 'neck', 'hand']);
 // 👛 가방 둘레만 (관리자팀 12/18): 손에 쥔 끈·손끝 조각이 가방 위에 떠 보이는 옷 → 가장 큰 덩어리(가방)만 남김. 인형 그림은 그대로
 const MAIN_ONLY = new Set(['fur_clutch']);
-let work = Promise.resolve(); // 큰 캔버스를 한 번에 하나씩만 (폰 메모리)
+// ⚡ 빨리 뜨게 (관리자팀 12/23 "꾸미기샵 [가방] 6초 넘게 빈 네모"):
+//   ① 미리 구운 그림: public/doll/th/<id>-<색 hex>.webp (128px, 기본 색) + index.json — 있으면 바로 그 주소 (server/tools/bake-cloth-thumbs.mjs)
+//   ② 없으면 지금처럼 만들되, 한 번에 하나씩(폰 메모리) · 가장 최근에 부른 묶음(지금 보는 탭)부터 · 묶음 안은 부른 순서대로
+const BAKED_PX = 128;
+let baked = null; // Set('id|#hex')
+const noBake = import.meta.env?.DEV && typeof location !== 'undefined' && /[?&]nobake/.test(location.search); // 개발: 굽기 전 속도 비교용
+const bakedReady = (typeof fetch === 'undefined' || noBake ? Promise.resolve() : fetch('/doll/th/index.json', { cache: 'no-cache' })
+  .then((r) => (r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null))
+  .then((j) => { baked = new Set(j?.keys || []); })
+  .catch(() => {})).then(() => { baked ||= new Set(); });
+export const bakedThumbSrc = (id, col) => `/doll/th/${id}-${col.slice(1)}.webp`;
+
+const jobs = []; // { gen, run, resolve }
+let gen = 0, genOpen = false, busy = false;
+function enqueue(run) {
+  if (!genOpen) { genOpen = true; gen++; queueMicrotask(() => (genOpen = false)); } // 같은 틱에 부른 것 = 한 묶음 (탭 하나 그리기)
+  return new Promise((resolve) => { jobs.push({ gen, run, resolve }); pump(); });
+}
+async function pump() {
+  if (busy) return;
+  busy = true;
+  while (jobs.length) {
+    let bi = 0;
+    for (let i = 1; i < jobs.length; i++) if (jobs[i].gen > jobs[bi].gen) bi = i; // 최근 묶음 먼저, 같은 묶음은 앞에서부터
+    const j = jobs.splice(bi, 1)[0];
+    j.resolve(await j.run().catch(() => null));
+  }
+  busy = false;
+}
 
 export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern = 46번 무늬 (있으면 무늬로)
   const c = CLOTHES[id];
@@ -19,11 +47,18 @@ export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern 
   const col = c.fixedColor ? '#ffffff' : color || c.color || c.defColor || '#ffffff';
   const key = `${id}|${col}|${px}|${pattern || ""}`;
   if (!cache.has(key)) {
-    const p = (work = work.then(() => make(id, c, col, px, pattern)).catch(() => null));
+    const p = (async () => {
+      if (!baked) await bakedReady;
+      const lc = col.toLowerCase();
+      if (!pattern && px <= BAKED_PX && baked.has(`${id}|${lc}`)) return bakedThumbSrc(id, lc);
+      return enqueue(() => make(id, c, col, px, pattern));
+    })();
     cache.set(key, p);
   }
   return cache.get(key);
 }
+// 굽는 도구용 (미리 구운 그림을 안 보고 진짜로 만듦)
+export const makeThumb = (id, color, px = BAKED_PX) => { const c = CLOTHES[id]; return c ? make(id, c, c.fixedColor ? '#ffffff' : color || c.color || c.defColor || '#ffffff', px, null) : Promise.resolve(null); };
 
 async function make(id, c, col, px, pattern) {
   const big = document.createElement('canvas');
