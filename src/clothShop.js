@@ -43,6 +43,9 @@ const CSS = `
 #cloth-shop .card.on{border-color:#ff4fa0;box-shadow:0 0 0 2px #ff9ec4}
 #cloth-shop .card .pic{width:80px;height:80px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:38px;background:#fff1f7;border-radius:10px}
 #cloth-shop .card .pic img{width:80px;height:80px}
+#cloth-shop .card .pic:empty{background:linear-gradient(100deg,#fff1f7 30%,#ffe0ee 50%,#fff1f7 70%) 0 0/250% 100%;animation:cs-shim 1.1s linear infinite} /* ⏳ 그림 오기 전 은은한 반짝임 (관리자팀 12/23) */
+@keyframes cs-shim{from{background-position:100% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){#cloth-shop .card .pic:empty{animation:none}}
 #cloth-shop .card .nm{font-weight:700;line-height:1.2}
 #cloth-shop .card .pr{color:#e0307e;font-weight:700}
 #cloth-shop .card .tag.new{right:auto;left:4px;background:#ff3d9a;font-weight:800;letter-spacing:.3px}

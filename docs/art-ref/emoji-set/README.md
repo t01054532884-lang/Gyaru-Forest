@@ -94,3 +94,13 @@ heart · sparkle · ribbon · star · flower · lipstick · bear · crown · str
 - `ph-nail`: 손을 살짝 기울이고 손가락을 모아 긴 아몬드 네일이 돋보이게 다시 그림 (장갑 느낌 없앰). 이어서 손가락·손등 살색을 한 가지로 이어 이음선 없앰, 엄지 밑동을 줄여 손목 쪽 삐져나온 선 정리
 - 스티커 곁 작은 흰 반짝이: 하트·별·왕관만 남기고 뺌 (반짝이 스티커는 반짝이가 주제라 그대로)
 - 글 속 작은 그림(e-*): 곁 반짝이·잔무늬(글리터·흔들기 선·폭죽 조각) 빼고 한 덩어리 모양으로, 흰 테두리를 2배로 → 16px 핫핑크 버튼에서도 구분됨
+
+## ⑤ 가든 작물 10종 + 새싹 (12/23, 크레딧 0)
+- `public/icons/item-<id>.webp` + `item-<id>-shiny.webp` (128 투명, 기존 item-tulip·hibiscus 화풍: 갈색 외곽선·그라데이션·잎, 밤 배경 뱃지용 얇은 크림색 테두리, 반짝은 금색 반짝이)
+  - id (src/garden.js 그대로): daisy · mint · rose · lavender · aloe · sakura · cherry · sunflower · greentea · hydrangea
+- `public/icons/e-sprout.webp` (96, e-* 규칙: 한 덩어리·흰 테두리) — 칸 수 표시 옆
+- 도구: `tools/crops.cjs` (`node crops.cjs public/icons [id...]`)
+- 시트: `sheets/garden-crops-night.png` (밤 배경, 20px 뱃지)
+- `public/icons/emoji-map.json`에 더한 줄: 🌼 daisy · 🌿 mint · 🌹 rose · 🪻 lavender · 🌵 aloe · 🍒 cherry · 🌻 sunflower · 🍵 greentea · 🌱 e-sprout
+  - 🌸은 이미 e-flower라 그대로, 💜(라벤더)·💙(수국)은 토스 등 다른 곳에도 쓰여서 표에 안 넣음 → 가든 화면은 `itemIcon(id)`로 그림을 찾게 해야 함
+- **코드 쪽 할 일 (그림 세션은 안 고침)**: `src/icons.js` NAMES 목록에 새 이름 20개 등록, `gardenUI.js` `cIc`가 딸기·복숭아만 그림을 쓰는 조건 풀기
