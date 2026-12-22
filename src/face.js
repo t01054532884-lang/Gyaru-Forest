@@ -1037,6 +1037,19 @@ const STAGES = [
       }
     }
   }],
+  // 👁️ 기획 50 3장 기본 눈 (3팀 12/22): 아래 속눈썹 화장이 없을 때만 — 눈꼬리 쪽 아랫눈꺼풀 라인(끝이 가늘어지는 갈색 선) + 그 밑 옅은 그늘
+  //   눈 모양·크기·홍채는 그대로(저장된 얼굴이 딴사람 안 됨). 아래 속눈썹을 사면 그 화장이 대신 그려서 겹치지 않음
+  ['baseEye', (ctx, m) => {
+    if (!EYE_GEO || m.lashes.lower !== 'nolower') return;
+    const ink = SKIN ? mix(mulHex('#6b4038', SKIN), '#4a2a2a', 0.5) : '#5a3530';
+    for (const i of [0, 1]) {
+      const { lo } = lidsOf(i);
+      ctx.fillStyle = hexA(ink, 0.13); // 그늘: 라인 밑 4px 번짐
+      smudged(ctx, hexA(ink, 0.16), 3, () => lidBand(ctx, lo, 1, 0.3, 0.97, (t) => 5 * Math.sin(Math.PI * Math.min(1, (t - 0.3) / 0.67)), 0, 3));
+      ctx.fillStyle = hexA(ink, 0.92); // 라인: 눈 가운데쯤에서 시작해 눈꼬리로 굵어졌다 끝에서 다시 가늘게
+      lidBand(ctx, lo, 1, 0.36, 1, (t) => 3 * Math.pow(Math.sin(Math.PI * Math.min(1, (t - 0.36) / 0.68)), 0.6), 0, 2.2);
+    }
+  }],
   ['lens', (ctx, m) => {
     const lens = m.lens.color;
     const K = { n: 1, l: 1.08, xl: 1.17 }[m.lens.big] || 1;
@@ -1189,6 +1202,20 @@ const STAGES = [
         }
       }
     }
+  }],
+  // 💧 기획 50 3장 기본 입술 윤기 (3팀 12/22): 글로스 화장이 없을 때만 — 아랫입술 위 부드러운 빛 + 윗입술 작은 빛점
+  //   opts.lips = 입술 그림 자리 [x0, y0, x1, y1] (얼굴 좌표, paperdoll LIP_GEO). 기본 입(선)은 선 위 작은 빛만. 웃는 입(이 보임)은 안 그림
+  ['baseLip', (ctx, m, _small, opts) => {
+    if (m.lip.gloss !== 'nogloss' || m.lip.shape === 'glossy' || m.lip.shape === 'matte') return;
+    const b = opts?.lips;
+    if (!b) return;
+    const [x0, y0, x1, y1] = b, w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2;
+    const k = m.lip.shape === 'basic' ? 1 : 0.75; // 립 화장(크림·틴트 등)이 있으면 조금 옅게
+    if (h < 8) { softBlob(ctx, cx - 3, y0 + h * 0.55, 6, 1.6, '#ffffff', 0.55 * k); return; } // 기본 입선
+    softBlob(ctx, cx - w * 0.1, y0 + h * 0.74, w * 0.2, h * 0.1, '#ffffff', 0.62 * k, -0.08);
+    ctx.fillStyle = `rgba(255,255,255,${0.75 * k})`;
+    ctx.beginPath(); ctx.ellipse(cx - w * 0.13, y0 + h * 0.73, w * 0.06, h * 0.035 + 0.5, -0.1, 0, Math.PI * 2); ctx.fill();
+    softBlob(ctx, cx + w * 0.17, y0 + h * 0.27, w * 0.05, h * 0.05, '#ffffff', 0.5 * k);
   }],
   ['mole', (ctx, m) => {
     const sh = m.mole.shape;
