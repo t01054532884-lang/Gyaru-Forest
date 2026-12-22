@@ -11,6 +11,7 @@ const PART = {
   eyes: { crop: [367, 422, 290, 180], k: 0.6, hair: true }, // 두 눈이 꽉 차게
   nose: { crop: [470, 512, 84, 84], k: 1, hair: false }, // 눈 안쪽 ~ 입 위 (콧대·코끝)
   lips: { crop: [467, 566, 90, 90], k: 1, hair: false }, // 코끝 ~ 턱
+  hairStyle: { crop: [222, 250, 580, 700], k: 0.4, hair: true, top: true }, // 헤어스타일 (관리자팀 12/23): 정수리 ~ 어깨 아래 긴 머리 끝까지
 };
 const OUT = 140; // 결과 그림 긴 변 (60px 버튼 × 2배 화면)
 const CLOTH = ['top', 'bottom', 'shoes', 'acc', 'hand', 'legs', 'bag', 'belt', 'outer', 'head', 'neck', 'onepiece', 'socks'];
@@ -22,7 +23,7 @@ const waiting = new Map(); // key → [콜백]
 const queue = [];
 let running = false;
 
-const baseKey = (o) => [o.skin, o.hair, o.hairStyle, o.faceShape, o.eyes, o.nose, o.lips, JSON.stringify(o.makeup || {})].join('|');
+const baseKey = (o) => [o.skin, o.hair, o.hairStyle, o.faceShape, o.eyes, o.nose, o.lips, o.top?.id, o.top?.color, JSON.stringify(o.makeup || {})].join('|');
 const keyOf = (base, part, id) => `${part}:${id}|${baseKey(base)}`;
 
 // base: 얼굴 기준 outfit (옷은 빼고 씀) · part: faceShape|eyes|nose|lips · id · cb(url) — 이미 있으면 바로 url 돌려줌
@@ -50,8 +51,8 @@ async function pump() {
       const P = PART[part] || PART.faceShape, K = P.k, [x, y, w, h] = P.crop;
       const c = (cv[K] ||= Object.assign(document.createElement('canvas'), { width: Math.round(BIG.w * K), height: Math.round(BIG.h * K) }));
       const o = { ...base, [part]: id, expr: 'basic' };
-      for (const k of CLOTH) o[k] = null;
-      await renderDoll(c, o, { size: 'big', expr: 'basic', only: P.hair ? LAYERS : NO_FRONT });
+      for (const k of CLOTH) if (!(P.top && k === 'top')) o[k] = null; // 헤어는 지금 입은 상의까지 (회색 속옷 대신)
+      await renderDoll(c, o, { size: 'big', expr: 'basic', only: P.top ? [...LAYERS, 'topSkin', 'top'] : P.hair ? LAYERS : NO_FRONT });
       const sc = OUT / Math.max(w, h);
       out.width = Math.round(w * sc);
       out.height = Math.round(h * sc);

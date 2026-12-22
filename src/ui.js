@@ -306,21 +306,22 @@ export class UI {
     // 🙂 얼굴형·눈·코·입 = 내 얼굴이 들어간 작은 그림 버튼 + 이름은 아래 작게 (기획 50 3장, 관리자팀 12/22)
     //   그림은 faceThumbs.js 가 한 장씩 만들고 다시 씀 · 누르면 큰 인형이 얼굴로 확대 (setClosetFace)
     const thumbBase = { ...g.outfit(), faceShape: s.look?.faceShape || 'round', eyes: facePart(s.look, 'eyes'), nose: facePart(s.look, 'nose'), lips: facePart(s.look, 'lips') };
-    const faceChips = (title, table, key, curOf = (o) => o?.[key]) => {
+    const faceChips = (title, table, key, curOf = (o) => o?.[key], { priceOf, zoom = true } = {}) => {
       const row = section(title);
       row.classList.add('face-row', 'fr-' + key);
       for (const [id, v] of Object.entries(table)) {
         if (v.retired && curOf(s.look) !== id) continue;
+        if (kind === 'first' && v.isNew && !v.first) continue; // 💇 처음 고르기엔 새 헤어 중 first 만
         const b = document.createElement('button');
         b.className = 'fchip' + (curOf(L) === id ? ' on' : '');
         const cur = curOf(s.look) === id && kind !== 'first';
         const lock = v.ready === false;
-        b.innerHTML = `<span class="fc-pic"><img alt="" draggable="false"></span><span class="fc-name">${lock ? giSoon('ui-lock', '') + ' ' : ''}${esc(v.name)}</span>${cur ? '<span class="fc-now">지금</span>' : ''}`;
+        b.innerHTML = `<span class="fc-pic"><img alt="" draggable="false"></span><span class="fc-name">${lock ? giSoon('ui-lock', '') + ' ' : ''}${esc(v.name)}${priceOf && !cur && !lock ? `<small class="fc-pr">${priceOf(id)}💰</small>` : ''}</span>${cur ? '<span class="fc-now">지금</span>' : v.isNew ? '<span class="fc-new">NEW</span>' : ''}`;
         const im = b.querySelector('img');
-        const url = faceThumb(thumbBase, key, id, (u) => { if (u && im.isConnected) im.src = u; });
+        const url = lock ? null : faceThumb(thumbBase, key, id, (u) => { if (u && im.isConnected) im.src = u; }); // 그림 없는 헤어(준비 중)는 안 그림
         if (url) im.src = url;
         if (lock) { b.disabled = true; b.title = '준비 중이에요'; }
-        else b.onclick = () => { L[key] = id; this.closetFace = true; rerender(); };
+        else b.onclick = () => { L[key] = id; this.closetFace = zoom; rerender(); };
         row.appendChild(b);
       }
     };
@@ -357,7 +358,7 @@ export class UI {
     if (kind === 'first') {
       // 이름 칸 없음: 닉네임은 ✏️ 닉네임 정하기(nick.js)에서 따로
       // 기획 45 4-A-3: 첫 화면 = 코디 3개 + 머리만. 얼굴·피부·기본 옷 색은 [✨ 더 꾸미기]로 접기 (광고로 온 첫 화면이 무겁지 않게)
-      chips('헤어스타일', HAIR_STYLES, 'hairStyle');
+      faceChips('헤어스타일', HAIR_STYLES, 'hairStyle', undefined, { zoom: false }); // 💇 글자 칩 → 내 얼굴·머리색 그림 버튼 (관리자팀 12/23)
       swatches('머리색', HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
       const more = document.createElement('button');
       more.className = 'chip closet-more' + (this.closetMore ? ' on' : '');
@@ -386,7 +387,7 @@ export class UI {
       body.appendChild(warn);
     } else if (kind === 'hair') {
       swatches(`머리색 (염색 ${BODY_PRICES.hair}💰)`, HAIR_COLORS, () => L.hair, (c) => (L.hair = c));
-      chips('헤어스타일', HAIR_STYLES, 'hairStyle', (id) => HAIR_STYLES[id].price);
+      faceChips('헤어스타일', HAIR_STYLES, 'hairStyle', undefined, { priceOf: (id) => HAIR_STYLES[id].price, zoom: false });
       if (g.freeUpdo?.()) {
         const note = document.createElement('p');
         note.className = 'hint';

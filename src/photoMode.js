@@ -10,7 +10,28 @@ import { renderDoll, BIG } from './paperdoll.js';
 import { on } from './features.js';
 
 const W = 800, H = 1000;
-const STICKERS = ['💖', '✨', '🎀', '⭐', '🌸', '💄', '🧸', '👑', '🍓', '💅'];
+// 🖼️ 스티커 = 그림 (제작자 12/23: fillText 이모지 X) — 그림 세션 public/icons/ph-<id>.webp 가 오면 그걸, 없으면 지금 있는 그림
+const STICKERS = [
+  ['heart', '/icons/ui-heart.webp'], ['sparkle', '/icons/ui-buff-sparkle.webp'], ['ribbon', '/icons/ui-tab-groups.webp'], ['star', '/icons/ui-star7.webp'], ['flower', '/icons/item-tulip.webp'],
+  ['lip', '/ui/sticker-lip.webp'], ['bear', '/ui/sticker-bear.webp'], ['crown', '/icons/ui-official.webp'], ['strawberry', '/icons/item-strawberry.webp'], ['nail', '/ui/sticker-nail.webp'],
+].map(([id, fb]) => ({ id, srcs: [`/icons/ph-${id}.webp`, fb] }));
+const LOGO_HEART = ['/icons/ph-logo-heart.webp', '/icons/ui-heart.webp'];
+const IMG = new Map(); // 주소 목록 → 불린 Image (앞 주소가 없으면 다음 주소)
+function loadArt(srcs) {
+  const k = srcs.join('|');
+  if (!IMG.has(k)) IMG.set(k, (async () => {
+    for (const src of srcs) {
+      const im = new Image();
+      im.src = src;
+      try { await im.decode(); if (im.naturalWidth) return im; } catch { /* 다음 주소 */ }
+    }
+    return null;
+  })());
+  return IMG.get(k);
+}
+const art = {}; // 불린 그림 (draw 에서 바로 씀)
+const artReady = () => Promise.all([...STICKERS.map((k) => loadArt(k.srcs).then((im) => (art[k.id] = im))), loadArt(LOGO_HEART).then((im) => (art.logo = im))]);
+const stickerSrc = (k) => art[k.id]?.src || k.srcs[1];
 const POSES = [['basic', '🙂 기본'], ['smile', '😊 웃음'], ['wink', '😉 윙크']];
 const KEY = 'garu-roomshots-v1';
 
@@ -36,7 +57,7 @@ export class PhotoMode {
         <div class="ph-sec">표정</div>
         <div class="ph-row" data-g="expr">${POSES.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
         <div class="ph-sec">스티커 <small>(최대 5개 · 사진 위에서 끌어 옮기기, 눌러서 빼기)</small></div>
-        <div class="ph-row ph-stk">${STICKERS.map((s) => `<button data-s="${s}">${s}</button>`).join('')}</div>
+        <div class="ph-row ph-stk">${STICKERS.map((k) => `<button data-s="${k.id}"><img class="ph-sic" src="${stickerSrc(k)}" alt="" draggable="false"></button>`).join('')}</div>
         <div class="ph-sec">한 줄 글</div>
         <input class="ph-text" maxlength="30" placeholder="오늘의 한 줄 (30자)" />
         <div class="ph-act">
@@ -77,6 +98,10 @@ export class PhotoMode {
     };
     this.bindDrag();
     this.marks();
+    this.artReady = artReady().then(() => {
+      this.el?.querySelectorAll('.ph-stk [data-s]').forEach((b) => { const im = art[b.dataset.s]; if (im) b.querySelector('img').src = im.src; });
+      this.draw();
+    });
     await this.compose(true);
   }
 
@@ -160,8 +185,14 @@ export class PhotoMode {
     g.drawImage(this.base, 0, 0);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '84px sans-serif';
-    for (const k of this.st.stickers) g.fillText(k.s, k.x, k.y);
+    const SZ = 96;
+    for (const k of this.st.stickers) {
+      const im = art[k.s];
+      if (!im) continue; // 그림이 아직 안 불렸으면 다음 draw 때 (저장 전엔 artReady 를 기다림)
+      const sc = SZ / Math.max(im.naturalWidth, im.naturalHeight);
+      const w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+      g.drawImage(im, k.x - w / 2, k.y - h / 2, w, h);
+    }
     if (this.st.text) {
       g.font = 'bold 40px sans-serif';
       const tw = g.measureText(this.st.text).width + 48;
@@ -176,7 +207,9 @@ export class PhotoMode {
     g.font = 'bold 22px sans-serif';
     g.textAlign = 'right';
     g.fillStyle = 'rgba(255,255,255,0.85)';
-    g.fillText('갸루 빌리지 💖', W - 18, 28);
+    const hs = 26, hx = W - 18 - hs; // 하트 = 그림 (글 오른쪽)
+    g.fillText('갸루 빌리지', art.logo ? hx - 6 : W - 18, 28);
+    if (art.logo) g.drawImage(art.logo, hx, 28 - hs / 2, hs, hs);
   }
 
   bindDrag() {
@@ -206,7 +239,14 @@ export class PhotoMode {
     });
   }
 
+  // 저장 전: 스티커·하트 그림이 다 불린 뒤 한 번 더 그림
+  async settle() {
+    await this.artReady;
+    this.draw();
+  }
+
   async save() {
+    await this.settle();
     const url = this.cv.toDataURL('image/jpeg', 0.82);
     try {
       const list = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -226,12 +266,14 @@ export class PhotoMode {
     const st = this.game.home?.stories;
     if (!st || !this.game.net?.ws) return this.msg('스토리는 서버에 연결되면 올릴 수 있어요');
     this.msg('스토리에 올리는 중…');
+    await this.settle();
     const ok = await st.shareRoomShot(this.cv.toDataURL('image/jpeg', 0.9));
     this.msg(ok ? '➕ 스토리에 올렸어요!' : '');
     if (ok) this.onSaved?.();
   }
 
-  download() {
+  async download() {
+    await this.settle();
     const a = document.createElement('a');
     a.download = `gyaru-village-${new Date().toISOString().slice(0, 10)}.png`;
     a.href = this.cv.toDataURL('image/png');
