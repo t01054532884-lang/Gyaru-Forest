@@ -184,6 +184,8 @@ const POSE_BG = {
   workout: ['#ddf7ea', '#7fd6a4'], outing: ['#dff1ff', '#7fb8ff'], music: ['#efe0ff', '#b58cff'], gaming: ['#e2e6ff', '#8f9bff'],
 };
 const ALIAS = { shop: 'shopping', sleep: 'sleeping' };
+// 스토리 배경 그림 주소 (코디를 그리기 전에 먼저 깔 때 — 2팀 50번 스토리 카드)
+export const storyBgUrl = (story) => (story?.path ? '' : `/ui/story-bg-${ALIAS[story?.pose] || story?.pose || 'outing'}.webp`);
 function loadImg(src) {
   return new Promise((res) => {
     const im = new Image();
