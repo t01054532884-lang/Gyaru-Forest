@@ -232,7 +232,8 @@ export class MapView {
       }
       label(t, px, py + 22, Math.ceil(11 * k));
     };
-    // 사람 먼저 (가게 라벨이 위에 오게) (주민 = 보라, 친구 = 하늘)
+    // 그리는 순서 (관리자팀 12/23: 얼굴이 모여도 가게 배지·이름이 보이게): 주민·친구(70% 크기) → 나 → 가게 배지 → 가게 이름·'나' 글씨
+    // (주민 = 보라, 친구 = 하늘)
     const fk = Math.min(1.35, Math.max(1, k)); // 좁은 폰에선 얼굴 배지도 조금 크게 (글자처럼)
     const meNow = this.me?.();
     const redraw = () => this.el && this.draw();
@@ -242,20 +243,51 @@ export class MapView {
       const [px, py] = P(p.x, p.z);
       const fim = faced.has(p) && faceOf(p.look, redraw);
       if (fim) {
-        faceBadge(ctx, fim, px, py, 13 * fk, p.kind === 'npc' ? '#b48cff' : '#5ec8ff');
-        if (!narrow) label(p.name, px, py - 14 - 16 * fk, 13, p.kind === 'npc' ? '#5a3a9a' : '#1a6a9a');
+        faceBadge(ctx, fim, px, py, 9 * fk, p.kind === 'npc' ? '#b48cff' : '#5ec8ff'); // '나'(16)만 크게, 주민·친구는 70%
+        if (!narrow) label(p.name, px, py - 12 - 11 * fk, 12, p.kind === 'npc' ? '#5a3a9a' : '#1a6a9a');
         continue;
       }
       ctx.fillStyle = p.kind === 'npc' ? '#b48cff' : '#5ec8ff';
       ctx.strokeStyle = '#3a2a33';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      if (!narrow) label(p.name, px, py - 26, 13, p.kind === 'npc' ? '#5a3a9a' : '#1a6a9a'); // 좁으면 사람 이름은 눌러서 보기 (가게 이름과 겹침)
+      if (!narrow) label(p.name, px, py - 22, 13, p.kind === 'npc' ? '#5a3a9a' : '#1a6a9a'); // 좁으면 사람 이름은 눌러서 보기 (가게 이름과 겹침)
     }
-    // 가게
+    let meLabel = null;
+    // 나
+    const me = this.me?.();
+    if (me) {
+      const [px, py] = P(me.x, me.z);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-me.rot + Math.PI);
+      ctx.fillStyle = 'rgba(255,79,160,0.6)';
+      ctx.beginPath();
+      ctx.moveTo(0, -28);
+      ctx.lineTo(-12, -6);
+      ctx.lineTo(12, -6);
+      ctx.fill();
+      ctx.restore();
+      const fim = faceOf(me.look, redraw);
+      if (fim) {
+        faceBadge(ctx, fim, px, py, 16 * fk, '#ff4fa0');
+        meLabel = [px, py + 4 + 17 * fk];
+      } else {
+        ctx.fillStyle = '#ff4fa0';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        meLabel = [px, py + 12];
+      }
+    }
+    // 가게 배지 (이름은 '나' 다음에 맨 위로)
+    const shopNames = [];
     for (const [x, z, e, name] of this.map.mini.icons || []) {
       const [px, py] = P(x, z);
       const on = this.sel && this.sel.x === x && this.sel.z === z;
@@ -276,36 +308,9 @@ export class MapView {
         ctx.textBaseline = 'middle';
         ctx.fillText(e, px, py + 1);
       }
-      if (name) shopLabel(name, px, py);
+      if (name) shopNames.push([name, px, py]);
     }
-    // 나
-    const me = this.me?.();
-    if (me) {
-      const [px, py] = P(me.x, me.z);
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(-me.rot + Math.PI);
-      ctx.fillStyle = 'rgba(255,79,160,0.6)';
-      ctx.beginPath();
-      ctx.moveTo(0, -28);
-      ctx.lineTo(-12, -6);
-      ctx.lineTo(12, -6);
-      ctx.fill();
-      ctx.restore();
-      const fim = faceOf(me.look, redraw);
-      if (fim) {
-        faceBadge(ctx, fim, px, py, 16 * fk, '#ff4fa0');
-        label('나', px, py + 4 + 17 * fk, 14, '#e0307e');
-      } else {
-        ctx.fillStyle = '#ff4fa0';
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(px, py, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        label('나', px, py + 12, 14, '#e0307e');
-      }
-    }
+    for (const s of shopNames) shopLabel(...s);
+    if (meLabel) label('나', meLabel[0], meLabel[1], 14, '#e0307e'); // '나' 글씨는 맨 위
   }
 }
