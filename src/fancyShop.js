@@ -2,7 +2,7 @@
 // 왼쪽 = 고른 소품 큰 그림 · 설명, 오른쪽 = 종류 탭(신상·가구·러그·벽·위에 올리기·바닥 소품·찜) · 그림 카드 · [사기]
 // 산 것은 방 [🎀 꾸미기·소품함]에 들어감. 결제는 부르는 쪽 onBuy(code) → 서버 eco_buy
 // 열기: shop.open({ coins:()=>n, owned:(code)=>n, wished:(code)=>bool, onWish(code), onBuy(code)→{ok}|{error,msg}, onClose() })
-import { ROOM_ITEMS, isOpen } from './roomItems.js';
+import { ROOM_ITEMS, isOpen, isNewRoom } from './roomItems.js';
 import { adButtonHtml } from './adReward.js';
 import { itemThumb } from './room2d.js';
 import { themeOf } from './themes.js';
@@ -63,8 +63,10 @@ export class FancyShop {
   list() {
     const all = Object.entries(ROOM_ITEMS).filter(([, d]) => d.art && (((d.ruby ? rubyOf(d) > 0 : d.price > 0) && isOpen(d)) || (d.theme && bonusOf(d)?.id === d.theme && !themeOf(d.theme).hidden)));
     if (this.kind === 'wish') return all.filter(([code, d]) => !d.theme && this.cb.wished?.(code));
-    if (this.kind === 'new') return all.filter(([, d]) => d.newLine && !d.theme);
-    return all.filter(([, d]) => d.kind2d === this.kind);
+    // 🆕 새 상품(newUntil)은 [신상] 탭과 종류 탭 맨 앞
+    const newFirst = (l) => [...l.filter(([, d]) => isNewRoom(d)), ...l.filter(([, d]) => !isNewRoom(d))];
+    if (this.kind === 'new') return newFirst(all.filter(([, d]) => (d.newLine || isNewRoom(d)) && !d.theme));
+    return newFirst(all.filter(([, d]) => d.kind2d === this.kind));
   }
 
   open({ coins, owned, wished, onWish, onBuy, onTry, onClose, kind, code } = {}) {
@@ -104,7 +106,7 @@ export class FancyShop {
       <div class="fs-tabs">${FANCY_KINDS.map(([k, n]) => `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="fs-grid">${list.length ? list.map(([code, d]) => {
         const n = this.cb.owned?.(code) || 0;
-        return `<button class="card${code === this.code ? ' on' : ''}" data-code="${esc(code)}">${n ? `<span class="tag">${n}개 있음</span>` : ''}${d.newLine && this.kind !== 'new' ? '<span class="new">신상</span>' : ''}<span class="ph" data-th="${esc(code)}"></span><div class="nm">${this.cb.wished?.(code) ? '💗 ' : ''}${esc(d.name)}</div><div class="pr">${d.theme ? `🎁 ${esc(bonusOf(d).name)}` : priceTag(d)}</div></button>`;
+        return `<button class="card${code === this.code ? ' on' : ''}" data-code="${esc(code)}">${n ? `<span class="tag">${n}개 있음</span>` : ''}${isNewRoom(d) ? '<span class="new">NEW</span>' : d.newLine && this.kind !== 'new' ? '<span class="new">신상</span>' : ''}<span class="ph" data-th="${esc(code)}"></span><div class="nm">${this.cb.wished?.(code) ? '💗 ' : ''}${esc(d.name)}</div><div class="pr">${d.theme ? `🎁 ${esc(bonusOf(d).name)}` : priceTag(d)}</div></button>`;
       }).join('') : `<div style="grid-column:1/-1;color:#9a6a80;padding:20px;text-align:center">${this.kind === 'wish' ? '아직 찜한 게 없어요 — 마음에 드는 걸 골라 💗 눌러 둬요' : '아직 없어요'}</div>`}</div>`;
     for (const ph of side.querySelectorAll('[data-th]')) {
       const c = itemThumb(ph.dataset.th, 80);

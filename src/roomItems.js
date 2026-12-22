@@ -220,7 +220,7 @@ const R2D = [
   // 💎 루비 소품 (기획 50 · 1팀 그림 f84ec6d · 서버 schema-70 C) ruby_shop 'room:FUR_Vanity_Tri_A' 💎25 제안, 적용 전)
   //   ruby = 루비 값(코인으로 안 팖, 가격 0) — 제작자 💎25 확정 12/23 → 숨김 풂. 📱 iOS(RUBY_SHOWN=false)는 상점·찜·놓아 보기에서 뺌 (fancyShop · main)
   //   뒷모습 그림이 없어 앞·뒤집기 2방향만 (room2d canBack 이 back 그림 없으면 막음) · 진열할 땐 iOS(RUBY_SHOWN=false)에서 빼기
-  ['vanity_tri', 'FUR_Vanity_Tri_A', 'floor', [2, 1], '라인스톤 3면 거울 화장대', 0, 0, { ruby: 25, surfaceK: 0.45, light: true }],
+  ['vanity_tri', 'FUR_Vanity_Tri_A', 'floor', [2, 1], '라인스톤 3면 거울 화장대', 0, 0, { ruby: 25, surfaceK: 0.45, light: true, newUntil: '2027-01-23' }],
 ];
 // 신상 공개일이 지났는지 (openAt 없으면 늘 공개) — 상점·꾸미기 '살 수 있는 것' 목록에서 씀. 이미 가진 건 언제든 놓을 수 있음
 // ❄️ 겨울 시즌 (winter.js WINTER 와 같은 날짜 — three 를 안 부르려고 여기 따로): 12/15 ~ 1/6, 테스트 주소 ?winter=1 / ?winter=0
@@ -231,6 +231,8 @@ export function inWinter(now = Date.now()) {
   return md >= 1215 || md <= 106;
 }
 // theme = 고급 테마 보너스 소품 · hidden = 아직 숨김(제작자 확인 전) → 상점·위시 목록엔 안 나옴 (가진 사람은 소품함에서 놓을 수 있음)
+// 🆕 새 상품 딱지 (관리자팀 12/23: 1팀 꾸미기샵처럼 [신상] 탭 + 종류 탭 맨 앞 + NEW, newUntil 날짜까지 — 그날 포함)
+export const isNewRoom = (d, now = new Date()) => !!d?.newUntil && now.toISOString().slice(0, 10) <= d.newUntil;
 export const isOpen = (d, now = Date.now()) => !d?.theme && !d?.hidden && (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now)) && (!d?.gyaruXmas || isGyaruXmas(new Date(now))); // 🖤 갸루 크리스마스 소품 12/20~2/28
 const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
 export const ART2CODE = {};
