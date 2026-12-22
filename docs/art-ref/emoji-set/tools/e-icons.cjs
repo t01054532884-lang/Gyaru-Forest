@@ -13,6 +13,8 @@ const face = (eyes, mouth) => `<defs><linearGradient id="hr" x1="0" y1="0" x2="0
   ${eyes}<ellipse cx="166" cy="340" rx="30" ry="18" fill="${C.hp}" opacity=".5"/><ellipse cx="346" cy="340" rx="30" ry="18" fill="${C.hp}" opacity=".5"/>${mouth}`;
 const eyeOpen = (x) => `<ellipse cx="${x}" cy="292" rx="24" ry="30" fill="${C.bk}"/><circle cx="${x + 8}" cy="282" r="9" fill="#fff"/><path d="M${x - 34} 262 Q${x} 246 ${x + 36} 266 M${x + 30} 262 L${x + 44} 252" stroke="${C.bk}" stroke-width="12" stroke-linecap="round" fill="none"/>`;
 const eyeHappy = (x) => `<path d="M${x - 30} 300 Q${x} 262 ${x + 30} 300" stroke="${C.bk}" stroke-width="16" stroke-linecap="round" fill="none"/>`;
+const HEART = 'M256 446 C 120 360, 50 280, 56 190 C 62 110, 130 70, 190 80 C 226 86, 246 110, 256 132 C 266 110, 286 86, 322 80 C 382 70, 450 110, 456 190 C 462 280, 392 360, 256 446Z';
+const medal = (l, m, d, n) => `<defs><radialGradient id="md" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="${l}"/><stop offset=".6" stop-color="${m}"/><stop offset="1" stop-color="${d}"/></radialGradient></defs><path d="M150 40 L210 230 H302 L362 40 H290 L256 150 L222 40Z" fill="${C.hp}" ${S(22)}/><path d="M222 40 L256 150 L290 40" fill="${C.bk}"/><circle cx="256" cy="330" r="146" fill="url(#md)" ${S(26)}/><circle cx="256" cy="330" r="108" fill="none" stroke="${d}" stroke-width="10" opacity=".6"/><text x="256" y="400" text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-size="200" fill="${C.ln}">${n}</text>${hi('M150 290 Q160 236 204 214', 16)}`;
 const D = {
   sparkle: () => `<defs>${G}</defs>${tw(256, 262, 206, 'url(#pk)', 28)}${hi('M226 162 Q240 136 248 104', 16)}`,
   ribbon: () => `<defs>${G}</defs>
@@ -79,8 +81,35 @@ const D = {
     <ellipse cx="180" cy="390" rx="90" ry="70" fill="url(#pk)" ${S()} transform="rotate(-20 180 390)"/>${hi('M130 370 Q150 340 184 336', 14)}`,
   notes: () => `<defs>${G}</defs><path d="M150 380 V130 L400 80 V330" fill="none" stroke="${C.ln}" stroke-width="56" stroke-linejoin="round"/><path d="M150 380 V130 L400 80 V330" fill="none" stroke="${C.bk}" stroke-width="22" stroke-linejoin="round"/><path d="M150 186 L400 136" stroke="${C.ln}" stroke-width="60"/><path d="M150 186 L400 136" stroke="${C.bk}" stroke-width="26"/>
     <ellipse cx="112" cy="398" rx="72" ry="56" fill="url(#pk)" ${S()} transform="rotate(-20 112 398)"/><ellipse cx="362" cy="350" rx="72" ry="56" fill="url(#pk)" ${S()} transform="rotate(-20 362 350)"/>${hi('M74 384 Q90 360 116 356', 12)}${hi('M324 336 Q340 312 366 308', 12)}`,
+  'heart-empty': () => `<path d="${HEART}" fill="#fff" stroke="${C.ln}" stroke-width="88" stroke-linejoin="round"/><path d="${HEART}" fill="none" stroke="${C.hp}" stroke-width="46" stroke-linejoin="round"/><path d="${HEART}" fill="#fff" transform="translate(256 260) scale(.76) translate(-256 -260)" stroke="${C.ln}" stroke-width="18"/>`,
+  'heart-black': () => `<defs><linearGradient id="bh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a48"/><stop offset="1" stop-color="#120c10"/></linearGradient></defs><path d="${HEART}" fill="url(#bh)" ${S(28)}/>${hi('M120 170 Q136 128 180 120', 20)}<circle cx="352" cy="166" r="12" fill="#fff" opacity=".7"/>`,
+  'heart-broken': () => { const crack = 'M256 118 L224 200 L282 262 L228 330 L256 452';
+    const half = (clip, dx, rot) => `<g transform="translate(${dx} 8) rotate(${rot} 256 300)"><clipPath id="c${clip}"><path d="${clip === 'L' ? 'M-40 -40 H256 ' + crack.slice(9) + ' L256 560 H-40Z' : 'M552 -40 H256 ' + crack.slice(9) + ' L256 560 H552Z'}"/></clipPath><g clip-path="url(#c${clip})"><path d="${HEART}" fill="url(#pk)" ${S(28)}/>${clip === 'L' ? hi('M110 178 Q126 130 172 120', 18) : ''}<path d="M256 118 ${crack.slice(9)}" fill="none" ${S(28)}/></g></g>`;
+    return `<defs>${G}</defs>${half('L', -22, -9)}${half('R', 22, 9)}`; },
+  'medal-1': () => medal('#fff3a0', '#f2b81c', '#9a6a00', '1'),
+  'medal-2': () => medal('#ffffff', '#b8c2d4', '#5c6678', '2'),
+  'medal-3': () => medal('#ffd0a0', '#d0773a', '#7a3a10', '3'),
+  unlock: () => `<defs>${G}</defs><path d="M182 236 V150 C 182 70, 330 70, 330 150 V170" fill="none" stroke="${C.ln}" stroke-width="80" stroke-linecap="round" transform="rotate(-18 330 236) translate(0 -46)"/><path d="M182 236 V150 C 182 70, 330 70, 330 150 V170" fill="none" stroke="url(#sv)" stroke-width="40" stroke-linecap="round" transform="rotate(-18 330 236) translate(0 -46)"/>
+    <rect x="96" y="220" width="320" height="250" rx="54" fill="url(#pk)" ${S()}/><circle cx="256" cy="318" r="34" fill="${C.bk}"/><path d="M240 330 L230 400 H282 L272 330Z" fill="${C.bk}"/>${hi('M136 270 Q140 246 162 240', 16)}`,
+  hourglass: () => `<defs>${G}</defs><path d="M150 96 H362 C 362 200, 286 222, 286 256 C 286 290, 362 312, 362 416 H150 C 150 312, 226 290, 226 256 C 226 222, 150 200, 150 96Z" fill="#eef4ff" ${S()}/>
+    <path d="M196 150 H316 C 300 196, 266 210, 256 234 C 246 210, 212 196, 196 150Z" fill="url(#pk)"/><path d="M256 240 V360" stroke="${C.hp}" stroke-width="12" stroke-linecap="round"/><path d="M178 400 C 196 352, 230 336, 256 332 C 282 336, 316 352, 334 400Z" fill="url(#pk)" ${S(14)}/>
+    <rect x="112" y="56" width="288" height="56" rx="20" fill="url(#sv)" ${S()}/><rect x="112" y="400" width="288" height="56" rx="20" fill="url(#sv)" ${S()}/>${hi('M182 136 Q196 200 236 236', 14)}`,
+  scissors: () => `<defs>${G}</defs><g transform="rotate(-40 256 256)"><path d="M232 280 L210 40 Q246 60 262 250Z" fill="url(#sv)" ${S(20)}/><path d="M280 280 L302 40 Q266 60 250 250Z" fill="url(#sv)" ${S(20)}/>
+    <path d="M232 270 L190 360 M280 270 L322 360" ${S(52)}/><path d="M232 270 L190 360 M280 270 L322 360" stroke="url(#pk)" stroke-width="22" stroke-linecap="round"/>
+    <ellipse cx="176" cy="404" rx="62" ry="54" fill="none" ${S(64)}/><ellipse cx="176" cy="404" rx="62" ry="54" fill="none" stroke="url(#pk)" stroke-width="30"/><ellipse cx="336" cy="404" rx="62" ry="54" fill="none" ${S(64)}/><ellipse cx="336" cy="404" rx="62" ry="54" fill="none" stroke="url(#pk)" stroke-width="30"/>
+    <circle cx="256" cy="262" r="20" fill="${C.bk}" stroke="#fff" stroke-width="6"/></g>`,
+  door: () => `<defs>${G}</defs><path d="M92 470 V180 C 92 70, 420 70, 420 180 V470Z" fill="${C.bk}" ${S()}/><path d="M132 470 V190 C 132 106, 380 106, 380 190 V470Z" fill="url(#pk)" ${S(18)}/>
+    <path d="M176 230 C 176 170, 336 170, 336 230 V300 H176Z" fill="${C.hpL}" ${S(14)}/><rect x="176" y="330" width="160" height="96" rx="12" fill="${C.hpL}" ${S(14)}/><circle cx="338" cy="320" r="20" fill="#ffd84d" ${S(12)}/><rect x="60" y="452" width="392" height="30" rx="12" fill="url(#sv)" ${S(18)}/>${hi('M162 220 Q168 160 210 140', 14)}`,
+  ruler: () => { let t = ''; for (let i = 0; i < 9; i++) t += `<path d="M${112 + i * 36} 214 V${i % 2 ? 252 : 274}" stroke="${C.ln}" stroke-width="12" stroke-linecap="round"/>`;
+    return `<defs>${G}</defs><g transform="rotate(-35 256 256)"><rect x="70" y="200" width="372" height="126" rx="18" fill="url(#pk)" ${S()}/>${t}<path d="M96 300 H416" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".7"/></g>`; },
+  hair: () => `<defs>${G}</defs><path d="M332 300 L300 440 Q296 466 270 466 H246 Q222 466 226 440 L250 300Z" fill="${C.bk}" ${S()}/>
+    <path d="M70 230 C 70 140, 140 104, 230 104 H330 C 430 104, 470 170, 470 230 C 470 290, 430 350, 330 350 H230 C 140 350, 70 320, 70 230Z" fill="url(#pk)" ${S()}/><circle cx="364" cy="228" r="74" fill="url(#sv)" ${S(20)}/><circle cx="364" cy="228" r="30" fill="${C.bk}"/>
+    <path d="M58 180 Q30 196 20 170 M54 236 H6 M58 292 Q30 276 20 302" stroke="${C.hpL}" stroke-width="22" stroke-linecap="round" fill="none"/>${hi('M120 170 Q150 140 200 136', 16)}`,
+  sleep: () => face(`<path d="M166 300 Q196 322 226 300 M286 300 Q316 322 346 300" stroke="${C.bk}" stroke-width="16" stroke-linecap="round" fill="none"/>`, `<ellipse cx="256" cy="384" rx="18" ry="14" fill="#c4486a"/>`)
+    + `<path d="M356 40 H452 L364 136 H460" fill="none" stroke="${C.ln}" stroke-width="44" stroke-linejoin="round" stroke-linecap="round"/><path d="M356 40 H452 L364 136 H460" fill="none" stroke="${C.hpL}" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>`,
+  no: () => `<circle cx="256" cy="256" r="186" fill="#fff" stroke="${C.ln}" stroke-width="96"/><circle cx="256" cy="256" r="186" fill="none" stroke="#ff3b5c" stroke-width="56"/><path d="M128 128 L384 384" stroke="${C.ln}" stroke-width="96"/><path d="M128 128 L384 384" stroke="#ff3b5c" stroke-width="56"/>`,
 };
-(async () => {
+if (require.main === module) (async () => {
   const [OUT, ...only] = process.argv.slice(2);
   for (const [name, fn] of Object.entries(D)) {
     if (only.length && !only.includes(name)) continue;

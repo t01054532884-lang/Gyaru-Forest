@@ -104,3 +104,21 @@ heart · sparkle · ribbon · star · flower · lipstick · bear · crown · str
 - `public/icons/emoji-map.json`에 더한 줄: 🌼 daisy · 🌿 mint · 🌹 rose · 🪻 lavender · 🌵 aloe · 🍒 cherry · 🌻 sunflower · 🍵 greentea · 🌱 e-sprout
   - 🌸은 이미 e-flower라 그대로, 💜(라벤더)·💙(수국)은 토스 등 다른 곳에도 쓰여서 표에 안 넣음 → 가든 화면은 `itemIcon(id)`로 그림을 찾게 해야 함
 - **코드 쪽 할 일 (그림 세션은 안 고침)**: `src/icons.js` NAMES 목록에 새 이름 20개 등록, `gardenUI.js` `cIc`가 딸기·복숭아만 그림을 쓰는 조건 풀기
+
+## ⑥ 12/23 e-* 14개 (관리자팀 7 + 1팀 우선)
+| 이모지 | 그림 |
+|---|---|
+| 🤍 | e-heart-empty (속 빈 하트, ui-heart와 16px에서 켜짐/꺼짐 구분) |
+| 🖤 | e-heart-black |
+| 💔 | e-heart-broken |
+| 🥇🥈🥉 | e-medal-1 · 2 · 3 (금·은·동 + 숫자) |
+| 🔓 | e-unlock |
+| ⏳⌛ | e-hourglass |
+| ✂ | e-scissors |
+| 🚪 | e-door |
+| 📏📐 | e-ruler |
+| 💇 | e-hair (헤어드라이어) |
+| 😴💤 | e-sleep |
+| 🚫📵 | e-no |
+- 👢🐆🚨🪑는 이미 표에 있어서(e-boots, e-leopard, e-warning, chair_heart) 새로 안 그림
+- 시트 sheets/e-icons-1223.png (맨 위 ui-heart와 나란히)
