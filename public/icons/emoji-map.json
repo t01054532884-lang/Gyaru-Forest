@@ -195,7 +195,8 @@
   "😝": "/icons/e-face-wink.webp",
   "😛": "/icons/e-face-wink.webp",
   "👏": "/icons/ui-hello.webp",
-  "🛋": "/room2d/props/sofa_heart.webp"
+  "🛋": "/room2d/props/sofa_heart.webp",
+  "🧵": "/room2d/props/rug_heart.webp"
  },
  "_keep": "뜻이 갈리는 것은 한 그림으로 묶지 않기: 🤍(찜 안 함) 💔(빼기·삭제) 🥇🥈🥉(순위) 🔓(해금) 색 하트 — 전용 그림이 오면 하나씩 (관리자팀 12/23)"
 }

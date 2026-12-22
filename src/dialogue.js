@@ -32,7 +32,7 @@ const LULU_CHAT = [
 // 🎀 루루 팬시숍 (가구·소품·벽 장식·바닥·벽지). 사고팔기는 서버 eco_buy/eco_sell 붙이면 열림
 const SHOP_KINDS = [['furniture', '🪑 가구'], ['prop', '🎁 작은 소품'], ['wall', '🖼️ 벽 장식'], ['floor', '🧱 바닥'], ['wallpaper', '🧱 벽지']];
 // 🎀 루루 팬시숍 = 2D 방 소품 (그림 있는 것). 사기 = 서버 eco_buy 'room:<code>' (보유 수 +1) · 💗 찜 = 결제 없이 갖고 싶어요 (13번 3-2)
-const FANCY_KINDS = [['new', '✨ 신상 갸루 라인'], ['floor', '🪑 가구'], ['rug', '🧶 러그'], ['wall', '🖼️ 벽 장식'], ['top', '🎁 위에 올리는 소품'], ['small', '👜 바닥 소품']];
+const FANCY_KINDS = [['new', '✨ 신상 갸루 라인'], ['floor', '🪑 가구'], ['rug', '🧵 러그'], ['wall', '🖼️ 벽 장식'], ['top', '🎁 위에 올리는 소품'], ['small', '👜 바닥 소품']];
 function fancyShop(npc, game, msg) {
   game.ui.dialog(npc.def.name, msg || `뭐 볼래? 💖 (지금 ${game.state.coins}💰)\n산 건 [🎀 꾸미기]에서 바로 놓을 수 있어!`, [
     ...FANCY_KINDS.map(([k, n]) => ({ label: n, fn: () => fancyList(npc, game, k) })),
