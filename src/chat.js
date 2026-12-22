@@ -101,7 +101,9 @@ export class ChatBox {
       this.count = list.length + 1;
       this.setStatus();
     });
-    net.on('system', (t) => this.push('map', esc(t), 'sys'));
+    // 들어옴·나감 줄(online.js '닉 님이 …')은 닉네임만 data-raw (1팀 12/23)
+    const sysHtml = (t) => { const m = /^(.+) 님이 (들어왔어요|나갔어요)$/.exec(String(t)); return m ? `${raw(m[1])} 님이 ${m[2]}` : esc(t); };
+    net.on('system', (t) => this.push('map', sysHtml(t), 'sys'));
     net.on('chat', (m) => this.push('map', `<b>${raw(m.nick)}</b> ${raw(m.text)}`, m.uid === net.me ? 'me' : ''));
     net.on('global', (m) => {
       const html = `📢 <b>${raw(m.nick)}</b>${m.map && MAP_INFO[m.map] ? `<small>${MAP_INFO[m.map].emoji}</small>` : ''} ${raw(m.text)}`;
