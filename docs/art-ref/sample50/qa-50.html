@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>qa-50</title></head>
+<body><div id="log">ready</div>
+<script type="module">
+// 기획 50 견본 — 아직 등록 전인 새 가방을 '같은 칸 기존 가방(chain_bag) 자리'에 끼워 진짜 renderDoll 로 그림
+// dev 서버에서 /docs/art-ref/sample50/qa-50.html → 콘솔 await cmp() / await grid() 가 dataURL
+import { renderDoll, imgCache } from '/src/paperdoll.js';
+import { SKIN, HAIR_STYLES } from '/src/avatar.js';
+const NEW = { id: 'enamel_mini_shoulder', host: 'chain_bag', base: '/docs/art-ref/sample50/doll/hand-enamel_mini_shoulder' };
+const load = (src) => new Promise((r) => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+const keys = ['mask', 'skin', 'fixed', 'erase', 'back_mask', 'back_fixed'];
+const orig = {};
+function seed(on) {
+  for (const k of keys) { const key = `/doll/hand-${NEW.host}_${k}.png`; if (!(key in orig)) orig[key] = imgCache.get(key); imgCache.delete(key);
+    imgCache.set(key, on ? load(`${NEW.base}_${k}.png?v=${Date.now()}`) : load(`${key}?v=o`)); }
+}
+const look = (skin, hair, hs, hand) => ({ skin, hair, hairStyle: hs, top: { id: 'tee', color: '#ffffff' }, bottom: { id: 'skirt', color: '#1c1018' }, shoes: { id: 'chunky_sneaker', color: '#ffffff' }, hand });
+async function doll(o, dir, isNew) { seed(isNew); const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1536; await renderDoll(cv, o, { size: 'big', dir }); return cv; }
+window.cmp = async () => {
+  const cells = [['chain_bag', '#ffffff', 0, '기존 체인백'], ['mini_bag_heart', '#ff3d9a', 0, '기존 하트 미니백'], ['fur_bag', '#ffffff', 0, '기존 퍼백'],
+    ['chain_bag', '#1c1018', 1, '새 에나멜 · 검정'], ['chain_bag', '#ff3d9a', 1, '새 에나멜 · 핫핑크'], ['chain_bag', '#ffffff', 1, '새 에나멜 · 흰']];
+  const cw = 240, ch = 360, zoom = 240, c = document.createElement('canvas'); c.width = cw * 6; c.height = 40 + (ch + zoom + 30) * 2;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#222'; g.font = 'bold 22px sans-serif';
+  g.fillText('에나멜 미니 숄더백 견본 vs 기존 가방 — 진짜 renderDoll (위: 앞 · 아래: 뒤, 각 아래 칸 = 가방 확대)', 10, 28);
+  for (const [row, dir] of [[0, 'front'], [1, 'back']]) for (let i = 0; i < 6; i++) {
+    const [id, col, isNew, name] = cells[i]; const cv = await doll(look('#ffe6d8', '#2b2230', 'twin', { id, color: col }), dir, !!isNew);
+    const y = 40 + row * (ch + zoom + 30); g.drawImage(cv, i * cw, y, cw, ch);
+    g.drawImage(cv, 300, 640, 480, 480, i * cw, y + ch, zoom, zoom); g.fillStyle = isNew ? '#c0136a' : '#555'; g.font = 'bold 15px sans-serif'; g.fillText(name, i * cw + 6, y + ch + zoom + 20);
+  }
+  seed(false); return c.toDataURL('image/jpeg', 0.9);
+};
+window.grid = async (col = '#1c1018') => {
+  const hairs = Object.keys(HAIR_STYLES), skins = SKIN, cw = 160, ch = 240, lab = 20, cols = ['#f2d27a', '#2a1a14', '#e85aa0', '#c8c8d0', '#8a5533'];
+  const c = document.createElement('canvas'); c.width = cw * hairs.length; c.height = 40 + (ch + lab) * skins.length; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#222'; g.font = 'bold 22px sans-serif'; g.fillText(`에나멜 미니 숄더 (${col}) — 헤어 ${hairs.length} × 피부 ${skins.length} · 진짜 renderDoll`, 10, 28);
+  for (let si = 0; si < skins.length; si++) for (let hi = 0; hi < hairs.length; hi++) {
+    const cv = await doll(look(skins[si], cols[(hi + si) % 5], hairs[hi], { id: 'chain_bag', color: col }), 'front', true);
+    const y = 40 + si * (ch + lab); g.drawImage(cv, hi * cw, y, cw, ch); g.fillStyle = '#555'; g.font = '12px sans-serif'; g.fillText(`${hairs[hi]} · 피부${si + 1}`, hi * cw + 4, y + ch + 14);
+  }
+  seed(false); return c.toDataURL('image/jpeg', 0.85);
+};
+window.send = async (name, url) => (await fetch('http://127.0.0.1:5299/' + name, { method: 'POST', body: url })).text();
+document.getElementById('log').textContent = 'loaded';
+</script></body></html>
