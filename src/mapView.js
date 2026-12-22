@@ -16,6 +16,41 @@ const SHOP_ICON = { '💄': 'makeup', '👗': 'wear', '🎀': 'fancy', '💉': '
 export const ICON_BG = '#2b1d27', ICON_SEL = '#ff4fa0';
 export const hasShopIcon = (e) => !!SHOP_ICON[e]; // 스티커가 있는 장소 (그림 오기 전엔 빈 원만)
 const FACE_MAX = 14;
+// 🗺️ 큰 지도 바탕 그림 (관리자팀 12/23) — 그림 세션 public/map/bg-*.webp (1024, 가이드 docs/art-ref/dev2-notes/map-bg)
+//  그림 범위 = 가게 아이콘을 다 담는 정사각형 + 여백 7칸 (큰 지도 화면과 같음). 그림이 없거나 늦으면 지금 네모 지도(mini.draw)만
+const MAP_BG = { plaza: '/map/bg-village.webp', camp: '/map/bg-camp.webp' };
+export function iconBox(map) {
+  const ic = map?.mini?.icons || [];
+  if (ic.length <= 2) return null;
+  const xs = ic.map((i) => i[0]), zs = ic.map((i) => i[1]), pad = 7;
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const h = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + pad;
+  return { x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h };
+}
+const bgImgs = {}; // id → Image(불러오는 중·다 됨) | null(없음)
+function bgOf(map, redraw) {
+  const src = MAP_BG[map?.id];
+  if (!src) return null;
+  let im = bgImgs[map.id];
+  if (im === undefined) {
+    im = bgImgs[map.id] = new Image();
+    im.decoding = 'async';
+    im.onload = () => redraw?.();
+    im.onerror = () => (bgImgs[map.id] = null);
+    im.src = src;
+  } else if (im && !im.complete) im.addEventListener('load', () => redraw?.(), { once: true });
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+// 바탕: 네모 지도를 먼저 깔고(그림 밖 바다·숲까지), 그림이 있으면 그 범위에 덮음 — 큰 지도·미니맵 같이 씀
+export function drawMapBg(ctx, map, P, sc, redraw) {
+  map.mini.draw(ctx, P, sc);
+  const im = bgOf(map, redraw), b = im && iconBox(map);
+  if (!b) return false;
+  const [x, y] = P(b.x0, b.z0), [x2, y2] = P(b.x1, b.z1);
+  ctx.drawImage(im, x, y, x2 - x, y2 - y);
+  return true;
+}
+export const MAP_FONT = '"Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; // 게임 글꼴 (관리자팀 12/23)
 const faceImgs = new Map(); // 코디 JSON → Image | null(그리는 중)
 function faceOf(look, redraw) {
   if (!look) return null;
@@ -96,15 +131,7 @@ export class MapView {
     this.me = me;
     this.sel = null;
     // 가게 아이콘이 있는 데만 크게 (미니맵 전체 범위는 바다까지라 너무 작음)
-    const ic = map.mini.icons || [];
-    const mm = ic.length > 2
-      ? (() => {
-          const xs = ic.map((i) => i[0]), zs = ic.map((i) => i[1]), pad = 7;
-          const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-          const h = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + pad;
-          return { x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h };
-        })()
-      : map.mini;
+    const mm = iconBox(map) || map.mini;
     const w = mm.x1 - mm.x0, d = mm.z1 - mm.z0;
     const sc = (this.sc = SIZE / Math.max(w, d));
     const ox = (SIZE - w * sc) / 2, oz = (SIZE - d * sc) / 2;
@@ -133,6 +160,7 @@ export class MapView {
       }
     };
     this.draw();
+    document.fonts?.load?.(`bold 15px ${MAP_FONT}`).then(() => this.el && this.draw(), () => {});
     this.timer = setInterval(() => this.draw(), 500); // 사람들이 움직이니까 0.5초마다
   }
 
@@ -175,12 +203,12 @@ export class MapView {
     const ctx = this.cv.getContext('2d');
     const P = this.P;
     ctx.clearRect(0, 0, SIZE, SIZE);
-    this.map.mini.draw(ctx, P, this.sc);
+    drawMapBg(ctx, this.map, P, this.sc, () => this.el && this.draw());
     // 좁은 폰에선 캔버스가 줄어 글자가 8~9px로 보임 → 화면에서 12px 이상 되게 키움 (토스 검토 20261217-17)
     const k = SIZE / Math.max(1, this.cv.clientWidth || SIZE), narrow = k > 1.25;
     const label = (t, x, y, size = 15, color = '#7a2a55') => {
       size = Math.max(size, Math.ceil(11 * k));
-      ctx.font = `bold ${size}px sans-serif`;
+      ctx.font = `bold ${size}px ${MAP_FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.lineWidth = 4;
@@ -195,7 +223,7 @@ export class MapView {
     const shopLabel = (t, px, py) => {
       const size = Math.max(15, Math.ceil(12.5 * k));
       for (const sz of [size, Math.ceil(11 * k)]) {
-        ctx.font = `bold ${sz}px sans-serif`;
+        ctx.font = `bold ${sz}px ${MAP_FONT}`;
         const w = ctx.measureText(t).width + 6, x = Math.min(SIZE - w / 2 - 2, Math.max(w / 2 + 2, px));
         for (const y of [py + 22, py - 22 - sz]) {
           const r = { x: x - w / 2, y, w, h: sz + 2 };
