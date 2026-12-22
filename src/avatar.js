@@ -176,8 +176,8 @@ export const hasColorPickOld = (c) => !!c && !c.color && !c.fixedColor && !c.eve
 export const hasColorPick = (c) => !!c && !!CLOTH_COLOR_TABLE[Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)];
 // 상품 기본 색: 색 표 첫 색 → 제 색 → 무늬·이벤트 옷은 흰색(색 안 입힘)
 export const shopColor = (c, id = Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)) => CLOTH_COLOR_TABLE[id]?.[0] || c?.color || (c?.fixedColor || c?.event ? '#ffffff' : '#ff7fbf');
-const ACC50_WAIT = true; // 💍 기획 50 액세서리 4개 — 그림 906a48c · 그림 연결 3팀 · 값은 제작자 확인 전 → 상점에서 숨김 (관리자팀 12/22). 순서: schema-70 적용 → false 로 바꾼 앱 배포
-const BAG50_WAIT = true; // 👜 기획 50 가방 4개 — 그림 연결 3팀 9899ce1 · 값은 제작자 확인 전 → 상점에서 숨김 (관리자팀 12/22). 확정되면 false + schema-70 적용
+const ACC50_WAIT = false; // 💍 기획 50 액세서리 5개 — 그림 906a48c·75f487b · 그림 연결 3팀 · 값 12/23 확정 · schema-70 적용(관리자팀) 뒤 진열
+const BAG50_WAIT = false; // 👜 기획 50 가방 4개 — 그림 연결 3팀 9899ce1 · 값 12/23 확정 · schema-70 적용(관리자팀) 뒤 진열
 const FUR49_WAIT = false; // 🐾 49번 겨울 퍼 상점 진열 — 3팀 D5 통과(c887bac) · 관리자팀 확인 12/18 → 진열
 export const CLOTHES = {
   tee: { kind: 'top', name: '기본 티셔츠', price: 0, icon: '👕' },
@@ -278,12 +278,12 @@ export const CLOTHES = {
   leopard_trapper: { kind: 'acc', name: '호피 퍼 헌팅캡', price: 140, icon: '🧢', fixedColor: true, gxRow: true, hidden: FUR49_WAIT },
   fur_bolero: { kind: 'top', name: '퍼 볼레로', price: 170, icon: '🧥', gxRow: true, hidden: FUR49_WAIT },
   fur_clutch: { kind: 'hand', name: '퍼 클러치', price: 140, icon: '👛', gxRow: true, hidden: FUR49_WAIT },
-  // 👜 기획 50 9-1 가방 4개 (그림 a4a6d70 · paperdoll 3팀 9899ce1) — price = schema-70 제안값(제작자 확정 전) · ⏳ BAG50_WAIT 동안 상점·코디 추천에 안 보임
+  // 👜 기획 50 9-1 가방 4개 (그림 a4a6d70 · paperdoll 3팀 9899ce1) — price = schema-70 (12/23 확정)
   enamel_mini_shoulder: { kind: 'hand', name: '에나멜 미니 숄더', price: 160, icon: '👜', hidden: BAG50_WAIT },
   zebra_bowling: { kind: 'hand', name: '지브라 볼링백', price: 180, icon: '👜', hidden: BAG50_WAIT },
   stud_box: { kind: 'hand', name: '스터드 박스백', price: 200, icon: '👜', hidden: BAG50_WAIT },
   phone_pouch: { kind: 'hand', name: '하트 참 폰 파우치', price: 120, icon: '📱', hidden: BAG50_WAIT },
-  // 💍 기획 50 9-1 액세서리 5개 (그림 906a48c · 호피 겹 리본 75f487b) — price = schema-70 제안값 · ⏳ ACC50_WAIT 동안 숨김
+  // 💍 기획 50 9-1 액세서리 5개 (그림 906a48c · 호피 겹 리본 75f487b) — price = schema-70 (12/23 확정)
   star_hoop: { kind: 'neck', name: '큰 별 링 귀걸이', price: 100, icon: '⭐', ear: true, hidden: ACC50_WAIT },
   cross_layer: { kind: 'neck', name: '십자 참 겹 목걸이', price: 120, icon: '✝️', hidden: ACC50_WAIT },
   star_clip: { kind: 'acc', name: '큰 별 집게핀', price: 80, icon: '⭐', hidden: ACC50_WAIT },
