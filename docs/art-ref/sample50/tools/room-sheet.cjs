@@ -7,7 +7,7 @@ const O = [511, 525], L = [-50.3, 27.45], R = [50.3, 27.45], P = (a, b) => [O[0]
 const label = (t, w, col = '#222') => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="26"><text x="6" y="19" font-family="Malgun Gothic" font-size="16" font-weight="bold" fill="${col}">${t}</text></svg>`);
 (async () => {
   // ① 나란히 (할리우드 화장대 바로 옆)
-  const list = [['vanity_hollywood', '기존 할리우드 조명 화장대 (코인 600)'], [NV, '새 라인스톤 3면 거울 화장대'], ['wx_vanity_gold', '참고: 책상 바탕 그림(골드)']];
+  const list = [['wx_vanity_gold', '기존 골드 화장대'], ['vanity_hollywood', '기존 할리우드 (코인 600)'], ['neon_vanity', '기존 네온 화장대'], [NV, '새 라인스톤 3면 거울 화장대']];
   const c = []; let x = 0;
   for (const [f, t] of list) { const file = f.includes('/') || f.includes('\\') ? f : path.join(PD, f + '.webp'); const im = await sharp(file).png().toBuffer(); const m = await sharp(im).metadata();
     c.push({ input: label(t, 360, f === NV ? '#c0136a' : '#222'), left: x, top: 0 }, { input: im, left: x + Math.round((360 - m.width) / 2), top: 30 + 490 - m.height }); x += 360; }
@@ -22,7 +22,7 @@ const label = (t, w, col = '#222') => Buffer.from(`<svg xmlns="http://www.w3.org
     const [cw, cd] = flip ? [d, w] : [w, d], [gx, gz] = flip ? [0, 2] : [2, 0], v = P(gz + cd, gx + cw), ax = flip ? pw * cw / (cw + cd) : pw * cd / (cw + cd);
     const out = await sharp(SHELL).composite([{ input: im, left: Math.round(v[0] - ax), top: Math.round(v[1] - ph) }]).png().toBuffer();
     return sharp(out).extract({ left: 130, top: 230, width: 760, height: 614 }).resize(360, 291).png().toBuffer(); };
-  const cells = [[path.join(PD, 'vanity_hollywood.webp'), false, '기존 할리우드 화장대'], [NV, false, '새 화장대 · 앞'], [NV, true, '새 화장대 · 뒤집기']];
+  const cells = [[path.join(PD, 'wx_vanity_gold.webp'), false, '기존 골드 화장대'], [path.join(PD, 'vanity_hollywood.webp'), false, '기존 할리우드 화장대'], [NV, false, '새 화장대 · 앞'], [NV, true, '새 화장대 · 뒤집기']];
   const c2 = []; x = 0;
   for (const [f, fl, t] of cells) { c2.push({ input: label(t, 360, f === NV ? '#c0136a' : '#222'), left: x, top: 0 }, { input: await room(f, fl), left: x, top: 28 }); x += 360; }
   await sharp({ create: { width: x, height: 320, channels: 4, background: '#e9e6ea' } }).composite(c2).png().toFile(OUT + '-in-room.png');
