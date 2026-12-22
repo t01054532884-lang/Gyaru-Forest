@@ -173,8 +173,10 @@ function drawWarm(ctx, rect, t) {
   ctx.fill();
   ctx.restore();
 }
-// 🧸 뽑힌 곰인형 = 방 소품 곰 그림 (이모지 대신, 제작자 12/23) — 그림 세션 전용 그림이 오면 파일만 바꾸면 됨
-const PRIZE = Object.assign(new Image(), { src: '/room2d/props/plush_bobo.webp' });
+// 🧸 뽑힌 곰인형 = 그림 세션 크레인 곰 (359ef09, 이모지 대신 — 제작자 12/23)
+const PRIZE = Object.assign(new Image(), { src: '/icons/e-crane-bear.webp' });
+// 🎵 턴테이블 음표 그림 (♪ = e-note, ♫ = e-notes)
+const NOTES = ['/icons/e-note.webp', '/icons/e-notes.webp'].map((src) => Object.assign(new Image(), { src }));
 function drawClaw(ctx, rect, c, t) {
   const k = (t - c.t0) / CLAW_MS;
   if (k >= 1) return false;
@@ -207,14 +209,15 @@ function drawClaw(ctx, rect, c, t) {
 }
 function drawNotes(ctx, rect, t) {
   const [x, y, w] = rect;
+  const s = w * 0.26;
   ctx.save();
-  ctx.font = `${Math.round(w * 0.22)}px sans-serif`;
-  ctx.textAlign = 'center';
   for (let i = 0; i < 3; i++) {
+    const im = NOTES[i % 2];
+    if (!im.complete || !im.naturalWidth) continue;
     const k = ((t / 1800 + i / 3) % 1);
     ctx.globalAlpha = 1 - k;
-    ctx.fillStyle = ['#ff4fa0', '#b58cff', '#ff9a3c'][i];
-    ctx.fillText(i % 2 ? '♫' : '♪', x + w * (0.35 + 0.3 * Math.sin(k * 6 + i)), y - k * w * 0.9);
+    const nx = x + w * (0.35 + 0.3 * Math.sin(k * 6 + i)), ny = y - k * w * 0.9;
+    ctx.drawImage(im, nx - s / 2, ny - s, s, s);
   }
   ctx.restore();
 }
