@@ -7,7 +7,8 @@ const NAMES = new Set(
     'map-icon-camp-bbq map-icon-camp-fire map-icon-camp-fishing map-icon-camp-hammock map-icon-camp-onsen map-icon-camp-shop map-icon-camp-tent ' +
     'item-apple item-carrot item-corn item-paprika item-peach item-potato item-strawberry item-tulip ' +
     'item-apple-shiny item-carrot-shiny item-corn-shiny item-paprika-shiny item-peach-shiny item-potato-shiny item-strawberry-shiny item-tulip-shiny ' +
-    'item-hibiscus item-hibiscus-shiny item-neon_rose item-neon_rose-shiny ' + // 🌺💗 가든 테마 전용 꽃 (38번, 12/15)
+    'item-hibiscus item-hibiscus-shiny item-neon_rose item-neon_rose-shiny ' +
+    'item-daisy item-daisy-shiny item-mint item-mint-shiny item-rose item-rose-shiny item-lavender item-lavender-shiny item-aloe item-aloe-shiny item-sakura item-sakura-shiny item-cherry item-cherry-shiny item-sunflower item-sunflower-shiny item-greentea item-greentea-shiny item-hydrangea item-hydrangea-shiny ' + // 🌼 가든 작물 10종 (그림 세션 8d7aec0, 12/23) // 🌺💗 가든 테마 전용 꽃 (38번, 12/15)
     'item-fish item-egg item-egg_big item-marshmallow item-sausage item-star_piece item-burnt ' +
     'item-bbq-apple item-bbq-carrot item-bbq-corn item-bbq-egg item-bbq-fish item-bbq-marsh item-bbq-peach item-bbq-platter item-bbq-potato item-bbq-sausage item-bbq-skewer item-bbq-smore item-bbq-strawberry ' +
     'ui-home ui-village ui-story ui-phone ui-bag ui-closet ui-settings ui-friends ui-map ui-move ui-walk ui-neighbors ui-news ui-monthroom ui-photo ui-garden ' +

@@ -5,7 +5,7 @@
 // - 화분 상태: 빈 화분 → 씨앗 → 새싹 → 자란 잎 → 꽃 핌 · 물 필요(물 안 준 자라는 중) = 시든 색 + 💧 말풍선
 // - 격자는 위 줄·아래 버튼·열린 시트를 뺀 빈 곳에 꽉 차게 (시트가 화분을 안 가림)
 // 🖼️ 그림: 관리자팀 711ced3 (public/garden/*.webp, 원본 docs/art-ref/garden-art/out) — 목록·규칙 docs/art-ref/dev1-notes/dev1-garden-art-spec.md
-//    화분 6장은 같은 배율·바닥 가운데 (128,236) · 꽃 핌은 공통 히비스커스 + 작물 아이콘 뱃지 · 💧 말풍선은 아직 이모지
+//    화분 6장은 같은 배율·바닥 가운데 (128,236) · 꽃 핌은 공통 히비스커스 + 작물 아이콘 뱃지 · 💧·✨ = e-drop·e-sparkle 그림 (12/23)
 import { GARDEN_CROPS, GARDEN_RULES as R } from './garden.js';
 import { itemIcon } from './icons.js';
 import { cssPinch } from './pinchZoom.js'; // 두 손가락 확대·축소 (기획 47번 · 1팀)
@@ -157,7 +157,7 @@ export class Garden2D {
       const sh = signH * 1.1, sw = (sh * art.sign.width) / art.sign.height;
       ctx.drawImage(art.sign, a.x + a.w / 2 - sw / 2, a.y + signH * 0.55 - sh / 2, sw, sh);
     } else this.neon('가든', a.x + a.w / 2, a.y + signH * 0.55, signH * 0.72);
-    this.counter(`🌱 ${slots}/${MAX}`, a.x + a.w - 4, a.y + signH * 0.55, Math.max(13, signH * 0.36));
+    this.counter(`${slots}/${MAX}`, a.x + a.w - 4, a.y + signH * 0.55, Math.max(13, signH * 0.36), '/icons/e-sprout.webp'); // 🌱 → 새싹 그림 (관리자팀 12/23)
     // 칸 크기
     const gy = a.y + signH + 4, gh = a.h - signH - 4;
     const cell = Math.min(a.w / cols, gh / rows);
@@ -182,7 +182,7 @@ export class Garden2D {
         // 자물쇠 타일 그림이 늦게 오면 잠깐 빈 칸 (이모지 대신)
         ctx.restore();
         if (isNext) {
-          labels.push([`+${next - slots}칸 ${R.expand[lv]}💰`, cx, y + cell * 0.98, cell, '#ffe6f2']);
+          labels.push([`+${next - slots}칸 ${R.expand[lv]}`, cx, y + cell * 0.98, cell, '#ffe6f2', '/ui/ui-coin.png']); // 💰 → 코인 그림
           this.hits.push({ x, y, w: cell, h: cell, kind: 'expand' });
         } else this.hits.push({ x, y, w: cell, h: cell, kind: 'far' });
         continue;
@@ -221,8 +221,8 @@ export class Garden2D {
       }
       // 무슨 작물인지 (꽃 핌 그림이 공통이라) — 오른쪽 위 작물 아이콘
       this.crop(p.crop, p.shiny && stage === 3, x + cell * 0.83, y + cell * 0.17, cell * 0.22);
-      if (stage === 3) this.emoji('✨', x + cell * 0.2, y + cell * 0.22 + Math.sin(t * 5 + i) * 3, cell * 0.2);
-      else if (thirsty) this.emoji('💧', x + cell * 0.2, y + cell * 0.2 + Math.sin(t * 3 + i) * 2, cell * 0.2);
+      if (stage === 3) this.icon('/icons/e-sparkle.webp', x + cell * 0.2, y + cell * 0.22 + Math.sin(t * 5 + i) * 3, cell * 0.24); // ✨ → 그림
+      else if (thirsty) this.icon('/icons/e-drop.webp', x + cell * 0.2, y + cell * 0.2 + Math.sin(t * 3 + i) * 2, cell * 0.24); // 💧 → 그림
       labels.push([rem > 0 ? fmtShort(rem) : '다 폈다!', cx, y + cell * 0.98, cell, rem > 0 ? '#ffffff' : '#ffe36b']);
     }
     for (const l of labels) this.label(...l);
@@ -244,10 +244,11 @@ export class Garden2D {
     c.restore();
   }
 
-  counter(text, x, y, size) {
+  counter(text, x, y, size, ic) {
     const c = this.ctx;
     c.save();
-    c.font = `bold ${size}px sans-serif`;
+    c.font = `bold ${size}px "Jua", sans-serif`;
+    if (ic) this.icon(ic, x - c.measureText(text).width - size * 0.75, y, size * 1.3); // 글자 왼쪽 그림
     c.textAlign = 'right';
     c.textBaseline = 'middle';
     c.lineWidth = 4;
@@ -296,10 +297,17 @@ export class Garden2D {
     this.emoji(GARDEN_CROPS[id]?.icon || '🌼', x, y, size);
   }
 
-  label(text, x, y, cell, color) {
+  label(text, x, y, cell, color, ic) {
     const c = this.ctx;
     c.save();
-    c.font = `bold ${Math.max(10, Math.min(15, cell * 0.15))}px sans-serif`;
+    const fs = Math.max(10, Math.min(15, cell * 0.15));
+    c.font = `bold ${fs}px "Jua", sans-serif`;
+    if (ic) {
+      // 글자 + 오른쪽 그림(코인) — 둘을 합쳐 가운데
+      const w = c.measureText(text).width, s = fs * 1.25;
+      this.icon(ic, x + w / 2 + s * 0.15, y - fs * 0.55, s);
+      x -= s * 0.5;
+    }
     c.textAlign = 'center';
     c.textBaseline = 'bottom';
     c.lineWidth = 4;

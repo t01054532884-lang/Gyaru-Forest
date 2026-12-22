@@ -12,8 +12,8 @@ import { Garden2D, gardenArt, setGardenTheme, GARDEN_THEME_DIR } from './garden2
 import { startTrial, endTrial, trialActive } from './trial.js';
 import { RUBY_SHOWN } from './platform.js';
 import { setRuby } from './ruby.js'; // 🌷 화분은 2D 아이소 화면에 (12/14, 3D 베란다 대신)
-// 🖼️ 그림 아이콘이 있는 작물(딸기·복숭아, 14번 아이콘)은 그림, 나머지는 이모지 — 반짝이는 -shiny 그림
-const cIc = (id, shiny = false) => { const c = GARDEN_CROPS[id]; if (!c) return ''; const n = id === 'strawberry' || id === 'peach' ? itemIcon(id, shiny) : null; return n ? gi(n, c.icon) : c.icon; };
+// 🖼️ 작물은 모두 그림 아이콘(item-<id>, 반짝이는 -shiny) — 그림이 없는 작물만 이모지 (관리자팀 12/23)
+const cIc = (id, shiny = false) => { const c = GARDEN_CROPS[id]; if (!c) return ''; const n = itemIcon(id, shiny); return n ? gi(n, c.icon) : c.icon; };
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (ms) => {
