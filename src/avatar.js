@@ -482,12 +482,12 @@ export function buildAvatar(g, outfit) {
     head.add(r);
     for (const s of [-1, 1]) add(new THREE.ConeGeometry(0.075, 0.15, 4), '#ff4fa0', 0.075 * s, 0, 0, r).rotation.z = (Math.PI / 2) * s;
     add(new THREE.SphereGeometry(0.038, 8, 6), '#ff7fbf', 0, 0, 0, r);
-  } else if (acc === 'sunglasses') {
+  } else if (acc === 'sunglasses' || acc === 'sunglasses_pink') { // 3D(예전 화면) · 기획 50 핑크 렌즈 = 렌즈만 핑크
     const gl = new THREE.Group();
     gl.position.set(0, 0.25, 0.13);
     gl.rotation.x = -0.75;
     head.add(gl);
-    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.12, 0.075, 0.02), '#2b2230', 0.08 * s, 0, 0, gl);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.12, 0.075, 0.02), acc === 'sunglasses_pink' ? '#ff7fbf' : '#2b2230', 0.08 * s, 0, 0, gl);
     add(new THREE.BoxGeometry(0.05, 0.015, 0.015), '#ffd54a', 0, 0.02, 0, gl);
   } else if (acc === 'heart') {
     const h = new THREE.Mesh(heartGeometry(0.15, 0.08), mat('#ff3d7f'));
