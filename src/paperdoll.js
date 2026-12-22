@@ -89,12 +89,14 @@ const WEAR = {
   legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights', 'xmas_fur_warmer', 'fur_warmer', 'fur_warmer_lux'],
   hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack', 'gem_strap', 'fur_clutch',
     'enamel_mini_shoulder', 'zebra_bowling', 'stud_box', 'phone_pouch'], // 👜 기획 50 9-1 가방 4개 (그림 세션 a4a6d70 · SVG) — 뒤 = _back 그림(BACK45)
-  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin', 'heart', 'flower', 'gem_earring', 'tiara', 'ruby_tiara', 'sunglasses', 'xmas_star_band', 'xmas_ornament_ear', 'leopard_trapper'], // 퀘스트·만들기·옛 상점 7종 진짜 그림 (36번 12/15) — gem_strap 은 손 소품 자리라 hand
+  acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin', 'heart', 'flower', 'gem_earring', 'tiara', 'ruby_tiara', 'sunglasses', 'xmas_star_band', 'xmas_ornament_ear', 'leopard_trapper',
+    'star_clip', 'sunglasses_pink'], // ⭐ 기획 50 큰 별 집게핀 · 핑크 렌즈 선글라스 (그림 906a48c, 뒤 = _back 그림) // 퀘스트·만들기·옛 상점 7종 진짜 그림 (36번 12/15) — gem_strap 은 손 소품 자리라 hand
   belt: [], // 🔗 기획 49 새 칸 — 2차 그림(스터드·라인스톤 벨트)이 오면 id 를 넣음 (public/doll/belt-<id>_{mask,skin,fixed}.png)
-  neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf'],
+  neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf',
+    'star_hoop', 'cross_layer'], // ⭐ 기획 50 큰 별 링 귀걸이(ear) · 십자 참 겹 목걸이 (그림 906a48c) — 뒤는 안 그림(다른 목걸이와 같음)
 };
 // 색 고르기가 없는 소품(실제 색으로 그림): 흰·실버 부분이 mask 로 빠져도 염색하지 않음
-const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara', 'ruby_tiara', 'sunglasses', 'xmas_star_band', 'xmas_ornament_ear']); // 🖤 46번 별 머리띠·귀걸이 = 그림 색 그대로
+const ACC_TRUE = new Set(['heart', 'flower', 'gem_earring', 'gem_strap', 'tiara', 'ruby_tiara', 'sunglasses', 'sunglasses_pink', 'xmas_star_band', 'xmas_ornament_ear']); // 🖤 46번 별 머리띠·귀걸이 = 그림 색 그대로
 // 🔍 확대용 고해상도 앞머리 (기획 33 3차, server/tools/hair-zoom.mjs → face_zoom_<id>_{mask,fixed} 2048×3072)
 //   메이크업 확대 화면(renderDoll zoom)에서만, 지금 앞머리 위에 덮어 그림 (정수리·묶음은 지금 그림이 그대로 덮음)
 //   long 은 앞머리 모양(가운데 가르마)이 게임 그림(옆으로 넘김)과 달라 보류 — 다시 받으면 여기 넣기
@@ -118,7 +120,7 @@ const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_ski
 // 🎀 45번 뒷모습 소품 (12/15, server/tools/back45.mjs — 관리자팀 hf45 그림을 앞 자리에 맞춤): 머리 소품 15 + 목도리 3 + 신발 10(+레그워머·부츠·하트 통굽)
 const BACK45 = new Set(['bandana', 'big_ribbon', 'cat_ears', 'flower', 'fur_earmuff', 'hair_clips', 'headband_pearl', 'heart', 'knit_beanie', 'ruby_tiara', 'rudolph_band', 'santa_hat', 'snow_pin', 'tiara', 'tiara_heart',
   'check_scarf', 'fur_muffler', 'fur_scarf', 'buckle_boots', 'chunky_sneakers', 'clear_heels', 'fur_boots', 'fur_ugg', 'heart_heels', 'long_boots', 'maryjane_platform', 'ribbon_loafer', 'ugg_mini',
-  'xmas_star_band', 'sunglasses', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', 'leopard_trapper', 'fur_bolero', 'fur_warmer', ...WEAR.hand.filter((id) => !FLIP_BACK.has(id))]); // 🔁 FLIP_BACK(클러치)은 뒷모습 그림 없음 · 49 W3 헌팅캡·W4 볼레로 뒷모습 (05dbfff) · W1 퍼 레그워머 뒷모습 (b6b5689) // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
+  'xmas_star_band', 'sunglasses', 'sunglasses_pink', 'star_clip', 'gem_earring', 'xmas_ornament_ear', 'fishnet', 'xmas_fur_warmer', 'leg_warmer_knit', 'leopard_trapper', 'fur_bolero', 'fur_warmer', ...WEAR.hand.filter((id) => !FLIP_BACK.has(id))]); // 🔁 FLIP_BACK(클러치)은 뒷모습 그림 없음 · 49 W3 헌팅캡·W4 볼레로 뒷모습 (05dbfff) · W1 퍼 레그워머 뒷모습 (b6b5689) // + 12/18 3팀 핏 검수: 별 머리띠·선글라스·귀걸이 2·망사·퍼 워머·손 소품 10 (fit1218-back)
 // 맨살 없음 (신발 뒤는 뒷몸 흰 양말을 맨살로 바꿔 깜 — 아래 socksBare) · 레그워머 부츠는 뒤도 mask2(color2)
 const back45 = (k, id) => ({ mask: `/doll/${k}-${id}_back_mask.png`, fixed: `/doll/${k}-${id}_back_fixed.png`, skin: null, line: null, mask2: null, backArt: true });
 const R3E = (name) => ({ ...R3(name), erase: `/doll/${name}_erase.png` });

@@ -1,16 +1,22 @@
--- schema-70 (초안 · 개발 1팀 12/22 · ⚠️ 적용하지 마세요 — 값은 제작자 확인 전 '제안'): 👜 기획 50 9-1 가방 4개 (코인 상품)
--- 그림: 그림 세션 a4a6d70 (docs/art-ref/sample50/doll/hand-<id>_*.png, 관리자 통과 12/22) · 아직 public/·paperdoll 등록 전
--- 순서: ① 제작자 값 확정 → 이 파일 값 고침 ② 3팀 paperdoll 등록 · 1팀 화면 등록(src/avatar.js CLOTHES · src/clothColors.js)
---       ③ 그 옷이 든 앱(웹·토스·iOS)이 나간 뒤 이 파일 적용 (옛 앱은 모르는 옷 = 가방에서 안 보임)
--- 값 제안 = 기획 50 9-1 표 (50-AI티-빼기-프리미엄-운영소식.md 107~110줄)
+-- schema-70 (초안 · 개발 1팀 12/22 · ⚠️ 적용하지 마세요 — 값은 제작자 확인 전 '제안'): 기획 50 9-1 상품
+--   A) 가방 4개 (코인) · B) 액세서리 4개 (코인) · C) 라인스톤 3면 거울 화장대 (루비 소품)
+-- 그림: 가방 a4a6d70 · 액세서리 906a48c (호피 겹 리본은 다시 그리는 중이라 뺌) · 화장대 f84ec6d (props/vanity_tri_gen.webp)
+-- 화면: 옷 8개는 이미 숨김으로 등록됨 (src/avatar.js BAG50_WAIT · ACC50_WAIT = true, paperdoll 3팀) · 화장대 방 등록은 2팀
+-- ✅ 순서 (관리자팀 12/22 확정: 서버 먼저, 화면 나중)
+--   ① 제작자 값 확정 → 이 파일 값과 src/avatar.js price(·화장대 루비 값)를 같이 고침
+--   ② 이 파일 적용 — 화면이 숨김이라 미리 넣어도 아무에게도 안 보임 (옛 앱은 모르는 상품, 지금 앱은 hidden)
+--   ③ 숨김을 푼 앱 배포 (BAG50_WAIT · ACC50_WAIT = false, 화장대 숨김 해제) — 이때부터 상점에 보이고 바로 살 수 있음
+--   ✗ 반대 순서(앱 먼저)면 상점엔 보이는데 서버에 상품이 없어 구매가 실패함
+-- 값 제안 = 기획 50 9-1 표 (50-AI티-빼기-프리미엄-운영소식.md 107~120줄)
+-- ════════ A) 가방 4개 ════════
 --   enamel_mini_shoulder 💰160 (49번 '미니 숄더 · 에나멜 핑크'와 같은 상품 — 하나로 합침)
 --   zebra_bowling        💰180 (새 상품 · 손에 쥠)
 --   stud_box             💰200 (chain_bag 💰170 과 모양이 다른 각진 박스 + 하트 버클 + 스터드 끈)
 --   phone_pouch          💰120 (49번 '폰 파우치'와 같은 상품 — 하나로 합침)
 -- 색: 기존 팔레트 hex 만 씀 (핫핑크 #ff3d9a · 블랙 #2b2230 · 화이트 #ffffff · 실버 #cfd3dc) → eco_color 안 고침
 --     그림 세션 제안 #1c1018(에나멜 검정)은 팔레트에 없어 기존 블랙 #2b2230 으로 바꿈. 첫 색 = 대표(그림 세션 기본 색 제안)
--- 선행: schema-04(catalog) · 53(cloth_colors · eco_buy 색 검사)
--- 확인: 화면 등록 뒤 node server/tools/check-cloth-colors.mjs (schema-53 + 덧붙인 파일 = src/clothColors.js)
+-- 선행: schema-04(catalog) · 53(cloth_colors · eco_buy 색 검사) · 64(ruby_shop · ruby_shop_buy 'room:')
+-- 확인: node server/tools/check-cloth-colors.mjs (schema-53 + 덧붙인 파일 = src/clothColors.js)
 
 -- ════════ 코인 상품 (값 = 제안) ════════
 insert into public.catalog (sku, kind, price) values
@@ -23,3 +29,25 @@ on conflict (sku) do update set kind = excluded.kind, price = excluded.price;
 -- 팔 수 있는 색 (cloth_colors 에 덧붙임 — 다른 옷 값은 그대로)
 update public.catalog_meta set value = value || '{"enamel_mini_shoulder":["#ff3d9a","#2b2230","#ffffff"],"zebra_bowling":["#ffffff","#ff3d9a"],"stud_box":["#2b2230","#ff3d9a","#cfd3dc"],"phone_pouch":["#ff3d9a","#2b2230","#ffffff"]}'::jsonb
   where key = 'cloth_colors';
+
+-- ════════ B) 액세서리 4개 (코인 · 값 = 제안) ════════
+--   star_hoop       💰100 큰 별 링 귀걸이 (star_drop 드롭과 달리 속 빈 큰 별 테 · ear 칸)
+--   cross_layer     💰120 십자 참 겹 목걸이 (49번 '여러 겹 목걸이'와 합침)
+--   star_clip       💰80  큰 별 집게핀 (hair_clips 똑딱핀 세트와 달리 큰 별 1개)
+--   sunglasses_pink 💰150 핑크 렌즈 선글라스 (머리 위 · 색 고정 = #ffffff 로 저장 → cloth_colors 없음)
+insert into public.catalog (sku, kind, price) values
+  ('cloth:star_hoop', 'buy', 100),        -- 제안
+  ('cloth:cross_layer', 'buy', 120),      -- 제안
+  ('cloth:star_clip', 'buy', 80),         -- 제안
+  ('cloth:sunglasses_pink', 'buy', 150)   -- 제안
+on conflict (sku) do update set kind = excluded.kind, price = excluded.price;
+
+update public.catalog_meta set value = value || '{"star_hoop":["#cfd3dc","#ff3d9a","#2b2230"],"cross_layer":["#ff3d9a","#2b2230","#cfd3dc"],"star_clip":["#ff3d9a","#cfd3dc","#2b2230"]}'::jsonb
+  where key = 'cloth_colors';
+
+-- ════════ C) 라인스톤 3면 거울 화장대 (루비 소품 💎25 = 제안) ════════
+--   R2 규칙(움직이거나 빛나는 것) · 할리우드 조명 화장대(💰600)와 실루엣이 다름(아치 3면 거울 · 곡선 다리 · 호피 퍼)
+--   루비 전용 = catalog 에 안 넣음(코인으로 못 삼) · ruby_shop 'room:<코드>' → ruby_shop_buy 가 room_items 에 1개 (schema-64)
+--   iOS: 화면이 루비를 안 보여 줌(RUBY_SHOWN=false) → iOS 상점엔 안 나옴. 서버는 판을 안 봄 (다른 루비 상품과 같음)
+--   코드 FUR_Vanity_Tri_A 는 2팀 방 등록(roomItems.js)과 같아야 함 — 2팀이 다른 코드로 정하면 여기 고침
+update public.catalog_meta set value = value || '{"room:FUR_Vanity_Tri_A":25}'::jsonb where key = 'ruby_shop';

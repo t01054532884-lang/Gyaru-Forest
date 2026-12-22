@@ -176,6 +176,7 @@ export const hasColorPickOld = (c) => !!c && !c.color && !c.fixedColor && !c.eve
 export const hasColorPick = (c) => !!c && !!CLOTH_COLOR_TABLE[Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)];
 // 상품 기본 색: 색 표 첫 색 → 제 색 → 무늬·이벤트 옷은 흰색(색 안 입힘)
 export const shopColor = (c, id = Object.keys(CLOTHES).find((k) => CLOTHES[k] === c)) => CLOTH_COLOR_TABLE[id]?.[0] || c?.color || (c?.fixedColor || c?.event ? '#ffffff' : '#ff7fbf');
+const ACC50_WAIT = true; // 💍 기획 50 액세서리 4개 — 그림 906a48c · 그림 연결 3팀 · 값은 제작자 확인 전 → 상점에서 숨김 (관리자팀 12/22). 순서: schema-70 적용 → false 로 바꾼 앱 배포
 const BAG50_WAIT = true; // 👜 기획 50 가방 4개 — 그림 연결 3팀 9899ce1 · 값은 제작자 확인 전 → 상점에서 숨김 (관리자팀 12/22). 확정되면 false + schema-70 적용
 const FUR49_WAIT = false; // 🐾 49번 겨울 퍼 상점 진열 — 3팀 D5 통과(c887bac) · 관리자팀 확인 12/18 → 진열
 export const CLOTHES = {
@@ -282,6 +283,11 @@ export const CLOTHES = {
   zebra_bowling: { kind: 'hand', name: '지브라 볼링백', price: 180, icon: '👜', hidden: BAG50_WAIT },
   stud_box: { kind: 'hand', name: '스터드 박스백', price: 200, icon: '👜', hidden: BAG50_WAIT },
   phone_pouch: { kind: 'hand', name: '하트 참 폰 파우치', price: 120, icon: '📱', hidden: BAG50_WAIT },
+  // 💍 기획 50 9-1 액세서리 4개 (그림 906a48c · 호피 겹 리본은 다시 그리는 중이라 뺌) — price = schema-70 제안값 · ⏳ ACC50_WAIT 동안 숨김
+  star_hoop: { kind: 'neck', name: '큰 별 링 귀걸이', price: 100, icon: '⭐', ear: true, hidden: ACC50_WAIT },
+  cross_layer: { kind: 'neck', name: '십자 참 겹 목걸이', price: 120, icon: '✝️', hidden: ACC50_WAIT },
+  star_clip: { kind: 'acc', name: '큰 별 집게핀', price: 80, icon: '⭐', hidden: ACC50_WAIT },
+  sunglasses_pink: { kind: 'acc', name: '핑크 렌즈 선글라스', price: 150, icon: '🕶️', fixedColor: true, hidden: ACC50_WAIT },
   skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },
   pleats: { kind: 'bottom', name: '플리츠 미니', price: 80, icon: '👗' },
   tutu: { kind: 'bottom', name: '프릴 튜튜', price: 120, icon: '🩰' },
