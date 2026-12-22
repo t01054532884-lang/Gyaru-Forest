@@ -99,3 +99,9 @@
 - 관리자팀 말대로 원래 그림을 그대로 두고 멈췄어요. `paperdoll.js`에는 앞머리 코드가 없어요(HEAD와 같아요).
 - 기록: `mori-curl-v3-attempt.jpg` (노랑·핑크 × big·normal, 3배, 위 원래 / 아래 3차), `mori-curl-v3-attempt.js.txt` (시도 코드)
 - 다음에 한다면: 그림 세션이 오른눈 위 앞머리 끝과 옆머리 경계 선을 그림에서 직접 고치는 게 맞아요. high_pony도 같은 이유로 그림 쪽 일이에요.
+
+## 12) 기획 50 액세서리 4개 연결 (그림 906a48c, 관리자 통과) — 호피 리본은 다시 그리는 중이라 뺌
+- `public/doll`: neck-star_hoop · neck-cross_layer (앞만, 다른 목걸이와 같음) · acc-star_clip · acc-sunglasses_pink (뒤 = _back 그림)
+- `paperdoll.js`: WEAR.neck에 star_hoop · cross_layer, WEAR.acc에 star_clip · sunglasses_pink, BACK45에 머리 소품 2개, 핑크 선글라스는 ACC_TRUE(그림 색 그대로)
+- 상점 등록(avatar.js CLOTHES · clothColors.js)은 1팀이 해요. 귀걸이는 `ear: true`가 있어야 머리 위 층에 그려져요.
+- 시트 `acc50-front.jpg`, `acc50-back.jpg`: 시트를 위해 브라우저 메모리에서만 CLOTHES에 임시 항목(귀걸이 ear: true)을 넣고 그렸어요.
