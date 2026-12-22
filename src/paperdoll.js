@@ -548,7 +548,7 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
       const mk = withDefault(o.makeup);
       const eyeFx = expr === 'basic' ? [...(mk.liner.shape === 'none' ? [] : ['liner']) /* 💄 12/16 2차: 기본 라인도 실제 눈 그림 위에 (예전엔 기본 = 안 그림이라 진하게 해도 안 보였음) */, ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes'])] : []; // 렌즈 링은 홍채와 같이 (아래 renderDoll, 눈 모양으로 잘림)
-      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(mk.draw && expr === 'basic' ? ['drawLiner'] : []), ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), 'noseFx', 'mole', 'point'], iris, eye, nose: NOSE_GEO[noseId] || NOSE_GEO.dot, clipFace: true }); // 입술 그림이 있으면 립 색은 그 그림 회색에
+      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(mk.draw && expr === 'basic' ? ['drawLiner'] : []), ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), ...(expr === 'basic' ? ['baseEye', 'baseLip'] : []), 'noseFx', 'mole', 'point'], iris, eye, nose: NOSE_GEO[noseId] || NOSE_GEO.dot, lips: LIP_GEO[lipsId], clipFace: true }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair, zoom: real && ZOOM_HAIR.has(hs) ? hs : null });
     // 💗 페이스 스티커는 옆머리 위 (제작자 12/17 "하트 3개가 옆머리에 가려 안 보임") — 코드 얼굴은 drawFace 전부라 이미 들어 있음
@@ -740,6 +740,8 @@ function eyeGeo0(id) {
 }
 // 👃 코 모양별 코 자리 (얼굴 좌표: 가운데 x, 콧대 위 top, 코끝 아래 tip) — public/doll/face-nose-<id>_skin.png 그림 범위에서 잼 (3팀 12/18 "코 하이라이트·쉐딩·갸루 코가 코 자리와 안 맞음")
 // 12/22 기획 50 새 코(nose-50.mjs, 코끝 몸 틀 511,566): 번진 그늘 말고 코 모양 기준 — top = 콧대·코끝 빛 위끝, tip = 코끝 빛(-3~-5)이 tip-12 에 오게
+// 💧 입술 그림 자리 (얼굴 좌표 [x0, y0, x1, y1], face-lips-*_mask 불투명 칸 · basic = 몸의 입선) → face.js baseLip 윤기 자리 (기획 50, 12/22). smile = 이가 보여서 없음
+const LIP_GEO = { basic: [240, 329, 272, 335], small: [234.3, 324.9, 275.4, 335.1], full: [221.8, 316.9, 287.9, 344.3], heart: [228.6, 319.2, 281.1, 340.8], pout: [234.3, 316.9, 276.5, 343.1] };
 const NOSE_GEO = { dot: { x: 254.9, top: 277, tip: 292 }, small: { x: 254.9, top: 256.5, tip: 292 }, button: { x: 254.9, top: 275.4, tip: 291 }, line: { x: 254.9, top: 208.6, tip: 292 }, upturn: { x: 254.9, top: 249.6, tip: 290 }, sharp: { x: 254.9, top: 197.2, tip: 292 } };
 // 🙂 얼굴 윤곽 마스크 (큰 그림 1024 틀): 얼굴형마다 맨몸 그림에서 볼 자리부터 피부색을 채워 나가 줄마다 왼끝~오른끝을 칠함 (귀·목·배경 제외)
 //   메이크업(블러셔·쉐딩·하이라이터 등)이 얼굴 밖·귀까지 칠해지던 것 → 얼굴 그림 단계는 이 안에서만 (3팀 12/18)
@@ -1002,7 +1004,7 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     if (l.name === 'face') {
       // 실제 그림: 웃는 눈 그림(E2)엔 입이 그려져 있어서 그땐 색 립(기본 '라인' 아닐 때)만. 기본·윙크 그림엔 입이 없어 립을 늘 그림
       const stages = l.stages && (expr === 'smile' && withDefault(outfit?.makeup).lip.shape === 'basic' ? l.stages.filter((x) => x !== 'lip') : l.stages);
-      const fc = faceCanvas(outfit?.makeup, big, expr, stages, l.iris, l.eye, l.nose, { skin: outfit?.skin || '#f6c7a8', faceHalf: faceMask?.half });
+      const fc = faceCanvas(outfit?.makeup, big, expr, stages, l.iris, l.eye, l.nose, { lips: l.lips, skin: outfit?.skin || '#f6c7a8', faceHalf: faceMask?.half });
       if (faceMask && l.clipFace) {
         const t = (faceClipCanvas ||= document.createElement('canvas'));
         if (t.width !== W || t.height !== H) { t.width = W; t.height = H; }
