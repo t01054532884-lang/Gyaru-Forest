@@ -1,27 +1,36 @@
 # 기획 50 4장 견본 — 가방 1 · 프리미엄 소품 1 (12/22, 생성 0 크레딧)
 
-힉스필드 잔액이 3.45라 생성하지 않고, SVG로 직접 그리거나 기존 그림을 바꿔 만들었어요. 아직 **등록 전**이라 public/ 에 넣지 않았고 코드·등록 목록도 그대로예요.
+힉스필드 잔액이 3.45라 생성하지 않았어요. SVG로 직접 그리거나 기존 그림을 바꿔서 만들었어요.
+아직 **등록 전**이라 public/ 에 넣지 않았고, 코드와 등록 목록도 그대로예요.
 
-## ① 에나멜 미니 숄더백 `enamel_mini_shoulder` (hand 칸) — SVG로 직접 그림
-- `doll/hand-enamel_mini_shoulder_{mask,fixed,skin,erase,back_mask,back_fixed}.png` (1024×1536, 다른 가방과 같은 칸 규칙)
-  - mask = 회색 명암 → 게임이 고른 색을 곱함 (검정·핫핑크·흰 다 됨)
-  - fixed = 선(#542b29) · 은색 큰 버클 · D고리 · 하트 참(은 + 핫핑크 큐빅) · 에나멜 흰 반사 줄
-  - 뒤 = 앞 그림을 좌우로 뒤집고, 덮개와 버클은 뺐어요 (등 쪽이라 안 보임)
-- 도구 `tools/bag-enamel.cjs <outDir>`
+## ① 미니 숄더백 · 에나멜 (49번 TOP 10과 한 상품, 50번 9-1) — SVG로 직접 그림
+- 49번 설명대로 그렸어요: **에나멜 + 은색 체인 + 하트 참**, 겨드랑이 밑에 오는 짧은 끈. 기본 색은 핫핑크를 제안해요.
+- 파일: `doll/hand-enamel_mini_shoulder_{mask,fixed,skin,erase,back_mask,back_fixed}.png` (1024×1536, 다른 가방과 같은 칸 규칙)
+  - mask: 몸통의 회색 명암이에요. 게임이 고른 색을 곱해요.
+  - fixed: 선, 은색 체인 끈(납작·둥근 고리 번갈아), 큰 버클, D고리, 하트 참(은색 + 핫핑크 큐빅), 에나멜 흰 반사
+  - 뒤: 앞 그림을 좌우로 뒤집고, 덮개와 버클은 뺐어요.
+- 도구: `tools/bag-enamel.cjs <outDir>`
 - 시트
-  - `sheets/bag-enamel-vs-existing.jpg`: 기존 체인백·하트 미니백·퍼백과 진짜 renderDoll 비교 (앞·뒤 + 확대)
-  - `sheets/bag-enamel-grid-black.jpg`: 헤어 × 피부 전체 조합
-- 등록할 때: 3팀이 `hand` 목록 + REAL hand 경로를 추가하고 1팀이 카탈로그 SQL을 써요. 색 후보 제안은 `['#1c1018','#ff3d9a','#ffffff']`예요.
+  - `sheets/bag-enamel-vs-existing.jpg`: 기존 체인백·하트 미니백·퍼백과 진짜 renderDoll로 비교 (앞·뒤 + 확대)
+  - `sheets/bag-enamel-grid-pink.jpg`: 헤어 × 피부 전체 조합
+- 색 후보 제안: `['#ff3d9a','#1c1018','#ffffff']`
 
-## ② 전구 거울 화장대 (검정 × 핫핑크) — 기존 neon_vanity 그림을 다시 칠함
-- `props/vanity_bulb_black.webp` (353×442, neon_vanity 와 같은 크기 → anchor [177,438], 칸 [2,1] 그대로 써도 됨)
-  - 몸통·거울 틀 = 검정 래커, 윗면 = 핫핑크 에나멜, 손잡이 = 은색, 거울 = 은색 + 핑크 비침, 전구 둘레 핑크 빛
-  - 윗면 화장품 더미 = 기존 소품 그림(nail_trio·palette·lipstick_trio·perfume_tray)을 줄여서 얹음
-- 도구 `tools/vanity-black.cjs <neon_vanity.webp> <out.webp>`, `tools/room-sheet.cjs`
+## ② 라인스톤 3면 거울 화장대 (검정 × 핫핑크 × 실버 + 호피 퍼) — 할리우드 화장대와 다르게 (50번 9-1)
+- 파일: `props/vanity_tri_rhinestone.webp` (313×444)
+  - wx_vanity_gold와 같은 크기예요. 기준점 [157,440], 칸 [2,1]
+- 그린 것
+  - **3면 거울**(가운데 판은 아치, 양옆 판은 앞으로 접힘): 검정 테두리에 **라인스톤**(은색·핫핑크 보석)을 둘렀어요.
+  - 전구는 가운데 아치 위에 **3개만** 포인트로 넣었어요. 깜빡임은 없어요.
+  - 책상: wx_vanity_gold의 곡선 다리 책상만 살렸어요. 몸통은 검정 래커, 윗면은 핫핑크 에나멜, 다리와 테두리는 크롬 은색이에요.
+  - **호피 퍼 단**: 윗면 앞쪽과 왼쪽 모서리를 따라 둘렀어요. 털 질감은 기존 bed_leopard 담요 그림에서 가져왔어요.
+  - **쌓인 화장품**: 팔레트 3단, 보석함 위 매니큐어, 립스틱, 붓 통, 향수 트레이예요. 모두 기존 소품 그림을 줄여서 얹었어요.
+- 도구: `tools/vanity-tri.cjs <propsDir> <out.webp>`, `tools/room-sheet.cjs`
 - 시트
-  - `sheets/vanity-bulb-black-vs-existing.png`: 기존 화장대 3종과 원래 크기로 나란히
-  - `sheets/vanity-bulb-black-in-room.png`: 8칸 방 앞·뒤집기. 위치·크기는 room2d 앵커 공식 근사예요.
-- 방향: 바탕 그림(neon_vanity)처럼 뒷모습 그림이 없어서 **2방향(앞·뒤집기)**만 돼요. 4방향이 필요하면 뒷모습을 따로 그려야 해요.
+  - `sheets/vanity-tri-vs-existing.png`: **기존 할리우드 조명 화장대(코인 600) 바로 옆**에 놓았고, 바탕으로 쓴 골드 책상도 참고로 넣었어요.
+  - `sheets/vanity-tri-silhouette.png`: 실루엣만 비교한 시트예요. 할리우드는 네모 판과 의자, 새 화장대는 아치 3면 거울과 곡선 다리예요.
+  - `sheets/vanity-tri-in-room.png`: 8칸 방에 놓은 모습이에요. 할리우드 / 새 앞 / 새 뒤집기 순이고, 위치는 앵커 공식 근사예요.
+- 방향: 뒷모습 그림이 없어서 **2방향(앞·뒤집기)**만 돼요. 4방향이 필요하면 뒷모습을 따로 그려야 해요.
+- 첫 견본(neon_vanity를 다시 칠한 전구 화장대)은 할리우드와 겹친다는 기획팀 의견에 따라 지웠어요.
 
 ## QA
 - `qa-50.html`: dev 서버에서 열고 콘솔에서 `await cmp()` / `await grid('#ff3d9a')`를 실행해요. chain_bag 자리에 새 가방을 끼워 진짜 renderDoll로 그려요.
