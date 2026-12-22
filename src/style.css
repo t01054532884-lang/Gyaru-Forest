@@ -1205,7 +1205,7 @@ img.lk-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px
 .feed-dot.hidden { display: none; }
 .feed-head b .gi { width: 26px; height: 26px; vertical-align: -6px; }
 .nt-card { background: #fff; border-radius: 16px; padding: 10px 12px; border: 1.5px solid #ffd3e6; display: flex; flex-direction: column; gap: 6px; }
-.nt-card.pinned { border-color: #2b2230; box-shadow: inset 4px 0 0 #2b2230; }
+.nt-card.pinned { border-color: #ffb3d1; } /* 고정은 '고정' 딱지만 (12/22: 왼쪽 검은 줄이 둥근 모서리에서 뭉개짐) */
 .nt-top { display: flex; align-items: center; gap: 5px; }
 .nt-top small { margin-left: auto; color: #b08aa0; font-size: 11px; }
 .nt-kind, .nt-pin, .nt-new { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: #ff4fa0; }

@@ -11,11 +11,12 @@ import { esc } from './phoneKit.js';
 import { gi } from './icons.js'; // 🖼️ 소식 종류 그림 (14번 10)
 import { on as featureOn } from './features.js';
 import { IOS_APP, TOSS_APP } from './platform.js';
-import { checkText } from './dmApi.js';
+import { checkComment } from './textCheck.js'; // 서버 notice_text_check 와 같은 규칙 (관리자팀 12/22 오탐 수정)
+import { blockUser } from './auth.js';
 
 // 🧪 개발 서버 ?noticemock=1: 운영 소식·댓글 견본 (서버 schema-68 적용 전 화면 확인용, 빌드에는 안 들어감)
 const MOCK = import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('noticemock');
-const MOCK_C = [{ id: 1, nick: '점검미나', text: '눈 내리는 방 너무 예뻐요', created_at: new Date(Date.now() - 36e5).toISOString() }, { id: 2, nick: '갸루', official: true, text: '고마워요! 겨울 소품도 곧 더 나와요', created_at: new Date(Date.now() - 18e5).toISOString() }, { id: 3, nick: '점검나', mine: true, text: '퍼 클러치 샀어요', created_at: new Date().toISOString() }];
+const MOCK_C = [{ id: 1, uid: 'mock-b', nick: '점검미나', text: '눈 내리는 방 너무 예뻐요', created_at: new Date(Date.now() - 36e5).toISOString() }, { id: 2, nick: '갸루', official: true, text: '고마워요! 겨울 소품도 곧 더 나와요', created_at: new Date(Date.now() - 18e5).toISOString() }, { id: 3, nick: '점검나', mine: true, text: '퍼 클러치 샀어요', created_at: new Date().toISOString() }];
 function mockCall(fn) {
   const d = (h) => new Date(Date.now() - h * 36e5).toISOString();
   if (fn === 'notice_list') return [
@@ -186,6 +187,10 @@ export class FeedUI {
       const yes = e.target.closest('[data-delok]');
       if (yes) return this.deleteComment(yes);
       if (e.target.closest('[data-ask-x]')) return e.target.closest('.nt-ask')?.remove();
+      const blk = e.target.closest('[data-blk]');
+      if (blk) return this.askBlock(blk);
+      const bok = e.target.closest('[data-blkok]');
+      if (bok) return this.blockAuthor(bok);
       const send = e.target.closest('[data-send]');
       if (send) return this.addComment(send.closest('.nt-card'));
     };
@@ -195,11 +200,11 @@ export class FeedUI {
     if (!force && !box.classList.contains('hidden')) return box.classList.add('hidden');
     box.classList.remove('hidden');
     box.innerHTML = '<p class="feed-empty">불러오는 중…</p>';
-    const rows = await call('notice_comments', { p_notice: +card.dataset.n, lim: 50 });
+    const rows = await call('notice_comments', { p_notice: +card.dataset.n, p_platform: PLATFORM, lim: 50 });
     if (!box.isConnected) return;
     if (!Array.isArray(rows)) return void (box.innerHTML = `<p class="feed-empty">${cErr(rows?.error)}</p>`);
     const canWrite = !this.game.needNick && !!this.game.net?.opts;
-    box.innerHTML = (rows.length ? rows.map((c) => `<div class="nt-c" data-c="${+c.id}"><b>${c.official ? '<span class="nt-op">운영자</span>' : ''}${esc(c.nick || '이웃')}</b><span class="nt-ct">${esc(c.text)}</span><small>${ago(c.created_at)}</small>${c.mine ? `<button data-del="${+c.id}">삭제</button>` : c.official ? '' : `<button data-rep="${+c.id}">신고</button>`}</div>`).join('') : '<p class="feed-empty">첫 댓글을 남겨 봐요</p>') +
+    box.innerHTML = (rows.length ? rows.map((c) => `<div class="nt-c" data-c="${+c.id}" data-u="${esc(c.uid || '')}"><b>${c.official ? '<span class="nt-op">운영자</span>' : ''}${esc(c.nick || '이웃')}</b><span class="nt-ct">${esc(c.text)}</span><small>${ago(c.created_at)}</small>${c.mine ? `<button data-del="${+c.id}">삭제</button>` : c.official ? '' : `<button data-rep="${+c.id}">신고</button><button data-blk="${esc(c.uid || '')}" data-nick="${esc(c.nick || '')}">차단</button>`}</div>`).join('') : '<p class="feed-empty">첫 댓글을 남겨 봐요</p>') +
       (canWrite ? `<div class="nt-write"><input maxlength="${C_MAX}" placeholder="댓글 ${C_MAX}자 · 링크·연락처는 못 써요" enterkeyhint="send"><button data-send="1">등록</button></div>` : '<p class="nt-need">닉네임을 정하면 댓글을 쓸 수 있어요</p>');
     const inp = box.querySelector('.nt-write input');
     if (inp) inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addComment(card); } };
@@ -209,7 +214,7 @@ export class FeedUI {
   async addComment(card) {
     const inp = card.querySelector('.nt-write input');
     const text = String(inp?.value || '').trim();
-    const bad = text.length > C_MAX ? 'too_long' : checkText(text); // 화면에서 먼저 거름 (진짜 검사는 서버)
+    const bad = checkComment(text); // 화면에서 먼저 거름 (진짜 검사는 서버)
     if (bad) return this.game.toast(cErr(bad));
     if (trialBlocked((t) => this.game.toast(t), '댓글을 쓸')) return;
     const r = await call('notice_comment_add', { p_notice: +card.dataset.n, p_text: text, p_platform: PLATFORM });
@@ -227,6 +232,20 @@ export class FeedUI {
   }
   askReport(btn) {
     this.ask(btn, `<span>신고 이유</span>${['욕설', '개인정보', '광고', '기타'].map((w) => `<button data-why="${w}" data-id="${+btn.dataset.rep}">${w}</button>`).join('')}`);
+  }
+  // 🚫 차단 (Apple 1.2) — 기존 차단(blocks 표, 친구·DM 과 같은 차단)을 쓰고, 그 사람 댓글은 바로 화면에서 지움
+  askBlock(btn) {
+    if (!btn.dataset.blk) return this.game.toast('지금은 차단할 수 없어요');
+    this.ask(btn, `<span>${esc(btn.dataset.nick || '이 사람')} 님을 차단할까요? 댓글·DM·친구 신청이 서로 안 보여요</span><button class="on" data-blkok="${esc(btn.dataset.blk)}">차단</button>`);
+  }
+  async blockAuthor(btn) {
+    const uid = btn.dataset.blkok, s = await getSession();
+    if (!s) return this.game.toast(cErr('login'));
+    const err = await blockUser(s, uid);
+    if (err) return this.game.toast('차단하지 못했어요. 잠시 뒤 다시 해 주세요');
+    this.el?.querySelectorAll(`.nt-c[data-u="${CSS.escape(uid)}"]`).forEach((x) => x.remove());
+    btn.closest('.nt-ask')?.remove();
+    this.game.toast('차단했어요. 설정 › 차단 목록에서 풀 수 있어요');
   }
   async deleteComment(btn) {
     const r = await call('notice_comment_delete', { p_id: +btn.dataset.delok });
