@@ -290,3 +290,87 @@ export function initAvatarArt(g) {
   }).observe(document.body, { childList: true, subtree: true });
   fill(document.body);
 }
+
+// ── 모임 표지: 멤버 인형 단체 사진 (2팀 50번 — 줄 목록 대신 모임 얼굴) ──
+// 모임 색 바탕 + 바닥 그림자 + 반짝이 → 멤버 코디 전신을 가로로 겹쳐 세움 (가운데가 앞·크게) → 모임 이름 스티커
+// 최대 6명 (더 많으면 앞 6명 · 나 먼저). 같은 멤버·같은 코디면 다시 그리지 않음
+const groupPhotos = new Map();
+export async function groupPhotoUrl(group, members) {
+  const list = [...(members || [])].sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0)).slice(0, 6);
+  const looks = await Promise.all(list.map((m) => lookOf(m.me ? 'me' : m.uid).catch(() => BASE)));
+  const key = `${group?.color}|${group?.name}|${JSON.stringify(looks)}`;
+  if (!groupPhotos.has(key)) {
+    const job = drawGroupPhoto(group, looks);
+    groupPhotos.set(key, job);
+    job.catch(() => groupPhotos.delete(key));
+    while (groupPhotos.size > 6) groupPhotos.delete(groupPhotos.keys().next().value);
+  }
+  return groupPhotos.get(key);
+}
+async function drawGroupPhoto(group, looks) {
+  const W = 720, H = 480;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  const col = /^#[0-9a-f]{6}$/i.test(group?.color || '') ? group.color : '#ff4fa0';
+  // 바탕: 모임 색 → 검정으로 (위가 밝게) + 스튜디오 빛
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, col);
+  g.addColorStop(1, '#1d1418');
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+  const r = x.createRadialGradient(W / 2, H * 0.35, 20, W / 2, H * 0.35, W * 0.6);
+  r.addColorStop(0, 'rgba(255,255,255,.45)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = r;
+  x.fillRect(0, 0, W, H);
+  // 반짝이 (네 갈래 별)
+  x.fillStyle = 'rgba(255,255,255,.8)';
+  for (let i = 0; i < 16; i++) {
+    const sx = (i * 211 + 37) % W, sy = (i * 97 + 23) % (H * 0.55), s = 4 + (i % 4) * 3;
+    x.beginPath();
+    x.moveTo(sx, sy - s); x.lineTo(sx + s * 0.25, sy - s * 0.25); x.lineTo(sx + s, sy); x.lineTo(sx + s * 0.25, sy + s * 0.25);
+    x.lineTo(sx, sy + s); x.lineTo(sx - s * 0.25, sy + s * 0.25); x.lineTo(sx - s, sy); x.lineTo(sx - s * 0.25, sy - s * 0.25);
+    x.fill();
+  }
+  // 바닥
+  x.fillStyle = 'rgba(0,0,0,.35)';
+  x.beginPath();
+  x.ellipse(W / 2, H - 34, W * 0.44, 30, 0, 0, Math.PI * 2);
+  x.fill();
+  // 인형: 가운데가 앞 · 양옆으로 갈수록 살짝 작고 뒤로
+  const n = looks.length || 1;
+  const order = looks.map((l, i) => ({ l, i, d: Math.abs(i - (n - 1) / 2) })).sort((a, b) => b.d - a.d);
+  const step = Math.min(150, (W - 180) / Math.max(1, n - 1));
+  for (const { l, i, d } of order) {
+    try {
+      const doll = await dollCanvas(l);
+      const k = 1 - d * 0.06, dh = 470 * k, dw = dh * (512 / 768);
+      const cx = W / 2 + (i - (n - 1) / 2) * (n > 1 ? step : 0);
+      x.drawImage(doll, cx - dw / 2, H - dh - 4 + d * 6, dw, dh);
+    } catch {}
+  }
+  // 모임 이름 스티커 (흰 테두리 · 살짝 기울임)
+  const name = String(group?.name || '').slice(0, 12);
+  if (name) {
+    x.save();
+    x.translate(28, 30);
+    x.rotate(-0.05);
+    x.font = '900 34px sans-serif';
+    const tw = x.measureText(name).width;
+    x.fillStyle = '#fff';
+    x.beginPath();
+    x.roundRect(-6, -6, tw + 40, 58, 14);
+    x.fill();
+    x.fillStyle = '#1d1418';
+    x.beginPath();
+    x.roundRect(0, 0, tw + 28, 46, 10);
+    x.fill();
+    x.fillStyle = '#fff';
+    x.textBaseline = 'middle';
+    x.fillText(name, 14, 24);
+    x.restore();
+  }
+  return c.toDataURL('image/jpeg', 0.88);
+}

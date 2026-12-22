@@ -417,7 +417,7 @@ export class DmApp {
     if (this.more) html += '<div class="dm-more">위로 올리면 지난 대화</div>';
     // 🎀 공식 갸루 방: 맨 위 고정 안내 (화면 카드 — 서버 메시지 아님)
     if (this.t.official && !this.more)
-      html += `<div class="dm-official-intro"><span class="dm-av sm">${this.t.other?.uid ? faceImg(this.t.other.uid) : gi('ui-official', '')}</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야! 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">${gi('ui-closet', '', 'dm-ic')}에리카 코디 보기</button></div></div>`;
+      html += `<div class="dm-official-intro"><span class="dm-av sm">${this.t.other?.uid ? faceImg(this.t.other.uid) : '<img class="av-face" src="/icons/ui-official.webp" alt="" draggable="false">'}</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야! 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">${gi('ui-closet', '', 'dm-ic')}에리카 코디 보기</button></div></div>`;
     let lastDay = '', prevFrom = null;
     // 읽음: 내 마지막 메시지 아래 한 번만
     const myLast = [...this.msgs].reverse().find((x) => x.from === me && x.kind !== 'system');
