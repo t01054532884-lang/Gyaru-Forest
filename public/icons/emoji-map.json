@@ -105,6 +105,15 @@
   "💐": "/icons/e-bouquet.webp",
   "🎵": "/icons/e-note.webp",
   "🎶": "/icons/e-notes.webp",
-  "💄": "/icons/ph-lipstick.webp"
+  "💄": "/icons/ph-lipstick.webp",
+  "🌼": "/icons/item-daisy.webp",
+  "🌿": "/icons/item-mint.webp",
+  "🌹": "/icons/item-rose.webp",
+  "🪻": "/icons/item-lavender.webp",
+  "🌵": "/icons/item-aloe.webp",
+  "🍒": "/icons/item-cherry.webp",
+  "🌻": "/icons/item-sunflower.webp",
+  "🍵": "/icons/item-greentea.webp",
+  "🌱": "/icons/e-sprout.webp"
  }
 }
