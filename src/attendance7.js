@@ -206,6 +206,9 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
     };
   };
 
+  // 📱 폰 첫 화면 출석 위젯(2팀 12/23): 판 상태 그대로 (로그인 전 = { error: 'login' })
+  game.attend7State = async () => (isOnline(game) ? call('attendance7_state').catch(() => ({ error: 'server' })) : { error: 'login' });
+
   // 47번 하나 머리 위 도장 말풍선: 오늘 아직이면 true (온라인 · 서버 준비됐을 때만)
   game.attendTodo = async () => {
     if (!isOnline(game) || ready === false) return false;

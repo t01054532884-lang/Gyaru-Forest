@@ -373,3 +373,25 @@ body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
 .dm-mid .gp-bi { width: 16px; height: 16px; vertical-align: -3px; }
 .gp-mi { width: 30px; height: 30px; object-fit: contain; display: block; margin: 0 auto 2px; }
 .gp-sec .gp-bi, .gp-note .gp-bi { width: 18px; height: 18px; vertical-align: -4px; }
+
+/* 📱 첫 화면 위젯 A (12/23) — DM 말풍선처럼 진한 외곽선 */
+.gp-widgets { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin: -8px 0 20px; }
+.gp-wg { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px; text-align: left; font: inherit; color: #1d1418; background: #fff; border: 2px solid #1d1418; border-radius: 16px; box-shadow: 2px 2px 0 #1d1418; cursor: pointer; }
+.gp-wg:active:not([disabled]) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #1d1418; }
+.gp-wg[disabled] { cursor: default; }
+.gp-wg b { display: flex; align-items: center; gap: 4px; font-size: 14px; color: #c2185b; }
+.gp-wg .gp-wg-ic { width: 20px; height: 20px; object-fit: contain; flex: none; }
+.gp-wg small { margin-top: auto; font-size: 12px; font-weight: 700; color: #e0307e; }
+.gp-wg p { margin: 2px 0; font-size: 12px; line-height: 1.35; color: #5a3a48; }
+.gp-wg-look { flex-direction: row; gap: 8px; }
+.gp-wg-pic { flex: none; width: 64px; height: 70px; border-radius: 12px; background: linear-gradient(180deg, #ffe3f1, #fff4fa); border: 2px solid #1d1418; overflow: hidden; }
+.gp-wg-doll { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.gp-wg-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gp-wg-body ul { margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.35; }
+.gp-wg-body li { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gp-wg-body li.more { color: #9a7487; }
+.gp-wg-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 4px 0; }
+.gp-wg-days i { display: grid; place-items: center; aspect-ratio: 1; font-style: normal; font-size: 10px; font-weight: 700; color: #b48aa0; background: #fff4fa; border: 1.5px solid #e8bfd3; border-radius: 50%; }
+.gp-wg-days i.on { color: #fff; background: #ff5fa8; border-color: #1d1418; }
+.gp-wg-days i.now { color: #e0307e; border: 2px dashed #ff5fa8; }
+.gp-wg-att.todo { background: #fff0f7; }

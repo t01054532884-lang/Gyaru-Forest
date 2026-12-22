@@ -6,7 +6,9 @@ import './phone.css';
 import { on, onFeatures, FLAVOR } from './features.js';
 import { createDmApi, errText } from './dmApi.js';
 import { esc, head, soon, ask, clock } from './phoneKit.js';
-import { giSoon } from './icons.js';
+import { gi, giSoon } from './icons.js';
+import { CLOTHES } from './avatar.js';
+import { dollCanvas } from './avatarArt.js';
 import { DmApp } from './dm.js';
 import { openErikaCoord, warmOfficial } from './erikaCoord.js'; // 👗 에리카 코디 카드 (28번 2-6)
 import { KokGuide } from './kokGuide.js'; // 👆 콕 가이드 UI 틀 (27번 2-1)
@@ -84,7 +86,11 @@ export class Phone {
       if (e.target.closest('.gp-handle')) return this.close();
       const nav = e.target.closest('[data-nav]')?.dataset.nav;
       if (nav === 'back') return this.back();
-      const app = e.target.closest('[data-app]')?.dataset.app;
+      const w = e.target.closest('[data-w]:not([disabled])')?.dataset.w;
+      if (w === 'closet') return this.leaveThen(() => (this.game.state.lookChosen === false ? this.game.openCloset('first') : this.game.toggleBag(true)));
+      if (w === 'nick') return this.leaveThen(() => this.game.nickUI?.open());
+      if (w === 'attend') this.attAt = 0; // 도장 찍고 다시 열면 새로
+      const app = w === 'attend' ? 'attend' : e.target.closest('[data-app]')?.dataset.app;
       if (app === 'attend') {
         this.close();
         return setTimeout(() => (this.game.openAttendance7 ? this.game.openAttendance7() : this.game.toast('출석판은 곧 열려요')), 250);
@@ -216,10 +222,55 @@ export class Phone {
     return `${head(title)}<div class="gp-soon"><div class="gp-soon-ic">🔒</div><b>${esc(text)}</b><p>친구와의 이야기는 방에 놀러 가서 말풍선으로 나눠요 💬</p></div>`;
   }
 
+  // 📱 첫 화면 위젯 A (관리자팀 12/23): 오늘 코디 + 출석 — 실제 데이터만 (지어낸 숫자 ✕) · 로그인 전 출석 칸은 안내
+  lookWidget() {
+    const look = this.game.outfit?.() || {};
+    const names = ['dress', 'top', 'bottom', 'shoes', 'acc', 'neck', 'hand', 'legs', 'belt'].map((k) => CLOTHES[look[k]?.id]?.name).filter(Boolean);
+    const key = JSON.stringify(look);
+    if (this.dollKey !== key) {
+      this.dollKey = key;
+      this.dollUrl = '';
+      dollCanvas(look).then((c) => {
+        if (this.dollKey !== key) return;
+        // 512×768 종이인형 → 머리~무릎 (위 72%)
+        const o = document.createElement('canvas');
+        o.width = 160;
+        o.height = 176;
+        o.getContext('2d').drawImage(c, 56, 10, 400, 440, 0, 0, 160, 176);
+        this.dollUrl = o.toDataURL('image/png');
+        const im = this.screen.querySelector('.gp-wg-doll');
+        if (im) im.src = this.dollUrl;
+      }, () => {});
+    }
+    const list = names.length ? names.slice(0, 4).map((n) => `<li>${esc(n)}</li>`).join('') + (names.length > 4 ? `<li class="more">외 ${names.length - 4}개</li>` : '') : '<li class="more">아직 입은 옷이 없어요</li>';
+    return `<button class="gp-wg gp-wg-look" data-w="closet"><span class="gp-wg-pic"><img class="gp-wg-doll" src="${this.dollUrl || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" alt="" /></span>
+      <span class="gp-wg-body"><b>${gi('ui-closet', '', 'gp-wg-ic')}오늘 코디</b><ul>${list}</ul><small>옷장 열기 ›</small></span></button>`;
+  }
+  attWidget() {
+    const st = this.att;
+    const g = this.game;
+    if (!this.attAt || Date.now() - this.attAt > 60000) {
+      this.attAt = Date.now();
+      Promise.resolve(g.attend7State ? g.attend7State() : { error: 'server' }).then((r) => {
+        this.att = r || { error: 'server' };
+        if (this.isOpen && this.cur.app === 'home') this.renderHome();
+      });
+    }
+    const title = `<b>${gi('ui-attendance', '', 'gp-wg-ic')}7일 출석</b>`;
+    if (!st) return `<button class="gp-wg gp-wg-att" data-w="attend" disabled>${title}<small>불러오는 중…</small></button>`;
+    if (st.error === 'login' || g.needNick) return `<button class="gp-wg gp-wg-att" data-w="nick">${title}<p>로그인하면 매일 도장을 찍고 선물을 받아요</p><small>닉네임 정하기 ›</small></button>`;
+    if (st.error) return `<button class="gp-wg gp-wg-att" disabled>${title}<p>출석판은 곧 열려요</p></button>`;
+    const day = Math.max(0, Math.min(7, st.day | 0)), now = st.today_done ? -1 : day;
+    const cells = Array.from({ length: 7 }, (_, i) => `<i class="${i < day ? 'on' : i === now ? 'now' : ''}">${i + 1}</i>`).join('');
+    return `<button class="gp-wg gp-wg-att${st.today_done ? '' : ' todo'}" data-w="attend">${title}<span class="gp-wg-days">${cells}</span>
+      <small>${st.today_done ? `오늘 도장 완료 · ${day}/7칸` : `오늘 도장 찍기 · ${day + 1}일째 ›`}</small></button>`;
+  }
+
   renderHome() {
     const badge = (id) => (this.badges[id] ? `<i class="gp-dot">${this.badges[id] > 99 ? '99+' : this.badges[id]}</i>` : '');
     this.screen.innerHTML = `<div class="gp-home">
       <div class="gp-hello">💗 ${esc(this.game.state?.name || '갸루')}의 폰</div>
+      <div class="gp-widgets">${this.lookWidget()}${this.attWidget()}</div>
       <div class="gp-grid">${APPS.map(([id, ic, nm, img]) => {
         const offApp = id === 'dm' && !on('dm');
         return `<button class="gp-app${offApp ? ' off' : ''}" data-app="${id}" data-tut="phone.${id}"><span class="gp-ic">${giSoon(img, ic)}${badge(id)}</span><span>${nm}</span></button>`;
