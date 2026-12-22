@@ -611,6 +611,35 @@ const FACE_S = (EYES.R[0] - EYES.L[0]) / (370 - 142);
 //   홍채 가운데 왼 422·오른 602 (512 기준 대칭, 12/14) → 자르는 원은 둘 다 홍채보다 13px 바깥쪽 = 옮기면 눈동자가 같은 만큼 안쪽을 봄
 //   (전엔 406·612 라 왼눈 +16, 오른눈 −10 으로 어긋났음. 그림도 왼눈을 뒤집어 오른눈에 덮어 반짝임까지 대칭 — server/tools/eye-hl-sym.mjs)
 const IRIS_AT = [[409, 507], [615, 507]], IRIS_R = 44, CLEAN_R = 0.84;
+// 👁️ 코드 홍채 (기본 렌즈): 그림 홍채와 같은 모양 = IRIS_AT 원 ∩ 눈앞머리 쪽 흰 반달을 뺀 큰 원 — 비운 곳은 흰자가 그대로 보임
+//   동공 = 홍채 가운데 아래 +8 (그림과 같은 자리)
+function drawPlainIris(tx, color, TW, TH) {
+  const n = parseInt(color.slice(1), 16), C = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const m = (to, k, a = 1) => `rgba(${C.map((c, i) => Math.round(c * (1 - k) + to[i] * k)).join(',')},${a})`;
+  const sx = TW / BIG.w, sy = TH / BIG.h, R = IRIS_R;
+  for (const [i, [cx0, cy]] of IRIS_AT.entries()) {
+    const o = i ? -1 : 1, cx = cx0 + 13 * o, py = cy + 8;
+    tx.save(); tx.setTransform(sx, 0, 0, sy, 0, 0);
+    tx.beginPath(); tx.arc(cx0, cy, R, 0, Math.PI * 2); tx.clip();
+    tx.beginPath(); tx.arc(cx0 + 69 * o, cy, 90, 0, Math.PI * 2); tx.clip(); // 흰 반달 안쪽 = 큰 원(반지름 90)의 왼쪽 가장자리 (그림 홍채 가장자리 재서 맞춤)
+    const g = tx.createLinearGradient(0, cy - R, 0, cy + R); // 위 진하게 → 아래 밝게
+    g.addColorStop(0, m([18, 10, 16], 0.6)); g.addColorStop(0.55, m([0, 0, 0], 0)); g.addColorStop(0.85, m([235, 215, 230], 0.1)); g.addColorStop(1, m([235, 215, 230], 0.2));
+    tx.fillStyle = g; tx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    const k = Math.max(1, sx * 1024 / BIG.w); // 흐림은 캔버스 픽셀
+    tx.filter = `blur(${(3.5 * sx * BIG.w / 1024).toFixed(2)}px)`; // 아래 반달 빛: 홍채 아래 가장자리 안쪽 초승달
+    tx.fillStyle = m([255, 240, 250], 0.6, 0.65);
+    tx.beginPath(); tx.arc(cx, cy, R * 0.86, 0, Math.PI * 2); tx.arc(cx, cy - R * 0.34, R * 0.9, 0, Math.PI * 2); tx.fill('evenodd');
+    tx.filter = 'none'; void k;
+    const ring = tx.createRadialGradient(cx, cy, R * 0.7, cx, cy, R); // 가장자리 살짝 진하게
+    ring.addColorStop(0, m([0, 0, 0], 0, 0)); ring.addColorStop(1, m([12, 6, 10], 0.55, 0.7));
+    tx.fillStyle = ring; tx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    const pcx = cx0 + 8 * o; // 동공 = 보이는 홍채의 가로 가운데 (관리자팀 12/22 '코 쪽으로 몰려 사시처럼' → 6종 재서 5px 바깥으로)
+    const pu = tx.createRadialGradient(pcx, py, 1, pcx, py, 14); // 동공: 가장자리 부드럽게
+    pu.addColorStop(0, m([8, 4, 8], 0.7, 0.95)); pu.addColorStop(0.45, m([8, 4, 8], 0.64, 0.88)); pu.addColorStop(0.8, m([8, 4, 8], 0.5, 0.35)); pu.addColorStop(1, m([8, 4, 8], 0.4, 0));
+    tx.fillStyle = pu; tx.beginPath(); tx.ellipse(pcx, py, 14, 15.5, 0, 0, Math.PI * 2); tx.fill();
+    tx.restore();
+  }
+}
 const TOP_WAIST = new Set(['knit_crop', 'cardigan_ribbon', 'jersey']); // top-<id>_waist.png = 밑단 아래 허리선만 떼어 낸 그림 (원래 fixed 에선 지움)
 const BOTTOM_HEM = { cargo_mini: 1156, checker_mini: 1126, denim_mini: 1141, frill_tiered: 1123, leather_pleats: 1135, tennis_skirt: 1139, black_onepiece: 1160, slip_dress: 1118 }; // 밑단 y + 여유 (1024 틀, 12/15 행 세기)
 // 부츠 윗선(앞 그림 칼럼별 맨 위 중 가장 낮은 곳) + 약 20px — 이 아래 양말은 부츠 안이라 안 그림 (12/16 다리 소품 6 × 신발 13 시트)
@@ -1139,9 +1168,12 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
       const t = document.createElement('canvas');
       t.width = TW; t.height = TH;
       const tx = t.getContext('2d');
-      tx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), 0, 0);
-      if (im.irisFixed) tx.drawImage(im.irisFixed, 0, 0, TW, TH);
-      if (im.irisFixed && !lensImg?.design) {
+      // 👁️ 기획 50 3장 기본 눈동자 (3팀 12/22): 렌즈 안 낀 눈(기본 렌즈)만 — 그림 홍채의 점점이 깨진 얼룩 대신 코드로 그린 부드러운 홍채
+      //   위 진하고 아래 밝은 그라데이션 + 아래 반달 빛 + 같은 자리 동공. 색·크기·자르는 원은 그대로, 반짝임(irisHl)은 아래에서 그대로 얹음
+      const plainIris = l.iris.clean && !lensImg?.design && lensMk.shape === 'basic' && (l.color || '#3a2a33').toLowerCase() === '#3a2a33' && lensMk.ring === 'noring' && (lensMk.big || 'n') === 'n';
+      if (plainIris) drawPlainIris(tx, l.color || '#3a2a33', TW, TH);
+      else { tx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), 0, 0); if (im.irisFixed) tx.drawImage(im.irisFixed, 0, 0, TW, TH); }
+      if (im.irisFixed && !lensImg?.design && !plainIris) {
         // 🎨 디자인 없는 렌즈: 기본 홍채 그림 윗부분(갈색 그늘)도 렌즈 색으로 — 명암은 그대로, 색만 (제작자 12/15 '렌즈 색이 아래만')
         tx.save();
         tx.globalCompositeOperation = 'color';
