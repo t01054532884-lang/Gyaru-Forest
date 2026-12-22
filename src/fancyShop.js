@@ -16,7 +16,7 @@ const priceTag = (d) => (d.ruby ? `💎${d.ruby}` : `${d.price}💰`);
 const bonusOf = (d) => (d?.theme ? themeOf(d.theme) : null);
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const FANCY_KINDS = [['new', '✨ 신상'], ['floor', '🪑 가구'], ['rug', '🧶 러그'], ['wall', '🖼️ 벽'], ['top', '🎁 위에 올리기'], ['small', '👜 바닥 소품'], ['wish', '💗 찜']];
+export const FANCY_KINDS = [['new', '✨ 신상'], ['floor', '🪑 가구'], ['rug', '🧵 러그'], ['wall', '🖼️ 벽'], ['top', '🎁 위에 올리기'], ['small', '👜 바닥 소품'], ['wish', '💗 찜']];
 
 const CSS = `
 #fancy-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}

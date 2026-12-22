@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5190",
-    "build": "vite build",
-    "build:ios": "vite build --mode ios && cap sync ios",
-    "build:toss": "vite build --mode toss && ait build",
+    "build": "node server/tools/check-emoji-map.mjs && vite build",
+    "build:ios": "node server/tools/check-emoji-map.mjs && vite build --mode ios && cap sync ios",
+    "build:toss": "node server/tools/check-emoji-map.mjs && vite build --mode toss && ait build",
     "preview": "vite preview"
   },
   "dependencies": {
