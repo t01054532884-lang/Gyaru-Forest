@@ -1,7 +1,7 @@
 // 미니맵(오른쪽 위) + 월드맵 창 + 텔레포트 카운트다운
 import { MAP_INFO, MAP_ORDER, MAP_COUNTED } from './maps.js';
 import { PLAZA_SERVER } from './config.js';
-import { shopIcon, ICON_BG } from './mapView.js';
+import { shopIcon, hasShopIcon, ICON_BG } from './mapView.js';
 import { gi } from './icons.js';
 // 미니맵 이름 앞 그림 (이모지 대신 · 관리자팀 12/18) — id 가 없으면 이름으로
 const MAP_ICON = { room: 'ui-home', plaza: 'ui-village', camp: 'map-icon-camp-fire', '내 방': 'ui-home', '마을': 'ui-village', '힐링캠프': 'map-icon-camp-fire' };
@@ -62,12 +62,12 @@ export class Minimap {
         continue;
       }
       const im = label && shopIcon(e, () => { if (this.map === map && !this._re) { this._re = true; requestAnimationFrame(() => { this._re = false; if (this.map === map) this.setMap(map); }); } });
-      ctx.fillStyle = im ? ICON_BG : 'rgba(255,255,255,0.85)';
+      ctx.fillStyle = im || hasShopIcon(e) ? ICON_BG : 'rgba(255,255,255,0.85)';
       ctx.beginPath();
       ctx.arc(px, py, 17, 0, Math.PI * 2);
       ctx.fill();
       if (im) ctx.drawImage(im, px - 14.5, py - 14.5, 29, 29);
-      else ctx.fillText(e, px, py + 1);
+      else if (!hasShopIcon(e)) ctx.fillText(e, px, py + 1); // 스티커가 있는 곳은 그림이 올 때까지 빈 원 (이모지 깜빡임 ✕)
     }
     $('minimap-name').innerHTML = `${gi(MAP_ICON[map.id] || MAP_ICON[map.name], '')} ${esc(map.name)}`; // 이모지 → 그림 (관리자팀 12/18)
     this.frame = 0;

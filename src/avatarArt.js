@@ -71,7 +71,11 @@ export function dollCanvas(look) {
 // 얼굴 자르기: 큰 그림(1024×1536) 머리 위 y≈90 · 턱 y≈650 → 512×768 에서 정사각 (106,28)~(406,328)
 const faces = new Map(); // 코디 → Promise<dataURL> (코디가 바뀌면 새로 그림)
 export async function faceUrl(uid) {
-  const look = await lookOf(uid);
+  return faceUrlOfLook(await lookOf(uid));
+}
+// 코디(look)로 바로 얼굴 — 지도의 주민·친구처럼 uid 없이 차림만 아는 경우 (2팀 12/23)
+export async function faceUrlOfLook(look) {
+  look = look || BASE;
   const key = JSON.stringify(look);
   if (!faces.has(key))
     faces.set(key, (async () => {

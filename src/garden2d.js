@@ -179,7 +179,7 @@ export class Garden2D {
           ctx.shadowBlur = 10 + Math.sin(t * 4) * 6;
         }
         if (tile) ctx.drawImage(tile, x + m, y + m, ts, ts);
-        else this.emoji('🔒', cx, y + cell / 2, cell * 0.3);
+        // 자물쇠 타일 그림이 늦게 오면 잠깐 빈 칸 (이모지 대신)
         ctx.restore();
         if (isNext) {
           labels.push([`+${next - slots}칸 ${R.expand[lv]}💰`, cx, y + cell * 0.98, cell, '#ffe6f2']);
@@ -214,7 +214,7 @@ export class Garden2D {
       if (img) ctx.drawImage(img, px, py, ps, ps);
       ctx.restore();
       this.hits.push({ x, y, w: cell, h: cell, kind: 'pot', i });
-      if (sel) this.emoji('💗', x + cell * 0.16, y + cell * 0.14 + Math.sin(t * 5) * 3, cell * 0.18);
+      if (sel) this.icon('/icons/ui-heart.webp', x + cell * 0.16, y + cell * 0.14 + Math.sin(t * 5) * 3, cell * 0.2, '💗');
       if (!p) {
         labels.push(['+ 심기', cx, y + cell * 0.98, cell, '#ffd1e6']);
         continue;
@@ -270,9 +270,20 @@ export class Garden2D {
     c.restore();
   }
 
-  // 꽃 핌 그림: 아이콘 그림이 있는 작물(딸기·복숭아)은 그림, 나머지는 이모지
+  // 작은 그림 하나 (처음엔 불러 두고, 오기 전엔 이모지)
+  icon(src, x, y, size, fallback) {
+    const im = this.art[src];
+    if (im) return void this.ctx.drawImage(im, x - size / 2, y - size / 2, size, size);
+    if (im === undefined) {
+      this.art[src] = null;
+      load(src).then((m) => (this.art[src] = m));
+    }
+    if (fallback) this.emoji(fallback, x, y, size);
+  }
+
+  // 꽃 핌 그림: 아이콘 그림이 있는 작물은 그림, 나머지는 이모지 (그림 오면 자동)
   crop(id, shiny, x, y, size) {
-    const n = id === 'strawberry' || id === 'peach' ? itemIcon(id, shiny) : null;
+    const n = itemIcon(id, shiny); // 그림이 있는 작물은 모두 그림 (딸기·복숭아·히비스커스·네온 로즈 …), 없으면 이모지
     if (n) {
       const src = `/icons/${n}.webp`;
       const im = this.art[src];

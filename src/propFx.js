@@ -173,6 +173,8 @@ function drawWarm(ctx, rect, t) {
   ctx.fill();
   ctx.restore();
 }
+// 🧸 뽑힌 곰인형 = 방 소품 곰 그림 (이모지 대신, 제작자 12/23) — 그림 세션 전용 그림이 오면 파일만 바꾸면 됨
+const PRIZE = Object.assign(new Image(), { src: '/room2d/props/plush_bobo.webp' });
 function drawClaw(ctx, rect, c, t) {
   const k = (t - c.t0) / CLAW_MS;
   if (k >= 1) return false;
@@ -196,10 +198,9 @@ function drawClaw(ctx, rect, c, t) {
   ctx.lineTo(cx - 5, cy + 9);
   ctx.closePath();
   ctx.fill();
-  if (c.win && k > 0.45 && k < 0.9) {
-    ctx.font = `${Math.round(w * 0.22)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText('🧸', cx, cy + w * 0.24);
+  if (c.win && k > 0.45 && k < 0.9 && PRIZE.complete && PRIZE.naturalWidth) {
+    const pw = w * 0.26, ph = (pw * PRIZE.naturalHeight) / PRIZE.naturalWidth;
+    ctx.drawImage(PRIZE, cx - pw / 2, cy + 4, pw, ph);
   }
   ctx.restore();
   return true;

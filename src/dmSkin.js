@@ -195,6 +195,7 @@ const CSS = `
 .dm-room[data-bg] .dm-official-intro .dm-bub{background:#fff}
 .dm-room[data-bg] .dm-compose{background:#fff;border-top:2px solid #1d1418}
 .dm-ic{width:16px;height:16px;vertical-align:-3px;margin-right:3px}
+.dm-card img.dm-ic{display:inline-block;width:16px;height:16px;background:none;cursor:inherit;object-fit:contain} /* 방 사진 카드 안 작은 아이콘 (.dm-card img 100% 덮어씀) */
 /* 배경 고르기 */
 .dm-bg-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 12px 12px}
 .dm-bg-pick button{border:none;background:none;padding:0;cursor:pointer;font:inherit;color:inherit;display:grid;gap:5px;justify-items:center;font-size:12px;font-weight:800}

@@ -1,7 +1,11 @@
 // 🗺️ 큰 마을 지도 (제작자 12/11 "지도에 누가 누구인지·가게가 어디인지 안 보임 → 이름·가게 라벨·바닥 화살표나 길 안내")
 // 미니맵을 누르면 열림: 가게 라벨 · 주민(이름·가게) · 같이 있는 친구 닉네임 · 나. 장소나 사람을 누르면 [🧭 길 안내] → 그쪽으로 걸어가고
 // 바닥에 화살표(main.js guide)가 남음. [🌍 다른 맵으로] = 예전 월드맵
-// 열기: view.open({ map, me:{x,z,rot}, people:()=>[{x,z,name,sub,kind:'npc'|'peer'}], onGuide(x,z,label), onWorld(), onClose() })
+// 열기: view.open({ map, me:{x,z,rot,look?}, people:()=>[{x,z,name,sub,kind:'npc'|'peer',look?}], onGuide(x,z,label), onWorld(), onClose() })
+// 👤 사람 = 얼굴 그림 동그라미 배지 (색 점 대신, 제작자 12/23) — look 이 있으면 avatarArt 얼굴, 그림 오기 전·많을 때는 색 점
+//   얼굴은 '나' + 가까운 순 FACE_MAX 명까지 (인형 그림이 한 장씩 그려져서 — 처음 몇 초는 점이었다가 얼굴로)
+
+import { faceUrlOfLook } from './avatarArt.js';
 
 const SIZE = 520;
 // 🏪 지도 아이콘 그림 (39번 갸루 스티커 18장, 6a174d4): 지도 아이콘(이모지) → public/map/mm-<id>.webp (128, 흰 다이컷 테두리). 그림이 안 뜨면 이모지 그대로
@@ -10,6 +14,40 @@ const SIZE = 520;
 const SHOP_ICON = { '💄': 'makeup', '👗': 'wear', '🎀': 'fancy', '💉': 'clinic', '💅': 'nail', '💇': 'hair', '☀️': 'tanning', '🔑': 'realty', '☕': 'cafe', '⛲': 'fountain', '🏠': 'house', '🐶': 'momo',
   '🔥': 'camp-fire', '🏕️': 'camp-base', '🎣': 'camp-fish', '🏪': 'camp-shop', '🛏️': 'camp-hammock', '⭐': 'camp-star' };
 export const ICON_BG = '#2b1d27', ICON_SEL = '#ff4fa0';
+export const hasShopIcon = (e) => !!SHOP_ICON[e]; // 스티커가 있는 장소 (그림 오기 전엔 빈 원만)
+const FACE_MAX = 14;
+const faceImgs = new Map(); // 코디 JSON → Image | null(그리는 중)
+function faceOf(look, redraw) {
+  if (!look) return null;
+  const key = JSON.stringify(look);
+  if (faceImgs.has(key)) {
+    const im = faceImgs.get(key);
+    return im && im.complete && im.naturalWidth ? im : null;
+  }
+  faceImgs.set(key, null);
+  if (faceImgs.size > 80) faceImgs.delete(faceImgs.keys().next().value);
+  faceUrlOfLook(look).then((u) => {
+    if (!u) return;
+    const im = new Image();
+    im.onload = redraw;
+    im.src = u;
+    faceImgs.set(key, im);
+  });
+  return null;
+}
+// 얼굴 동그라미 배지: 흰 테(나 = 핑크 테) + 얼굴 그림
+function faceBadge(ctx, im, px, py, r, ring) {
+  ctx.save();
+  ctx.fillStyle = ring;
+  ctx.beginPath();
+  ctx.arc(px, py, r + 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(px, py, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(im, px - r, py - r, r * 2, r * 2);
+  ctx.restore();
+}
 const shopImg = {};
 export function shopIcon(e, redraw) {
   const id = SHOP_ICON[e];
@@ -167,8 +205,19 @@ export class MapView {
       label(t, px, py + 22, Math.ceil(11 * k));
     };
     // 사람 먼저 (가게 라벨이 위에 오게) (주민 = 보라, 친구 = 하늘)
-    for (const p of this.cb.people?.() || []) {
+    const fk = Math.min(1.35, Math.max(1, k)); // 좁은 폰에선 얼굴 배지도 조금 크게 (글자처럼)
+    const meNow = this.me?.();
+    const redraw = () => this.el && this.draw();
+    const ppl = (this.cb.people?.() || []).map((p) => ({ p, d: meNow ? Math.hypot(p.x - meNow.x, p.z - meNow.z) : 0 }));
+    const faced = new Set(ppl.slice().sort((a, b) => a.d - b.d).slice(0, FACE_MAX).map((q) => q.p));
+    for (const { p } of ppl) {
       const [px, py] = P(p.x, p.z);
+      const fim = faced.has(p) && faceOf(p.look, redraw);
+      if (fim) {
+        faceBadge(ctx, fim, px, py, 13 * fk, p.kind === 'npc' ? '#b48cff' : '#5ec8ff');
+        if (!narrow) label(p.name, px, py - 14 - 16 * fk, 13, p.kind === 'npc' ? '#5a3a9a' : '#1a6a9a');
+        continue;
+      }
       ctx.fillStyle = p.kind === 'npc' ? '#b48cff' : '#5ec8ff';
       ctx.strokeStyle = '#3a2a33';
       ctx.lineWidth = 2;
@@ -183,7 +232,7 @@ export class MapView {
       const [px, py] = P(x, z);
       const on = this.sel && this.sel.x === x && this.sel.z === z;
       const im = shopIcon(e, () => this.draw());
-      ctx.fillStyle = im ? ICON_BG : on ? '#ffe08a' : 'rgba(255,255,255,0.92)';
+      ctx.fillStyle = im || SHOP_ICON[e] ? ICON_BG : on ? '#ffe08a' : 'rgba(255,255,255,0.92)';
       ctx.beginPath();
       ctx.arc(px, py, 20, 0, Math.PI * 2);
       ctx.fill();
@@ -193,7 +242,7 @@ export class MapView {
         ctx.stroke();
       }
       if (im) ctx.drawImage(im, px - 17, py - 17, 34, 34);
-      else {
+      else if (!SHOP_ICON[e]) {
         ctx.font = '24px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -215,14 +264,20 @@ export class MapView {
       ctx.lineTo(12, -6);
       ctx.fill();
       ctx.restore();
-      ctx.fillStyle = '#ff4fa0';
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(px, py, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      label('나', px, py + 12, 14, '#e0307e');
+      const fim = faceOf(me.look, redraw);
+      if (fim) {
+        faceBadge(ctx, fim, px, py, 16 * fk, '#ff4fa0');
+        label('나', px, py + 4 + 17 * fk, 14, '#e0307e');
+      } else {
+        ctx.fillStyle = '#ff4fa0';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        label('나', px, py + 12, 14, '#e0307e');
+      }
     }
   }
 }

@@ -128,32 +128,12 @@ const BOTS = {
 const OFFICIAL = 'm-official';
 const nickOf = (uid, myNick) => (uid === ME ? myNick : BOTS[uid]?.nick || '알 수 없음');
 
-// 가짜 방 사진 (방 사진 모드 그림 대신 분홍 카드)
-const fakeShots = new Map();
+// 예시 방 사진 (방 사진 모드 대신) — 이모지·마름모 그림 대신 진짜 방 그림 (테마 상점 데모 사진, 제작자 12/23 '우리 그림으로')
+//   친구마다 늘 같은 방 (이름으로 골라 둠)
+const DEMO_ROOMS = ['neon_gyaru', 'black_gyaru', 'white_xmas'];
 function fakeRoomShot(owner) {
-  if (fakeShots.has(owner)) return fakeShots.get(owner);
-  const cv = document.createElement('canvas');
-  cv.width = 400;
-  cv.height = 500;
-  const c = cv.getContext('2d');
-  const g = c.createLinearGradient(0, 0, 400, 500);
-  g.addColorStop(0, '#ffe3f1');
-  g.addColorStop(1, '#ffb3d6');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 400, 500);
-  c.fillStyle = '#fff6fb';
-  c.beginPath();
-  c.moveTo(200, 140); c.lineTo(370, 240); c.lineTo(200, 340); c.lineTo(30, 240); c.closePath();
-  c.fill();
-  c.font = '64px serif';
-  c.textAlign = 'center';
-  c.fillText('🛏️', 140, 250); c.fillText('🪞', 260, 220); c.fillText('🧸', 220, 300);
-  c.font = 'bold 26px sans-serif';
-  c.fillStyle = '#d6337f';
-  c.fillText(`${BOTS[owner]?.nick || '나'}의 룸 💗`, 200, 430);
-  const url = cv.toDataURL('image/jpeg', 0.8);
-  fakeShots.set(owner, url);
-  return url;
+  const k = [...String(owner || 'me')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % DEMO_ROOMS.length;
+  return `/room2d/demo/demo-${DEMO_ROOMS[k]}.webp`;
 }
 
 // 📸 스크린샷 장면 사진 (shotMode.js 가 그려서 넣음)

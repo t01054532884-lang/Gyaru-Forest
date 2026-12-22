@@ -712,7 +712,7 @@ const game = {
     game.tutEvent('map'); // 👆 튜토리얼 ③ 지도 열기 (45번)
     game.mapView.open({
       map: cur,
-      me: () => ({ x: player.position.x, z: player.position.z, rot: player.rotation.y }),
+      me: () => ({ x: player.position.x, z: player.position.z, rot: player.rotation.y, look: game.outfit?.() }), // 👤 look = 지도 얼굴 배지 (2팀 12/23)
       people: peopleOnMap,
       onGuide: (x, z, label) => game.guideTo(x, z, label),
       onWorld: () => game.openWorldMap(),
@@ -2302,12 +2302,13 @@ const floorArrow = (() => {
   return g;
 })();
 // 지도·사람 목록 (큰 지도용): 주민 = 이름(가게), 같이 있는 사람 = 닉네임
+const peerLook = (p) => { try { return p.outfitKey ? JSON.parse(p.outfitKey) : null; } catch { return null; } };
 function peopleOnMap() {
   const out = [];
-  for (const n of cur.npcs || []) out.push({ x: n.group.position.x, z: n.group.position.z, name: n.def.name, sub: n.def.role, kind: 'npc' });
+  for (const n of cur.npcs || []) out.push({ x: n.group.position.x, z: n.group.position.z, name: n.def.name, sub: n.def.role, kind: 'npc', look: n.def.look });
   if (net.peers) for (const p of net.peers.values()) {
     if (!p.group.visible || (p.mapId && p.mapId !== cur.id)) continue;
-    out.push({ x: p.group.position.x, z: p.group.position.z, name: p.nick || '친구', kind: 'peer' });
+    out.push({ x: p.group.position.x, z: p.group.position.z, name: p.nick || '친구', kind: 'peer', look: peerLook(p) });
   }
   return out;
 }

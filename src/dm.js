@@ -445,7 +445,7 @@ export class DmApp {
         const url = x.local || x.photo?.url;
         const img = url && !x.photo?.expired ? `<img src="${esc(url)}" alt="${x.kind === 'roomshot' ? '방 사진' : '사진'}" style="aspect-ratio:${x.photo?.w || 4}/${x.photo?.h || 5}" />` : '<div class="dm-expired">만료된 사진</div>';
         const visit = x.kind === 'roomshot' && x.room
-          ? `<div class="dm-card-foot">${gi('ui-home', '', 'dm-ic')}${esc(x.room.nick || x.nick)}의 룸${x.room.owner && x.room.can_visit !== false ? `<button data-visit="${esc(x.room.owner)}" data-nick="${esc(x.room.nick || x.nick)}">${gi('ui-visit', '', 'dm-ic')}놀러 가기</button>` : ''}</div>` : '';
+          ? `<div class="dm-card-foot"><span>${gi('ui-home', '', 'dm-ic')}${esc(x.room.nick || x.nick)}의 룸</span>${x.room.owner && x.room.can_visit !== false ? `<button data-visit="${esc(x.room.owner)}" data-nick="${esc(x.room.nick || x.nick)}">${gi('ui-visit', '', 'dm-ic')}놀러 가기</button>` : ''}</div>` : '';
         body = `<div class="dm-card ${x.kind}">${img}${visit}</div>`;
       } else body = `<div class="dm-bub">${esc(x.text)}</div>`;
       const reacts = Object.entries(x.reactions || {}).filter(([, n]) => n > 0);
@@ -480,7 +480,7 @@ export class DmApp {
     }
     const cover = e.target.closest('.dm-reported-cover');
     if (cover) return cover.parentElement.classList.add('peek');
-    const img = e.target.closest('.dm-card img');
+    const img = e.target.closest('.dm-card img:not(.dm-ic)'); // 카드 아이콘은 확대 안 함
     if (img) {
       const el = document.createElement('div');
       el.className = 'gp-sheet-bg center dm-zoom';
