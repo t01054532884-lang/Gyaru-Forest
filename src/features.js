@@ -24,6 +24,7 @@ const BASE = {
   tossNoDm: false, // 📵 토스 판 친구에게 DM·모임 초대 막기 (schema-28) — 12/8 토스도 DM 켜면서 끔 (서버 막기는 schema-30에서 풂)
   centerNpc: false, // 기획 47번 광장 갸루 상점 부스·벨라 + 출석 게시판·하나 (2팀 centerNpc.js) — 시트 확인 뒤 관리자팀이 켬
   storyShare: true, // 📸 방 사진 → 스토리로 공유 (스토리 서버 schema-18, 룸 스토리는 1차)
+  noticeComments: false, // 📢 운영 소식 댓글 (기획 50 6장, 1팀 feedUI.js · schema-68) — 거르기·신고·차단·연락처를 갖춘 뒤 판마다 서버 설정 표에서 켬. 1.0.3 심사 중 iOS엔 켜지 않음
 };
 const FLAVORS = {
   web: {},
@@ -38,7 +39,7 @@ const LOCK = {
   web: {},
   ios: { kakaoInvite: false, tossLogin: false }, // 카카오·Apple 로그인: 앱 안 브라우저 → com.gyaruvillage.app://auth 로 돌아옴 (auth.js)
   android: { kakaoLogin: false, kakaoInvite: false, tossLogin: false },
-  toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, externalLinks: false },
+  toss: { kakaoLogin: false, appleLogin: false, kakaoInvite: false, externalLinks: false, noticeComments: false }, // 운영 소식 댓글: 토스 채팅 정책에 드는지 확인 전까지 읽기만 (기획 50 6장)
 };
 const env = typeof import.meta !== 'undefined' ? import.meta.env || {} : {};
 const flavor = env.VITE_FLAVOR || 'web';
