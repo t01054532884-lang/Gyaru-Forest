@@ -4,11 +4,18 @@
 // - 다른 파츠는 '저장된 내 얼굴'(state.look) 기준 → 고르는 중에 다른 칸을 바꿔도 이미 만든 그림은 그대로 씀
 import { renderDoll, BIG } from './paperdoll.js';
 
-const K = 0.4; // 큰 그림 1024×1536 의 0.4배로 그림 (얼굴 칸만 잘라 140px)
-const CROP = [362, 398, 300, 300]; // 큰 그림 좌표: 앞머리 아래 ~ 턱 (60px 버튼에서 코·입 차이가 보이게) (눈 510 · 코 546 · 입 581)
-const OUT = 140;
+// 파츠마다 자르는 칸 (관리자팀 12/22 "모두 같은 얼굴 전체라 코·입 차이가 안 보임" → 이름을 가려도 구별되게)
+//   [x, y, w, h] 큰 그림 1024×1536 좌표 · k = 그릴 배율(작은 칸일수록 크게 그려야 안 흐림) · hair = 앞머리까지 그리기
+const PART = {
+  faceShape: { crop: [292, 385, 440, 380], k: 0.4, hair: false }, // 턱선·귀까지 넓게, 앞머리는 빼서 턱선이 보이게 (뒷머리만)
+  eyes: { crop: [367, 422, 290, 180], k: 0.6, hair: true }, // 두 눈이 꽉 차게
+  nose: { crop: [470, 512, 84, 84], k: 1, hair: false }, // 눈 안쪽 ~ 입 위 (콧대·코끝)
+  lips: { crop: [467, 566, 90, 90], k: 1, hair: false }, // 코끝 ~ 턱
+};
+const OUT = 140; // 결과 그림 긴 변 (60px 버튼 × 2배 화면)
 const CLOTH = ['top', 'bottom', 'shoes', 'acc', 'hand', 'legs', 'bag', 'belt', 'outer', 'head', 'neck', 'onepiece', 'socks'];
 const LAYERS = ['hairBack', 'body', 'face', 'eyeWhite', 'eyes', 'eyeShape', 'nose', 'lips', 'hairFront'];
+const NO_FRONT = LAYERS.filter((n) => n !== 'hairFront');
 
 const done = new Map(); // key → dataURL
 const waiting = new Map(); // key → [콜백]
@@ -34,22 +41,23 @@ export function faceThumb(base, part, id, cb) {
 async function pump() {
   if (running) return;
   running = true;
-  const c = document.createElement('canvas');
-  c.width = Math.round(BIG.w * K);
-  c.height = Math.round(BIG.h * K);
+  const cv = {}; // 배율별 그림판 (한 번 만들어 다시 씀)
   const out = document.createElement('canvas');
-  out.width = out.height = OUT;
   while (queue.length) {
     const { key, base, part, id } = queue.shift();
     let url = '';
     try {
+      const P = PART[part] || PART.faceShape, K = P.k, [x, y, w, h] = P.crop;
+      const c = (cv[K] ||= Object.assign(document.createElement('canvas'), { width: Math.round(BIG.w * K), height: Math.round(BIG.h * K) }));
       const o = { ...base, [part]: id, expr: 'basic' };
       for (const k of CLOTH) o[k] = null;
-      await renderDoll(c, o, { size: 'big', expr: 'basic', only: LAYERS });
+      await renderDoll(c, o, { size: 'big', expr: 'basic', only: P.hair ? LAYERS : NO_FRONT });
+      const sc = OUT / Math.max(w, h);
+      out.width = Math.round(w * sc);
+      out.height = Math.round(h * sc);
       const g = out.getContext('2d');
-      g.clearRect(0, 0, OUT, OUT);
       g.imageSmoothingQuality = 'high';
-      g.drawImage(c, CROP[0] * K, CROP[1] * K, CROP[2] * K, CROP[3] * K, 0, 0, OUT, OUT);
+      g.drawImage(c, x * K, y * K, w * K, h * K, 0, 0, out.width, out.height);
       url = out.toDataURL('image/webp', 0.85);
       done.set(key, url);
     } catch {}

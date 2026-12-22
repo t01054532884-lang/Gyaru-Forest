@@ -1185,7 +1185,9 @@ img.lk-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px
 #closet .face-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
 #closet .fchip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 5px; border: 2px solid transparent; border-radius: 14px; background: #fff; cursor: pointer; font: inherit; color: #3a1a2e; }
 #closet .fchip .fc-pic { width: 60px; height: 60px; border-radius: 12px; overflow: hidden; background: #fff1f7; display: block; }
+#closet .fchip .fc-pic { display: flex; align-items: center; justify-content: center; }
 #closet .fchip .fc-pic img { width: 100%; height: 100%; display: block; object-fit: cover; }
+#closet .face-row.fr-eyes .fchip .fc-pic img { height: auto; object-fit: contain; } /* 눈은 가로로 긴 칸 → 위아래 여백 */
 #closet .fchip .fc-pic img:not([src]) { visibility: hidden; }
 #closet .fchip .fc-name { font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; word-break: keep-all; }
 #closet .fchip .fc-name .gi { width: 12px; height: 12px; vertical-align: -2px; }
@@ -1229,3 +1231,5 @@ img.lk-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px
 .nt-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 10px; background: #fff1f7; font-size: 12px; color: #5a3a4a; }
 .nt-ask button { border: 1.5px solid #ffb3d1; background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; color: #b3306e; cursor: pointer; min-height: 30px; }
 .nt-ask button.on { background: #ff3d9a; border-color: #ff3d9a; color: #fff; }
+/* 🙂 얼굴 확대(캐릭터 만들기·뷰티클리닉): 칸을 꽉 채우고 아래는 부드럽게 사라지게 (12/22) */
+#doll-stage.czoom canvas { width: 100%; height: 100%; max-width: none; object-fit: cover; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }

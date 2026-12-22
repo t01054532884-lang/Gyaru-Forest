@@ -308,7 +308,7 @@ export class UI {
     const thumbBase = { ...g.outfit(), faceShape: s.look?.faceShape || 'round', eyes: facePart(s.look, 'eyes'), nose: facePart(s.look, 'nose'), lips: facePart(s.look, 'lips') };
     const faceChips = (title, table, key, curOf = (o) => o?.[key]) => {
       const row = section(title);
-      row.classList.add('face-row');
+      row.classList.add('face-row', 'fr-' + key);
       for (const [id, v] of Object.entries(table)) {
         if (v.retired && curOf(s.look) !== id) continue;
         const b = document.createElement('button');
