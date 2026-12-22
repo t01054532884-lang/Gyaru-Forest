@@ -8,7 +8,7 @@
 --   모든 표는 직접 읽기·쓰기 없음 — 아래 함수로만
 --
 -- 지키는 것 (Apple 1.2 · 토스 채팅 정책 · 기획 50 6장)
---   ① 서버 글 검사: 욕설 · 개인정보(전화·이메일·주소·학교 반) · 링크 · SNS 아이디 → 화면 검사와 별개로 서버에서 다시 막음
+--   ① 서버 글 검사: 욕설 · 개인정보(전화·주민번호·계좌·이메일·주소·학교·실명) · 링크 · SNS 아이디 → 화면 검사와 별개로 서버에서 다시 막음
 --   ② 개수 제한: 한 사람 1시간 5개 · 하루 20개 · 같은 글에 하루 5개, 신고는 하루 20번
 --   ③ 제재 중(채팅 금지·정지·영구 정지, schema-31 is_chat_banned)이면 못 씀
 --   ④ 차단한 사이(어느 쪽이든, schema-03 is_blocked_either)는 서로 댓글이 안 보임
@@ -65,31 +65,37 @@ alter table public.notice_comment_reports enable row level security;
 revoke all on public.notices, public.notice_comments, public.notice_comment_reports from anon, authenticated;
 
 -- ── ① 서버 글 검사 — 걸리면 오류 코드, 괜찮으면 null ──
---   화면(src/dmApi.js checkText)과 같은 규칙 + 띄어쓰기·특수문자 끼워 넣기를 지운 뒤 욕설을 다시 봄
+--   화면 src/textCheck.js 와 같은 규칙 (관리자팀 12/22 오탐 수정: 뜻이 분명한 것만 막고 애매하면 통과 — 신고가 있음)
+--   욕설은 앞이 한글이 아닌 자리에서 시작할 때만(혹시 발 X · 시 발 O), 연락처는 숫자를 이어 붙여 전화번호 모양일 때만,
+--   주소는 번지·호수 숫자가 있을 때만, SNS 는 'SNS 이름 + 영문 아이디'일 때만 · 시험: node server/tools/check-text-filter.mjs
+-- [글 검사 시작 — server/tools/check-text-filter.mjs --write 로 만듦, 손으로 고치지 말 것]
 create or replace function public.notice_text_check(t text) returns text
 language plpgsql immutable as $$
 declare
   s text := btrim(coalesce(t, ''));
-  squeezed text := regexp_replace(lower(coalesce(t, '')), '[\s\.\-_~!@#$%^&*()+=|/\\,;:''"<>?0-9]', '', 'g');
+  d text := regexp_replace(translate(btrim(coalesce(t, '')), '공영일이삼사오육칠팔구oO０１２３４５６７８９', '00123456789000123456789'), '[\s.\-+()－·,]', '', 'g');
 begin
   if s = '' then return 'empty'; end if;
   if char_length(s) > 100 then return 'too_long'; end if;
-  if s ~ '(01[016789][\s.-]?\d{3,4}[\s.-]?\d{4})|(\d{2,3}[\s.-]\d{3,4}[\s.-]\d{4})'
+  if d ~ '(8210\d{8})|(01[016789]\d{7,8})|(0(2|[3-6][1-5])\d{7,8})'
+     or s ~ '\d{6}\s*-\s*[1-4]\d{6}'
+     or s ~ '(계좌|은행|뱅크|입금)\D{0,12}\d[\d\s-]{9,}'
      or s ~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}'
-     or s ~ '(\S+(시|도)\s+\S+(구|군)\s+\S+(동|로|길)\s*\d*)|(\d+동\s*\d+호)|((초|중|고)등학교\s*\d+학년\s*\d+반)' then
+     or s ~ '\d+\s*동\s*\d+\s*호|\d+(-\d+)?\s*번지|\d+\s*번길|\d{3,4}\s*호(야|임|예요|에요|$|[^가-힣])|[가-힣]{2,}(로|길)\s+\d+(\s|$|번)'
+     or s ~ '([가-힣]+(초|중|고|여고|여중)(등학교|학교)?\s*[1-6]\s*학년)|([가-힣]{2,}(초등|중|고등|여자고등|여자중)학교)'
+     or s ~ '(이름|본명|실명)\s*(은|는|이|:)?\s*[김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반라왕금옥육인맹제모탁국어은편용][가-힣]{1,2}(야|이야|입니다|이에요|예요|에요|임|!|\s|$)' then
     return 'private';
   end if;
-  if s ~* '(https?://|www\.|\.(com|net|kr|co|me|io|gg|ly)\b|open\.kakao|t\.me/)'
-     or s ~* '(인스타|insta|카톡\s*아이디|카톡\s*id|kakao\s*id|오픈\s*채팅|오카|디코|discord|라인\s*아이디|텔레)'
-     or s ~* '@[a-z0-9_.]{3,}' then
+  if s ~* '(https?:\/\/)|(www\.[a-z0-9])|([a-z0-9-]{2,}\.(com|net|kr|co|me|io|gg|ly|org)(?![a-z0-9]))|(open\.kakao)|(t\.me\/)'
+     or s ~* '((인스타|insta(gram)?|디코|디스코드|discord|텔레그램|텔레|라인|카톡|ㅋㅌ|오카|kakao)\s*(아이디|아디|id|계정|주소)?\s*[:@]?\s*[a-z][a-z0-9_.#]{3,})|((카톡|ㅋㅌ|kakao|라인|디스코드|인스타)\s*(아이디|아디|id))|(오픈\s*채팅)|(@[a-z0-9_.]{3,})' then
     return 'link';
   end if;
-  if squeezed ~ '(시발|씨발|씨바|시바|ㅅㅂ|ㅆㅂ|병신|븅신|ㅂㅅ|좆|존나|졸라|개새|개색|새끼|ㅅㄲ|꺼져|미친년|미친놈|닥쳐|썅|애미|애비|느금|니미|fuck|shit|bitch)' then
+  if s ~* '씨[^가-힣a-z]*발|(^|[^가-힣])시[^가-힣a-z]*발|(^|[^가-힣])(병|븅)[^가-힣a-z]*신|ㅅ[^가-힣a-z]*ㅂ|ㅆ[^가-힣a-z]*ㅂ|(^|[^가-힣])ㅂ[^가-힣a-z]*ㅅ([^가-힣a-z]*$|[^가-힣])|좆|(^|[^가-힣])존[^가-힣a-z]*나|(^|[^가-힣])닥[^가-힣a-z]*쳐|썅|미친년|미친놈|(^|[^가-힣])느금|fuck|shit|bitch' then
     return 'bad';
   end if;
   return null;
 end $$;
-
+-- [글 검사 끝]
 -- 이 판에서 댓글 스위치가 켜졌나 (catalog_meta 'features' → <판>.noticeComments, 없으면 꺼짐)
 create or replace function public.notice_comments_enabled(p_platform text) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -125,14 +131,17 @@ language sql stable security definer set search_path = public as $$
   ) x $$;
 
 -- 댓글 목록 (오래된 것부터) — ④ 차단한 사이는 빼고, 숨김 댓글은 운영자만 봄
-create or replace function public.notice_comments(p_notice bigint, lim integer default 50) returns jsonb
+--   이 판에서 보이는 글(notice_visible)의 댓글만 — 숨긴 글·예약 글·다른 판 글은 빈 목록 (공식 계정은 예외)
+drop function if exists public.notice_comments(bigint, integer);
+create or replace function public.notice_comments(p_notice bigint, p_platform text default 'web', lim integer default 50) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x order by x.created_at), '[]'::jsonb) from (
-    select c.id, p.nickname as nick, c.text, c.created_at,
+    select c.id, c.uid, p.nickname as nick, c.text, c.created_at,   -- uid: 차단 단추용
            (c.uid = auth.uid()) as mine, coalesce(p.is_official, false) as official,
            case when is_official(auth.uid()) then c.status end as status
       from notice_comments c join profiles p on p.id = c.uid
      where c.notice_id = p_notice
+       and (is_official(auth.uid()) or exists (select 1 from notices n where n.id = p_notice and notice_visible(n, p_platform)))
        and (c.status = 'ok' or is_official(auth.uid()))
        and (auth.uid() is null or not is_blocked_either(auth.uid(), c.uid))
      order by c.created_at desc
@@ -272,10 +281,15 @@ end $$;
 revoke execute on function public.notice_text_check(text) from public, anon, authenticated;
 revoke execute on function public.notice_comments_enabled(text) from public, anon, authenticated;
 grant execute on function public.notice_list(text, integer) to anon, authenticated;
-grant execute on function public.notice_comments(bigint, integer) to anon, authenticated;
+grant execute on function public.notice_comments(bigint, text, integer) to anon, authenticated;
 grant execute on function public.notice_comment_add(bigint, text, text) to authenticated;
 grant execute on function public.notice_comment_delete(bigint) to authenticated;
 grant execute on function public.notice_comment_report(bigint, text) to authenticated;
 grant execute on function public.notice_post(jsonb) to authenticated;              -- 안에서 공식 계정만
 grant execute on function public.notice_comment_moderate(bigint, text) to authenticated;
 grant execute on function public.notice_reports_pending(integer) to authenticated;
+
+-- 관리자팀 12/22: 기본으로 열리는 실행 권한 닫기 (쓰기·운영자 함수는 로그인한 사람만, 내부 함수는 직접 실행 X)
+revoke execute on function public.notice_visible(public.notices, text) from public, anon, authenticated;
+revoke execute on function public.notice_comment_add(bigint, text, text), public.notice_comment_delete(bigint), public.notice_comment_report(bigint, text),
+  public.notice_post(jsonb), public.notice_comment_moderate(bigint, text), public.notice_reports_pending(integer) from public, anon;
