@@ -260,7 +260,8 @@ export class Phone {
     if (!st) return `<button class="gp-wg gp-wg-att" data-w="attend" disabled>${title}<small>불러오는 중…</small></button>`;
     if (st.error === 'login' || g.needNick) return `<button class="gp-wg gp-wg-att" data-w="nick">${title}<p>로그인하면 매일 도장을 찍고 선물을 받아요</p><small>닉네임 정하기 ›</small></button>`;
     if (st.error) return `<button class="gp-wg gp-wg-att" disabled>${title}<p>출석판은 곧 열려요</p></button>`;
-    const day = Math.max(0, Math.min(7, st.day | 0)), now = st.today_done ? -1 : day;
+    // 7일째를 찍으면 서버 day 가 0(다음 판)으로 돌아감 → 그날은 7칸 다 찍은 모습으로
+    const day = st.today_done && !st.day ? 7 : Math.max(0, Math.min(7, st.day | 0)), now = st.today_done ? -1 : day;
     const cells = Array.from({ length: 7 }, (_, i) => `<i class="${i < day ? 'on' : i === now ? 'now' : ''}">${i + 1}</i>`).join('');
     return `<button class="gp-wg gp-wg-att${st.today_done ? '' : ' todo'}" data-w="attend">${title}<span class="gp-wg-days">${cells}</span>
       <small>${st.today_done ? `오늘 도장 완료 · ${day}/7칸` : `오늘 도장 찍기 · ${day + 1}일째 ›`}</small></button>`;

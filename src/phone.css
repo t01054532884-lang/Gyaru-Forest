@@ -390,8 +390,8 @@ body.ribbon #tp-banner { bottom: calc(150px + var(--bar-lift)); }
 .gp-wg-body ul { margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.35; }
 .gp-wg-body li { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .gp-wg-body li.more { color: #9a7487; }
-.gp-wg-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 4px 0; }
-.gp-wg-days i { display: grid; place-items: center; aspect-ratio: 1; font-style: normal; font-size: 10px; font-weight: 700; color: #b48aa0; background: #fff4fa; border: 1.5px solid #e8bfd3; border-radius: 50%; }
+.gp-wg-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; width: 100%; margin: 4px 0; }
+.gp-wg-days i { display: grid; place-items: center; box-sizing: border-box; min-width: 0; aspect-ratio: 1; font-style: normal; font-size: 10px; font-weight: 700; color: #b48aa0; background: #fff4fa; border: 1.5px solid #e8bfd3; border-radius: 50%; }
 .gp-wg-days i.on { color: #fff; background: #ff5fa8; border-color: #1d1418; }
 .gp-wg-days i.now { color: #e0307e; border: 2px dashed #ff5fa8; }
 .gp-wg-att.todo { background: #fff0f7; }
