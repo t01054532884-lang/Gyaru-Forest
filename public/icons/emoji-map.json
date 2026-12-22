@@ -193,7 +193,16 @@
   "😴": "/icons/e-sleep.webp",
   "💤": "/icons/e-sleep.webp",
   "🚫": "/icons/e-no.webp",
-  "📵": "/icons/e-no.webp"
+  "📵": "/icons/e-no.webp",
+  "👁": "/icons/e-eye.webp",
+  "👀": "/icons/e-eye.webp",
+  "🙈": "/icons/e-hide.webp",
+  "⛲": "/icons/e-fountain.webp",
+  "💉": "/icons/e-clinic.webp",
+  "🗑": "/icons/e-trash.webp",
+  "🧱": "/icons/e-tile.webp",
+  "📂": "/icons/e-folder.webp",
+  "😵": "/icons/e-dizzy.webp"
  },
  "_keep": "🤍 💔 🥇🥈🥉 🔓 🖤 전용 그림 넣음(그림 세션 12/23). 뜻이 갈리는 것은 한 그림으로 묶지 않기 (관리자팀 12/23) · 같은 화면에 나란히 나와 구분해야 하는 것도 묶지 않기(1팀 12/23): 옷 종류 👕👖👘🧦🧣🧤🧥, 기분 😊🥰🤩😎🥺, 운동🏃·외출🚶, 🎨🖌 네일 탭, ⭐🌠, 물고기 🐟🐠🐡, 👛👜, 🎄🎅🦌"
 }
