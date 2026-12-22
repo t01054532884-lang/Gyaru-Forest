@@ -150,6 +150,7 @@ let ready = null; // 서버에 schema-59 가 있나 (null = 아직 모름)
 let shownDay = '';
 const kstDay = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
+const NEW_TABLE_KEY = 'garu_att7_new_table'; // 신규 판 선물표 (7일째 찍은 날 다시 열 때 그대로 보이게)
 let call = serverCall; // 시험 때 바꿔 끼울 수 있게 (initAttendance7 opts.call)
 export function initAttendance7(game, { tutDone, call: c } = {}) {
   if (c) call = c;
@@ -162,14 +163,20 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
     if (auto && st.today_done) return;
     const prev = game.mode;
     game.mode = 'panel';
-    const table = Array.isArray(st.table) ? st.table : [];
+    // 🗓️ 7일째를 찍은 날 (관리자팀 12/23): 서버는 벌써 다음 판(day 0 · round+1)을 줌 → 그날은 다 찍은 판 + '내일부터 새 판'
+    const full = !!st.today_done && st.day === 0 && st.round > 1;
+    const kind = full ? (st.round - 1 === 1 ? 'new' : 'base') : st.kind;
+    if (st.kind === 'new' && Array.isArray(st.table)) try { localStorage.setItem(NEW_TABLE_KEY, JSON.stringify(st.table)); } catch {}
+    let table = Array.isArray(st.table) ? st.table : [];
+    if (full && kind !== st.kind) { try { table = JSON.parse(localStorage.getItem(NEW_TABLE_KEY) || 'null') || []; } catch { table = []; } if (table.length !== 7) table = Array(7).fill(null); } // 신규 판 선물표 (못 보면 도장만)
+    const day = full ? 7 : st.day;
     const today = st.today_done ? -1 : st.day; // 오늘 찍을 칸
     const cells = table.map((rw, i) => {
-      const cls = i < st.day ? 'done' : i === today ? 'now' : '';
+      const cls = i < day ? 'done' : i === today ? 'now' : '';
       return `<div class="c ${cls}${i === 6 ? ' big' : ''}">${cls === 'done' ? stk('stamp', '', 'stamp') : ''}<b>${i === 6 ? `${stk('star')}7일` : `${i + 1}일`}</b><span>${rewardHtml(rw, i !== 6)}</span></div>`;
     }).join('');
-    const el = modal(`<h3>${stk('cal')}7일 출석판${st.kind === 'new' ? ` · ${stk('newb')}신규 판` : ''}</h3>
-      <div class="sub">${st.today_done ? `오늘 도장은 찍었어요 · ${st.day}/7칸 · 내일 또 만나요` : `오늘 = ${st.day + 1}일째 · 놓친 날이 있어도 이어져요`}</div>
+    const el = modal(`<h3>${stk('cal')}7일 출석판${kind === 'new' ? ` · ${stk('newb')}신규 판` : ''}</h3>
+      <div class="sub">${full ? '오늘 7일째 도장으로 한 판 완성! · 내일부터 새 출석판이 열려요' : st.today_done ? `오늘 도장은 찍었어요 · ${st.day}/7칸 · 내일 또 만나요` : `오늘 = ${st.day + 1}일째 · 놓친 날이 있어도 이어져요`}</div>
       <div class="grid">${cells}</div>
       <div class="msg"></div>
       <div class="row">${st.today_done ? '' : `<button class="main" data-a="stamp">${stk('stamp')}도장 찍기</button>`}<button data-a="close">${st.today_done ? '닫기' : '나중에'}</button></div>`);
