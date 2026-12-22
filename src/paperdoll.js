@@ -544,11 +544,12 @@ export function layersOf(outfit, { dir = 'front', frame = 'stand', expr } = {}) 
       const noseId = facePart(o, 'nose');
       if (noseId !== FACE_PARTS.nose.def || FACE_PARTS.nose.list[noseId]?.layer) L.push({ n: 6, name: 'nose', part: { ...REAL.part('nose', noseId), mask: null } });
       const lipsId = facePart(o, 'lips');
-      if (lipsId !== FACE_PARTS.lips.def) L.push({ n: 6, name: 'lips', part: { ...REAL.part('lips', lipsId), skin: null }, color: withDefault(o.makeup).lip.color });
+      // 💄 입술 그림 5종: 산 립 화장(글로스·이너·오버립)이 안 보였음 (관리자팀 12/22) — lipFx = 입술 그림 안에만 그리는 효과, over = 입술 가운데 기준 크게
+      if (lipsId !== FACE_PARTS.lips.def) { const lp = withDefault(o.makeup).lip; L.push({ n: 6, name: 'lips', part: { ...REAL.part('lips', lipsId), skin: null }, color: lp.color, lipFx: LIP_GEO[lipsId] ? { box: LIP_GEO[lipsId], lip: lp } : null, over: { o1: 1.08, o2: 1.16, o3: 1.25 }[lp.over] || 1, lipBox: LIP_GEO[lipsId] || LIP_GEO.full }); }
       // 눈 그림 위: 라인·속눈썹은 기본이 아닐 때만(눈 그림에 이미 있음), 렌즈 덧그림, 립·점·포인트
       const mk = withDefault(o.makeup);
       const eyeFx = expr === 'basic' ? [...(mk.liner.shape === 'none' ? [] : ['liner']) /* 💄 12/16 2차: 기본 라인도 실제 눈 그림 위에 (예전엔 기본 = 안 그림이라 진하게 해도 안 보였음) */, ...(mk.lashes.shape === 'basic' && mk.lashes.lower === 'nolower' ? [] : ['lashes'])] : []; // 렌즈 링은 홍채와 같이 (아래 renderDoll, 눈 모양으로 잘림)
-      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(mk.draw && expr === 'basic' ? ['drawLiner'] : []), ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), ...(expr === 'basic' ? ['baseEye', 'baseLip'] : []), 'noseFx', 'mole', 'point'], iris, eye, nose: NOSE_GEO[noseId] || NOSE_GEO.dot, lips: LIP_GEO[lipsId], clipFace: true }); // 입술 그림이 있으면 립 색은 그 그림 회색에
+      L.push({ n: 7, name: 'face', stages: [...eyeFx, ...(mk.draw && expr === 'basic' ? ['drawLiner'] : []), ...(lipsId !== FACE_PARTS.lips.def ? [] : ['lip']), ...(expr === 'basic' ? ['baseEye', 'baseLip'] : []), 'noseFx', 'mole', 'point'], iris, eye, nose: NOSE_GEO[noseId] || NOSE_GEO.dot, lips: lipsId !== FACE_PARTS.lips.def ? overBox(LIP_GEO[lipsId], { o1: 1.08, o2: 1.16, o3: 1.25 }[mk.lip.over] || 1) : LIP_GEO[lipsId], clipFace: true }); // 입술 그림이 있으면 립 색은 그 그림 회색에
     } else L.push({ n: 6, name: 'face' }); // 코드 그림: 메이크업 v2 drawFace 전부
     L.push({ n: 8, name: 'hairFront', part: PARTS.hairFront(hs, opt), color: o.hair, zoom: real && ZOOM_HAIR.has(hs) ? hs : null });
     // 💗 페이스 스티커는 옆머리 위 (제작자 12/17 "하트 3개가 옆머리에 가려 안 보임") — 코드 얼굴은 drawFace 전부라 이미 들어 있음
@@ -742,6 +743,37 @@ function eyeGeo0(id) {
 // 12/22 기획 50 새 코(nose-50.mjs, 코끝 몸 틀 511,566): 번진 그늘 말고 코 모양 기준 — top = 콧대·코끝 빛 위끝, tip = 코끝 빛(-3~-5)이 tip-12 에 오게
 // 💧 입술 그림 자리 (얼굴 좌표 [x0, y0, x1, y1], face-lips-*_mask 불투명 칸 · basic = 몸의 입선) → face.js baseLip 윤기 자리 (기획 50, 12/22). smile = 이가 보여서 없음
 const LIP_GEO = { basic: [240, 329, 272, 335], small: [234.3, 324.9, 275.4, 335.1], full: [221.8, 316.9, 287.9, 344.3], heart: [228.6, 319.2, 281.1, 340.8], pout: [234.3, 316.9, 276.5, 343.1] };
+// 💄 입술 그림 위 산 립 효과 (얼굴 좌표 상자 → 몸 좌표). 그린 뒤 입술 마스크 안만 남김 (피부로 안 번짐)
+function lipArtFx(mask, fx, ox, oy, s, TW, TH, W, H) {
+  const { box, lip } = fx, gl = lip.gloss, glossy = gl !== 'nogloss' || lip.shape === 'glossy', deep = lip.inner === 'deep';
+  if (!mask || (!glossy && !deep)) return null;
+  const g = scratch(W, H), [x0, y0] = faceToDoll(box[0], box[1]), [x1, y1] = faceToDoll(box[2], box[3]);
+  const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, a = (lip.amount ?? 100) / 100;
+  g.setTransform(s, 0, 0, s, ox, oy);
+  const blob = (x, y, rx, ry, rgb, al) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, `rgba(${rgb},${al})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore(); };
+  if (deep) { const n = parseInt((lip.color || '#e0607e').slice(1), 16), k = 0.5, c = [16, 8, 0].map((sh, i) => Math.round(((n >> sh) & 255) * (1 - k) + [90, 10, 26][i] * k)).join(','); blob(cx, y0 + h * 0.5, w * 0.3, h * 0.34, c, 0.9 * a); }
+  if (glossy) {
+    // 산 글로스 = 기본 윤기(face.js baseLip)보다 확실히 반짝: 아랫입술 전체 물기 띠 + 긴 빛줄 2개 + 윗입술 빛
+    blob(cx, y0 + h * 0.7, w * 0.42, h * 0.24, '255,255,255', 0.42);
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.beginPath(); g.ellipse(cx - w * 0.1, y0 + h * 0.71, w * 0.2, h * 0.075 + 0.8, -0.1, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(cx + w * 0.2, y0 + h * 0.68, w * 0.06, h * 0.05 + 0.5, 0.2, 0, Math.PI * 2); g.fill();
+    blob(cx + w * 0.17, y0 + h * 0.27, w * 0.1, h * 0.09, '255,255,255', 0.9);
+    blob(cx - w * 0.2, y0 + h * 0.3, w * 0.07, h * 0.06, '255,255,255', 0.7);
+  }
+  if (gl === 'pearlgloss' || gl === 'gglitter') {
+    let r = 17; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 12; i++) {
+      const x = x0 + w * (0.15 + rnd() * 0.7), y = y0 + h * (0.2 + rnd() * 0.65);
+      if (gl === 'gglitter' && i % 2 === 0) { const R = 3.2; g.fillStyle = '#fff6c4'; g.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? R * 0.32 : R, an = (k * Math.PI) / 4; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.closePath(); g.fill(); }
+      else { g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(x, y, 1.3, 0, Math.PI * 2); g.fill(); }
+    }
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, ox, oy, TW, TH);
+  return g.canvas;
+}
+const overBox = (b, k) => { if (!b || k === 1) return b; const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; return [cx + (b[0] - cx) * k, cy + (b[1] - cy) * k, cx + (b[2] - cx) * k, cy + (b[3] - cy) * k]; };
 const NOSE_GEO = { dot: { x: 254.9, top: 277, tip: 292 }, small: { x: 254.9, top: 256.5, tip: 292 }, button: { x: 254.9, top: 275.4, tip: 291 }, line: { x: 254.9, top: 208.6, tip: 292 }, upturn: { x: 254.9, top: 249.6, tip: 290 }, sharp: { x: 254.9, top: 197.2, tip: 292 } };
 // 🙂 얼굴 윤곽 마스크 (큰 그림 1024 틀): 얼굴형마다 맨몸 그림에서 볼 자리부터 피부색을 채워 나가 줄마다 왼끝~오른끝을 칠함 (귀·목·배경 제외)
 //   메이크업(블러셔·쉐딩·하이라이터 등)이 얼굴 밖·귀까지 칠해지던 것 → 얼굴 그림 단계는 이 안에서만 (3팀 12/18)
@@ -1059,7 +1091,8 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     //  앞 무늬(하트·글자·단추·리본)가 그대로 보이면 앞을 보는 것 같음 → 뒤에선 무늬 칠·무늬 선을 빼고 옷 바탕색 + 바깥 테두리만 (머리·몸·옷이 같이 뒤로 돈 모습)
     const backCloth = dir === 'back' && BACK_CLOTH.has(l.name) && !l.part?.backArt; // 43번 뒷모습 그림이 있으면 그대로
     const zcut = !!(im.zoomMask && im.zoomCut); // 확대 앞머리 자르개는 앞머리만 지워야 해서 따로 그림
-    const dctx = backCloth || zcut ? scratch(canvas.width, canvas.height) : ctx;
+        const lover = l.name === 'lips' && l.over > 1; // 💄 오버립
+    const dctx = backCloth || zcut || lover ? scratch(canvas.width, canvas.height) : ctx;
     if (im.skin) {
       const tk = gapCut(l, tint(im.skin, skin, TW, TH));
       if (l.skinBottom) { const h = Math.min(TH, Math.round(l.skinBottom * s)); if (h > 0) dctx.drawImage(tk, 0, 0, TW, h, ox, oy, TW, h); } // 👢 롱부츠 위로 맨다리 안 그림
@@ -1126,10 +1159,12 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     } else if (im.mask && im.pat) dctx.drawImage(tintPattern(im.mask, im.pat, TW, TH, big ? 1 : 1.8), ox, oy); // 🐆 무늬
     else if (im.mask) dctx.drawImage(l.name === 'hairBack' || l.name === 'hairFront' ? tintHair(im.mask, l.color || '#ffffff', TW, TH, im.trim) : tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
+    if (l.lipFx) { const fx = lipArtFx(im.mask, l.lipFx, ox, oy, s, TW, TH, canvas.width, canvas.height); if (fx) dctx.drawImage(fx, 0, 0); }
     if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(l.recolor ? recolorImg(im.fixed, l.recolor, TW, TH) : im.fixed, ox, oy, TW, TH);
     if (zcut) { dctx.globalCompositeOperation = 'destination-out'; dctx.drawImage(im.zoomCut, ox, oy, TW, TH); dctx.globalCompositeOperation = 'source-over'; } // 확대 앞머리 선 안쪽에 비죽 나온 지금 앞머리 가장자리 지움
     if (im.zoomMask) { dctx.drawImage(tintHair(im.zoomMask, l.color || '#ffffff', TW, TH), ox, oy); if (im.zoomFixed) dctx.drawImage(im.zoomFixed, ox, oy, TW, TH); } // 🔍 확대용 앞머리
     if (zcut) ctx.drawImage(dctx.canvas, 0, 0);
+    if (lover) { const [bx0, by0] = faceToDoll(l.lipBox[0], l.lipBox[1]), [bx1, by1] = faceToDoll(l.lipBox[2], l.lipBox[3]), px = ox + ((bx0 + bx1) / 2) * s, py = oy + ((by0 + by1) / 2) * s; ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.translate(px, py); ctx.scale(l.over, l.over); ctx.translate(-px, -py); ctx.drawImage(dctx.canvas, 0, 0); ctx.restore(); }
     if (backCloth) {
       // 무늬 칠(fixed)은 빼고 바탕색만, 무늬 자리 구멍(하트 모양으로 비운 곳)은 옷 평균색으로 메움, 선은 바깥 테두리 띠만
       if (im.fixed && l.name !== 'shoes') { const fab = fabricOf(im.fixed, im.mask); if (fab) { const f = scratch2(canvas.width, canvas.height); f.drawImage(im.fixed, ox, oy, TW, TH); if (im.mask) f.drawImage(im.mask, ox, oy, TW, TH); for (let k = 0; k < 4; k++) f.drawImage(f.canvas, 0, 0); /* 반투명 무늬(체크)도 꽉 차게 */ f.globalCompositeOperation = 'source-in'; f.fillStyle = fab; f.fillRect(0, 0, canvas.width, canvas.height); dctx.clearRect(0, 0, canvas.width, canvas.height); if (im.skin) dctx.drawImage(gapCut(l, tint(im.skin, skin, TW, TH)), ox, oy); dctx.drawImage(f.canvas, 0, 0); if (im.mask) dctx.drawImage(tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy); if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy); } } // 순서: 맨살 → 바탕색 → 염색 부분(털 장식 등)
