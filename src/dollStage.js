@@ -96,7 +96,9 @@ async function draw() {
   } else await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir, zoom });
   if (my !== seq) return; // 더 새 요청이 있음
   el.querySelector('.ds-zoom').classList.toggle('on', zoom);
-  const [sx, sy, sw, sh] = zoom ? (curMode === 'closet' ? FACE_CROP : cropOverride || FOCUS[focus] || FACE_CROP) : [0, 0, BIG.w, BIG.h];
+  const czoom = zoom && curMode === 'closet';
+  el.classList.toggle('czoom', czoom);
+  const [sx, sy, sw, sh] = zoom ? (czoom ? closetCrop() : cropOverride || FOCUS[focus] || FACE_CROP) : [0, 0, BIG.w, BIG.h];
   // 🔍 확대는 2배 캔버스에 고품질로 늘려 그림 (브라우저가 작은 캔버스를 크게 늘리면 가장자리가 계단처럼 보임 — 관리자팀 12/14)
   const k = zoom ? 2 : 1, cw = sw * k, ch = sh * k;
   if (canvas.width !== cw || canvas.height !== ch) Object.assign(canvas, { width: cw, height: ch });
@@ -107,6 +109,17 @@ async function draw() {
   c.drawImage(off, sx * Z, sy * Z, sw * Z, sh * Z, 0, 0, cw, ch);
   shownCrop = [sx, sy, sw, sh];
   paintOverlay();
+}
+
+// 🙂 캐릭터 만들기·뷰티클리닉 얼굴 확대: 무대 칸 비율 그대로 잘라 화면 폭을 다 채움 (관리자팀 12/22 '양옆이 네모로 잘려 머리카락이 끊김')
+//   얼굴 가운데(512, 478)를 중심으로 높이 470, 칸이 넓으면 옆으로 더 보여 줌 · 아래 가장자리는 CSS 로 부드럽게 사라짐
+function closetCrop() {
+  const r = el.getBoundingClientRect();
+  const a = r.width > 0 && r.height > 0 ? r.width / r.height : 1;
+  let h = 470, w = h * a;
+  if (w > BIG.w) { w = BIG.w; h = w / a; }
+  const cx = 512, cy = 478;
+  return [Math.round(Math.min(Math.max(cx - w / 2, 0), BIG.w - w)), Math.round(Math.max(cy - h / 2, 0)), Math.round(w), Math.round(h)];
 }
 
 // ── 🖌️ 위쪽 얼굴 화면에 바로 그리기 (제작자 12/17 "토스 아이폰에서 그려지지 않음" → 패널 안 작은 그림 대신 여기서) ──

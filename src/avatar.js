@@ -104,16 +104,16 @@ export const BODY_PRICES = { hair: 100, skin: 150, faceShape: 300, eyes: 300, no
 // opt.freeUpdo: 올림머리(판매 끝)인 사람의 새 머리 1회 무료 (서버 eco_body claims 'free:updo', schema-47)
 export function bodyChanges(base, draft, opt = {}) {
   const out = [];
-  if (base.faceShape !== draft.faceShape) out.push({ label: `💉 얼굴형 → ${FACE_SHAPES[draft.faceShape].name}`, price: BODY_PRICES.faceShape });
+  if (base.faceShape !== draft.faceShape) out.push({ label: `얼굴형 → ${FACE_SHAPES[draft.faceShape].name}`, price: BODY_PRICES.faceShape }); // 영수증 줄은 글자만 (관리자팀 12/22 UI 이모지 빼기)
   for (const k of ['eyes', 'nose', 'lips']) {
     const a = facePart(base, k), b = facePart(draft, k);
-    if (a !== b) out.push({ label: `${FACE_PARTS[k].icon} ${FACE_PARTS[k].title} → ${FACE_PARTS[k].list[b].name}`, price: BODY_PRICES[k] });
+    if (a !== b) out.push({ label: `${FACE_PARTS[k].title} → ${FACE_PARTS[k].list[b].name}`, price: BODY_PRICES[k] });
   }
-  if (base.skin !== draft.skin) out.push({ label: '☀️ 피부톤 변경', price: BODY_PRICES.skin });
-  if (base.hair !== draft.hair) out.push({ label: '🎨 염색', price: BODY_PRICES.hair });
+  if (base.skin !== draft.skin) out.push({ label: '피부톤 변경', price: BODY_PRICES.skin });
+  if (base.hair !== draft.hair) out.push({ label: '염색', price: BODY_PRICES.hair });
   if (base.hairStyle !== draft.hairStyle) {
     const free = opt.freeUpdo && base.hairStyle === 'updo';
-    out.push({ label: `💇 ${HAIR_STYLES[draft.hairStyle].name}${free ? ' (올림머리 무료 1회)' : ''}`, price: free ? 0 : HAIR_STYLES[draft.hairStyle].price });
+    out.push({ label: `헤어 → ${HAIR_STYLES[draft.hairStyle].name}${free ? ' (올림머리 무료 1회)' : ''}`, price: free ? 0 : HAIR_STYLES[draft.hairStyle].price });
   }
   return out;
 }
