@@ -6,6 +6,7 @@
 //   얼굴은 '나' + 가까운 순 FACE_MAX 명까지 (인형 그림이 한 장씩 그려져서 — 처음 몇 초는 점이었다가 얼굴로)
 
 import { faceUrlOfLook } from './avatarArt.js';
+import { isWinter } from './winter.js';
 
 const SIZE = 520;
 // 🏪 지도 아이콘 그림 (39번 갸루 스티커 18장, 6a174d4): 지도 아이콘(이모지) → public/map/mm-<id>.webp (128, 흰 다이컷 테두리). 그림이 안 뜨면 이모지 그대로
@@ -18,7 +19,8 @@ export const hasShopIcon = (e) => !!SHOP_ICON[e]; // 스티커가 있는 장소 
 const FACE_MAX = 14;
 // 🗺️ 큰 지도 바탕 그림 (관리자팀 12/23) — 그림 세션 public/map/bg-*.webp (1024, 가이드 docs/art-ref/dev2-notes/map-bg)
 //  그림 범위 = 가게 아이콘을 다 담는 정사각형 + 여백 7칸 (큰 지도 화면과 같음). 그림이 없거나 늦으면 지금 네모 지도(mini.draw)만
-const MAP_BG = { plaza: '/map/bg-village.webp', camp: '/map/bg-camp.webp' };
+// 겨울(-snow 그림과 같은 isWinter)이 아니면 눈 없는 판 bg-village-plain 을 먼저, 없으면 bg-village (관리자팀 12/23)
+const MAP_BG = { plaza: () => (isWinter() ? ['/map/bg-village.webp'] : ['/map/bg-village-plain.webp', '/map/bg-village.webp']), camp: () => ['/map/bg-camp.webp'] };
 export function iconBox(map) {
   const ic = map?.mini?.icons || [];
   if (ic.length <= 2) return null;
@@ -29,15 +31,16 @@ export function iconBox(map) {
 }
 const bgImgs = {}; // id → Image(불러오는 중·다 됨) | null(없음)
 function bgOf(map, redraw) {
-  const src = MAP_BG[map?.id];
-  if (!src) return null;
+  const srcs = MAP_BG[map?.id]?.();
+  if (!srcs) return null;
   let im = bgImgs[map.id];
   if (im === undefined) {
     im = bgImgs[map.id] = new Image();
     im.decoding = 'async';
+    let k = 0;
     im.onload = () => redraw?.();
-    im.onerror = () => (bgImgs[map.id] = null);
-    im.src = src;
+    im.onerror = () => (++k < srcs.length ? (im.src = srcs[k]) : (bgImgs[map.id] = null)); // 없으면 다음 그림
+    im.src = srcs[0];
   } else if (im && !im.complete) im.addEventListener('load', () => redraw?.(), { once: true });
   return im && im.complete && im.naturalWidth ? im : null;
 }
