@@ -4,6 +4,8 @@ import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY
 import { ENABLED as ONLINE } from './multiplayer.js';
 import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀, schema-50 · iOS 앱은 숨김)
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+import { faceThumb } from './faceThumbs.js'; // 🙂 얼굴 고르기 그림 버튼 (기획 50 3장)
+import { setClosetFace } from './dollStage.js'; // 얼굴 칸 고르는 동안 큰 인형 얼굴 확대
 import { gi, giSoon, iconUrl, itemIcon, bbqIcon, buffIcon } from './icons.js'; // 🖼️ 14번 그림 아이콘
 import { IOS_APP, TOSS_APP } from './platform.js'; // 도움말 상점 줄 판별 (기획 47번 5-2)
 
@@ -223,6 +225,7 @@ export class UI {
     // 💇 무료 다시 고르기 (튜토리얼 중·24시간) = 처음 만들기 화면을 다시 — 기본 옷 선물은 한 번만
     this.closetRepick = show && kind === 'first' && !!this.game.state.lookChosen;
     if (show) this.closetMore = false; // ✨ 더 꾸미기 접힘 (기획 45 4-A-3)
+    if (show) this.closetFace = false; // 🙂 얼굴 칸을 누르기 전엔 전신 (뷰티클리닉은 늘 얼굴)
     if (show) this.firstOutfit = kind === 'first' && !this.closetRepick ? { top: '#ff7fbf', bottom: '#ffffff', shoes: '#ffffff' } : null; // 🎨 기획 41: 시작 옷도 허용 색만 (부츠 = 블랙·화이트·브라운)
     this.nameDraft = null;
     if (!show) this.firstOutfit = null;
@@ -262,9 +265,11 @@ export class UI {
       return row;
     };
     const rerender = () => {
+      setClosetFace(kind === 'face' || !!this.closetFace);
       g.refreshAvatar();
       this.renderCloset();
     };
+    setClosetFace(kind === 'face' || !!this.closetFace);
     const swatches = (title, colors, get, set) => {
       const row = section(title);
       for (const c of colors) {
@@ -272,7 +277,7 @@ export class UI {
         b.className = 'sw' + (get() === c ? ' on' : '');
         b.style.background = c;
         b.title = COLOR_NAMES[c] || c;
-        b.onclick = () => { set(c); rerender(); };
+        b.onclick = () => { set(c); this.closetFace = false; rerender(); };
         row.appendChild(b);
       }
     };
@@ -293,17 +298,37 @@ export class UI {
         } else {
           b.textContent = v.name + (cur ? ' (지금)' : priceOf ? ` · ${priceOf(id)}💰` : '');
           if (v.isNew) b.insertAdjacentHTML('afterbegin', '<span class="new-tag">NEW</span>'); // 🆕 이모지 대신 글자 딱지
-          b.onclick = () => { L[key] = id; rerender(); };
+          b.onclick = () => { L[key] = id; this.closetFace = false; rerender(); };
         }
         row.appendChild(b);
       }
     };
-    // 👁️👃👄 얼굴 파츠 (기획 23 추가 2): 얼굴형 옆. 그림 오기 전엔 기본만, 나머지 '🔒 준비 중'
+    // 🙂 얼굴형·눈·코·입 = 내 얼굴이 들어간 작은 그림 버튼 + 이름은 아래 작게 (기획 50 3장, 관리자팀 12/22)
+    //   그림은 faceThumbs.js 가 한 장씩 만들고 다시 씀 · 누르면 큰 인형이 얼굴로 확대 (setClosetFace)
+    const thumbBase = { ...g.outfit(), faceShape: s.look?.faceShape || 'round', eyes: facePart(s.look, 'eyes'), nose: facePart(s.look, 'nose'), lips: facePart(s.look, 'lips') };
+    const faceChips = (title, table, key, curOf = (o) => o?.[key]) => {
+      const row = section(title);
+      row.classList.add('face-row');
+      for (const [id, v] of Object.entries(table)) {
+        if (v.retired && curOf(s.look) !== id) continue;
+        const b = document.createElement('button');
+        b.className = 'fchip' + (curOf(L) === id ? ' on' : '');
+        const cur = curOf(s.look) === id && kind !== 'first';
+        const lock = v.ready === false;
+        b.innerHTML = `<span class="fc-pic"><img alt="" draggable="false"></span><span class="fc-name">${lock ? giSoon('ui-lock', '') + ' ' : ''}${esc(v.name)}</span>${cur ? '<span class="fc-now">지금</span>' : ''}`;
+        const im = b.querySelector('img');
+        const url = faceThumb(thumbBase, key, id, (u) => { if (u && im.isConnected) im.src = u; });
+        if (url) im.src = url;
+        if (lock) { b.disabled = true; b.title = '준비 중이에요'; }
+        else b.onclick = () => { L[key] = id; this.closetFace = true; rerender(); };
+        row.appendChild(b);
+      }
+    };
     const faceParts = (paid) => {
       for (const k of ['eyes', 'nose', 'lips']) {
         const P = FACE_PARTS[k];
         const soon = !Object.values(P.list).some((v, i) => v.ready && Object.keys(P.list)[i] !== P.def);
-        chips(`${P.title}${paid ? ` (${BODY_PRICES[k]}💰)` : ''}${soon ? ' · 준비 중' : ''}`, P.list, k, null, (o) => facePart(o, k));
+        faceChips(`${P.title}${paid ? ` (${BODY_PRICES[k]}💰)` : ''}${soon ? ' · 준비 중' : ''}`, P.list, k, (o) => facePart(o, k));
       }
     };
 
@@ -341,7 +366,7 @@ export class UI {
       body.appendChild(more);
     }
     if (kind === 'first' && this.closetMore) {
-      chips('얼굴형', FACE_SHAPES, 'faceShape');
+      faceChips('얼굴형', FACE_SHAPES, 'faceShape');
       faceParts(false);
       swatches('피부톤', SKIN, () => L.skin, (c) => (L.skin = c));
       if (fo) {
@@ -371,7 +396,7 @@ export class UI {
     } else if (kind === 'skin') {
       swatches(`피부톤 (${BODY_PRICES.skin}💰)`, SKIN, () => L.skin, (c) => (L.skin = c));
     } else if (kind === 'face') {
-      chips(`얼굴형 (${BODY_PRICES.faceShape}💰)`, FACE_SHAPES, 'faceShape');
+      faceChips(`얼굴형 (${BODY_PRICES.faceShape}💰)`, FACE_SHAPES, 'faceShape');
       faceParts(true);
     }
     body.scrollTop = scroll;
