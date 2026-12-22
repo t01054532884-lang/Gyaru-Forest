@@ -33,8 +33,7 @@ D.ribbon = (leo) => {
   <path d="${inL}" fill="url(#pk)" ${S(6)}/><path d="${inR}" fill="url(#pk)" ${S(6)}/>
   <path d="${loopL}" fill="none" ${S()}/><path d="${loopR}" fill="none" ${S()}/>
   <path d="M120 170 Q150 150 186 162" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".6"/><path d="M326 162 Q362 150 392 170" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".6"/>
-  <rect x="224" y="222" width="64" height="76" rx="24" fill="url(#leo)" ${S()}/><path d="M236 236 Q256 228 276 236" stroke="#fff" stroke-width="6" fill="none" opacity=".6" stroke-linecap="round"/>
-  ${L.twinkle(438, 118, 30, '#fff', C.ln, 6)}`;
+  <rect x="224" y="222" width="64" height="76" rx="24" fill="url(#leo)" ${S()}/><path d="M236 236 Q256 228 276 236" stroke="#fff" stroke-width="6" fill="none" opacity=".6" stroke-linecap="round"/>`;
 };
 const starPath = (cx, cy, R, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1); } return d + 'Z'; };
 D.star = () => `<defs>${L.chrome('sv', 35)}${L.gloss('pk', '#ff9fd0', C.hp, C.hpD)}${L.glitter('gl', 70, 70, ['#fff', '#ffe0f0', '#ffd6ea'], 60)}</defs>
@@ -46,8 +45,7 @@ D.flower = () => {
   let ps = ''; for (let i = 0; i < 5; i++) ps += `<g transform="translate(256 262) rotate(${i * 72 - 4})"><path d="${petal}" fill="url(#pt)" ${S()}/><path d="M0 -24 L0 -140 M-6 -40 Q -30 -90 -28 -130 M6 -40 Q 30 -90 28 -130" stroke="${C.hpD}" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/><path d="M-50 -150 Q -46 -170 -30 -176" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/></g>`;
   let pearls = ''; for (let i = 0; i < 9; i++) { const a = i * 40 * Math.PI / 180; pearls += `<circle cx="${(256 + Math.cos(a) * 42).toFixed(1)}" cy="${(262 + Math.sin(a) * 42).toFixed(1)}" r="9" fill="url(#sv)" stroke="${C.ln}" stroke-width="3"/>`; }
   return `<defs><radialGradient id="pt" gradientUnits="userSpaceOnUse" cx="256" cy="262" r="190"><stop offset=".15" stop-color="${C.hpD}"/><stop offset=".55" stop-color="${C.hp}"/><stop offset="1" stop-color="#ff7ab8"/></radialGradient>${L.chrome('sv', 40)}${L.gloss('gm', '#ffb8dc', C.hp, '#8c0a48')}</defs>
-  ${ps}<circle cx="256" cy="262" r="56" fill="${C.bk}" ${S()}/>${pearls}<path d="${starPath(256, 262, 24, 12)}" fill="url(#gm)" stroke="${C.ln}" stroke-width="4" stroke-linejoin="round"/>
-  ${L.twinkle(420, 420, 28, '#fff', C.ln, 6)}`;
+  ${ps}<circle cx="256" cy="262" r="56" fill="${C.bk}" ${S()}/>${pearls}<path d="${starPath(256, 262, 24, 12)}" fill="url(#gm)" stroke="${C.ln}" stroke-width="4" stroke-linejoin="round"/>`;
 };
 D.lipstick = (leo) => `<defs>${L.chrome('sv', 0)}${L.gloss('pk', '#ff9fd0', C.hp, '#9c0b52')}<linearGradient id="bk" x1="0" x2="1"><stop offset="0" stop-color="#4a3a44"/><stop offset=".35" stop-color="${C.bk}"/><stop offset=".8" stop-color="#000"/><stop offset="1" stop-color="#3a2a33"/></linearGradient>
   <pattern id="leo" patternUnits="userSpaceOnUse" width="200" height="110" patternTransform="scale(.8)"><image href="${leo}" width="200" height="110"/></pattern></defs>
@@ -57,7 +55,7 @@ D.lipstick = (leo) => `<defs>${L.chrome('sv', 0)}${L.gloss('pk', '#ff9fd0', C.hp
     <rect x="186" y="282" width="140" height="160" rx="14" fill="url(#bk)" ${S()}/>
     <rect x="186" y="330" width="140" height="56" fill="url(#leo)"/><path d="M186 330 H326 M186 386 H326" ${S(6)}/>
     <rect x="186" y="282" width="140" height="160" rx="14" fill="none" ${S()}/><path d="M204 300 L204 320 M204 398 L204 424" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5"/>
-  </g>${L.twinkle(118, 140, 34, '#fff', C.ln, 6)}${L.twinkle(410, 120, 20, C.hpL, C.ln, 5)}`;
+  </g>`;
 D.bear = (leo) => `<defs><pattern id="leo" patternUnits="userSpaceOnUse" width="200" height="110" patternTransform="scale(1.05) rotate(8)"><image href="${leo}" width="200" height="110"/></pattern>${L.gloss('pk', '#ff9fd0', C.hp, C.hpD)}</defs>
   <ellipse cx="164" cy="372" rx="40" ry="34" fill="url(#leo)" ${S()} transform="rotate(-30 164 372)"/><ellipse cx="348" cy="372" rx="40" ry="34" fill="url(#leo)" ${S()} transform="rotate(30 348 372)"/>
   <path d="M170 330 Q160 440 222 452 L290 452 Q352 440 342 330 Q256 290 170 330Z" fill="url(#leo)" ${S()}/>
@@ -71,7 +69,7 @@ D.bear = (leo) => `<defs><pattern id="leo" patternUnits="userSpaceOnUse" width="
   <ellipse cx="200" cy="196" rx="17" ry="20" fill="${C.bk}"/><ellipse cx="312" cy="196" rx="17" ry="20" fill="${C.bk}"/><circle cx="206" cy="188" r="6" fill="#fff"/><circle cx="318" cy="188" r="6" fill="#fff"/><circle cx="196" cy="204" r="2.6" fill="#fff"/><circle cx="308" cy="204" r="2.6" fill="#fff"/>
   <ellipse cx="170" cy="240" rx="20" ry="11" fill="${C.hp}" opacity=".45"/><ellipse cx="342" cy="240" rx="20" ry="11" fill="${C.hp}" opacity=".45"/>
   <path d="M256 318 C 222 290, 178 300, 186 330 C 192 352, 230 344, 256 326 C 282 344, 320 352, 326 330 C 334 300, 290 290, 256 318Z" fill="url(#pk)" ${S(7)}/><circle cx="256" cy="322" r="15" fill="${C.hpD}" stroke="${C.ln}" stroke-width="6"/>
-  <path d="M200 304 Q206 312 214 314" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>${L.twinkle(430, 220, 26, '#fff', C.ln, 6)}`;
+  <path d="M200 304 Q206 312 214 314" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>`;
 D.crown = () => {
   const body = 'M94 368 Q256 326 418 368 L432 206 L356 282 L318 140 L256 246 L194 140 L156 282 L80 206 Z';
   return `<defs>${L.chrome('sv', 80)}${L.gloss('pk', '#ffb0d8', C.hp, '#8c0a48')}${L.glitter('gl', 60, 60, ['#fff', '#ffd6ea', '#fff'], 50)}<clipPath id="cb"><path d="${body}"/></clipPath></defs>
@@ -91,24 +89,26 @@ D.strawberry = () => {
   return `<defs>${L.gloss('b', '#ff7aa6', '#f0175a', '#a00838')}<linearGradient id="lf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9be07a"/><stop offset="1" stop-color="#3f9a46"/></linearGradient><clipPath id="cb"><path d="${berry}"/></clipPath></defs>
   <path d="${berry}" fill="url(#b)"/><g clip-path="url(#cb)">${seeds}<path d="M256 444 C 330 410, 380 340, 388 270" stroke="#8c0a3a" stroke-width="30" fill="none" opacity=".25"/></g><path d="${berry}" fill="none" ${S()}/>
   ${[-110, -60, -10, 40, 100].map((a, i) => leaf(a * .9 + (i - 2) * 4)).join('')}<path d="M256 176 Q262 140 280 112" stroke="${C.ln}" stroke-width="22" stroke-linecap="round" fill="none"/><path d="M256 176 Q262 140 280 112" stroke="#5aaa4e" stroke-width="10" stroke-linecap="round" fill="none"/>
-  ${shine('M152 238 Q160 210 184 200', 13)}${shine('M144 276 L146 270', 11)}${L.twinkle(408, 360, 26, '#fff', C.ln, 6)}`;
+  ${shine('M152 238 Q160 210 184 200', 13)}${shine('M144 276 L146 270', 11)}`;
 };
-D.nail = (leo) => {
-  const fingers = [[214, 304, -8, 146, 'url(#pk)'], [258, 296, -2, 172, 'url(#leoP)'], [302, 300, 5, 156, 'url(#bkN)'], [340, 318, 13, 116, 'url(#gnail)']];
-  const nail = (len, fill, extra = '') => `<path d="M-18 ${-len + 40} L-18 ${-len - 6} L-11 ${-len - 46} Q0 ${-len - 52} 11 ${-len - 46} L18 ${-len - 6} L18 ${-len + 40} Q0 ${-len + 50} -18 ${-len + 40}Z" fill="${fill}" ${S(6)}/>${extra}<path d="M-9 ${-len - 30} L-10 ${-len + 20}" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`;
-  const finger = ([x, y, a, len, f], i) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-25" y="${-len}" width="50" height="${len + 40}" rx="25" fill="url(#sk)" ${S(7)}/><path d="M-10 ${-len * .45} Q0 ${-len * .45 + 5} 10 ${-len * .45}" stroke="#c98a78" stroke-width="3.5" fill="none" stroke-linecap="round"/>${nail(len, f, i === 2 ? `<path d="M-14 ${-len - 20} L14 ${-len - 20}" stroke="url(#sv)" stroke-width="10"/><path d="M-12 ${-len - 26} L12 ${-len - 26}" stroke="#fff" stroke-width="2" opacity=".6"/>` : i === 0 ? `<circle cx="0" cy="${-len - 18}" r="6" fill="url(#sv)" stroke="${C.ln}" stroke-width="2"/><circle cx="-5" cy="${-len + 2}" r="3.5" fill="#fff"/><circle cx="5" cy="${-len + 14}" r="3.5" fill="#fff"/>` : '')}</g>`;
-  return `<defs>${L.gloss('pk', '#ff9fd0', C.hp, '#9c0b52')}${L.chrome('sv', 0)}<linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#ffe9dc"/><stop offset="1" stop-color="#f6c7b0"/></linearGradient>
+D.nail = () => {
+  // 손을 살짝 기울이고 손가락을 모아 긴 아몬드 네일이 돋보이게 (손등 보이는 자세)
+  const fin = (len, w = 50) => `M${-w / 2} 44 L${-w / 2 + 3} ${-len + 20} A${w / 2 - 3} ${w / 2 - 3} 0 0 1 ${w / 2 - 3} ${-len + 20} L${w / 2} 44Z`;
+  const nail = (len, fill, extra = '') => `<path d="M-15 ${-len + 34} L-16 ${-len - 2} Q-14 ${-len - 40} 0 ${-len - 52} Q14 ${-len - 40} 16 ${-len - 2} L15 ${-len + 34} Q0 ${-len + 42} -15 ${-len + 34}Z" fill="${fill}" ${S(6)}/>${extra}<path d="M-7 ${-len - 26} Q-9 ${-len} -8 ${-len + 22}" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".75"/>`;
+  const F = [[316, 326, -3, 122, 'url(#gnail)', ''], [278, 310, -1, 162, 'url(#bkN)', 'tip'], [238, 304, 1, 174, 'url(#leoP)', ''], [198, 314, 3, 152, 'url(#pk)', 'gem']];
+  const finger = ([x, y, a, len, f, ex]) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="${fin(len)}" fill="url(#sk)" ${S(7)}/><path d="M-9 ${-len * .42} Q0 ${-len * .42 + 5} 9 ${-len * .42}" stroke="#d39a86" stroke-width="3.5" fill="none" stroke-linecap="round"/>${nail(len, f, ex === 'tip' ? `<path d="M-12 ${-len - 28} Q0 ${-len - 20} 12 ${-len - 28}" stroke="url(#sv)" stroke-width="9" fill="none"/>` : ex === 'gem' ? `<circle cx="0" cy="${-len - 14}" r="6" fill="url(#sv)" stroke="${C.ln}" stroke-width="2"/><circle cx="-5" cy="${-len + 6}" r="3.2" fill="#fff"/><circle cx="5" cy="${-len + 18}" r="3.2" fill="#fff"/>` : '')}</g>`;
+  const HB = 'M176 314 Q168 392 206 474 L308 474 Q344 392 340 318 Q258 292 176 314Z';
+  return `<defs>${L.gloss('pk', '#ff9fd0', C.hp, '#9c0b52')}${L.chrome('sv', 0)}<linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#ffeadf"/><stop offset="1" stop-color="#f4c4ad"/></linearGradient>
     ${L.pinkLeo('leoP', 60, 60, '#ff6fb0', C.bk, C.hpD, .55)}<linearGradient id="bkN" x1="0" x2="1"><stop offset="0" stop-color="#4a3a44"/><stop offset=".4" stop-color="${C.bk}"/><stop offset="1" stop-color="#000"/></linearGradient>
-    ${L.glitter('gl2', 40, 40, ['#fff', '#ffd0e6', '#ff2d8a'], 40, 1)}<pattern id="gnail" patternUnits="userSpaceOnUse" width="40" height="40"><rect width="40" height="40" fill="#e7e9f0"/><rect width="40" height="40" fill="url(#gl2)"/></pattern></defs>
-  <g transform="translate(204 384) rotate(-50)"><rect x="-24" y="-112" width="50" height="140" rx="25" fill="url(#sk)" ${S(7)}/>${nail(108, 'url(#pk)')}</g>
-  <path d="M196 470 Q182 404 186 350 Q190 300 226 292 Q266 284 318 294 Q356 304 356 350 Q354 414 330 470Z" fill="url(#sk)" ${S(7)}/>
-  ${fingers.map(finger).join('')}
-  <clipPath id="hb"><path d="M196 470 Q182 404 186 350 Q190 300 226 292 Q266 284 318 294 Q356 304 356 350 Q354 414 330 470Z"/></clipPath><g clip-path="url(#hb)"><rect x="150" y="318" width="230" height="160" fill="url(#sk)"/></g>
-  <path d="M196 470 Q182 404 186 350" fill="none" ${S(7)}/><path d="M356 350 Q354 414 330 470" fill="none" ${S(7)}/>
-  <path d="M225 326 Q234 320 243 326" stroke="#d9a08c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M269 326 Q278 320 287 326" stroke="#d9a08c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M311 326 Q320 320 329 326" stroke="#d9a08c" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <path d="M222 470 L224 440 M304 470 L302 440" stroke="#d9a08c" stroke-width="4" stroke-linecap="round"/><path d="M196 330 Q200 308 220 300" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".6"/>
-  <rect x="182" y="452" width="160" height="34" rx="12" fill="url(#pk)" ${S(7)}/>${[204, 238, 272, 306, 324].filter((x,i)=>i<4).map((x) => `<circle cx="${x}" cy="469" r="6" fill="url(#sv)" stroke="${C.ln}" stroke-width="2.5"/>`).join('')}
-  ${L.twinkle(430, 120, 30, '#fff', C.ln, 6)}${L.twinkle(92, 200, 18, C.hpL, C.ln, 5)}`;
+    ${L.glitter('gl2', 40, 40, ['#fff', '#ffd0e6', '#ff2d8a'], 40, 1)}<pattern id="gnail" patternUnits="userSpaceOnUse" width="40" height="40"><rect width="40" height="40" fill="#e7e9f0"/><rect width="40" height="40" fill="url(#gl2)"/></pattern><clipPath id="hb"><path d="${HB}"/></clipPath></defs>
+  <g transform="translate(250 272) scale(1.06) rotate(-16) translate(-256 -282)">
+    <g transform="translate(190 386) rotate(-24)"><path d="${fin(100, 48)}" fill="url(#sk)" ${S(7)}/>${nail(100, 'url(#pk)')}</g>
+    ${F.map(finger).join('')}
+    <path d="${HB}" fill="url(#sk)"/><path d="M176 314 Q168 392 206 474 M340 318 Q344 392 308 474" fill="none" ${S(7)}/>
+    ${[[214, 330], [256, 322], [298, 328]].map(([x, y]) => `<path d="M${x - 9} ${y} Q${x} ${y - 6} ${x + 9} ${y}" stroke="#d39a86" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}
+    <path d="M196 360 Q194 340 206 330" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/>
+    <rect x="196" y="448" width="122" height="32" rx="12" fill="url(#pk)" ${S(7)}/>${[218, 246, 274, 300].map((x) => `<circle cx="${x}" cy="464" r="6" fill="url(#sv)" stroke="${C.ln}" stroke-width="2.5"/>`).join('')}
+  </g>`;
 };
 module.exports = { D };
 if (require.main === module) (async () => {

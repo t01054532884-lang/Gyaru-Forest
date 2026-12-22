@@ -89,3 +89,8 @@ heart · sparkle · ribbon · star · flower · lipstick · bear · crown · str
   "crane": { "bear": "e-crane-bear.webp", "note": "e-note.webp", "notes": "e-notes.webp" }
 }
 ```
+
+## ④ 12/23 고침 (관리자 검수 반영)
+- `ph-nail`: 손을 살짝 기울이고 손가락을 모아 긴 아몬드 네일이 돋보이게 다시 그림 (장갑 느낌 없앰)
+- 스티커 곁 작은 흰 반짝이: 하트·별·왕관만 남기고 뺌 (반짝이 스티커는 반짝이가 주제라 그대로)
+- 글 속 작은 그림(e-*): 곁 반짝이·잔무늬(글리터·흔들기 선·폭죽 조각) 빼고 한 덩어리 모양으로, 흰 테두리를 2배로 → 16px 핫핑크 버튼에서도 구분됨
