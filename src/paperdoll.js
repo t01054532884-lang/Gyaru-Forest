@@ -87,7 +87,8 @@ const WEAR = {
   dress: ['black_onepiece', 'slip_dress', 'santa_dress', 'lace_babydoll', 'knit_onepiece', 'velvet_party', 'xmas_black_santa'],
   shoes: ['maryjane_platform', 'fur_boots', 'long_boots', 'chunky_sneakers', 'heart_heels', 'ugg_mini', 'ribbon_loafer', 'clear_heels', 'buckle_boots', 'fur_ugg'],
   legs: ['loose_socks', 'knee_socks', 'fishnet', 'leg_warmer_knit', 'rudolph_knee', 'snow_tights', 'xmas_fur_warmer', 'fur_warmer', 'fur_warmer_lux'],
-  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack', 'gem_strap', 'fur_clutch'],
+  hand: ['mini_bag_heart', 'fur_bag', 'leopard_tote', 'chain_bag', 'plush_bag_bunny', 'phone_deco', 'gift_box_bag', 'mittens', 'hotpack', 'gem_strap', 'fur_clutch',
+    'enamel_mini_shoulder', 'zebra_bowling', 'stud_box', 'phone_pouch'], // 👜 기획 50 9-1 가방 4개 (그림 세션 a4a6d70 · SVG) — 뒤 = _back 그림(BACK45)
   acc: ['big_ribbon', 'hair_clips', 'santa_hat', 'fur_earmuff', 'cat_ears', 'tiara_heart', 'headband_pearl', 'bandana', 'knit_beanie', 'rudolph_band', 'snow_pin', 'heart', 'flower', 'gem_earring', 'tiara', 'ruby_tiara', 'sunglasses', 'xmas_star_band', 'xmas_ornament_ear', 'leopard_trapper'], // 퀘스트·만들기·옛 상점 7종 진짜 그림 (36번 12/15) — gem_strap 은 손 소품 자리라 hand
   belt: [], // 🔗 기획 49 새 칸 — 2차 그림(스터드·라인스톤 벨트)이 오면 id 를 넣음 (public/doll/belt-<id>_{mask,skin,fixed}.png)
   neck: ['choker_heart', 'pearl_necklace', 'cross_chain', 'hoop_big', 'star_drop', 'fur_scarf', 'fur_muffler', 'check_scarf'],
@@ -111,7 +112,7 @@ const NO_ERASE = new Set(['tutu']); // 튜튜는 쇼츠를 다 덮어서 지우�
 // 👕 앞 그림 안쪽에 흰 티가 같이 그려진 짧은 겉옷 — 뒷모습 그림은 겉옷 등판만이라 아래 등이 맨몸 바탕(연보라)으로 보였음 (49 D5 볼레로)
 const TEE_UNDER_BACK = new Set(['fur_bolero']);
 const FLIP_BACK = new Set(['fur_warmer_lux', 'fur_clutch']);
-const HELD = new Set(['mittens', 'hotpack', 'phone_deco', 'gem_strap', 'fur_clutch']); // fur_clutch = 49 W5 손에 든 클러치 (뒷모습 그림 오면 머리 위) // 손에 끼거나 든 소품 (뒷모습에서도 머리 위) — 나머지 손 소품은 멘 가방
+const HELD = new Set(['mittens', 'hotpack', 'phone_deco', 'gem_strap', 'fur_clutch', 'zebra_bowling']); // zebra_bowling = 50 볼링백 손에 쥠 // fur_clutch = 49 W5 손에 든 클러치 (뒷모습 그림 오면 머리 위) // 손에 끼거나 든 소품 (뒷모습에서도 머리 위) — 나머지 손 소품은 멘 가방
 const HAND_ERASE = new Set(['hotpack']); // ✋ 쥔 손가락을 그린 소품: 몸 손가락을 지움 (server/tools/hand-skin.mjs)
 const R3 = (name) => ({ mask: `/doll/${name}_mask.png`, skin: `/doll/${name}_skin.png`, fixed: `/doll/${name}_fixed.png`, line: null });
 // 🎀 45번 뒷모습 소품 (12/15, server/tools/back45.mjs — 관리자팀 hf45 그림을 앞 자리에 맞춤): 머리 소품 15 + 목도리 3 + 신발 10(+레그워머·부츠·하트 통굽)
