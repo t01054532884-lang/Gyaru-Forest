@@ -1180,3 +1180,16 @@ img.lk-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px
 #checklist .ck-x::after { content: ''; position: absolute; inset: -8px; } /* 누르는 칸 44px */
 @media (max-width: 760px) { #checklist { max-width: calc(100vw - 130px); } } /* 오른쪽 위 지도 칸과 안 겹치게 */
 #checklist .ck-coin { display: inline-flex; align-items: center; gap: 2px; } #checklist .ck-coin .hm-cur { width: 16px; height: 16px; } /* 💰 이모지 대신 HUD 코인 그림 (관리자팀 12/21) */
+
+/* 🙂 얼굴 고르기 그림 버튼 (기획 50 3장, 12/22) — 그림이 주인공, 이름은 아래 작게 · 360폭 한 줄 4개 */
+#closet .face-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+#closet .fchip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 5px; border: 2px solid transparent; border-radius: 14px; background: #fff; cursor: pointer; font: inherit; color: #3a1a2e; }
+#closet .fchip .fc-pic { width: 60px; height: 60px; border-radius: 12px; overflow: hidden; background: #fff1f7; display: block; }
+#closet .fchip .fc-pic img { width: 100%; height: 100%; display: block; object-fit: cover; }
+#closet .fchip .fc-pic img:not([src]) { visibility: hidden; }
+#closet .fchip .fc-name { font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; word-break: keep-all; }
+#closet .fchip .fc-name .gi { width: 12px; height: 12px; vertical-align: -2px; }
+#closet .fchip .fc-now { position: absolute; top: 2px; right: 2px; padding: 0 5px; border-radius: 999px; background: #2b2230; color: #fff; font-size: 10px; font-weight: 800; line-height: 16px; }
+#closet .fchip.on { border-color: #ff3d9a; background: #ffe6f2; }
+#closet .fchip.on .fc-name { color: #d6247a; }
+#closet .fchip:disabled { opacity: 0.5; cursor: default; }

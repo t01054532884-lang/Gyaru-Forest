@@ -13,6 +13,15 @@ const FOCUS = {
   brow: [352, 318, 320, 313], lip: LIPS_CROP, nose: NOSE_CROP, piercing: [232, 240, 560, 548],
 };
 let focus = 'face';
+// 🙂 캐릭터 만들기·뷰티클리닉에서 얼굴형·눈·코·입을 고르는 동안 큰 인형을 얼굴로 확대 (기획 50 3장) — ui.js renderCloset 이 켬
+let closetFace = false;
+export function setClosetFace(on) {
+  on = !!on;
+  if (on === closetFace) return;
+  closetFace = on;
+  if (on) faceZoom = true;
+  if (curMode === 'closet') draw();
+}
 let cropOverride = null; // 📸 ?shot=shop-lens: 덜 당긴 얼굴 (배율 3 캡처에서 계단 안 지게)
 export const setStageCrop = (r) => ((cropOverride = r), curMode === 'makeup' && draw());
 if (typeof window !== 'undefined') addEventListener('garu-mk-tab', (e) => {
@@ -63,7 +72,7 @@ function setDirBtn() {
 async function draw() {
   if (!last) return;
   const my = ++seq;
-  const zoom = curMode === 'makeup' && faceZoom && dir === 'front';
+  const zoom = (curMode === 'makeup' || (curMode === 'closet' && closetFace)) && faceZoom && dir === 'front';
   // 🔍 확대: 2배 캔버스에 직접 그림 (고해상도 앞머리 face_zoom 은 이때만) — 전엔 1배를 2배로 늘렸음
   const Z = zoom && hasZoomHair(last) ? 2 : 1;
   const off = document.createElement('canvas');
@@ -87,7 +96,7 @@ async function draw() {
   } else await renderDoll(off, last, { size: 'big', expr: expr || undefined, dir, zoom });
   if (my !== seq) return; // 더 새 요청이 있음
   el.querySelector('.ds-zoom').classList.toggle('on', zoom);
-  const [sx, sy, sw, sh] = zoom ? cropOverride || FOCUS[focus] || FACE_CROP : [0, 0, BIG.w, BIG.h];
+  const [sx, sy, sw, sh] = zoom ? (curMode === 'closet' ? FACE_CROP : cropOverride || FOCUS[focus] || FACE_CROP) : [0, 0, BIG.w, BIG.h];
   // 🔍 확대는 2배 캔버스에 고품질로 늘려 그림 (브라우저가 작은 캔버스를 크게 늘리면 가장자리가 계단처럼 보임 — 관리자팀 12/14)
   const k = zoom ? 2 : 1, cw = sw * k, ch = sh * k;
   if (canvas.width !== cw || canvas.height !== ch) Object.assign(canvas, { width: cw, height: ch });
