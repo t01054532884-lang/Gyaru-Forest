@@ -122,3 +122,16 @@ heart · sparkle · ribbon · star · flower · lipstick · bear · crown · str
 | 🚫📵 | e-no |
 - 👢🐆🚨🪑는 이미 표에 있어서(e-boots, e-leopard, e-warning, chair_heart) 새로 안 그림
 - 시트 sheets/e-icons-1223.png (맨 위 ui-heart와 나란히)
+
+## ⑦ 12/23 1팀 최종 20개 중 남은 8개
+| 이모지 | 그림 |
+|---|---|
+| 👁👀 | e-eye |
+| 🙈 | e-hide |
+| ⛲ | e-fountain |
+| 💉 | e-clinic (주사 대신 반짝이는 앰플) |
+| 🗑 | e-trash |
+| 🧱 | e-tile (방 바닥 타일) |
+| 📂📋 | e-folder |
+| 😵 | e-dizzy |
+- 시트 sheets/e-icons-1223b.png. 나머지 12개는 ⑥(aff71fd)
