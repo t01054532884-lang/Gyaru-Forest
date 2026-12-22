@@ -40,7 +40,21 @@ for (let y = 553; y < 583; y++) for (let x = 495; x < 527; x++) {
 const raw = { raw: { width: W, height: H, channels: 4 } };
 const blank = Buffer.alloc(W * H * 4);
 for (const [id, [skin, fixed]] of Object.entries(NOSES)) {
-  await sharp(cover, raw).composite([{ input: svg(skin) }]).png().toFile(path.join(OUT, `face-nose-${id}_skin.png`));
+  // (3팀 12/22) 그늘을 흰 바탕 위에 그려 '곱할 값' M 을 얻은 뒤, 게임에서 똑같이 나오는 색·알파로 바꿈
+  //   게임 tint 는 곱하기 뒤 알파를 다시 씌워서, 반투명 점은 어두워지는 양이 α² × (1-색) 이 됨 → α = √(1 - min M), 색 = 1 - (1-M)/α²
+  //   흰 곳은 투명(아래 화장 안 덮음) · 점 코 덮개 자리만 불투명
+  //   예전: 투명 위에 바로 그리면 sharp 의 흐림이 덮개(불투명) 안과 밖에서 9% 달라 코끝에 네모난 '골무' 자국
+  const M = await sharp({ create: { width: W, height: H, channels: 4, background: '#ffffff' } }).composite([{ input: svg(skin) }]).raw().toBuffer();
+  const sk = Buffer.alloc(W * H * 4);
+  for (let p = 0; p < W * H * 4; p += 4) {
+    const m = [M[p] / 255, M[p + 1] / 255, M[p + 2] / 255];
+    if (cover[p + 3]) { sk[p] = M[p]; sk[p + 1] = M[p + 1]; sk[p + 2] = M[p + 2]; sk[p + 3] = 255; continue; }
+    const al = Math.sqrt(1 - Math.min(...m));
+    if (al < 1 / 255) continue;
+    for (let k = 0; k < 3; k++) sk[p + k] = Math.round(255 * Math.max(0, Math.min(1, 1 - (1 - m[k]) / (al * al))));
+    sk[p + 3] = Math.round(al * 255);
+  }
+  await sharp(sk, raw).png().toFile(path.join(OUT, `face-nose-${id}_skin.png`));
   await sharp(svg(fixed)).ensureAlpha().png().toFile(path.join(OUT, `face-nose-${id}_fixed.png`));
   await sharp(blank, raw).png().toFile(path.join(OUT, `face-nose-${id}_mask.png`));
 }

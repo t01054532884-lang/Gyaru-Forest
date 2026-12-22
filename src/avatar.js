@@ -80,9 +80,10 @@ export const FACE_PARTS = {
   },
   nose: {
     title: '코', icon: '👃', def: 'dot',
+    // 12/22 기획 50 3장: 이름 새로(id 그대로) · 그림 server/tools/nose-50.mjs (SVG 직접 그림)
     // 12/14 새 그림 6종 (25번, gpt-27 묶음): server/tools/nose-27.mjs 로 몸 코끝 자리에 맞춤. dot 도 새 그림(layer: 몸의 기본 점 코를 덮고 그림)
     //   upturn·sharp 는 서버 eco_body 목록에 schema-44 로 추가 (적용 전엔 서버가 unknown_item 으로 막음)
-    list: { dot: { name: '점 코', ready: true, layer: true }, small: { name: '작은 코', ready: true }, button: { name: '동글 코', ready: true }, line: { name: '콧날 코', ready: true }, upturn: { name: '들린 코', ready: true }, sharp: { name: '오똑 코', ready: true } },
+    list: { dot: { name: '콕 코', ready: true, layer: true }, small: { name: '아기 코', ready: true }, button: { name: '말랑 코', ready: true }, line: { name: '스르륵 콧대', ready: true }, upturn: { name: '새침 코', ready: true }, sharp: { name: '또렷 콧대', ready: true } },
   },
   lips: {
     title: '입술', icon: '👄', def: 'basic',
