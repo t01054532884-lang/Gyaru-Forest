@@ -56,6 +56,9 @@ export const CLOTH_COLOR_TABLE = {
   zebra_bowling: ['#ffffff','#ff3d9a'],
   stud_box: ['#2b2230','#ff3d9a','#cfd3dc'],
   phone_pouch: ['#ff3d9a','#2b2230','#ffffff'],
+  star_hoop: ['#cfd3dc','#ff3d9a','#2b2230'], // 기획 50 액세서리 (schema-70 초안) · 핑크 렌즈 선글라스는 색 고정
+  cross_layer: ['#ff3d9a','#2b2230','#cfd3dc'],
+  star_clip: ['#ff3d9a','#cfd3dc','#2b2230'],
   chain_bag: ['#2b2230','#cfd3dc','#ffffff'],
   plush_bag_bunny: ['#ffffff','#ffb3d9','#8a5533'],
   phone_deco: ['#ff3d9a','#cfd3dc','#2b2230'],
