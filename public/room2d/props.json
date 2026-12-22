@@ -2092,6 +2092,23 @@
     276
    ],
    "src": "docs/art-ref/room/xmas/xmas_santa_boot.png"
+  },
+  {
+   "id": "vanity_tri",
+   "name": "라인스톤 3면 거울 화장대",
+   "kind": "floor",
+   "cells": [
+    2,
+    1
+   ],
+   "file": "props/vanity_tri.webp",
+   "w": 313,
+   "h": 444,
+   "anchor": [
+    157,
+    440
+   ],
+   "src": "docs/art-ref/sample50/props/vanity_tri_gen.webp"
   }
  ]
 }

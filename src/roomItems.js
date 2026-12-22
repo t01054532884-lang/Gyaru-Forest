@@ -217,6 +217,10 @@ const R2D = [
   ['wx_vanity_gold', 'FUR_WX_Vanity_Gold_A', 'floor', [2, 1], '골드 화장대', 0, 0, { theme: 'white_xmas', surfaceK: 0.45 }],
   ['wx_ottoman_fur', 'FUR_WX_Ottoman_Fur_A', 'floor', [1, 1], '화이트 퍼 스툴', 0, 0, { theme: 'white_xmas', sit: true }],
   ['wx_fireplace', 'FUR_WX_Fireplace_A', 'floor', [2, 1], '화이트 벽난로', 0, 0, { theme: 'white_xmas', light: true }],
+  // 💎 루비 소품 (기획 50 · 1팀 그림 f84ec6d · 서버 schema-70 C) ruby_shop 'room:FUR_Vanity_Tri_A' 💎25 제안, 적용 전)
+  //   ruby = 루비 값(코인으로 안 팖, 가격 0) · hidden = 제작자 확인 전이라 상점·찜·추천에 안 나옴 (가진 사람은 소품함에서 놓을 수 있음)
+  //   뒷모습 그림이 없어 앞·뒤집기 2방향만 (room2d canBack 이 back 그림 없으면 막음) · 진열할 땐 iOS(RUBY_SHOWN=false)에서 빼기
+  ['vanity_tri', 'FUR_Vanity_Tri_A', 'floor', [2, 1], '라인스톤 3면 거울 화장대', 0, 0, { ruby: 25, hidden: true, surfaceK: 0.45, light: true }],
 ];
 // 신상 공개일이 지났는지 (openAt 없으면 늘 공개) — 상점·꾸미기 '살 수 있는 것' 목록에서 씀. 이미 가진 건 언제든 놓을 수 있음
 // ❄️ 겨울 시즌 (winter.js WINTER 와 같은 날짜 — three 를 안 부르려고 여기 따로): 12/15 ~ 1/6, 테스트 주소 ?winter=1 / ?winter=0
@@ -226,8 +230,8 @@ export function inWinter(now = Date.now()) {
   const d = new Date(now), md = (d.getMonth() + 1) * 100 + d.getDate();
   return md >= 1215 || md <= 106;
 }
-// theme = 고급 테마 보너스 소품 → 상점·위시 목록엔 늘 안 나옴 (가진 사람은 소품함에서 놓을 수 있음)
-export const isOpen = (d, now = Date.now()) => !d?.theme && (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now)) && (!d?.gyaruXmas || isGyaruXmas(new Date(now))); // 🖤 갸루 크리스마스 소품 12/20~2/28
+// theme = 고급 테마 보너스 소품 · hidden = 아직 숨김(제작자 확인 전) → 상점·위시 목록엔 안 나옴 (가진 사람은 소품함에서 놓을 수 있음)
+export const isOpen = (d, now = Date.now()) => !d?.theme && !d?.hidden && (!d?.openAt || now >= Date.parse(d.openAt)) && (!d?.winter || inWinter(now)) && (!d?.gyaruXmas || isGyaruXmas(new Date(now))); // 🖤 갸루 크리스마스 소품 12/20~2/28
 const KIND3D = { floor: 'furniture', rug: 'furniture', small: 'furniture', top: 'prop', wall: 'wall' };
 export const ART2CODE = {};
 for (const [art, code, kind2d, size2d, name, price, start, fit] of R2D) {

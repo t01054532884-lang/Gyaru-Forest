@@ -31,7 +31,8 @@ for (const t of THEME_LIST) {
 add('gtheme:garden_tropical', 'theme', 3000);
 add('gtheme:garden_neon', 'premium', 20000);
 // 🎁 고급 테마 보너스 소품 (roomItems theme 칸): 'bonus' 0 = 상점에선 못 사고(eco_buy 는 'buy' 만), save_room 이 가진 수를 검사하게 room: 줄만 둠
-for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.theme) add(`room:${id}`, 'bonus', 0);
+// 💎 루비 소품(ruby 칸)도 같은 'bonus' 0 줄 — 코인으로 못 사고(ruby_shop_buy 만), save_room 이 가진 수를 검사함 (줄이 없으면 검사를 건너뜀)
+for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.theme || it.ruby) add(`room:${id}`, 'bonus', 0);
 const themeBonus = Object.fromEntries(THEME_LIST.filter((t) => t.tier === 'premium' && t.bonus?.length).map((t) => [t.id, t.bonus]));
 // 🎵 홈피 곡 (schema-37): 코인 곡 = kind 'bgm' (eco_buy_bgm 만 삼) · 루비 곡 = 'bgm_ruby' (가격 0, 코인으로 못 삼)
 for (const s of SONGS) if (s.tier === 'coin') add(`bgm:${s.id}`, 'bgm', s.price); else if (s.tier === 'ruby') add(`bgm:${s.id}`, 'bgm_ruby', 0);

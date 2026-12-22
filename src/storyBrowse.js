@@ -36,8 +36,10 @@ const CSS = `
 #story-browse .sb-ph img.ok{opacity:1}
 #story-browse .sb-cap{position:absolute;left:10px;bottom:12px;max-width:calc(100% - 20px);padding:5px 8px 6px;border-radius:8px;background:rgba(12,4,12,.74);text-shadow:0 1px 1px rgba(0,0,0,.5)}
 #story-browse .sb-l1{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden}
-#story-browse .sb-cap b{flex:none;max-width:62%;font-size:13.5px;font-weight:900;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
-#story-browse .sb-cap small{min-width:0;font-size:10.5px;color:#ffc9e3;overflow:hidden;text-overflow:ellipsis}
+#story-browse .sb-cap b{flex:0 1 auto;min-width:2.5em;max-width:58%;font-size:13.5px;font-weight:900;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+#story-browse .sb-cap small{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:3px;font-size:10.5px;color:#ffc9e3;overflow:hidden}
+#story-browse .sb-g{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#story-browse .sb-dot,#story-browse .sb-t{flex:none}
 #story-browse .sb-l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:1.3;margin-top:1px;font-weight:700}
 #story-browse .sb-cap img.av-badge.av-mini{width:15px;height:15px;vertical-align:-3px}
 #story-browse .sb-mood{position:absolute;top:-8px;right:-8px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:21px;box-shadow:0 3px 6px rgba(0,0,0,.4);transform:rotate(10deg)}
@@ -163,7 +165,8 @@ export async function openStoryBrowse(game) {
     const card = (p) => {
       const s = p.list[0];
       const gs = st.tab === 'group' ? st.groupOf.get(p.uid) || [] : [];
-      const when = [gs.length ? badgeImg(gs[0], 'av-mini') + esc(gs.map((g) => g.name).join(' · ')) : '', esc(ago(s.hour))].filter(Boolean).join(' · ');
+      // 시각은 늘 다 보이게, 좁으면 모임 이름만 줄임 (관리자팀 12/22 · 360px 에서 '2시…' 로 잘리던 것)
+      const when = (gs.length ? `<span class="sb-g">${badgeImg(gs[0], 'av-mini')}${esc(gs.map((g) => g.name).join(' · '))}</span><span class="sb-dot">·</span>` : '') + `<span class="sb-t">${esc(ago(s.hour))}</span>`;
       const line = preview(s);
       return `<button class="sb-card${unseen(p) ? ' unseen' : ''}" data-u="${esc(p.uid)}" style="${tilt()}">
         <span class="sb-ph"${storyBgUrl(s) ? ` style="background-image:url(${storyBgUrl(s)})"` : ''}><img data-sa="${esc(p.uid)}" alt=""></span>
