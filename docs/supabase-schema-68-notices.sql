@@ -288,3 +288,8 @@ grant execute on function public.notice_comment_report(bigint, text) to authenti
 grant execute on function public.notice_post(jsonb) to authenticated;              -- 안에서 공식 계정만
 grant execute on function public.notice_comment_moderate(bigint, text) to authenticated;
 grant execute on function public.notice_reports_pending(integer) to authenticated;
+
+-- 관리자팀 12/22: 기본으로 열리는 실행 권한 닫기 (쓰기·운영자 함수는 로그인한 사람만, 내부 함수는 직접 실행 X)
+revoke execute on function public.notice_visible(public.notices, text) from public, anon, authenticated;
+revoke execute on function public.notice_comment_add(bigint, text, text), public.notice_comment_delete(bigint), public.notice_comment_report(bigint, text),
+  public.notice_post(jsonb), public.notice_comment_moderate(bigint, text), public.notice_reports_pending(integer) from public, anon;
