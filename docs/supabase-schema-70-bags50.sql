@@ -50,4 +50,7 @@ update public.catalog_meta set value = value || '{"star_hoop":["#cfd3dc","#ff3d9
 --   루비 전용 = catalog 에 안 넣음(코인으로 못 삼) · ruby_shop 'room:<코드>' → ruby_shop_buy 가 room_items 에 1개 (schema-64)
 --   iOS: 화면이 루비를 안 보여 줌(RUBY_SHOWN=false) → iOS 상점엔 안 나옴. 서버는 판을 안 봄 (다른 루비 상품과 같음)
 --   코드 FUR_Vanity_Tri_A 는 2팀 방 등록(roomItems.js)과 같아야 함 — 2팀이 다른 코드로 정하면 여기 고침
+-- save_room(schema-13)은 catalog 에 'room:<코드>' 줄이 있을 때만 '놓은 수 ≤ 가진 수'를 검사 → 줄이 없으면 안 산 사람도 저장됨 (2팀 12/22)
+--   그래서 테마 보너스 소품처럼 'bonus' 0 줄을 둠. eco_buy 는 'buy' 만 팔아서 코인으로는 여전히 못 삼 (server/gen-catalog.mjs 도 같은 줄을 만듦)
+insert into public.catalog (sku, kind, price) values ('room:FUR_Vanity_Tri_A', 'bonus', 0) on conflict (sku) do nothing;
 update public.catalog_meta set value = value || '{"room:FUR_Vanity_Tri_A":25}'::jsonb where key = 'ruby_shop';
