@@ -78,7 +78,7 @@ export function noRuby(reply, faqId) {
   if (!RUBY_RE.test(t)) return t;
   const kept = t
     .replace(/💎\s*루비나\s*/g, '').replace(/💎\s*루비\s*또는\s*/g, '') // "💎 루비나 💰 코인으로" → "💰 코인으로"
-    .split(/(?<=[.!?~…💖✨])\s+/)
+    .replace(/([.!?~…]|💖|✨)\s+/g, '$1\n').split('\n') // 뒤보기 정규식((?<=)은 iOS 16.4 아래에서 앱 전체가 안 열림 → 쓰지 않기
     .filter((s) => !RUBY_RE.test(s))
     .join(' ').trim();
   return kept || IOS_COIN_ONLY;
