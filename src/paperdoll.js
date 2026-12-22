@@ -774,6 +774,39 @@ function lipArtFx(mask, fx, ox, oy, s, TW, TH, W, H) {
   return g.canvas;
 }
 const overBox = (b, k) => { if (!b || k === 1) return b; const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; return [cx + (b[0] - cx) * k, cy + (b[1] - cy) * k, cx + (b[2] - cx) * k, cy + (b[3] - cy) * k]; };
+// 💄 입술 그림 5종 테두리 (기획 50 3장, 관리자팀 12/22 "두꺼운 검은 선이 스티커 같음"): 선을 양쪽 1px 씩(큰 그림 기준) 깎아 절반쯤으로,
+//   색 = 립 색을 어둡게(같은 계열), 깎인 안쪽 틈은 립 색으로 메움(입 크기 그대로), 입꼬리 동그란 끝도 같이 가늘어짐. 이(흰색)는 그대로
+const lipLineCache = new Map();
+function lipLine(fixed, mask, color, TW, TH) {
+  const key = `${fixed.src}|${color}|${TW}`;
+  if (lipLineCache.has(key)) return lipLineCache.get(key);
+  const mk = () => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; return c; };
+  const sx = TW / BIG.w, x0 = Math.floor(440 * sx), y0 = Math.floor(560 * TH / BIG.h), w = Math.ceil(150 * sx), h = Math.ceil(90 * TH / BIG.h);
+  const src = mk(), sg = src.getContext('2d'); sg.drawImage(fixed, 0, 0, TW, TH);
+  const d = sg.getImageData(x0, y0, w, h).data;
+  const n = parseInt(color.slice(1), 16), lc = [(n >> 16) & 255, (n >> 8) & 255, n & 255], dk = lc.map((v) => Math.round(v * 0.42));
+  // 선(어두운 곳)·이(밝은 곳) 나눔 — 선은 진하기(0~1)를 알파로
+  const L = new ImageData(w, h), T = new ImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4, lum = (d[p] + d[p + 1] + d[p + 2]) / 3, a = d[p + 3] / 255, dark = Math.max(0, Math.min(1, (190 - lum) / 110));
+    L.data[p] = dk[0]; L.data[p + 1] = dk[1]; L.data[p + 2] = dk[2]; L.data[p + 3] = Math.round(255 * a * dark);
+    if (lum >= 150) { T.data[p] = d[p]; T.data[p + 1] = d[p + 1]; T.data[p + 2] = d[p + 2]; T.data[p + 3] = Math.round(255 * a * (1 - dark)); }
+  }
+  // 가늘게: 흐린 뒤 진한 가운데만 남김 (가장자리는 매끈)
+  const lc1 = mk(), l1 = lc1.getContext('2d'); l1.putImageData(L, x0, y0);
+  const lc2 = mk(), l2 = lc2.getContext('2d'); l2.filter = `blur(${(1.1 * Math.max(sx, 0.5)).toFixed(2)}px)`; l2.drawImage(lc1, 0, 0); l2.filter = 'none';
+  const B = l2.getImageData(x0, y0, w, h);
+  for (let i = 3; i < B.data.length; i += 4) { const v = B.data[i] / 255; B.data[i] = Math.round(255 * Math.max(0, Math.min(1, (v - 0.52) / 0.2))); B.data[i - 3] = dk[0]; B.data[i - 2] = dk[1]; B.data[i - 1] = dk[2]; }
+  const out = mk(), o = out.getContext('2d');
+  // 깎인 안쪽 틈 메우기: 립 색(마스크 모양)·이를 2px 넓혀 밑에 깔기
+  const grow = (img) => { const k = 2 * Math.max(sx, 0.5); for (let a = 0; a < 8; a++) o.drawImage(img, Math.cos(a * Math.PI / 4) * k, Math.sin(a * Math.PI / 4) * k); o.drawImage(img, 0, 0); };
+  if (mask) { const mc = mk(), mg = mc.getContext('2d'); mg.drawImage(mask, 0, 0, TW, TH); mg.globalCompositeOperation = 'source-in'; mg.fillStyle = `rgb(${lc.map((v) => Math.round(v * 0.9)).join(',')})`; mg.fillRect(0, 0, TW, TH); grow(mc); o.globalCompositeOperation = 'destination-out'; o.drawImage(mask, 0, 0, TW, TH); o.globalCompositeOperation = 'source-over'; } // 원래 립 자리(그늘·글로스)는 안 덮고 틈만
+  const tc = mk(); tc.getContext('2d').putImageData(T, x0, y0); grow(tc);
+  const lc3 = mk(); lc3.getContext('2d').putImageData(B, x0, y0); o.drawImage(lc3, 0, 0);
+  if (lipLineCache.size > 24) lipLineCache.delete(lipLineCache.keys().next().value);
+  lipLineCache.set(key, out);
+  return out;
+}
 const NOSE_GEO = { dot: { x: 254.9, top: 277, tip: 292 }, small: { x: 254.9, top: 256.5, tip: 292 }, button: { x: 254.9, top: 275.4, tip: 291 }, line: { x: 254.9, top: 208.6, tip: 292 }, upturn: { x: 254.9, top: 249.6, tip: 290 }, sharp: { x: 254.9, top: 197.2, tip: 292 } };
 // 🙂 얼굴 윤곽 마스크 (큰 그림 1024 틀): 얼굴형마다 맨몸 그림에서 볼 자리부터 피부색을 채워 나가 줄마다 왼끝~오른끝을 칠함 (귀·목·배경 제외)
 //   메이크업(블러셔·쉐딩·하이라이터 등)이 얼굴 밖·귀까지 칠해지던 것 → 얼굴 그림 단계는 이 안에서만 (3팀 12/18)
@@ -1160,7 +1193,10 @@ export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', 
     else if (im.mask) dctx.drawImage(l.name === 'hairBack' || l.name === 'hairFront' ? tintHair(im.mask, l.color || '#ffffff', TW, TH, im.trim) : tint(im.mask, l.color || '#ffffff', TW, TH), ox, oy);
     if (im.mask2) dctx.drawImage(tint(im.mask2, l.color2 || '#ffffff', TW, TH), ox, oy);
     if (l.lipFx) { const fx = lipArtFx(im.mask, l.lipFx, ox, oy, s, TW, TH, canvas.width, canvas.height); if (fx) dctx.drawImage(fx, 0, 0); }
-    if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) dctx.drawImage(l.recolor ? recolorImg(im.fixed, l.recolor, TW, TH) : im.fixed, ox, oy, TW, TH);
+    if (im.fixed && !(l.iris && im.irisFixed) && !backCloth) {
+      if (l.name === 'lips') dctx.drawImage(lipLine(im.fixed, im.mask, l.color || '#e0607e', TW, TH), ox, oy); // 💄 가는 립 색 테두리 (기획 50)
+      else dctx.drawImage(l.recolor ? recolorImg(im.fixed, l.recolor, TW, TH) : im.fixed, ox, oy, TW, TH);
+    }
     if (zcut) { dctx.globalCompositeOperation = 'destination-out'; dctx.drawImage(im.zoomCut, ox, oy, TW, TH); dctx.globalCompositeOperation = 'source-over'; } // 확대 앞머리 선 안쪽에 비죽 나온 지금 앞머리 가장자리 지움
     if (im.zoomMask) { dctx.drawImage(tintHair(im.zoomMask, l.color || '#ffffff', TW, TH), ox, oy); if (im.zoomFixed) dctx.drawImage(im.zoomFixed, ox, oy, TW, TH); } // 🔍 확대용 앞머리
     if (zcut) ctx.drawImage(dctx.canvas, 0, 0);
