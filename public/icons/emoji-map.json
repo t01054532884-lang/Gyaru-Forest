@@ -117,11 +117,7 @@
   "🌱": "/icons/e-sprout.webp",
   "💸": "/ui/ui-coin-pile.png",
   "📦": "/icons/gift-box-closed.webp",
-  "🖤": "/icons/ui-heart.webp",
-  "🤍": "/icons/ui-heart.webp",
-  "💙": "/icons/ui-heart.webp",
   "🤎": "/icons/ui-heart.webp",
-  "💔": "/icons/ui-heart.webp",
   "🎧": "/ui/group-badge-music.webp",
   "💿": "/ui/group-badge-music.webp",
   "🛍": "/icons/ui-bag.webp",
@@ -164,16 +160,12 @@
   "🌠": "/icons/e-star.webp",
   "💮": "/icons/e-flower.webp",
   "👄": "/icons/e-lip.webp",
-  "💜": "/icons/ui-heart.webp",
   "🫶": "/icons/ui-heart.webp",
   "💫": "/icons/e-sparkle.webp",
-  "🥇": "/icons/e-trophy.webp",
-  "🥈": "/icons/e-trophy.webp",
-  "🥉": "/icons/e-trophy.webp",
   "🪴": "/icons/e-sprout.webp",
   "💦": "/icons/e-drop.webp",
   "🤩": "/icons/e-face-smile.webp",
-  "🥺": "/ui/sticker-cry.webp",
-  "🔓": "/icons/ui-lock.webp"
- }
+  "🥺": "/ui/sticker-cry.webp"
+ },
+ "_keep": "뜻이 갈리는 것은 한 그림으로 묶지 않기: 🤍(찜 안 함) 💔(빼기·삭제) 🥇🥈🥉(순위) 🔓(해금) 색 하트 — 전용 그림이 오면 하나씩 (관리자팀 12/23)"
 }
