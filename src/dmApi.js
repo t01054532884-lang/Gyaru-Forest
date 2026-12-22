@@ -3,6 +3,7 @@
 //   MockDmApi   — 개발 서버(npm run dev) 또는 ?dmmock=1 에서만. localStorage + 가짜 친구·모임, 답장·입력 중 흉내
 //   ServerDmApi — 배포 빌드. Supabase 함수 + 방 서버 dm:<id>. 서버 함수가 아직 없으면 error 'not_ready'
 // 화면(dm.js · groups.js · phone.js)은 createDmApi(game) 가 준 것만 씀.
+import { checkComment, TEXT_MAX } from './textCheck.js';
 import { getSession, rpc, blockUser, myBlocks } from './auth.js';
 import { PLAZA_SERVER } from './config.js';
 import { IOS_APP } from './platform.js';
@@ -62,19 +63,23 @@ export const ERR_TEXT = {
 };
 export const errText = (e) => ERR_TEXT[e] || ERR_TEXT.server;
 
-// 화면 쪽 미리 거르기 (진짜 검사는 서버 01 필터). 걸리면 오류 코드
-const BAD = /(시발|씨발|ㅅㅂ|병신|ㅂㅅ|좆|개새|꺼져|미친년|미친놈)/;
-const PHONE = /(01[016789][\s.-]?\d{3,4}[\s.-]?\d{4})|(\d{2,3}[\s.-]\d{3,4}[\s.-]\d{4})/;
-const LINK = /(https?:\/\/|www\.|\.(com|net|kr|co|me|io|gg|ly)\b|open\.kakao|t\.me\/)/i;
-const SNS = /(인스타|insta|카톡\s*아이디|카톡\s*id|kakao\s*id|오픈\s*채팅|오카|디코|discord|라인\s*아이디|텔레)|(@[a-z0-9_.]{3,})/i;
-const ADDR = /(\S+(시|도)\s+\S+(구|군)\s+\S+(동|로|길)\s*\d*)|(\d+동\s*\d+호)|((초|중|고)등학교\s*\d+학년\s*\d+반)/;
+// 화면 쪽 미리 거르기 (진짜 검사는 서버). 걸리면 오류 코드
+// 관리자팀 12/22: 평범한 말(화면이 꺼져요 · 텔레비전 · install · 디코 말고 · 인스타 감성 · 혹시 친구 서로 방문하면)을 막던 옛 규칙 대신
+// 1팀 textCheck.js(운영 소식 댓글과 같은 규칙, 57afc15)를 씀. 글자 수만 DM 값(MAX_TEXT)
+// 숫자 없는 주소(무지개구 햇살동 …)는 DM 에서만 계속 막음 — 1:1 대화라 신고로 걸러지지 않음. 서버(server/src/filter.js)도 막는 문장
+//   '○○구/군 + 띄어쓰기 + ○○동/읍/면' 모양만 (친구·야구 같은 흔한 말은 뺌 → '혹시 친구 서로 방문하면' 은 통과)
+const DM_ADDR = /(?<![가-힣])(?!친구|입구|출구|연구|가구|도구|야구|배구|농구|족구|탁구|축구|요구|문구|창구|장군|국군|공군|해군|육군)[가-힣]{2,}(구|군)\s+[가-힣]{1,4}(동|읍|면)(?=[\s,.!?~]|$|이|야|에)/;
 export function checkText(t) {
   const s = String(t || '').trim();
   if (!s) return 'empty';
   if (s.length > MAX_TEXT) return 'too_long';
-  if (PHONE.test(s) || ADDR.test(s)) return 'private';
-  if (LINK.test(s) || SNS.test(s)) return 'link';
-  if (BAD.test(s)) return 'bad';
+  // textCheck 는 100자(댓글 길이)까지만 보므로 긴 DM 은 100자씩, 경계에 걸친 번호도 잡게 20자 겹쳐서 검사
+  for (let i = 0; i < s.length; i += TEXT_MAX - 20) {
+    const r = checkComment(s.slice(i, i + TEXT_MAX));
+    if (r && r !== 'empty' && r !== 'too_long') return r;
+    if (i + TEXT_MAX >= s.length) break;
+  }
+  if (DM_ADDR.test(s)) return 'private';
   return null;
 }
 
