@@ -5,7 +5,35 @@ import { on, FLAVOR } from './features.js';
 import { WEB_URL } from './config.js';
 import { errText, GROUP_MAX, previewText } from './dmApi.js';
 import { esc, head, sheet, ask, shortTime, emptyCard } from './phoneKit.js';
-import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 친구 얼굴·모임 배지 그림 (이모지 대신)
+import { faceImg, badgeImg, groupPhotoUrl, storyArtUrl, storyBgUrl } from './avatarArt.js'; // 🖼️ 친구 얼굴·모임 배지 그림 (이모지 대신) · 50번 모임 표지·오늘의 컷
+import { storyFeed } from './homeNet.js';
+import { demoStoryFeed } from './dmApi.js';
+import { signedUrls } from './photoUpload.js';
+
+// 50번 (제작자 12/22 "모임이 AI 티가 난다"): 모임 화면 = 위 멤버 인형 단체 사진 표지 + '오늘의 컷'(오늘 멤버들이 올린 스토리를 시간 순서로)
+const GRP_CSS = `
+.pp-cover{position:relative;margin:2px 0 10px;border-radius:16px;overflow:hidden;aspect-ratio:3/2;background:var(--gc,#ff4fa0);box-shadow:0 0 0 2px #1d1418,3px 3px 0 #1d1418}
+.pp-cover>img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.pp-cover>img.ok{opacity:1}
+.pp-cover .pp-cnt{position:absolute;right:10px;bottom:10px;background:rgba(29,20,24,.85);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px}
+.pp-cover .pp-badge{position:absolute;right:8px;top:8px;width:44px;height:44px}
+.pp-cuts-h{display:flex;align-items:baseline;gap:6px;margin:14px 2px 6px}
+.pp-cuts-h b{font-size:16px;font-weight:900}
+.pp-cuts-h small{opacity:.65;font-size:11px}
+.pp-cuts{display:flex;gap:12px;overflow-x:auto;padding:8px 4px 14px;scroll-snap-type:x proximity}
+.pp-cut{flex:none;width:112px;border:none;padding:5px 5px 0;background:#fff;border-radius:5px;box-shadow:0 0 0 1.5px #1d1418,2px 3px 0 #1d1418;cursor:pointer;font:inherit;color:#1d1418;text-align:left;transform:rotate(var(--r,0deg));scroll-snap-align:start}
+.pp-cut .ph{display:block;aspect-ratio:4/5;border-radius:3px;overflow:hidden;background:#2c1f2e center/cover no-repeat}
+.pp-cut .ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+.pp-cut .ph img.ok{opacity:1}
+.pp-cut .tm{display:block;font-size:11px;font-weight:900;color:#ff2e93;padding:4px 2px 0}
+.pp-cut .nm{display:block;font-size:12px;font-weight:800;padding:0 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-cut-empty{flex:1;text-align:center;font-size:13px;opacity:.8;padding:14px 8px;border:2px dashed #ffb3d6;border-radius:14px}
+.pp-cut-empty button{margin-top:8px;border:none;background:#ff2e93;color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;font-family:inherit}
+.pp-owner{font-size:10px;font-weight:900;background:#1d1418;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.pp-group .gp-row-btns img.gi{width:18px;height:18px;vertical-align:-4px;margin-right:4px}
+`;
+const TILT = [-2, 1.5, -1, 2, -1.6, 1];
+const hourLabel = (t) => { const h = new Date(t).getHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`; };
 
 const EMOJIS = ['🎀', '🍓', '⭐', '🌸', '🧸', '☕', '🎧', '📚', '💅', '🐰', '🌈', '🔥'];
 // 초대 링크 2가지 (주소에서 꺼내 이 기기에 잠깐 보관 → 닉네임 정하기·로그인 뒤에 폰이 카드를 엶)
@@ -466,19 +494,30 @@ export class PeopleApp {
       return;
     }
     const owner = g.role === 'owner';
+    if (!document.getElementById('pp-grp-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pp-grp-css', textContent: GRP_CSS }));
     s.innerHTML = `${head(`${esc(g.name)}`, { right: owner ? '<button class="gp-ib" data-a="edit" title="바꾸기">✏️</button>' : '' })}
       <div class="pp-group">
-        <div class="pp-hero" style="--gc:${esc(g.color)}"><span class="dm-av grp big" style="--gc:${esc(g.color)}">${badgeImg(g)}</span><b>${esc(g.name)}</b><small>${ms.length}/${GROUP_MAX}명</small></div>
-        <div class="gp-row-btns">${on('dm') ? '<button class="main" data-a="chat">💬 단체방</button>' : ''}<button data-a="invite" ${ms.length >= GROUP_MAX ? 'disabled' : ''}>💌 친구 초대</button>
-          ${on('kakaoInvite') && owner ? '<button data-a="link">🔗 카톡 초대</button>' : ''}</div>
-        ${owner && requests.length ? `<div class="gp-sec">🙋 참여 요청 ${requests.length}</div>${requests.map((r) => `<div class="dm-row"><span class="dm-av">🙂</span><span class="dm-mid"><b>${esc(r.nick)}</b><small>초대 링크로 요청 · ${shortTime(r.at)}</small></span>
+        <div class="pp-cover" style="--gc:${esc(g.color)}"><img alt="${esc(g.name)} 단체 사진"><span class="pp-badge">${badgeImg(g)}</span><span class="pp-cnt">${ms.length}/${GROUP_MAX}명</span></div>
+        <div class="gp-row-btns">${on('dm') ? `<button class="main" data-a="chat"><img class="gi" src="/icons/ui-dm.webp" alt="" draggable="false">단체방</button>` : ''}<button data-a="invite" ${ms.length >= GROUP_MAX ? 'disabled' : ''}><img class="gi" src="/icons/ui-invite.webp" alt="" draggable="false">친구 초대</button>
+          ${on('kakaoInvite') && owner ? '<button data-a="link">카톡 초대</button>' : ''}</div>
+        <div class="pp-cuts-h"><b>오늘의 컷</b><small>멤버들이 오늘 올린 스토리 · 시간 순서</small></div>
+        <div class="pp-cuts"><div class="pp-cut-empty">불러오는 중…</div></div>
+        ${owner && requests.length ? `<div class="gp-sec">참여 요청 ${requests.length}</div>${requests.map((r) => `<div class="dm-row"><span class="dm-av">${faceImg(r.uid)}</span><span class="dm-mid"><b>${esc(r.nick)}</b><small>초대 링크로 요청 · ${shortTime(r.at)}</small></span>
           <span class="pp-acts"><button class="main" data-rq-ok="${esc(r.uid)}">수락</button><button data-rq-no="${esc(r.uid)}">거절</button></span></div>`).join('')}` : ''}
-        <div class="gp-sec">👥 멤버</div>
+        <div class="gp-sec">멤버</div>
         <div class="pp-members">${ms.map((m) => `<button class="dm-row" data-m="${esc(m.uid)}"><span class="dm-av">${faceImg(m.uid)}</span>
-          <span class="dm-mid"><b>${esc(m.nick)}${m.me ? ' <small>(나)</small>' : ''} ${m.role === 'owner' ? '👑' : ''}</b><small>${m.is_friend ? '친구' : '모임 멤버'}</small></span></button>`).join('')}</div>
-        <button class="gp-wide soft danger" data-a="leave">🚪 모임 나가기</button>
-        ${owner ? '<button class="gp-wide soft danger" data-a="delete">🗑️ 모임 없애기</button>' : ''}
+          <span class="dm-mid"><b>${esc(m.nick)}${m.me ? ' <small>(나)</small>' : ''}${m.role === 'owner' ? '<i class="pp-owner">방장</i>' : ''}</b><small>${m.is_friend ? '친구' : '모임 멤버'}</small></span></button>`).join('')}</div>
+        <button class="gp-wide soft danger" data-a="leave">모임 나가기</button>
+        ${owner ? '<button class="gp-wide soft danger" data-a="delete">모임 없애기</button>' : ''}
         <p class="gp-note">모임을 나가면 단체방에서도 나가요. 다른 멤버에게 알림은 가지 않아요.</p></div>`;
+    // 표지: 멤버 인형 단체 사진 (그리는 동안은 모임 색 칸)
+    groupPhotoUrl(g, ms).then((u) => {
+      const im = s.querySelector('.pp-cover img');
+      if (!u || !im || this.screen !== s) return;
+      im.onload = () => im.classList.add('ok');
+      im.src = u;
+    });
+    this.paintCuts(s, g, ms);
     s.querySelector('.pp-group').onclick = async (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       const mu = e.target.closest('[data-m]')?.dataset.m;
@@ -499,9 +538,54 @@ export class PeopleApp {
         this.phone.refreshBadges();
         return this.renderGroup(gid);
       }
+      const cut = e.target.closest('[data-cut]')?.dataset.cut;
+      if (cut) return this.openCut(cut);
+      if (e.target.closest('[data-a=newcut]')) return this.phone.leaveThen ? this.phone.leaveThen(() => this.game.openStory?.('mood')) : this.game.openStory?.('mood');
       if (mu) return this.memberMenu(g, ms.find((m) => m.uid === mu));
     };
     s.querySelector('[data-a=edit]')?.addEventListener('click', () => this.phone.push('people', { edit: g }));
+  }
+
+  // 오늘의 컷: 스토리 피드에서 이 모임 멤버(나 포함)가 오늘 올린 것만, 이른 시각부터
+  async paintCuts(s, g, ms) {
+    const api = this.api;
+    const box = s.querySelector('.pp-cuts');
+    let feed = [];
+    try {
+      feed = api?.demo ? demoStoryFeed(api.me) : api?.kind === 'mock' ? [] : await storyFeed();
+    } catch {}
+    if (this.screen !== s || !box) return;
+    const uids = new Set(ms.map((m) => (m.me ? api.me : m.uid)));
+    const today = new Date().toDateString();
+    const cuts = (Array.isArray(feed) ? feed : []).filter((x) => uids.has(x.owner) && new Date(x.hour).toDateString() === today).sort((a, b) => new Date(a.hour) - new Date(b.hour));
+    this.cuts = cuts;
+    if (!cuts.length) {
+      box.innerHTML = '<div class="pp-cut-empty">오늘은 아직 컷이 없어요<br/><button data-a="newcut">첫 컷 올리기</button></div>';
+      return;
+    }
+    const nick = (x) => (x.owner === api.me ? '나' : ms.find((m) => m.uid === x.owner)?.nick || x.nick || '멤버');
+    box.innerHTML = cuts.map((x, i) => `<button class="pp-cut" data-cut="${esc(x.id)}" style="--r:${TILT[i % TILT.length]}deg"><span class="ph"${storyBgUrl(x) ? ` style="background-image:url(${storyBgUrl(x)})"` : ''}><img alt=""></span><span class="tm">${hourLabel(x.hour)}</span><span class="nm">${esc(nick(x))}${x.text ? ' · ' + esc(x.text) : ''}</span></button>`).join('');
+    // 지금 시각 쪽(맨 오른쪽)이 보이게
+    box.scrollLeft = box.scrollWidth;
+    box.querySelectorAll('.pp-cut').forEach((b, i) => {
+      const x = cuts[i];
+      (x.path ? signedUrls('stories', [x.path]).then((m) => m.get(x.path)) : storyArtUrl(x.owner === api.me ? 'me' : x.owner, x)).then((u) => {
+        const im = b.querySelector('img');
+        if (!u || !im?.isConnected) return;
+        im.onload = () => im.classList.add('ok');
+        im.src = u;
+      }).catch(() => {});
+    });
+  }
+  // 컷 누르기 → 1팀 스토리 보기 창 (그 사람 오늘 스토리 묶음, 누른 컷부터)
+  openCut(id) {
+    const x = this.cuts?.find((c) => c.id === id);
+    const ui = this.game.home?.stories;
+    if (!x || !ui?.view) return;
+    const mine = x.owner === this.api.me;
+    const list = this.cuts.filter((c) => c.owner === x.owner);
+    ui.people = [{ uid: x.owner, nick: x.nick, mine, list }];
+    ui.view(0, list.indexOf(x));
   }
 
   memberMenu(g, m) {
