@@ -14,7 +14,7 @@ const W = 800, H = 1000;
 const STICKERS = [
   ['heart', '/icons/ui-heart.webp'], ['sparkle', '/icons/ui-buff-sparkle.webp'], ['ribbon', '/icons/ui-tab-groups.webp'], ['star', '/icons/ui-star7.webp'], ['flower', '/icons/item-tulip.webp'],
   ['lip', '/ui/sticker-lip.webp'], ['bear', '/ui/sticker-bear.webp'], ['crown', '/icons/ui-official.webp'], ['strawberry', '/icons/item-strawberry.webp'], ['nail', '/ui/sticker-nail.webp'],
-].map(([id, fb]) => ({ id, srcs: [`/icons/ph-${id}.webp`, fb] }));
+].map(([id, fb]) => ({ id, srcs: [`/icons/ph-${id === 'lip' ? 'lipstick' : id}.webp`, fb] }));
 const LOGO_HEART = ['/icons/ph-logo-heart.webp', '/icons/ui-heart.webp'];
 const IMG = new Map(); // 주소 목록 → 불린 Image (앞 주소가 없으면 다음 주소)
 function loadArt(srcs) {
