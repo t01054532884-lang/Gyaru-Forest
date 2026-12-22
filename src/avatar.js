@@ -283,11 +283,13 @@ export const CLOTHES = {
   zebra_bowling: { kind: 'hand', name: '지브라 볼링백', price: 180, icon: '👜', hidden: BAG50_WAIT },
   stud_box: { kind: 'hand', name: '스터드 박스백', price: 200, icon: '👜', hidden: BAG50_WAIT },
   phone_pouch: { kind: 'hand', name: '하트 참 폰 파우치', price: 120, icon: '📱', hidden: BAG50_WAIT },
-  // 💍 기획 50 9-1 액세서리 4개 (그림 906a48c · 호피 겹 리본은 다시 그리는 중이라 뺌) — price = schema-70 제안값 · ⏳ ACC50_WAIT 동안 숨김
+  // 💍 기획 50 9-1 액세서리 5개 (그림 906a48c · 호피 겹 리본 75f487b) — price = schema-70 제안값 · ⏳ ACC50_WAIT 동안 숨김
   star_hoop: { kind: 'neck', name: '큰 별 링 귀걸이', price: 100, icon: '⭐', ear: true, hidden: ACC50_WAIT },
   cross_layer: { kind: 'neck', name: '십자 참 겹 목걸이', price: 120, icon: '✝️', hidden: ACC50_WAIT },
   star_clip: { kind: 'acc', name: '큰 별 집게핀', price: 80, icon: '⭐', hidden: ACC50_WAIT },
   sunglasses_pink: { kind: 'acc', name: '핑크 렌즈 선글라스', price: 150, icon: '🕶️', fixedColor: true, hidden: ACC50_WAIT },
+  // 호피 겹 리본 = 49번 세트 A(핑크 호피 갸루) 루비 덤 '큰 호피 리본 핀'과 같은 상품 → 세트 A를 만들 때 덤도 이 id(leopard_ribbon · #ffffff)로 줘야 따로 산 사람이 또 안 받음/세트로 받은 사람이 또 안 삼
+  leopard_ribbon: { kind: 'acc', name: '호피 겹 리본', price: 100, icon: '🎀', fixedColor: true, hidden: ACC50_WAIT },
   skirt: { kind: 'bottom', name: '기본 치마', price: 0, icon: '👗' },
   pleats: { kind: 'bottom', name: '플리츠 미니', price: 80, icon: '👗' },
   tutu: { kind: 'bottom', name: '프릴 튜튜', price: 120, icon: '🩰' },

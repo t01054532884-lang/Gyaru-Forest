@@ -1,6 +1,6 @@
 -- schema-70 (초안 · 개발 1팀 12/22 · ⚠️ 적용하지 마세요 — 값은 제작자 확인 전 '제안'): 기획 50 9-1 상품
---   A) 가방 4개 (코인) · B) 액세서리 4개 (코인) · C) 라인스톤 3면 거울 화장대 (루비 소품)
--- 그림: 가방 a4a6d70 · 액세서리 906a48c (호피 겹 리본은 다시 그리는 중이라 뺌) · 화장대 f84ec6d (props/vanity_tri_gen.webp)
+--   A) 가방 4개 (코인) · B) 액세서리 5개 (코인) · C) 라인스톤 3면 거울 화장대 (루비 소품)
+-- 그림: 가방 a4a6d70 · 액세서리 906a48c · 호피 겹 리본 75f487b · 화장대 f84ec6d (props/vanity_tri_gen.webp)
 -- 화면: 옷 8개는 이미 숨김으로 등록됨 (src/avatar.js BAG50_WAIT · ACC50_WAIT = true, paperdoll 3팀) · 화장대 방 등록은 2팀
 -- ✅ 순서 (관리자팀 12/22 확정: 서버 먼저, 화면 나중)
 --   ① 제작자 값 확정 → 이 파일 값과 src/avatar.js price(·화장대 루비 값)를 같이 고침
@@ -30,16 +30,19 @@ on conflict (sku) do update set kind = excluded.kind, price = excluded.price;
 update public.catalog_meta set value = value || '{"enamel_mini_shoulder":["#ff3d9a","#2b2230","#ffffff"],"zebra_bowling":["#ffffff","#ff3d9a"],"stud_box":["#2b2230","#ff3d9a","#cfd3dc"],"phone_pouch":["#ff3d9a","#2b2230","#ffffff"]}'::jsonb
   where key = 'cloth_colors';
 
--- ════════ B) 액세서리 4개 (코인 · 값 = 제안) ════════
+-- ════════ B) 액세서리 5개 (코인 · 값 = 제안) ════════
 --   star_hoop       💰100 큰 별 링 귀걸이 (star_drop 드롭과 달리 속 빈 큰 별 테 · ear 칸)
 --   cross_layer     💰120 십자 참 겹 목걸이 (49번 '여러 겹 목걸이'와 합침)
 --   star_clip       💰80  큰 별 집게핀 (hair_clips 똑딱핀 세트와 달리 큰 별 1개)
 --   sunglasses_pink 💰150 핑크 렌즈 선글라스 (머리 위 · 색 고정 = #ffffff 로 저장 → cloth_colors 없음)
+--   leopard_ribbon  💰100 호피 겹 리본 (색 고정 · 49번 세트 A 루비 덤 '큰 호피 리본 핀'과 같은 상품 = 같은 id)
+--     → 세트 A(ruby_sets)를 만들 때 덤 칸도 {"id":"leopard_ribbon","color":"#ffffff"} 로: 따로 산 사람은 세트 값에서 빠지고(ruby_shop_buy '없는 것만'), 세트로 받은 사람은 상점에서 '가진 옷'
 insert into public.catalog (sku, kind, price) values
   ('cloth:star_hoop', 'buy', 100),        -- 제안
   ('cloth:cross_layer', 'buy', 120),      -- 제안
   ('cloth:star_clip', 'buy', 80),         -- 제안
-  ('cloth:sunglasses_pink', 'buy', 150)   -- 제안
+  ('cloth:sunglasses_pink', 'buy', 150),  -- 제안
+  ('cloth:leopard_ribbon', 'buy', 100)    -- 제안
 on conflict (sku) do update set kind = excluded.kind, price = excluded.price;
 
 update public.catalog_meta set value = value || '{"star_hoop":["#cfd3dc","#ff3d9a","#2b2230"],"cross_layer":["#ff3d9a","#2b2230","#cfd3dc"],"star_clip":["#ff3d9a","#cfd3dc","#2b2230"]}'::jsonb
