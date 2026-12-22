@@ -18,3 +18,11 @@
 - 가게 자리 둘레 약 60px은 눈 지붕 한 면이라 단순 → 검정 아이콘·글씨·얼굴이 잘 보임
 - 폰 크기 시트: `sheets/village-360.png` (360px · 가이드 아이콘 자리 겹침 · 1024 겹침), 만드는 도구 `tools/sheet360.cjs`
 - 캠프 v2: **밤 숲**(남색 곱하기, 흰 덮개 10%, 채도 90%), 모닥불 주황 불빛, 텐트·매점·해먹 창 불빛, 온천 청록 김, 호수에 달 비침, 반딧불, 모닥불 둘레 **전구 줄**(9구간). 텐트·매점·해먹은 아이콘 자리 바로 위(북쪽)로 올리고, 아이콘 자리에는 단순한 흙 원 → 아이콘에 안 가려짐. 시트 `sheets/camp-360.png`
+
+## 12/23 마을 v3 (관리자 고침 반영)
+- 건물은 새로 그리지 않고 **게임 실제 그림을 줄여 놓음**: 가게 public/bld/<이름>-snow (꾸미기 wear-mina, 팬시 fancy-lulu, 메이크업 makeup-sera, 헤어 hair, 태닝 tanning, 클리닉 clinic, 네일 nail, 내 방 home), 레트로 카페 city/bld-cafe-sunja-snow, 하우스 메이커 city/bld-realty-snow, 분수 bld/fountain-heart-snow, 모모 동상 shibuya/dog-statue
+- 가게 폭 약 112px, 그림 아래 가운데 = 아이콘 자리 +6px → 지붕·간판이 아이콘 위로 보임
+- 바깥 줄 bld-filler-{cafe,neon,office,shop}-snow를 섞고(같은 것 옆에 안 옴) 22% 연하게. 잔디·나무 줄 없음, 보도 끝까지
+- 바닥 city-sidewalk/asphalt/crosswalk/scramble-center (-snow), 소품 st-tree-pot·st-lamp-heart·st-bench, 길 위 st-car-sports-pink·whitegold
+- **눈 없는 판**: `node tools/village.cjs public/map/bg-village-plain.webp plain` (같은 도구, 스위치만)
+- 캠프: 텐트·매점·해먹을 밤 덮개 위에 살짝 푸른 톤으로 다시 얹어 더 선명하게
