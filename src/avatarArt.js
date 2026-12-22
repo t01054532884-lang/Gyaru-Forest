@@ -11,7 +11,7 @@ import { loadErikaLook } from './erikaCoord.js';
 import { SHOT } from './shotFlag.js';
 import { DEMO_LOOKS } from './shotData.js';
 
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAAAAQABAAACAUwAOw=='; // 1×1 투명 (예전 값은 깨진 GIF라 그림이 오기 전 '깨진 그림' 표시가 잠깐 보였음)
 const esc = (s) => String(s ?? '').replace(/[&"<>']/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', "'": '&#39;' })[c]);
 let game = null;
 

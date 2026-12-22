@@ -16,17 +16,19 @@ import { prepPhoto, PREP_ERR } from './photoPrep.js';
 import { photoNoticeCard, photoPreviewCard } from './photoUpload.js'; // 📷 사진 공통 길 (1팀 스토리도 같은 카드)
 import { esc, head, shortTime, clock, dayLabel, sheet, ask, onLongPress, emptyCard } from './phoneKit.js';
 import { faceImg, badgeImg } from './avatarArt.js'; // 🖼️ 얼굴·모임 배지 그림
+import { initDmSkin, applyDmBg, dmBgOf, pickDmBg } from './dmSkin.js'; // 50번: 방 배경 4종 · 갸루 말풍선
+import { gi } from './icons.js';
 // 대화방 아바타: 모임 = 배지 그림, 1:1 = 그 친구 코디 얼굴 (공식 = 에리카)
 const avOf = (t) => (t.kind === 'group' && t.group ? badgeImg(t.group) : t.other?.uid ? faceImg(t.other.uid) : esc(t.emoji || '🙂'));
 
 const REPORTED_KEY = 'garu-dm-reported-v1';
 const SHOTS_KEY = 'garu-roomshots-v1';
 const REPORT_REASONS = [
-  ['bad', '😡 욕설·괴롭힘'],
-  ['private', '🏠 개인정보를 물어보거나 알려 줘요'],
-  ['sexual', '🚫 성적인 내용·불법 촬영물'],
-  ['scam', '💸 돈·물건을 달라고 해요'],
-  ['etc', '🤔 기타'],
+  ['bad', '욕설·괴롭힘'],
+  ['private', '개인정보를 물어보거나 알려 줘요'],
+  ['sexual', '성적인 내용·불법 촬영물'],
+  ['scam', '돈·물건을 달라고 해요'],
+  ['etc', '기타'],
 ];
 const POLICY = [
   ['friends_groups', '친구·모임'],
@@ -220,13 +222,13 @@ export class DmApp {
     if (st?.error) return (s.innerHTML = `${head('⚙️ DM 설정')}<div class="gp-empty">${esc(errText(st.error))}</div>`);
     const paint = () => {
       s.innerHTML = `${head('⚙️ DM 설정')}<div class="dm-set">
-        <div class="gp-sec">💌 DM 받기</div>
+        <div class="gp-sec">DM 받기</div>
         <div class="gp-seg" data-k="dm_policy">${POLICY.map(([v, n]) => `<button data-v="${v}" class="${st.dm_policy === v ? 'on' : ''}">${n}</button>`).join('')}</div>
         <p class="gp-note">모르는 사람·팔로워는 처음부터 DM을 보낼 수 없어요. 받지 않는 사람에게는 "지금은 DM을 보낼 수 없는 상대예요"만 보여요 (설정이 들키지 않음)</p>
         <label class="gp-toggle"><span>✓ 읽음 표시<small>끄면 나도 상대가 읽었는지 못 봐요</small></span><input type="checkbox" data-k="read_receipts" ${st.read_receipts ? 'checked' : ''} /></label>
-        <label class="gp-toggle"><span>✍️ 입력 중 표시<small>"○○가 입력 중…" 을 보내고 받기</small></span><input type="checkbox" data-k="typing" ${st.typing ? 'checked' : ''} /></label>
+        <label class="gp-toggle"><span>입력 중 표시<small>"○○가 입력 중…" 을 보내고 받기</small></span><input type="checkbox" data-k="typing" ${st.typing ? 'checked' : ''} /></label>
         <div class="gp-set-links"><button data-set="whisper">마을 귓속말 받기 설정</button></div>
-        <div class="gp-sec">🛡️ 안전</div>
+        <div class="gp-sec">안전</div>
         <p class="gp-note">· 운영자는 DM을 평소에 보지 않아요. 신고한 메시지와 그 앞뒤 대화만 확인해요.<br/>· 메시지를 꾹 누르면 신고·차단할 수 있어요. 차단해도 상대에게 알림이 가지 않아요.<br/>· DM 사진은 90일 뒤 사라져요.</p>
         ${this.api.kind === 'mock' ? '<button class="gp-wide soft" data-a="reset">🧪 가짜 대화 처음으로 (개발용)</button>' : ''}</div>`;
       s.querySelector('[data-k=dm_policy]').onclick = async (e) => {
@@ -250,7 +252,7 @@ export class DmApp {
       this.toast(errText(r.error));
       return st;
     }
-    this.toast('저장했어요 💗');
+    this.toast('저장했어요');
     this.settingsCache = r;
     return r;
   }
@@ -288,6 +290,8 @@ export class DmApp {
       ti.title = '프로필 보기';
       ti.onclick = () => this.phone.openProfile(t.other.uid, t.other.nick); // 👤 프로필 카드
     }
+    initDmSkin();
+    applyDmBg(s.querySelector('.dm-room'), dmBgOf(id)); // 50번: 이 방 배경 (이 기기)
     this.box = s.querySelector('.dm-msgs');
     this.typingEl = s.querySelector('.dm-typing');
     this.buildCompose(s.querySelector('.dm-compose'));
@@ -413,7 +417,7 @@ export class DmApp {
     if (this.more) html += '<div class="dm-more">위로 올리면 지난 대화</div>';
     // 🎀 공식 갸루 방: 맨 위 고정 안내 (화면 카드 — 서버 메시지 아님)
     if (this.t.official && !this.more)
-      html += `<div class="dm-official-intro"><span class="dm-av sm">${this.t.other?.uid ? faceImg(this.t.other.uid) : '🎀'}</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야 💗 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 ⚡ 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">👗 에리카 코디 보기</button></div></div>`;
+      html += `<div class="dm-official-intro"><span class="dm-av sm">${this.t.other?.uid ? faceImg(this.t.other.uid) : gi('ui-official', '')}</span><div><div class="dm-nick">${esc(this.t.title)} <i class="off-badge">공식</i></div><div class="dm-bub">안녕! 갸루 빌리지 공식 운영자 에리카야! 개선사항이나 궁금한 건 편하게 알려 줘! 자주 묻는 건 1~3분 안에 자동 안내로, 어려운 건 운영팀이 보통 하루 안에 답해 줄게.</div><div class="dm-official-note">보낸 내용은 답장을 위해 운영팀이 볼 수 있어요 · 비밀번호·카드 번호는 절대 묻지 않아요</div><button class="dm-coord" data-erika="1">${gi('ui-closet', '', 'dm-ic')}에리카 코디 보기</button></div></div>`;
     let lastDay = '', prevFrom = null;
     // 읽음: 내 마지막 메시지 아래 한 번만
     const myLast = [...this.msgs].reverse().find((x) => x.from === me && x.kind !== 'system');
@@ -435,20 +439,20 @@ export class DmApp {
       const first = prevFrom !== x.from;
       prevFrom = x.from;
       let body;
-      if (blocked) body = '<div class="dm-bub masked">🚫 차단한 사용자의 메시지예요</div>';
+      if (blocked) body = '<div class="dm-bub masked">차단한 사용자의 메시지예요</div>';
       else if (x.kind === 'sticker') body = `<div class="dm-stk">${stickerHtml(x.sticker)}</div>`;
       else if (x.kind === 'roomshot' || x.kind === 'photo') {
         const url = x.local || x.photo?.url;
-        const img = url && !x.photo?.expired ? `<img src="${esc(url)}" alt="${x.kind === 'roomshot' ? '방 사진' : '사진'}" style="aspect-ratio:${x.photo?.w || 4}/${x.photo?.h || 5}" />` : '<div class="dm-expired">🕰️ 만료된 사진</div>';
+        const img = url && !x.photo?.expired ? `<img src="${esc(url)}" alt="${x.kind === 'roomshot' ? '방 사진' : '사진'}" style="aspect-ratio:${x.photo?.w || 4}/${x.photo?.h || 5}" />` : '<div class="dm-expired">만료된 사진</div>';
         const visit = x.kind === 'roomshot' && x.room
-          ? `<div class="dm-card-foot">🏠 ${esc(x.room.nick || x.nick)}의 룸${x.room.owner && x.room.can_visit !== false ? `<button data-visit="${esc(x.room.owner)}" data-nick="${esc(x.room.nick || x.nick)}">🏠 놀러 가기</button>` : ''}</div>` : '';
+          ? `<div class="dm-card-foot">${gi('ui-home', '', 'dm-ic')}${esc(x.room.nick || x.nick)}의 룸${x.room.owner && x.room.can_visit !== false ? `<button data-visit="${esc(x.room.owner)}" data-nick="${esc(x.room.nick || x.nick)}">${gi('ui-visit', '', 'dm-ic')}놀러 가기</button>` : ''}</div>` : '';
         body = `<div class="dm-card ${x.kind}">${img}${visit}</div>`;
       } else body = `<div class="dm-bub">${esc(x.text)}</div>`;
       const reacts = Object.entries(x.reactions || {}).filter(([, n]) => n > 0);
       const rx = reacts.length ? `<div class="dm-rx">${reacts.map(([e, n]) => `<span class="${x.mine_reaction === e ? 'mine' : ''}">${e}${n > 1 ? n : ''}</span>`).join('')}</div>` : '';
       let foot = '';
-      if (x.auto && !mine) foot = '<div class="dm-foot auto">⚡ 자동 안내</div>';
-      else if (x.failed) foot = `<div class="dm-foot fail" data-cid="${esc(x.cid)}">⚠️ ${esc(errText(x.failed))} · 눌러서 지우기</div>`;
+      if (x.auto && !mine) foot = '<div class="dm-foot auto">자동 안내</div>';
+      else if (x.failed) foot = `<div class="dm-foot fail" data-cid="${esc(x.cid)}">${esc(errText(x.failed))} · 눌러서 지우기</div>`;
       else if (x.cid && !x.seq) foot = '<div class="dm-foot">보내는 중…</div>';
       else if (mine && x === myLast && Array.isArray(this.reads)) {
         const n = this.reads.filter((r) => r >= x.seq).length;
@@ -458,9 +462,9 @@ export class DmApp {
       const who = !mine && isGroup && first ? (blocked ? '<div class="dm-nick">차단한 사용자</div>' : `<div class="dm-nick tappable" data-prof="${esc(x.from)}" data-nick="${esc(x.nick)}">${esc(x.nick)}</div>`) : '';
       html += `<div class="dm-msg ${mine ? 'me' : 'them'}${first ? ' first' : ''}${reported ? ' reported' : ''}" ${x.seq ? `data-seq="${x.seq}"` : ''}>
         ${who}<div class="dm-line">${body}<span class="dm-time">${clock(x.at)}</span></div>${rx}${foot}
-        ${reported ? '<div class="dm-reported-cover">🚨 신고한 메시지예요 · 눌러서 보기</div>' : ''}</div>`;
+        ${reported ? '<div class="dm-reported-cover">신고한 메시지예요 · 눌러서 보기</div>' : ''}</div>`;
     }
-    this.box.innerHTML = html || '<div class="gp-empty">첫 메시지를 보내 봐요 💌</div>';
+    this.box.innerHTML = html || '<div class="gp-empty">첫 메시지를 보내 봐요</div>';
   }
 
   onMsgClick(e) {
@@ -497,17 +501,19 @@ export class DmApp {
     const t = this.t;
     const items = [];
     if (t.kind === 'pair') {
-      items.push({ label: `🏠 ${t.title}의 룸 놀러 가기`, fn: () => this.visit(t.other.uid, t.other.nick) });
+      items.push({ label: `${t.title}의 룸 놀러 가기`, fn: () => this.visit(t.other.uid, t.other.nick) });
       items.push({ label: t.pinned ? '고정 풀기' : '맨 위에 고정', fn: async () => { await this.api.setFlags(t.id, { pinned: !t.pinned }); t.pinned = !t.pinned; } });
-      items.push({ label: '🙈 대화 숨기기', fn: async () => { await this.api.setFlags(t.id, { hidden: true }); this.phone.back(); } });
+      items.push({ label: '대화방 배경 바꾸기', fn: () => pickDmBg(this.host, t.id, (b) => applyDmBg(this.screen.querySelector('.dm-room'), b)) });
+      items.push({ label: '대화 숨기기', fn: async () => { await this.api.setFlags(t.id, { hidden: true }); this.phone.back(); } });
       if (!t.official) {
-        items.push({ label: '🚨 신고하기', cls: 'danger', fn: () => this.reportFlow(this.lastOf(t.other.uid)?.seq, t.other) });
-        items.push({ label: '🚫 차단하기', cls: 'danger', fn: () => this.blockFlow(t.other) });
+        items.push({ label: '신고하기', cls: 'danger', fn: () => this.reportFlow(this.lastOf(t.other.uid)?.seq, t.other) });
+        items.push({ label: '차단하기', cls: 'danger', fn: () => this.blockFlow(t.other) });
       }
     } else {
-      items.push({ label: '👥 멤버·모임 정보', fn: () => this.phone.go('people', { group: t.group?.id }) });
+      items.push({ label: '멤버·모임 정보', fn: () => this.phone.go('people', { group: t.group?.id }) });
       items.push({ label: t.pinned ? '고정 풀기' : '맨 위에 고정', fn: async () => { await this.api.setFlags(t.id, { pinned: !t.pinned }); t.pinned = !t.pinned; } });
-      items.push({ label: '🙈 대화 숨기기', fn: async () => { await this.api.setFlags(t.id, { hidden: true }); this.phone.back(); } });
+      items.push({ label: '대화방 배경 바꾸기', fn: () => pickDmBg(this.host, t.id, (b) => applyDmBg(this.screen.querySelector('.dm-room'), b)) });
+      items.push({ label: '대화 숨기기', fn: async () => { await this.api.setFlags(t.id, { hidden: true }); this.phone.back(); } });
     }
     sheet(this.host, { title: t.title, items });
   }
@@ -521,11 +527,11 @@ export class DmApp {
     const mine = x.from === this.api.me;
     const top = `<div class="dm-rx-pick">${REACTIONS.map((e) => `<button data-r="${e}" class="${x.mine_reaction === e ? 'on' : ''}">${e}</button>`).join('')}</div>`;
     const items = [];
-    if (x.kind === 'text') items.push({ label: '📋 복사', fn: () => navigator.clipboard?.writeText(x.text).then(() => this.toast('복사했어요')) });
-    if (mine) items.push({ label: '↩️ 보내기 취소', cls: 'danger', fn: () => this.unsend(x) });
+    if (x.kind === 'text') items.push({ label: '복사', fn: () => navigator.clipboard?.writeText(x.text).then(() => this.toast('복사했어요')) });
+    if (mine) items.push({ label: '보내기 취소', cls: 'danger', fn: () => this.unsend(x) });
     else if (!this.blocks.has(x.from) && !this.isOfficial(x.from)) {
-      items.push({ label: '🚨 신고하기', cls: 'danger', fn: () => this.reportFlow(x.seq, { uid: x.from, nick: x.nick }) });
-      items.push({ label: '🚫 차단하기', cls: 'danger', fn: () => this.blockFlow({ uid: x.from, nick: x.nick }) });
+      items.push({ label: '신고하기', cls: 'danger', fn: () => this.reportFlow(x.seq, { uid: x.from, nick: x.nick }) });
+      items.push({ label: '차단하기', cls: 'danger', fn: () => this.blockFlow({ uid: x.from, nick: x.nick }) });
     }
     const sh = sheet(this.host, { top, items });
     sh.el.querySelector('.dm-rx-pick').onclick = (e) => {
@@ -544,7 +550,7 @@ export class DmApp {
   async reportFlow(seq, who) {
     if (!seq) return this.toast('신고할 메시지가 없어요');
     const reason = await new Promise((ok) => {
-      const sh = sheet(this.host, { title: '🚨 무엇이 문제인가요?', items: REPORT_REASONS.map(([v, n]) => ({ label: n, fn: () => ok(v) })) });
+      const sh = sheet(this.host, { title: '무엇이 문제인가요?', items: REPORT_REASONS.map(([v, n]) => ({ label: n, fn: () => ok(v) })) });
       sh.el.addEventListener('click', (e) => (e.target === sh.el || e.target.dataset.i === 'x') && ok(null));
     });
     if (!reason) return;
@@ -555,8 +561,8 @@ export class DmApp {
       localStorage.setItem(REPORTED_KEY, JSON.stringify([...this.reported].slice(-300)));
     } catch {}
     this.paint();
-    if (r?.protected) this.toast('🛡️ 여러 명이 신고해서 이 대화방을 잠시 멈췄어요');
-    const v = await ask(this.host, { title: '신고했어요 🙏', body: '운영자가 신고된 메시지와 앞뒤 대화만 확인해요.<br/>이 사람을 <b>차단</b>도 할까요?', buttons: [['no', '괜찮아요'], ['block', '🚫 차단하기', 'danger']] });
+    if (r?.protected) this.toast('여러 명이 신고해서 이 대화방을 잠시 멈췄어요');
+    const v = await ask(this.host, { title: '신고했어요', body: '운영자가 신고된 메시지와 앞뒤 대화만 확인해요.<br/>이 사람을 <b>차단</b>도 할까요?', buttons: [['no', '괜찮아요'], ['block', '차단하기', 'danger']] });
     if (v === 'block') this.blockFlow(who, true);
   }
 
@@ -579,13 +585,13 @@ export class DmApp {
 
   async blockFlow(who, sure) {
     if (!sure) {
-      const v = await ask(this.host, { title: `${who.nick}님을 차단할까요?`, body: '서로 DM을 보낼 수 없고, 모임 단체방에선 서로의 메시지가 가려져요.<br/><small>상대에게 알림은 가지 않아요. ⚙️ 설정에서 풀 수 있어요.</small>', buttons: [['no', '취소'], ['yes', '🚫 차단', 'danger']] });
+      const v = await ask(this.host, { title: `${who.nick}님을 차단할까요?`, body: '서로 DM을 보낼 수 없고, 모임 단체방에선 서로의 메시지가 가려져요.<br/><small>상대에게 알림은 가지 않아요. 설정에서 풀 수 있어요.</small>', buttons: [['no', '취소'], ['yes', '차단', 'danger']] });
       if (v !== 'yes') return;
     }
     const e = await this.api.block(who.uid);
     if (e) return this.toast(typeof e === 'string' ? e : '차단하지 못했어요');
     this.blocks.add(who.uid);
-    this.toast(`🚫 ${who.nick}님을 차단했어요`);
+    this.toast(`${who.nick}님을 차단했어요`);
     if (this.t.kind === 'pair') this.phone.back();
     else this.paint();
   }
@@ -594,7 +600,7 @@ export class DmApp {
   buildCompose(el) {
     const t = this.t;
     if (!t.can_send) {
-      el.innerHTML = `<div class="dm-readonly">${t.readonly_reason === 'left' ? '🚪 모임을 나가서 읽기만 할 수 있어요' : '💔 지금은 메시지를 보낼 수 없어요 (지난 대화는 읽기만)'}</div>`;
+      el.innerHTML = `<div class="dm-readonly">${t.readonly_reason === 'left' ? '모임을 나가서 읽기만 할 수 있어요' : '지금은 메시지를 보낼 수 없어요 (지난 대화는 읽기만)'}</div>`;
       return;
     }
     el.innerHTML = `<div class="dm-tray hidden"></div>
@@ -680,8 +686,8 @@ export class DmApp {
         shots = JSON.parse(localStorage.getItem(SHOTS_KEY) || '[]');
       } catch {}
       tr.innerHTML = shots.length
-        ? `<div class="dm-shot-grid">${shots.map((s, i) => `<button data-i="${i}"><img src="${s.url}" alt="" loading="lazy" /></button>`).join('')}</div><small class="dm-tray-note">📸 사진 모드로 찍은 내 방 사진 · 받는 사람은 [🏠 놀러 가기]로 내 방에 올 수 있어요</small>`
-        : '<div class="gp-empty sm">아직 찍은 방 사진이 없어요<br/><small>내 방 툴바의 [📸 사진]에서 찍어 봐요</small></div>';
+        ? `<div class="dm-shot-grid">${shots.map((s, i) => `<button data-i="${i}"><img src="${s.url}" alt="" loading="lazy" /></button>`).join('')}</div><small class="dm-tray-note">사진 모드로 찍은 내 방 사진 · 받는 사람은 [놀러 가기]로 내 방에 올 수 있어요</small>`
+        : '<div class="gp-empty sm">아직 찍은 방 사진이 없어요<br/><small>내 방 툴바의 [사진]에서 찍어 봐요</small></div>';
       tr.onclick = (e) => {
         const i = e.target.closest('[data-i]')?.dataset.i;
         if (i == null) return;
