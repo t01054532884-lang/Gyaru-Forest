@@ -1,4 +1,4 @@
--- schema-69: 스토리 '좋아요' (기획 50번 1장 · 관리자팀 12/22) — ⚠️ 초안. 적용하지 마세요 (관리자팀 확인 → 적용)
+-- schema-69: 스토리 '좋아요' (기획 50번 1장 · 12/22) — 관리자팀 검토 통과 12/23, 아직 적용 전 (제작자 확인 뒤 적용)
 -- 앱: src/storyBrowse.js 카드 모서리 하트 (아직 화면은 안 붙임 — 이 SQL 적용 뒤 2팀이 붙여요)
 --
 -- 표
@@ -58,7 +58,7 @@ end $$;
 -- 내 스토리에 누른 사람 (주인만) — 최근 순, 차단 사이는 빠짐
 create or replace function public.story_likers(id uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('uid', l.uid, 'nick', p.nickname, 'at', l.at) order by l.at desc), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('uid', l.uid, 'nick', p.nickname, 'hour', date_trunc('hour', l.at)) order by l.at desc), '[]'::jsonb)
   from stories s join story_likes l on l.story_id = s.id join profiles p on p.id = l.uid
   where s.id = story_likers.id and s.owner = auth.uid() and not is_blocked_either(auth.uid(), l.uid) $$;
 
