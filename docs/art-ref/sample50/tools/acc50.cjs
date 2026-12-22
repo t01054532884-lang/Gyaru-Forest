@@ -4,7 +4,7 @@
 // node acc50.cjs <outDir> [name...]   → <name>_{mask,fixed,skin,erase,back_mask,back_fixed}.png (1024×1536)
 const sharp = require('sharp'), path = require('path');
 const OUT = process.argv[2] || '.', ONLY = process.argv.slice(3), W = 1024, H = 1536, LN = '#542b29';
-let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let LEO_TILE = null; let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const f = (n) => (+n).toFixed(1);
 const DEFS = `<linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfcff"/><stop offset=".35" stop-color="#b9bfcb"/><stop offset=".55" stop-color="#f2f4f8"/><stop offset=".8" stop-color="#7d8390"/><stop offset="1" stop-color="#d9dde5"/></linearGradient>
 <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d4d4d4"/><stop offset=".6" stop-color="#f4f4f4"/><stop offset="1" stop-color="#9a9a9a"/></linearGradient>
@@ -12,7 +12,7 @@ const DEFS = `<linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="
 <radialGradient id="gemP" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd3ea"/><stop offset=".45" stop-color="#ff4fa6"/><stop offset=".85" stop-color="#b80e62"/><stop offset="1" stop-color="#ff8cc6"/></radialGradient>
 <radialGradient id="gemG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d8d8d8"/><stop offset=".85" stop-color="#8f8f8f"/><stop offset="1" stop-color="#eeeeee"/></radialGradient>
 <linearGradient id="leo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d48e"/><stop offset=".6" stop-color="#e8b763"/><stop offset="1" stop-color="#c78a3f"/></linearGradient>
-<linearGradient id="satin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a44"/><stop offset=".45" stop-color="#1c1018"/><stop offset="1" stop-color="#0c060a"/></linearGradient>
+<radialGradient id="pinkIn" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#ff8cc6"/><stop offset=".55" stop-color="#ff3d9a"/><stop offset="1" stop-color="#b80e62"/></radialGradient><linearGradient id="satin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a44"/><stop offset=".45" stop-color="#1c1018"/><stop offset="1" stop-color="#0c060a"/></linearGradient>
 <filter id="b1" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="1.4"/></filter><filter id="b3" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="3"/></filter>`;
 const svg = (inner, defs = '') => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${DEFS}${defs}</defs>${inner}</svg>`);
 const mir = (s) => `<g transform="translate(${W} 0) scale(-1 1)">${s}</g>`;
@@ -78,18 +78,26 @@ const ITEMS = {
       spots += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(s * 0.8)}" ry="${f(s * 0.6)}" fill="#b5652a" opacity=".8"/>`; const a0 = rnd() * 6.3; for (let k = 0; k < 3; k++) { const a = a0 + k * 2.09, bx = x + Math.cos(a) * s, by = y + Math.sin(a) * s * 0.75;
         spots += `<ellipse cx="${f(bx)}" cy="${f(by)}" rx="${f(4 + rnd() * 1.2)}" ry="${f(2.6 + rnd() * 0.8)}" transform="rotate(${f(a * 57.3 + 90)} ${f(bx)} ${f(by)})" fill="#2a160f"/>`; } }
     const leoFill = (d, id) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`;
-    const defs = leoFill(bigL, 'cl') + leoFill(bigR, 'cr') + leoFill(tail(-1), 'tl') + leoFill(tail(1), 'tr');
-    const leoPart = (d, id, shade) => `<path d="${d}" fill="url(#leo)"/><g clip-path="url(#${id})">${spots}${shade}</g><path d="${d}" fill="none" stroke="${LN}" stroke-width="4.5" stroke-linejoin="round"/>`;
+    const pat = `<pattern id="leoT" patternUnits="userSpaceOnUse" width="300" height="165" patternTransform="rotate(-8)"><image href="${LEO_TILE}" width="300" height="165" preserveAspectRatio="none"/></pattern>`;
+    const defs = pat + leoFill(bigL, 'cl') + leoFill(bigR, 'cr') + leoFill(tail(-1), 'tl') + leoFill(tail(1), 'tr');
+    const leoPart = (d, id, shade) => `<path d="${d}" fill="url(#leoT)"/><g clip-path="url(#${id})">${shade}</g><path d="${d}" fill="none" stroke="${LN}" stroke-width="4.5" stroke-linejoin="round"/>`;
     const fold = (s) => `<path d="M${C[0]} ${C[1]} Q${C[0] + s * 40} ${C[1] - 10} ${C[0] + s * 70} ${C[1] - 40}" stroke="#5a2e12" stroke-width="16" opacity=".22" fill="none" filter="url(#b3)"/><ellipse cx="${C[0] + s * 30}" cy="${C[1]}" rx="34" ry="26" fill="#3a1c0c" opacity=".3" filter="url(#b3)"/><path d="M${C[0] + s * 52} ${C[1] - 52} Q${C[0] + s * 92} ${C[1] - 58} ${C[0] + s * 104} ${C[1] - 18}" stroke="#fff6e0" stroke-width="6" opacity=".55" fill="none" stroke-linecap="round" filter="url(#b1)"/>`;
-    const satin = (d, s) => `<path d="${d}" fill="url(#satin)" stroke="${LN}" stroke-width="4" stroke-linejoin="round"/><path d="M${C[0] + s * 18} ${C[1] - 22} Q${C[0] + s * 44} ${C[1] - 38} ${C[0] + s * 58} ${C[1] - 12}" stroke="#ff8cc6" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/><path d="${d}" fill="none" stroke="#ff3d9a" stroke-width="2" stroke-linejoin="round" transform="translate(${C[0]} ${C[1]}) scale(.86) translate(${-C[0]} ${-C[1]})" opacity=".9"/>`;
-    const knot = `<rect x="${C[0] - 19}" y="${C[1] - 24}" width="38" height="46" rx="13" fill="url(#leo)" stroke="${LN}" stroke-width="4.5"/>
-      <g>${[[-6, -12], [7, -4], [-4, 8], [8, 12]].map(([dx, dy]) => `<ellipse cx="${C[0] + dx}" cy="${C[1] + dy}" rx="3.2" ry="2.2" fill="#2a160f"/>`).join('')}</g>
+    const satin = (d, s) => `<path d="${d}" fill="url(#satin)" stroke="${LN}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="${C[0] + s * 36}" cy="${C[1] - 1}" rx="23" ry="19" fill="url(#pinkIn)" stroke="${LN}" stroke-width="3"/><path d="M${C[0] + s * 22} ${C[1] - 8} Q${C[0] + s * 34} ${C[1] - 18} ${C[0] + s * 48} ${C[1] - 10}" stroke="#ffd0e6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${C[0] + s * 18} ${C[1] - 22} Q${C[0] + s * 44} ${C[1] - 38} ${C[0] + s * 58} ${C[1] - 12}" stroke="#ff8cc6" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/><path d="${d}" fill="none" stroke="#ff3d9a" stroke-width="2" stroke-linejoin="round" transform="translate(${C[0]} ${C[1]}) scale(.86) translate(${-C[0]} ${-C[1]})" opacity=".9"/>`;
+    const knot = `<rect x="${C[0] - 19}" y="${C[1] - 24}" width="38" height="46" rx="13" fill="url(#leoT)" stroke="${LN}" stroke-width="4.5"/>
       <path d="M${C[0] - 10} ${C[1] - 16} q-2 12 0 26" stroke="#fff6e0" stroke-width="3" opacity=".7" fill="none" stroke-linecap="round"/>${sparkle(C[0] + 14, C[1] - 20, 6)}`;
     const fixed = `<g transform="rotate(${rot} ${C[0]} ${C[1]})">${leoPart(tail(-1), 'tl', '')}${leoPart(tail(1), 'tr', '')}${leoPart(bigL, 'cl', fold(-1))}${leoPart(bigR, 'cr', fold(1))}${satin(smL, -1)}${satin(smR, 1)}${knot}</g>`;
     return { mask: svg(''), fixed: svg(fixed, defs), back_mask: svg(''), back_fixed: svg(mir(fixed), defs) };
   },
 };
+async function makeLeoTile() {
+  const BED = path.resolve(__dirname, '../../../../public/room2d/props/bed_heart.webp');
+  const p = await sharp(BED).extract({ left: 220, top: 222, width: 100, height: 55 }).png().toBuffer();
+  const [fx, fy, fxy] = await Promise.all([sharp(p).flop().png().toBuffer(), sharp(p).flip().png().toBuffer(), sharp(p).flip().flop().png().toBuffer()]);
+  const t = await sharp({ create: { width: 200, height: 110, channels: 4, background: '#000' } }).composite([{ input: p, left: 0, top: 0 }, { input: fx, left: 100, top: 0 }, { input: fy, left: 0, top: 55 }, { input: fxy, left: 100, top: 55 }]).png().toBuffer();
+  LEO_TILE = 'data:image/png;base64,' + t.toString('base64');
+}
 (async () => {
+  await makeLeoTile();
   const blank = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
   for (const [name, fn] of Object.entries(ITEMS)) {
     if (ONLY.length && !ONLY.includes(name)) continue;

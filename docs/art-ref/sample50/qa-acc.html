@@ -47,6 +47,16 @@ window.gridAcc = async (idx) => { // 한 소품 × 헤어 전부 × 피부 2 (�
   }
   seed(null); return c.toDataURL('image/jpeg', 0.85);
 };
+window.ribbonZoom = async () => { // 호피 겹 리본: 노랑·갈색·핑크 머리 × 헤어 2 확대 + 폰 크기
+  const n = NEW[3], hairs = [['#f2d27a', '노랑'], ['#8a5533', '갈색'], ['#e85aa0', '핑크']], styles = ['long', 'high_pony'], cw = 300, zh = 300, ph = 150;
+  const c = document.createElement('canvas'); c.width = cw * hairs.length * styles.length; c.height = 40 + zh + ph + 40; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#222'; g.font = 'bold 20px sans-serif'; g.fillText('호피 겹 리본 핀 (다시) — 노랑·갈색·핑크 머리 확대 + 폰 실제 크기(키 150px) · 진짜 renderDoll', 10, 28);
+  let i = 0; for (const [col, nm] of hairs) for (const st of styles) {
+    const cv = await doll(look('#ffe6d8', col, st, 'acc', n[2], n[3]), 'front', n); const x = i * cw;
+    g.drawImage(cv, 250, 100, 524, 524, x + 4, 40, zh - 8, zh - 8); g.drawImage(cv, x + 20, 40 + zh, ph * 1024 / 1536, ph);
+    g.fillStyle = '#c0136a'; g.font = 'bold 14px sans-serif'; g.fillText(nm + ' 머리 · ' + st, x + 130, 40 + zh + 80); i++; }
+  seed(null); return c.toDataURL('image/jpeg', 0.9);
+};
 window.send = async (name, url) => (await fetch('http://127.0.0.1:5299/' + name, { method: 'POST', body: url })).text();
 document.getElementById('log').textContent = 'loaded';
 </script></body></html>

@@ -109,3 +109,13 @@
   - `sheets/vanity-gen-silhouette.png`: 할리우드와 실루엣 비교
   - `sheets/vanity-gen-in-room.png`: 핑크 리본 방에 앞·뒤집기로 놓은 모습 (위치는 앵커 공식 근사)
 - 남은 것: 뒷모습 그림이 없어 **2방향(앞·뒤집기)**이에요. 4방향이 필요하면 뒷모습 1장(약 1.25크레딧)이 더 필요해요.
+
+## ⑦ 12/22 고침 — 호피 겹 리본 다시 · 하트 침대 뒷모습 (크레딧 0)
+- **호피 겹 리본 핀 (`acc-leopard_ribbon`)**: 점 무늬를 직접 찍지 않고, 하트 침대 앞 담요(`bed_heart.webp` x220~320, y222~277)의 호피를 잘라 상하좌우로 뒤집어 이음매 없는 타일로 깔았어요 → 크고 끊어진 고리 모양, 촘촘, 바탕은 더 갈색. 작은 검정 리본 고리 안쪽 핑크 안감을 넓게.
+  - 도구: `tools/acc50.cjs` (`node acc50.cjs acc acc-leopard_ribbon`)
+  - 시트: `sheets/acc-leopard_ribbon-hair-zoom.jpg` (노랑·갈색·핑크 머리 × long/high_pony 확대 + 폰 크기, `qa-acc.html`의 `ribbonZoom()`)
+- **하트 침대 뒷모습 (`public/room2d/props/bed_heart_back.webp`)**: 기존 그림을 손봄, 456×411·기준점 그대로.
+  - 머리판 위 두 모서리를 앞처럼 각지게 (윗면 띠·왼쪽 옆면 띠·테두리를 재서 다시 그림, 아래로 원래 그림과 이어짐)
+  - 호피 담요 색을 앞 담요에 맞춤 (바탕·점 평균색 비율을 밝기에 따라 섞어 곱함) + 늘어진 쪽에 세로 주름 그늘
+  - 도구: `tools/bed-heart-back.cjs` (`node bed-heart-back.cjs public/room2d/props <out.webp> docs/art-ref/sample50/bed/bed_heart_back_before.webp` — 원본에서 다시 만들기)
+  - 시트: `sheets/bed-heart-back-fix.png` (앞 · 지금 뒤 · 고친 뒤 + 모서리 확대)
