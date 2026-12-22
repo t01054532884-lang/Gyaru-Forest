@@ -40,6 +40,7 @@ try {
   const list = await evalJs(`
     const { CLOTHES, shopColor } = await import('/src/avatar.js');
     return Object.entries(CLOTHES).map(([id, c]) => [id, (c.fixedColor ? '#ffffff' : shopColor(c, id)).toLowerCase()]); /* 상점 카드 기본 색과 같게 */`);
+  const doHair = !only.length || only.includes('hair'); // 'hair' = 헤어 미리보기만
   const want = only.length ? list.filter(([i]) => only.includes(i)) : list;
   const keys = new Set(only.length && fs.existsSync(path.join(OUT, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'index.json'), 'utf8')).keys : []);
   let n = 0, miss = [];
@@ -55,8 +56,29 @@ try {
     }
     process.stdout.write(`\r${Math.min(i + 10, want.length)}/${want.length}`);
   }
+  // 💇 헤어 미리보기: 기본 얼굴(새 손님) × 머리색 9 × 헤어 (faceThumbs hairStandIn) — 내 얼굴 그림이 오기 전 먼저 보임
+  if (doHair) {
+    for (const k of [...keys]) if (k.startsWith('hair:')) keys.delete(k);
+    const hs = await evalJs(`
+      const { HAIR_STYLES, HAIR_COLORS, DEFAULT_LOOK } = await import('/src/avatar.js');
+      const { faceThumb } = await import('/src/faceThumbs.js');
+      const top = window.__game?.outfit?.()?.top || null;
+      const out = [];
+      for (const [id, v] of Object.entries(HAIR_STYLES)) { if (v.ready === false) continue;
+        for (const hair of HAIR_COLORS) {
+          const base = { ...DEFAULT_LOOK, hair, top, makeup: {} };
+          const u = await new Promise((res) => { const now = faceThumb(base, 'hairStyle', id, res); if (now) res(now); });
+          out.push([id, hair.toLowerCase(), u]); } }
+      return out;`);
+    for (const [hid, hc, u] of hs) {
+      if (!u) { miss.push('hair-' + hid); continue; }
+      await sharp(Buffer.from(u.split(',')[1], 'base64')).webp({ quality: 72, alphaQuality: 85, effort: 6 }).toFile(path.join(OUT, `hair-${hid}-${hc.slice(1)}.webp`));
+      keys.add(`hair:${hid}|${hc}`);
+      n++;
+    }
+  }
   // 전부 구울 때: 목록에 없는 옛 파일 정리
-  if (!only.length) for (const f of fs.readdirSync(OUT)) if (f.endsWith('.webp')) { const m = f.match(/^(.+)-([0-9a-f]{6})\.webp$/); if (!m || !keys.has(`${m[1]}|#${m[2]}`)) fs.unlinkSync(path.join(OUT, f)); }
+  if (!only.length) for (const f of fs.readdirSync(OUT)) if (f.endsWith('.webp')) { const m = f.match(/^(.+)-([0-9a-f]{6})\.webp$/), k = m && (m[1].startsWith('hair-') ? `hair:${m[1].slice(5)}|#${m[2]}` : `${m[1]}|#${m[2]}`); if (!k || !keys.has(k)) fs.unlinkSync(path.join(OUT, f)); }
   fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ px: 128, at: new Date().toISOString().slice(0, 10), keys: [...keys].sort() }));
   const bytes = fs.readdirSync(OUT).reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0);
   console.log(`\n구움 ${n}장 · 전체 ${keys.size}장 · ${(bytes / 1024).toFixed(0)}KB${miss.length ? ` · 그림 없음 ${miss.length}: ${miss.join(' ')}` : ''}`);

@@ -4,7 +4,7 @@ import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY
 import { ENABLED as ONLINE } from './multiplayer.js';
 import { rubyHtml, refreshRuby } from './ruby.js'; // 💎 루비 합계 (2팀, schema-50 · iOS 앱은 숨김)
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-import { faceThumb } from './faceThumbs.js'; // 🙂 얼굴 고르기 그림 버튼 (기획 50 3장)
+import { faceThumb, hairStandIn } from './faceThumbs.js'; // 🙂 얼굴 고르기 그림 버튼 (기획 50 3장)
 import { setClosetFace } from './dollStage.js'; // 얼굴 칸 고르는 동안 큰 인형 얼굴 확대
 import { gi, giSoon, iconUrl, itemIcon, bbqIcon, buffIcon } from './icons.js'; // 🖼️ 14번 그림 아이콘
 import { IOS_APP, TOSS_APP } from './platform.js'; // 도움말 상점 줄 판별 (기획 47번 5-2)
@@ -320,6 +320,7 @@ export class UI {
         const im = b.querySelector('img');
         const url = lock ? null : faceThumb(thumbBase, key, id, (u) => { if (u && im.isConnected) im.src = u; }); // 그림 없는 헤어(준비 중)는 안 그림
         if (url) im.src = url;
+        else if (!lock && key === 'hairStyle') { const st = hairStandIn(id, thumbBase.hair); if (st) im.src = st; } // ⚡ 내 얼굴 그림 오기 전 미리 구운 헤어
         if (lock) { b.disabled = true; b.title = '준비 중이에요'; }
         else b.onclick = () => { L[key] = id; this.closetFace = zoom; rerender(); };
         row.appendChild(b);

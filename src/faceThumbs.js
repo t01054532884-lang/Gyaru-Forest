@@ -3,6 +3,11 @@
 // - 360px 폰에서 버벅이지 않게: 한 장씩 차례로 그리고(사이사이 쉼), 한 번 만든 그림은 Map 에 두고 다시 씀
 // - 다른 파츠는 '저장된 내 얼굴'(state.look) 기준 → 고르는 중에 다른 칸을 바꿔도 이미 만든 그림은 그대로 씀
 import { renderDoll, BIG } from './paperdoll.js';
+import { bakedHas } from './clothThumb.js';
+
+// ⚡ 헤어 미리 구운 그림 (관리자팀 12/23 "폰에서 늦게 뜨지 않게"): 기본 얼굴 × 머리색 9 × 헤어 → public/doll/th/hair-<id>-<색>.webp
+//   내 얼굴 그림이 만들어지기 전까지 이걸 먼저 보여 줌 (색은 내 머리색) — server/tools/bake-cloth-thumbs.mjs 가 같이 구움
+export const hairStandIn = (id, hair) => { const h = String(hair || '').toLowerCase(); return bakedHas(`hair:${id}|${h}`) ? `/doll/th/hair-${id}-${h.slice(1)}.webp` : null; };
 
 // 파츠마다 자르는 칸 (관리자팀 12/22 "모두 같은 얼굴 전체라 코·입 차이가 안 보임" → 이름을 가려도 구별되게)
 //   [x, y, w, h] 큰 그림 1024×1536 좌표 · k = 그릴 배율(작은 칸일수록 크게 그려야 안 흐림) · hair = 앞머리까지 그리기
