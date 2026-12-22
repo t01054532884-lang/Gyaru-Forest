@@ -15,7 +15,7 @@
 --   phone_pouch          💰120 (49번 '폰 파우치'와 같은 상품 — 하나로 합침)
 -- 색: 기존 팔레트 hex 만 씀 (핫핑크 #ff3d9a · 블랙 #2b2230 · 화이트 #ffffff · 실버 #cfd3dc) → eco_color 안 고침
 --     그림 세션 제안 #1c1018(에나멜 검정)은 팔레트에 없어 기존 블랙 #2b2230 으로 바꿈. 첫 색 = 대표(그림 세션 기본 색 제안)
--- 선행: schema-04(catalog) · 53(cloth_colors · eco_buy 색 검사) · 64(ruby_shop · ruby_shop_buy 'room:')
+-- 선행: schema-04(catalog) · 42(catalog kind 'bonus') · 53(cloth_colors · eco_buy 색 검사) · 64(ruby_shop · ruby_shop_buy 'room:')
 -- 확인: node server/tools/check-cloth-colors.mjs (schema-53 + 덧붙인 파일 = src/clothColors.js)
 
 -- ════════ 코인 상품 (값 = 제안) ════════
