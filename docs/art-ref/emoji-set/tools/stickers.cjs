@@ -110,7 +110,8 @@ D.nail = (leo) => {
   <rect x="182" y="452" width="160" height="34" rx="12" fill="url(#pk)" ${S(7)}/>${[204, 238, 272, 306, 324].filter((x,i)=>i<4).map((x) => `<circle cx="${x}" cy="469" r="6" fill="url(#sv)" stroke="${C.ln}" stroke-width="2.5"/>`).join('')}
   ${L.twinkle(430, 120, 30, '#fff', C.ln, 6)}${L.twinkle(92, 200, 18, C.hpL, C.ln, 5)}`;
 };
-(async () => {
+module.exports = { D };
+if (require.main === module) (async () => {
   const [OUT, ...only] = process.argv.slice(2); const leo = await L.leoTile();
   for (const [name, fn] of Object.entries(D)) {
     if (only.length && !only.includes(name)) continue;
