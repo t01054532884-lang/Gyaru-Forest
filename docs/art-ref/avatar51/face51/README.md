@@ -1,7 +1,7 @@
 # 51 새 기본 얼굴 연결 (3팀 12/24)
 
 관리자팀 요청: 통과한 새 기본 얼굴(face/doll2)을 test 에 연결함. **A51 이 켜질 때만** 새 얼굴로 바뀜 (`?a51=1` · test/qa 주소). 꺼지면 지금과 같음.
-그림 기준: 82979b8 + 그림 세션 고침 1f395aa (귀 위 이음매 · 좁은 얼굴형 턱 옆 점) + 7da7cde (얼굴형 baby · slim · heart · square 귀를 기본 귀로 얼굴 뒤에 붙임, hair_back). 고침이 더 올라오면 `doll51-build.cjs` 만 다시 돌리면 됨.
+그림 기준: 82979b8 + 그림 세션 고침 1f395aa (귀 위 이음매 · 좁은 얼굴형 턱 옆 점) + 7da7cde (얼굴형 baby · slim · heart · square 귀를 기본 귀로 얼굴 뒤에 붙임, hair_back) + cab733a (기본 얼굴 귀와 턱선 사이 1px 틈). 고침이 더 올라오면 `doll51-build.cjs` 만 다시 돌리면 됨.
 
 ## 바뀐 파일
 | 파일 | 내용 |
@@ -71,6 +71,7 @@ hair_back → 몸·옷 → `neck_<얼굴형>` → hair_behind → `face_base_<�
 | `face51-eyes-lens` | 눈 6종 × 렌즈 3색 (기본 · 스카이블루 · 로즈핑크) |
 | `face51-hair` | 머리색 4가지, 머리 전체 |
 | `face51-hair-ear` | 머리색 4가지 × 얼굴형 5, 귀 옆 2배 (7da7cde 그림) |
+| `face51-ears-nohair` | 머리를 뺀 귀 · 턱, 얼굴형 5 (파란 바탕이 비치면 틈). 확인용 |
 | `face51-functions` | 눈썹 · 볼터치 · 립 |
 | `face51-brow-nobangs` | 앞머리를 뺀 눈썹 확인 (확인용이고 게임에서는 안 씀) |
 | `face51-room-off-on` | 402×874 실제 화면, 방, 끔 / 켬 |
