@@ -67,7 +67,7 @@ async function recolored(L, name, color) {
       tg.putImageData(d, 0, 0); o.drawImage(t, bx - x0, by - y0);
     };
     if (f.mask) await paint('mask', (a, i) => { const g = a[i] * 3; a[i] = lut[g]; a[i + 1] = lut[g + 1]; a[i + 2] = lut[g + 2]; });
-    const LT = name.startsWith('hair') ? 0.6 : 0; // 머리 선은 깊은 그늘 쪽으로 60%
+    const LT = name.includes('hair') ? 0.6 : 0; // 머리 선은 깊은 그늘 쪽으로 60%
     const gloss = () => f.gloss && paint('gloss', (a, i) => { a[i] = R.G[0]; a[i + 1] = R.G[1]; a[i + 2] = R.G[2]; });
     const fixed = () => f.fixed && paint('fixed', LT ? (a, i) => { for (let c = 0; c < 3; c++) a[i + c] = a[i + c] * (1 - LT) + R.D[c] * LT; } : () => {});
     if (name.includes('iris')) { await fixed(); await gloss(); } // 눈동자: 동공 · 선 위에 반짝 (eyefmt.cjs 순서)
@@ -126,7 +126,7 @@ export function plan51(outfit = {}, { bare = false } = {}, M = META_NOW) {
   steps.push({ k: 'mk', stages: over, clip: false }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
   steps.push({ k: 'face', name: 'hair_front', color: hair });
   if (set === 'default') steps.push({ k: 'face', name: 'eyes_over', color: null }); // 기본 눈 + 번헤어(지금은 모든 머리를 번으로 대신 그림)일 때만
-  return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set };
+  return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 let LAYER_ORDER = [], META_NOW = null;
 
@@ -173,7 +173,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   const a = s * K; // 01-a 1px → 캔버스
   const P = plan51(outfit, { bare }, M);
   const back = dir === 'back';
-  const lift = back ? GROUND - M.back.sole : P.lift;
+  const lift = back ? GROUND - M.back.sole : P.lift; // 뒷모습 그림은 신발 신은 한 장이라 신발 밑(1517)에 맞춤
   // 01-a (x, y) → 캔버스: (dx + a·x, dy + a·y)
   const dx = ox + s * BIG.foot[0] * (1 - K), dy = oy + s * (BIG.foot[1] - (GROUND - lift) * K);
   const art = mk(Math.ceil(1024 * a), Math.ceil(1536 * a)), g = art.getContext('2d');
@@ -182,8 +182,22 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   const offs = legOff51(frame);
   // 걷는 장: 다리 레이어는 따로 그린 뒤 legWarp 로 (서 있는 장은 바로 g 에)
   const legDraw = (fn, bottom, w = WALK.front) => { if (!offs) return fn(g); const t = mk(art.width, art.height); fn(t.getContext('2d')); legWarp(g, t, a, w, bottom, offs); t.width = t.height = 0; };
-  if (back) {
+  const drawR = (r, box, to) => (r.cv ? to.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a) : put(r, box, to));
+  if (back && M.back.file) { // 옛 layers51.json (통 그림 한 장)
     const im = await img(M.back.file); if (im) legDraw((to) => put(im, M.back.box, to), M.back.sole, WALK.back);
+  } else if (back) {
+    // 뒷모습 3층: 바탕(머리 없는 몸, 피부만 색) → 옷 뒷그림(옷 없는 뒷몸 back_body 가 있을 때만) → 뒷머리(머리 기준색). 머리 id 별 back_hair_<id> 가 있으면 그것, 없으면 번헤어 뒤
+    const B = M.back, bn = B.body ? 'back_body' : 'back_base', BE = B.body || B.base;
+    const hid = B.hair[outfit?.hairStyle] ? outfit.hairStyle : 'default', HE = B.hair[hid], hn = hid === 'default' ? 'back_hair' : 'back_hair_' + hid;
+    const wear = B.body ? P.steps.filter((st) => st.k === 'body' && B.wear[st.name]) : [];
+    const [rest, skin, hairR, ...wr] = await Promise.all([
+      BE.files.rest ? img(bn + '_rest.webp') : null,
+      BE.files.mask ? recolored({ files: { mask: BE.files.mask }, mid: BE.mid }, bn, P.skin) : null,
+      HE ? recolored(HE, hn, P.hair) : null,
+      ...wear.map((st) => img(`back_${st.name}_orig.webp`)),
+    ]);
+    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => wr[i] && put(wr[i], B.wear[st.name], to)); }, B.sole, WALK.back);
+    if (hairR) drawR(hairR, null, g);
   } else {
     // 그림 미리 불러오기 (나란히): 층마다 { cv, x, y } (색 바꾼 것) 또는 Image (원본) 또는 null
     const layerOf = (st) => (st.k === 'body' ? M.layers[st.name] : M.face[st.name]);
@@ -209,7 +223,6 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       g.drawImage(t, 0, 0);
     };
     const res = await Promise.all(jobs);
-    const drawR = (r, box, to) => (r.cv ? to.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a) : put(r, box, to));
     let faceClip = null;
     for (const [i, st] of P.steps.entries()) {
       const r = res[i];
