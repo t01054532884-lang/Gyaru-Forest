@@ -6,7 +6,7 @@
   "ky": 0.72,
   "hole_src": 292,
   "hole_frame": 227,
-  "crown_frame": 75,
+  "crown_frame": 63,
   "bangs_eye_row": 345,
   "line_cut": [
    6452,
@@ -16,7 +16,7 @@
    59,
    67
   ],
-  "back_inner_px": 209159,
+  "back_inner_px": 204919,
   "inner": [
    92,
    35,
@@ -35,7 +35,7 @@
   "ky": 0.48,
   "hole_src": 498,
   "hole_frame": 240,
-  "crown_frame": 20,
+  "crown_frame": 8,
   "bangs_eye_row": 345,
   "line_cut": [
    3556,
@@ -45,7 +45,7 @@
    5,
    14
   ],
-  "back_inner_px": 124540,
+  "back_inner_px": 120891,
   "inner": [
    69,
    23,
@@ -64,7 +64,7 @@
   "ky": 0.72,
   "hole_src": 334,
   "hole_frame": 240,
-  "crown_frame": 73,
+  "crown_frame": 61,
   "bangs_eye_row": 345,
   "line_cut": [
    6249,
@@ -74,7 +74,7 @@
    29,
    31
   ],
-  "back_inner_px": 173466,
+  "back_inner_px": 168876,
   "inner": [
    71,
    25,
@@ -93,7 +93,7 @@
   "ky": 0.683,
   "hole_src": 383,
   "hole_frame": 262,
-  "crown_frame": 20,
+  "crown_frame": 8,
   "bangs_eye_row": 345,
   "line_cut": [
    7541,
@@ -103,7 +103,7 @@
    21,
    39
   ],
-  "back_inner_px": 303746,
+  "back_inner_px": 296958,
   "inner": [
    74,
    27,
@@ -122,7 +122,7 @@
   "ky": 0.645,
   "hole_src": 412,
   "hole_frame": 266,
-  "crown_frame": 20,
+  "crown_frame": 8,
   "bangs_eye_row": 345,
   "line_cut": [
    5631,
@@ -132,7 +132,7 @@
    10,
    27
   ],
-  "back_inner_px": 245859,
+  "back_inner_px": 240844,
   "inner": [
    79,
    27,
@@ -151,7 +151,7 @@
   "ky": 0.678,
   "hole_src": 376,
   "hole_frame": 255,
-  "crown_frame": 20,
+  "crown_frame": 8,
   "bangs_eye_row": 345,
   "line_cut": [
    3132,
@@ -161,7 +161,7 @@
    8,
    22
   ],
-  "back_inner_px": 308166,
+  "back_inner_px": 303454,
   "inner": [
    78,
    29,

@@ -2,7 +2,7 @@
 //   hair_front_<id>  : 앞 그림 전부(앞머리 · 옆 가닥 · 늘어진 머리). 옷 위에 그려짐
 //   hair_back_<id>   : 양쪽 머리 바깥 끝 사이(가닥 사이 틈 포함)에 보이는 뒷머리 안쪽 면(어두운 머리색) — 몸 · 목 뒤에 그려져 목 옆 · 어깨 위 틈만 보임.
 //                      아래 끝은 가로 직선이 아니라 가닥 쪽이 긴 아치 + 6px 선(4배 표본)
-//   hair_shade_<id>  : 이마 그늘(앞머리 알파를 3px 내려 흐림, 기본 얼굴 피부 안만) — hf0 와 같은 값
+//   hair_shade_<id>  : 이마 그늘(앞머리 알파를 3px 내려 흐림, 기본 얼굴 피부 안만) — 모양은 hf0 값, 색은 반투명 어두운 자두색(SHADE_D)
 //   back_hair_<id>   : 뒤 그림, 앞과 같은 배율 · 같은 정수리 높이 · 가운데 512
 //   hair_behind 는 만들지 않음(이 머리들은 귀를 다 덮음)
 // 맞추기: 눈 줄(src r → 틀 345)에서 얼굴 구멍 폭이 240 이 되게 가로 배율, 세로 배율은 그 이하(정수리가 틀 위 20 밑으로) · 가로/세로 1.08 배까지만
@@ -19,6 +19,10 @@ const HAIRS = { // id = 게임 HAIR_STYLES id, r = 눈 줄(원본 y, 앞머리 �
   H5: { id: 'wolf', src: 'H5-wolfcut', r: 540 },
   H6: { id: 'mori_curl', src: 'H6-bigcurl', r: 505 },
 };
+const LIFTS = JSON.parse(process.env.LIFTS || '{}');
+// 이마 그늘 = 반투명 어두운 색(12/24 관리자: 어두운 피부에서 밝은 그늘색이 뜨지 않게). 밝은 피부에서 밝기 줄어드는 양은 hf0 그늘(196,96,92)과 같게 알파 배율
+const SHADE_D = [58, 14, 26], SHADE_K = (177 - 128) / (177 - 0.299 * 58 - 0.587 * 14 - 0.114 * 26);
+const LIFT0 = 12; // 12/24 paperdoll51 FACE_UP.eye = 12 (눈 12px 위) → 머리도 12px 위로
 const EYE_Y = 345, HOLE = 240, CROWN_MIN = 20, KMAX = 0.72, STRETCH = 1.08, LWT = +(process.env.LWT || 6.2);
 const lum = (d, j) => 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
 const save = (n, b) => sharp(b, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(D2, n + '_orig.png'));
@@ -48,7 +52,7 @@ async function place(src, seg, kx, ky, tx, ty) { const [x0, x1] = seg; const w =
     const segs = segsOf(d, sw, sh), fr = segs[0], bk = segs[segs.length - 1]; const crown = topOf(d, sw, fr[0], fr[1], sh), crownB = topOf(d, sw, bk[0], bk[1], sh);
     // 눈 줄에서 구멍: 앞 그림 가운데에서 좌우로 투명 칸
     const c0 = Math.round((fr[0] + fr[1]) / 2); let hl = c0, hr = c0; const op = (x) => d[(P.r * sw + x) * 4 + 3] > 128; if (op(c0)) throw key + ' 눈 줄 가운데가 머리'; while (hl > fr[0] && !op(hl - 1)) hl--; while (hr < fr[1] && !op(hr + 1)) hr++; const hw = hr - hl + 1, hc = (hl + hr) / 2;
-    const ky = Math.min(KMAX, (EYE_Y - CROWN_MIN) / (P.r - crown)), kx = Math.max(ky, Math.min(STRETCH * ky, HOLE / hw)); const ty = EYE_Y - P.r * ky, tx = 512 - hc * kx;
+    const ky = Math.min(KMAX, (EYE_Y - CROWN_MIN) / (P.r - crown)), kx = Math.max(ky, Math.min(STRETCH * ky, HOLE / hw)); const ty = EYE_Y - P.r * ky - (LIFTS[P.id] ?? P.lift ?? LIFT0), tx = 512 - hc * kx; /* lift = FACE_UP(눈 12px 위) 뒤 앞머리가 속눈썹을 안 가리게 올림 */
     const src = { file, info }; let front = await place(src, fr, kx, ky, tx, ty);
     const crownF = ty + crown * ky; // 뒤: 같은 배율, 정수리 높이 같게, 머리통 가운데(정수리 120px 밑 줄의 좌우 끝 가운데)를 512 로
     const yh = crownB + 120; let bx0 = sw, bx1 = -1; for (let x = bk[0]; x <= bk[1]; x++) if (d[(yh * sw + x) * 4 + 3] > 128) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); } let back = await place(src, bk, kx, ky, 512 - ((bx0 + bx1) / 2) * kx, crownF - crownB * ky);
@@ -70,7 +74,7 @@ async function place(src, seg, kx, ky, tx, ty) { const [x0, x1] = seg; const w =
     // 이마 그늘
     const shade = Buffer.alloc(N * 4); { const m = Buffer.alloc(N); for (let j = 0; j < N; j++) m[j] = front[j * 4 + 3]; const bo = await sharp(m, { raw: { width: W, height: H, channels: 1 } }).blur(V.shadeSigma).raw().toBuffer({ resolveWithObject: true }); const bl = (j) => bo.data[j * bo.info.channels] / 255;
       const sk = Buffer.alloc(N); for (let j = 0; j < N; j++) sk[j] = face[j * 4 + 3] > 200 && lum(face, j * 4) >= V.blushSkinL ? 255 : 0; const ske = Buffer.alloc(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const j = y * W + x; ske[j] = sk[j] && sk[j - 1] && sk[j + 1] && sk[j - W] && sk[j + W] ? 255 : 0; } const sks = await sharp(ske, { raw: { width: W, height: H, channels: 1 } }).blur(0.8).raw().toBuffer({ resolveWithObject: true });
-      for (let y = 150; y < 380; y++) for (let x = 300; x < 724; x++) { const j = y * W + x; const a = V.shadeA * bl((y - V.shadeDrop) * W + x) * (1 - front[j * 4 + 3] / 255) * (sks.data[j * sks.info.channels] / 255); if (a < 0.01) continue; shade[j * 4] = V.shadeCol[0]; shade[j * 4 + 1] = V.shadeCol[1]; shade[j * 4 + 2] = V.shadeCol[2]; shade[j * 4 + 3] = Math.round(255 * a); } }
+      for (let y = 150; y < 380; y++) for (let x = 300; x < 724; x++) { const j = y * W + x; const a = V.shadeA * bl((y - V.shadeDrop) * W + x) * (1 - front[j * 4 + 3] / 255) * (sks.data[j * sks.info.channels] / 255); if (a < 0.01) continue; shade[j * 4] = SHADE_D[0]; shade[j * 4 + 1] = SHADE_D[1]; shade[j * 4 + 2] = SHADE_D[2]; shade[j * 4 + 3] = Math.round(255 * a * SHADE_K); } }
     await save('hair_front_' + P.id, front); dropSmall(hback, 1000); await save('hair_back_' + P.id, hback); await save('hair_shade_' + P.id, shade); await save('back_hair_' + P.id, back);
     rep[key] = { id: P.id, line_lum: +Lline.toFixed(1), kx: +kx.toFixed(3), ky: +ky.toFixed(3), hole_src: hw, hole_frame: Math.round(hw * kx), crown_frame: Math.round(crownF), bangs_eye_row: EYE_Y, line_cut: [cutF, cutB], small_removed: [dsF, dsB], back_inner_px: nBack, inner: inner, line: lineCol };
     console.log(key, JSON.stringify(rep[key])); }

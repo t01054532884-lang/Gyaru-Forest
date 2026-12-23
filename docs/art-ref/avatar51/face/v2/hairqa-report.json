@@ -34,15 +34,15 @@
    "samples": 980
   },
   "peek": {
-   "baby": 1168,
-   "catwalk": 1168,
-   "default": 1168,
-   "diva": 1168,
-   "heart": 1168,
-   "idol": 1168,
-   "runway": 1168,
-   "slim": 1168,
-   "square": 1168
+   "baby": 1474,
+   "catwalk": 1474,
+   "default": 1474,
+   "diva": 1474,
+   "heart": 1474,
+   "idol": 1474,
+   "runway": 1474,
+   "slim": 1474,
+   "square": 1474
   }
  },
  "side_wave": {
@@ -57,15 +57,15 @@
    "samples": 1041
   },
   "peek": {
-   "baby": 0,
-   "catwalk": 0,
-   "default": 0,
-   "diva": 0,
-   "heart": 0,
-   "idol": 0,
-   "runway": 0,
-   "slim": 0,
-   "square": 0
+   "baby": 75,
+   "catwalk": 75,
+   "default": 75,
+   "diva": 75,
+   "heart": 75,
+   "idol": 75,
+   "runway": 75,
+   "slim": 75,
+   "square": 75
   }
  },
  "two_side_up": {
