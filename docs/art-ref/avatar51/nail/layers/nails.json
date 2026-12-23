@@ -1,0 +1,165 @@
+{
+ "src": "gpt/nail-hands.webp",
+ "size": [
+  1536,
+  1024
+ ],
+ "baseSkin": [
+  252,
+  161,
+  128
+ ],
+ "note": "angleDeg = 손톱 긴 축(이미지 x축 기준), L/R = 그림의 왼쪽 손/오른쪽 손",
+ "nails": [
+  {
+   "name": "nail-L-middle",
+   "cx": 367.7,
+   "cy": 130.4,
+   "angleDeg": 82.3,
+   "len": 72.6,
+   "width": 47.2,
+   "box": [
+    346,
+    95,
+    389,
+    163
+   ],
+   "area": 2687
+  },
+  {
+   "name": "nail-R-middle",
+   "cx": 1168.1,
+   "cy": 132.1,
+   "angleDeg": -82.1,
+   "len": 71.7,
+   "width": 47.1,
+   "box": [
+    1147,
+    97,
+    1190,
+    164
+   ],
+   "area": 2646
+  },
+  {
+   "name": "nail-L-index",
+   "cx": 537,
+   "cy": 192.8,
+   "angleDeg": -79.8,
+   "len": 68.9,
+   "width": 45.9,
+   "box": [
+    516,
+    160,
+    559,
+    224
+   ],
+   "area": 2475
+  },
+  {
+   "name": "nail-R-index",
+   "cx": 998.5,
+   "cy": 193.3,
+   "angleDeg": 77.9,
+   "len": 68.1,
+   "width": 45.6,
+   "box": [
+    977,
+    160,
+    1020,
+    224
+   ],
+   "area": 2431
+  },
+  {
+   "name": "nail-L-ring",
+   "cx": 226.1,
+   "cy": 194.9,
+   "angleDeg": 71.9,
+   "len": 69.7,
+   "width": 46.9,
+   "box": [
+    203,
+    162,
+    250,
+    227
+   ],
+   "area": 2555
+  },
+  {
+   "name": "nail-R-ring",
+   "cx": 1309.9,
+   "cy": 196.7,
+   "angleDeg": -71.3,
+   "len": 68.8,
+   "width": 45,
+   "box": [
+    1287,
+    164,
+    1332,
+    228
+   ],
+   "area": 2424
+  },
+  {
+   "name": "nail-L-pinky",
+   "cx": 123.3,
+   "cy": 367.2,
+   "angleDeg": 55,
+   "len": 63.2,
+   "width": 41.3,
+   "box": [
+    100,
+    339,
+    147,
+    394
+   ],
+   "area": 2038
+  },
+  {
+   "name": "nail-R-pinky",
+   "cx": 1413,
+   "cy": 369.7,
+   "angleDeg": -53.4,
+   "len": 62.1,
+   "width": 39.9,
+   "box": [
+    1389,
+    342,
+    1436,
+    396
+   ],
+   "area": 1934
+  },
+  {
+   "name": "nail-L-thumb",
+   "cx": 681.8,
+   "cy": 476.3,
+   "angleDeg": -48.7,
+   "len": 71.8,
+   "width": 45.7,
+   "box": [
+    654,
+    447,
+    711,
+    506
+   ],
+   "area": 2544
+  },
+  {
+   "name": "nail-R-thumb",
+   "cx": 852.8,
+   "cy": 476.6,
+   "angleDeg": 48.6,
+   "len": 71.4,
+   "width": 46.3,
+   "box": [
+    824,
+    447,
+    881,
+    505
+   ],
+   "area": 2569
+  }
+ ]
+}

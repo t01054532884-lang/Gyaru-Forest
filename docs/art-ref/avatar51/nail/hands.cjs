@@ -1,0 +1,66 @@
+// 네일 화면 손: gpt/nail-hands.webp (1536×1024) → 선(fixed) · 피부(skin, 회색 × 피부색) · 손톱 10개(따로, 부드러운 가장자리) + nails.json + 피부색 5종 시트
+// 실행: NODE_PATH=<garu-forest/server/node_modules> node hands.cjs
+const path = require('path'), fs = require('fs'); const sharp = require('sharp');
+const SRC = path.join(__dirname, '../gpt/nail-hands.webp'), OUT = path.join(__dirname, 'layers'); fs.mkdirSync(OUT, { recursive: true });
+const SKIN = ['#ffe6d8', '#f6c7a8', '#e0a47a', '#c98b5e', '#8a5533']; // src/avatar.js SKIN
+const V = { lineL: 95, nailBG: -3, nailMin: 300, nailGrow: 2, soft: 1.1, ss: 4, edgeR: 30, pieceMin: 40, mergeD: 42 };
+const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+(async () => {
+  const { data: p, info } = await sharp(SRC).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const W = info.width, H = info.height, N = W * H;
+  const A = new Uint8Array(N); for (let j = 0; j < N; j++) A[j] = p[j * 4 + 3];
+  // 손: 불투명 덩어리 중 큰 2개만(작은 티끌 제거)
+  const comps = (m) => { const lab = new Int32Array(N).fill(-1), out = []; const st = []; for (let j = 0; j < N; j++) { if (!m[j] || lab[j] >= 0) continue; const id = out.length, px = []; lab[j] = id; st.push(j); while (st.length) { const k = st.pop(); px.push(k); const x = k % W, y = (k / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (m[q] && lab[q] < 0) { lab[q] = id; st.push(q); } } } out.push(px); } return out; };
+  const hm = new Uint8Array(N); for (let j = 0; j < N; j++) hm[j] = A[j] > 20 ? 1 : 0; const hc = comps(hm).sort((a, b) => b.length - a.length); const hand = new Uint8Array(N); for (const px of hc.slice(0, 2)) for (const k of px) hand[k] = 1;
+  console.log('hands', hc.slice(0, 2).map((c) => c.length), 'dropped bits', hc.length - 2);
+  // 손톱: 분홍(파랑 > 초록) · 밝은 하이라이트, 손 안
+  const isNail = (j) => { const r = p[j * 4], g = p[j * 4 + 1], b = p[j * 4 + 2]; return hand[j] && A[j] > 127 && lum(r, g, b) > 120 && b > g + V.nailBG; };
+  const nm = new Uint8Array(N); for (let j = 0; j < N; j++) nm[j] = isNail(j) ? 1 : 0;
+  const nearEdge = (px) => px.some((k) => { const x = k % W, y = (k / W) | 0; for (let d = 1; d <= V.edgeR; d += 2) for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H || !hand[yy * W + xx]) return true; } return false; }); /* 손등 빛은 손 가장자리에서 멀어서 빠짐 */ let nc = comps(nm).filter((c) => c.length >= V.pieceMin && nearEdge(c)); { const cen = (c) => { let sx = 0, sy = 0; for (const k of c) { sx += k % W; sy += (k / W) | 0; } return [sx / c.length, sy / c.length]; }; let merged = true; while (merged) { merged = false; for (let i = 0; i < nc.length && !merged; i++) for (let k = i + 1; k < nc.length; k++) { const [ax, ay] = cen(nc[i]), [bx, by] = cen(nc[k]); if (Math.hypot(ax - bx, ay - by) < V.mergeD) { nc[i] = nc[i].concat(nc[k]); nc.splice(k, 1); merged = true; break; } } } nc = nc.filter((c) => c.length >= V.nailMin); } /* 하이라이트로 갈라진 손톱 조각 합침 */ console.log('nail pieces', nc.length, nc.map((c) => { let sx = 0, sy = 0; for (const k of c) { sx += k % W; sy += (k / W) | 0; } return c.length + '@' + Math.round(sx / c.length) + ',' + Math.round(sy / c.length); }).join(' '));
+  // 구멍 메우기 + 테두리(분홍 테 · 선 안쪽까지) 조금 키움
+  const nails = nc.map((px) => { const m = new Uint8Array(N); let sx = 0, sy = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; for (const k of px) { m[k] = 1; const x = k % W, y = (k / W) | 0; sx += x; sy += y; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return { m, cx: sx / px.length, cy: sy / px.length, box: [x0, y0, x1, y1] }; });
+  for (const n of nails) { const [x0, y0, x1, y1] = n.box; const bx0 = x0 - 6, by0 = y0 - 6, bx1 = x1 + 6, by1 = y1 + 6; // 바깥에서 flood → 안 닿은 곳 = 구멍
+    const out = new Uint8Array(N), st = []; for (let x = bx0; x <= bx1; x++) for (const y of [by0, by1]) st.push(y * W + x); for (let y = by0; y <= by1; y++) for (const x of [bx0, bx1]) st.push(y * W + x); while (st.length) { const k = st.pop(); if (out[k] || n.m[k]) continue; const x = k % W, y = (k / W) | 0; if (x < bx0 || x > bx1 || y < by0 || y > by1) continue; out[k] = 1; st.push(k + 1, k - 1, k + W, k - W); }
+    for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (!out[y * W + x]) n.m[y * W + x] = 1;
+    for (let it = 0; it < V.nailGrow; it++) { const add = []; for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) { const j = y * W + x; if (n.m[j]) continue; const r = p[j * 4], g = p[j * 4 + 1], b = p[j * 4 + 2]; if (lum(r, g, b) < V.lineL) continue; if (n.m[j + 1] || n.m[j - 1] || n.m[j + W] || n.m[j - W]) add.push(j); } for (const j of add) n.m[j] = 1; }
+    // 방향(PCA): 긴 축
+    let sxx = 0, syy = 0, sxy = 0, c = 0; for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (n.m[y * W + x]) { const dx = x - n.cx, dy = y - n.cy; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; c++; } const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy); n.area = c; n.ang = ang; n.len = 4 * Math.sqrt((sxx * Math.cos(ang) ** 2 + syy * Math.sin(ang) ** 2 + 2 * sxy * Math.sin(ang) * Math.cos(ang)) / c); n.wid = 4 * Math.sqrt((sxx * Math.sin(ang) ** 2 + syy * Math.cos(ang) ** 2 - 2 * sxy * Math.sin(ang) * Math.cos(ang)) / c); }
+  // 이름: 그림 왼손(L) · 오른손(R), 손가락은 손 가운데에서 본 각도 순
+  const FING = ['pinky', 'ring', 'middle', 'index', 'thumb']; const meta = [];
+  for (const side of ['L', 'R']) { const hs = nails.filter((n) => side === 'L' ? n.cx < W / 2 : n.cx >= W / 2).sort((a, b) => a.cx - b.cx); if (side === 'R') hs.reverse(); hs.forEach((n, i) => { n.name = `nail-${side}-${FING[i]}`; }); }
+  // 부드러운 가장자리: 4배로 키워 흐린 뒤 문턱 → 다시 줄임(가장자리 반투명)
+  const softMask = async (m, box) => { const [x0, y0, x1, y1] = box.map((v, i) => i < 2 ? v - 8 : v + 8); const w = x1 - x0 + 1, h = y1 - y0 + 1, S = V.ss; const b = Buffer.alloc(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) b[y * w + x] = m[(y + y0) * W + x + x0] ? 255 : 0; const big = await sharp(b, { raw: { width: w, height: h, channels: 1 } }).resize(w * S, h * S, { kernel: 'nearest' }).blur(V.soft * S).raw().toBuffer({ resolveWithObject: true }); const ch = big.info.channels; const t = Buffer.alloc(w * S * h * S); for (let j = 0; j < t.length; j++) t[j] = big.data[j * ch] >= 128 ? 255 : 0; const sm = await sharp(t, { raw: { width: w * S, height: h * S, channels: 1 } }).resize(w, h, { kernel: 'lanczos3' }).raw().toBuffer({ resolveWithObject: true }); const o = new Uint8Array(N); const c2 = sm.info.channels; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[(y + y0) * W + x + x0] = sm.data[(y * w + x) * c2]; return o; };
+  // 손톱 층: 그린 색 그대로, 테(선 쪽)는 진한 분홍으로 이어지게
+  const allNail = new Uint8Array(N);
+  for (const n of nails) { const a = await softMask(n.m, n.box); const o = Buffer.alloc(N * 4); for (let j = 0; j < N; j++) { if (!a[j]) continue; allNail[j] = Math.max(allNail[j], a[j]); let r = p[j * 4], g = p[j * 4 + 1], b = p[j * 4 + 2]; if (lum(r, g, b) < V.lineL + 40) { r = 236; g = 140; b = 150; } o[j * 4] = r; o[j * 4 + 1] = g; o[j * 4 + 2] = b; o[j * 4 + 3] = a[j]; }
+    await sharp(o, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(OUT, n.name + '.png')); meta.push({ name: n.name, cx: +n.cx.toFixed(1), cy: +n.cy.toFixed(1), angleDeg: +(n.ang * 180 / Math.PI).toFixed(1), len: +n.len.toFixed(1), width: +n.wid.toFixed(1), box: n.box, area: n.area }); }
+  // 선(fixed): 어두운 선, 손 알파 그대로 / 피부(skin): 기본 피부색으로 나눈 회색, 손톱 밑은 주변 피부로 메움
+  const base = (() => { const v = [[], [], []]; for (let j = 0; j < N; j += 7) if (hand[j] && A[j] > 250 && !allNail[j]) { const r = p[j * 4], g = p[j * 4 + 1], b = p[j * 4 + 2]; if (lum(r, g, b) > 150 && b < g) { v[0].push(r); v[1].push(g); v[2].push(b); } } return v.map((a) => a.sort((x, y) => x - y)[a.length >> 1]); })(); console.log('base skin', base);
+  const line = Buffer.alloc(N * 4), skin = Buffer.alloc(N * 4); const isLine = (j) => lum(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) < V.lineL;
+  const grey = new Float32Array(N).fill(-1); for (let j = 0; j < N; j++) { if (!hand[j] || isLine(j) || allNail[j] > 0) continue; const r = p[j * 4], g = p[j * 4 + 1], b = p[j * 4 + 2]; grey[j] = Math.min(1.15, (r / base[0] + g / base[1] + b / base[2]) / 3); }
+  for (let it = 0; it < 30; it++) { const nx = []; for (let j = W; j < N - W; j++) { if (!hand[j] || grey[j] >= 0) continue; let s = 0, c = 0; for (const q of [j - 1, j + 1, j - W, j + W]) if (grey[q] >= 0) { s += grey[q]; c++; } if (c) nx.push([j, s / c]); } if (!nx.length) break; for (const [j, v] of nx) grey[j] = v; }
+  for (let j = 0; j < N; j++) { if (!hand[j]) continue; const a = A[j]; if (isLine(j)) { for (let k = 0; k < 3; k++) line[j * 4 + k] = p[j * 4 + k]; line[j * 4 + 3] = a; } const v = Math.round(255 * Math.min(1, Math.max(0, grey[j] < 0 ? 0.85 : grey[j]))); skin[j * 4] = skin[j * 4 + 1] = skin[j * 4 + 2] = v; skin[j * 4 + 3] = a; }
+  // 선 가장자리 반투명(선과 피부 경계) — 선 층 알파를 선의 어두움으로
+  for (let j = 0; j < N; j++) { if (!hand[j] || isLine(j)) continue; const l = lum(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]); if (l < V.lineL + 45 && !allNail[j]) { const t = 1 - (l - V.lineL) / 45; line[j * 4] = 70; line[j * 4 + 1] = 20; line[j * 4 + 2] = 28; line[j * 4 + 3] = Math.round(A[j] * t * 0.9); } }
+  for (let j = 0; j < N; j++) { if (!hand[j] || allNail[j] || line[j * 4 + 3]) continue; const r = p[j * 4], g = p[j * 4 + 1], bb = p[j * 4 + 2]; const v = (r / base[0] + g / base[1] + bb / base[2]) / 3; if (v > 1.03) { line[j * 4] = 255; line[j * 4 + 1] = 240; line[j * 4 + 2] = 232; line[j * 4 + 3] = Math.round(Math.min(1, (v - 1.03) / 0.12) * 200); } } /* 손등 빛(흰 반투명)도 fixed 에 */
+  await sharp(line, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(OUT, 'hands_fixed.png'));
+  await sharp(skin, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(OUT, 'hands_skin.png'));
+  fs.writeFileSync(path.join(OUT, 'nails.json'), JSON.stringify({ src: 'gpt/nail-hands.webp', size: [W, H], baseSkin: base, note: 'angleDeg = 손톱 긴 축(이미지 x축 기준), L/R = 그림의 왼쪽 손/오른쪽 손', nails: meta }, null, 1));
+  // 합성 함수 (게임처럼: skin 회색 × 피부색 → 선 → 손톱)
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const comp = async (sk, nailOn, tint) => { const o = Buffer.alloc(N * 4); const nl = []; for (const n of meta) nl.push(await sharp(path.join(OUT, n.name + '.png')).raw().toBuffer()); const c = hex(sk); for (let j = 0; j < N; j++) { const a = skin[j * 4 + 3] / 255; if (!a) continue; const g = skin[j * 4] / 255; let rgb = [c[0] * g, c[1] * g, c[2] * g]; const la = line[j * 4 + 3] / 255; rgb = rgb.map((v, k) => v * (1 - la) + line[j * 4 + k] * la); if (nailOn) nl.forEach((L, i) => { const na = L[j * 4 + 3] / 255; if (!na) return; const col = tint ? tint[i] : [L[j * 4], L[j * 4 + 1], L[j * 4 + 2]]; rgb = rgb.map((v, k) => v * (1 - na) + col[k] * na); }); for (let k = 0; k < 3; k++) o[j * 4 + k] = Math.round(rgb[k]); o[j * 4 + 3] = skin[j * 4 + 3]; } return o; };
+  const BG = '#e9e3ea', tw = 512, th = Math.round(tw * H / W), G = 16; const svgT = (s, w) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="34"><text x="4" y="26" font-family="Malgun Gothic" font-size="22" font-weight="bold" fill="#3a1830">${s}</text></svg>`);
+  const tile = async (buf) => sharp(await sharp(buf, { raw: { width: W, height: H, channels: 4 } }).resize(tw, th).png().toBuffer()).png().toBuffer();
+  const parts = []; let y = G; parts.push({ input: svgT('네일 화면 손 — 피부색 5종 (회색 피부 × 피부색 → 선 → 손톱 10개)', 3 * tw), left: G, top: y }); y += 40;
+  const orig = await sharp(SRC).ensureAlpha().raw().toBuffer();
+  const cells = [['원본 그림', orig], ...await Promise.all(SKIN.map(async (s) => [s, await comp(s, true)]))];
+  const TINT = [[255, 60, 120], [255, 150, 40], [250, 220, 40], [60, 200, 110], [60, 140, 255], [170, 80, 230], [255, 90, 200], [30, 200, 220], [240, 60, 60], [120, 120, 120]];
+  cells.push(['손톱 10개 따로(색 구분)', await comp(SKIN[1], true, TINT)]);
+  for (let i = 0; i < cells.length; i++) { const cx = G + (i % 3) * (tw + G), cy = y + Math.floor(i / 3) * (th + 50); parts.push({ input: await tile(cells[i][1]), left: cx, top: cy }, { input: svgT(cells[i][0], tw), left: cx, top: cy + th + 4 }); }
+  y += Math.ceil(cells.length / 3) * (th + 50);
+  // 3배 확대: 왼손 중지 · 엄지 손톱 가장자리
+  const zoom = async (buf, cr) => sharp(buf, { raw: { width: W, height: H, channels: 4 } }).extract(cr).resize({ width: cr.width * 3, kernel: 'nearest' }).flatten({ background: BG }).png().toBuffer();
+  const Z1 = { left: 320, top: 80, width: 100, height: 100 }, Z2 = { left: 630, top: 430, width: 100, height: 100 }; const pk = await comp(SKIN[1], true), dk = await comp(SKIN[4], true);
+  let x = G; for (const [t, b, cr] of [['중지 3배', pk, Z1], ['엄지 3배', pk, Z2], ['어두운 피부 중지 3배', dk, Z1]]) { parts.push({ input: await zoom(b, cr), left: x, top: y }, { input: svgT(t, 300), left: x, top: y + 304 }); x += 300 + G; } y += 350;
+  const out = path.join(__dirname, '../sheets/nail-hands-skin5.png'); await sharp({ create: { width: 3 * tw + 4 * G, height: y, channels: 4, background: BG } }).composite(parts).png().toFile(out); console.log(out);
+  console.log(meta.map((m) => `${m.name} (${m.cx},${m.cy}) ${m.angleDeg}° ${m.len}×${m.width}`).join('\n'));
+})();
