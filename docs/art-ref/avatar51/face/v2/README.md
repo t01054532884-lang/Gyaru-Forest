@@ -17,8 +17,8 @@
 | `exprcheck.cjs` | 표정 눈 숫자 검사: 떨어진 조각 · 점, 선 색, 날개 끝 위치를 기본 눈과 비교 + 눈꺼풀 아래 보라색 점 수(윙크 · 웃음 · 심쿵) |
 | `holefill.cjs` | 얼굴 바탕 귀 · 얼굴선 만나는 곳 작은 틈(알파 구멍) 메우기, 5모양. earfit 다음 |
 | `backhair.cjs` | 뒷모습 번헤어(H0-bun-back 오른쪽) → `doll2/back_hair_orig.png`(01-a 틀). 머리통 폭(y300)을 옛 뒷머리 341px 에, 가운데 아래 끝을 y435 에 맞춤(배율 0.451), 색은 hairRef. 번은 돋보기 변형(`backHair.bun`: 가운데 · 배율 sx 1.12 / sy 1.045 · R1 95 / R2 175)으로 앞모습 번과 폭 · 높이 3% 안. 가닥 사이 반투명 구멍 메움 |
-| `backbase.cjs` | 뒷모습 바탕(옷 입은 몸): `gpt/02-back-fit` 에서 옛 번헤어를 지운 몸 · 목 · 귀 → `doll2/back_base_orig.png`. 목 · 어깨 · 목둘레 선은 남김(피부 3px · 흰 티 8px 안 선). 귀는 피부 점에서 새로 그림(머리 쪽으로 16px + 머리 밑 8px 이어 붙임, 4배 표본 매끈한 선 3.6px). 목은 y446 줄을 y416 까지 올림. backhair 다음에 돌림 — 합친 모습의 쐐기 틈을 뒷머리 · 바탕에 나눠 메움 |
-| `backbody.cjs` | 옷 없는 뒷몸: `gpt/04-body-back-fit`(회색 민소매 · 반바지) → `doll2/back_body_orig.png`. 발바닥을 앞 맨몸(03-body-fit) 1425 에 맞춰 y900 아래를 1.042배 |
+| `backbase.cjs` | 뒷모습 바탕(옷 입은 몸): `gpt/02-back-fit` 에서 옛 번헤어를 지운 몸 · 목 · 귀 → `doll2/back_base_orig.png`. 목 · 어깨 · 목둘레 선은 남김(피부 3px · 흰 티 8px 안 선). 귀는 피부 점에서 새로 그림(머리 쪽으로 16px + 머리 밑 8px 이어 붙임, 4배 표본 매끈한 선 3.6px). 목은 y446 줄을 y416 까지 올림. backhair 다음에 돌림 — 합친 모습의 쐐기 틈을 뒷머리 · 바탕에 나눠 메움 목 양옆 바깥 끝(y 426~470)은 가우스로 골라 계단 없앰. |
+| `backbody.cjs` | 옷 없는 뒷몸(마네킹): 몸통 · 팔 · 손 · 다리 = 앞 몸(`bun/doll/body_orig`)을 좌우로 뒤집은 것(앞뒤 돌 때 어깨 · 손 · 허리 같은 자리), 머리 · 목(y<472) = `gpt/04-body-back-fit`, 발(y≥1300) = 04 의 뒤꿈치 발을 앞 몸 발목 폭에 맞춰 늘림. 몸통 안은 크게 흐려 밋밋하게(엉덩이 선 · 옷 주름 · 민소매 자국 없음), 몸통 옆선은 가우스로 고르고, 모양을 3×3 두 번 흐린 뒤 4배 표본 거리로 바깥선 LW 5.6 을 새로 그림. 피부색 = 앞 몸 피부 → `doll2/back_body_orig.png` |
 | `bunmeasure.cjs` | 번 폭 · 높이 재기(앞 · 뒤 같은 방법): `node bunmeasure.cjs ../doll2/hair_front_orig.png ../doll2/back_hair_orig.png` |
 | `edgecheck.cjs` | 층 검사 숫자: 떨어진 조각 수 · 바깥 가장자리 중 3px 안에 선(밝기 < 70)이 있는 비율. `node edgecheck.cjs <png...>` |
 | `backsheet.cjs` | 뒷모습 시트 → `sheets/back-H0.png` (옛 통 그림 · 바탕 · 바탕 + 머리 · 뒷몸 + 머리 · 귀 / 목 4배). 뒷모습 순서: backhair → backbase → backbody → backsheet |
