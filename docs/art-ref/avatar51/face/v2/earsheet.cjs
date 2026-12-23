@@ -1,0 +1,5 @@
+// 얼굴형 5종 귀 검수: 줄마다 default · slim · square · heart · baby, 왼쪽부터 머리 뺀 얼굴 · 귀 6배(왼 · 오른) · 번헤어 · 귀 6배
+const s=require('sharp');const {compose}=require('./compose2.cjs');
+(async()=>{const mk=async(o)=>{const r=await compose(o);const b=await s(r,{raw:{width:1024,height:1536,channels:4}}).png().toBuffer();return s({create:{width:1024,height:1536,channels:4,background:'#c9d3dc'}}).composite([{input:b}]).png().toBuffer()};const parts=[];let y=0;const Z=6;
+for(const sh of ['default','slim','square','heart','baby']){let x=0;for(const hair of [false,true]){const f=await mk({shape:sh,hair});parts.push({input:await s(f).extract({left:330,top:250,width:364,height:220}).png().toBuffer(),left:x,top:y});x+=370;for(const l of [330,614]){parts.push({input:await s(f).extract({left:l,top:300,width:80,height:120}).resize({width:80*Z/2,kernel:'nearest'}).png().toBuffer(),left:x,top:y});x+=80*Z/2+6}}y+=Math.max(226,120*Z/2+6)}
+await s({create:{width:2400,height:y,channels:4,background:'#fff'}}).composite(parts).png().toFile(require('path').join(__dirname,'../../sheets/face-v2-ears.png'))})();
