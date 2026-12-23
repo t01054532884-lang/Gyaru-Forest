@@ -172,6 +172,12 @@ export class UI {
     const box = $('dialog');
     box.classList.remove('hidden');
     document.body.classList.add('dialog-open');
+    // 제작자 12/24: NPC 와 말하는 중이면 오른쪽 위 ✕ 로 언제든 나가기 (주민 대화엔 닫는 단추가 없었음). 튜토리얼 안내 창은 자기 단추로만
+    const x = $('dialog-x');
+    const npcTalk = !!this.game?.talkingTo;
+    x.classList.toggle('hidden', !npcTalk);
+    box.classList.toggle('has-x', npcTalk);
+    x.onclick = () => this.game.endTalk();
     $('dialog-speaker').textContent = speaker;
     const tEl = $('dialog-text');
     clearInterval(this.typer);
