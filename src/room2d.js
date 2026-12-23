@@ -831,7 +831,7 @@ function drawNana(n = S.nana) {
     uy /= cell; // 베개 → 발치 방향 (화면)
     const L = cell * 3; // 침대 긴 쪽 3칸
     const k = s * 0.95; // 큰 그림 1px → 화면
-    const HEAD_Y = A51_HEAD_Y, HIP_Y = A51_HIP_Y; // 51 새 인형이면 173·650 (꺼짐이면 330·905) // 큰 그림 좌표: 얼굴 가운데 · 허리(상의 밑단 근처)
+    const HEAD_Y = A51_HEAD_Y, HIP_Y = A51_HIP_Y; // 51 새 인형이면 avatar51Flag.js 값(지금 197·700, 3팀 d180713) · 꺼짐이면 330·905 // 큰 그림 좌표: 얼굴 가운데 · 허리(상의 밑단 근처)
     // 머리를 침대 가운데에서 베개 쪽으로 L×0.3 (베개 위)
     const hx = sx - ux * L * 0.3, hy = sy - uy * L * 0.3 - TH() * 0.12;
     const px = hx + ux * (HIP_Y - HEAD_Y) * k, py = hy + uy * (HIP_Y - HEAD_Y) * k; // 허리 자리
