@@ -49,6 +49,12 @@ async function call(fn, body = {}) {
   }
 }
 
+const GD_BULK_CSS = `
+.gd-big .gd-lb{white-space:nowrap;letter-spacing:-.3px}
+.gd-big.gd-dim{opacity:.45;filter:saturate(.4)}
+.gd-coin{width:18px;height:18px;vertical-align:-3px;margin:0 2px 0 4px}
+@media (max-width:360px){.gd-big .gd-lb{font-size:13px;letter-spacing:-.6px}}
+`;
 export class GardenUI {
   constructor(game) {
     this.game = game;
@@ -65,7 +71,13 @@ export class GardenUI {
     el.innerHTML = `<div class="gd-head"><span class="gd-coins"></span><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-theme" title="정원 테마">🎨</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
       <div class="gd-sheet hidden"><button class="gd-shx" title="닫기">✕</button><div class="gd-sbody"></div></div>
-      <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="${gardenArt('btn-seed')}" alt="">씨앗</button><button class="gd-big gd-water"><img class="ic" src="${gardenArt('btn-water')}" alt="">물주기</button><button class="gd-big gd-all"><img class="ic" src="${gardenArt('btn-harvest')}" alt="">수확</button></div>`;
+      <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="${gardenArt('btn-seed')}" alt=""><span class="gd-lb">씨앗</span></button><button class="gd-big gd-water"><img class="ic" src="${gardenArt('btn-water')}" alt=""><span class="gd-lb">물주기</span></button><button class="gd-big gd-all"><img class="ic" src="${gardenArt('btn-harvest')}" alt=""><span class="gd-lb">수확</span></button></div>`;
+    if (!document.getElementById('gd-bulk-css')) {
+      const st = document.createElement('style');
+      st.id = 'gd-bulk-css';
+      st.textContent = GD_BULK_CSS;
+      document.head.appendChild(st);
+    }
     document.body.appendChild(el);
     this.el = el;
     this.g2d = new Garden2D(this);
@@ -73,7 +85,11 @@ export class GardenUI {
     q('.gd-x').onclick = () => this.close();
     q('.gd-help').onclick = () => this.help();
     q('.gd-theme').onclick = () => this.themeSheet();
-    q('.gd-all').onclick = () => this.act('garden_harvest_all', {}, (r) => this.afterHarvest(r));
+    q('.gd-all').onclick = () => {
+      if (this.busy) return;
+      if (!this.readyPlots().length) return this.game.toast('아직 다 핀 꽃이 없어요');
+      this.act('garden_harvest_all', {}, (r) => this.afterHarvest(r));
+    };
     q('.gd-sell').onclick = () => this.sellSheet();
     q('.gd-seed').onclick = () => this.seedBtn();
     q('.gd-water').onclick = () => this.waterBtn();
@@ -162,6 +178,7 @@ export class GardenUI {
   // 1초마다: 남은 시간 글자·3D 모양만 다시
   tick() {
     if (!this.st) return;
+    this.footCounts();
     this.el.querySelectorAll('[data-rem]').forEach((s) => {
       const r = this.remain(Number(s.dataset.rem));
       s.textContent = r > 0 ? fmt(r) : '다 폈다! 🌼';
@@ -184,7 +201,34 @@ export class GardenUI {
       : `💐 오늘 ${st.sell_left ?? R.sellCapPerDay}${st.sell_cap ? '/' + st.sell_cap : ''}💰 남음`;
     this.el.querySelector('.gd-coins').textContent = `💰 ${(this.game.state.coins || 0).toLocaleString()}`; // 방 카드 대신 (가든에선 숨김)
     this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · ${sellInfo}`;
+    this.footCounts();
     this.renderSheet(); // 화분 그림은 garden2d 가 매 프레임 그림
+  }
+
+  // 12/23 제작자: 한꺼번에 하는 버튼이 있는 줄 몰랐음 → 아래 버튼에 '모두 수확 7' · '모두 물주기 3' 개수 · 0개면 흐리게
+  readyPlots() {
+    return (this.st?.plots || []).filter((p) => p.crop && this.remain(p.plot) <= 0).map((p) => p.plot);
+  }
+  waterPlots() {
+    return (this.st?.plots || []).filter((p) => p.crop && !p.watered && this.remain(p.plot) > 0).map((p) => p.plot);
+  }
+  emptyPlots() {
+    const out = [];
+    for (let i = 0; i < (this.st?.slots || 0); i++) if (!this.plot(i)) out.push(i);
+    return out;
+  }
+  footCounts() {
+    const set = (sel, n, word) => {
+      const b = this.el.querySelector(sel);
+      if (!b) return;
+      const t = n ? `모두 ${word} ${n}` : word;
+      const lb = b.querySelector('.gd-lb');
+      if (lb.textContent !== t) lb.textContent = t;
+      b.classList.toggle('gd-dim', !n || !!this.planting);
+    };
+    set('.gd-all', this.readyPlots().length, '수확');
+    set('.gd-water', this.waterPlots().length, '물주기');
+    this.el.querySelector('.gd-seed')?.classList.toggle('gd-dim', !!this.planting);
   }
 
   // 💐 칸 단계별 납품 상한 (schema-38, 기획 26번 9장): 서버가 sell_cap 을 줄 때만(= 적용된 뒤) 늘어나는 양을 보여 줌
@@ -205,7 +249,9 @@ export class GardenUI {
   }
 
   select(i) {
+    if (this.planting) return;
     this.sel = this.sel === i ? -1 : i;
+    this.pick = null;
     this.selling = false;
     this.themeOpen = false;
     this.render();
@@ -226,16 +272,18 @@ export class GardenUI {
 
   // 💧 물주기 버튼: 고른 화분 · 없으면 물 안 준 자라는 화분 전부 (물은 공짜, 심을 때마다 칸당 1번)
   async waterBtn() {
-    const need = (this.st?.plots || []).filter((p) => p.crop && !p.watered && this.remain(p.plot) > 0).map((p) => p.plot);
-    if (this.sel >= 0 && need.includes(this.sel)) return this.doAction('water', {});
-    if (!need.length) return this.game.toast('💧 지금 물 줄 화분이 없어요');
+    if (this.busy) return;
+    const need = this.waterPlots();
+    if (!need.length) return this.game.toast('지금 물 줄 화분이 없어요');
+    this.busy = true;
     let n = 0;
     for (const i of need) {
       const r = await call('garden_water', { plot: i });
       if (!r.error) n++;
     }
+    this.busy = false;
     await this.refresh();
-    this.game.toast(n ? `💧 화분 ${n}개 촉촉! 남은 시간이 줄었어 ✨` : '💧 물을 못 줬어요 · 잠시 뒤 다시');
+    this.game.toast(n ? `화분 ${n}개에 물 줬어! 남은 시간이 줄었어` : '물을 못 줬어요 · 잠시 뒤 다시');
     this.tutorialStep();
   }
 
@@ -251,6 +299,25 @@ export class GardenUI {
     }
     this.showSheet(true);
     const p = this.plot(i);
+    if (!p && this.planting) {
+      const { done, n } = this.planting;
+      sh.innerHTML = `<div class="gd-title">빈 화분에 심는 중 ${done}/${n}</div><p class="gd-hint">다 심을 때까지 잠깐만 기다려 줘</p>`;
+      return;
+    }
+    if (!p && this.pick && GARDEN_CROPS[this.pick]) {
+      // 12/23 제작자: 씨앗 고른 뒤 [이 화분만] · [빈 화분 모두 n칸 · 코인 합계] (코인 모자라면 심을 수 있는 칸만큼)
+      const c = GARDEN_CROPS[this.pick], emp = this.emptyPlots(), coins = this.game.state.coins || 0;
+      const can = c.seed > 0 ? Math.min(emp.length, Math.floor(coins / c.seed)) : emp.length;
+      const coin = '<img class="gd-coin" src="/ui/ui-coin.png" alt="코인">';
+      const all = can >= 2
+        ? `<button class="big gd-act" data-do="plantall">빈 화분 모두 ${can}칸 · ${coin}${(can * c.seed).toLocaleString()}</button>${can < emp.length ? `<small>코인이 ${can}칸치만 있어요 (빈 화분 ${emp.length}칸)</small>` : ''}`
+        : `<button class="big gd-act" disabled>빈 화분 모두 · 코인이 모자라요</button>`;
+      sh.innerHTML = `<div class="gd-title">${cIc(this.pick)} ${c.name} 심기</div>
+        <div class="gd-row"><button class="soft gd-act" data-do="plant1">이 화분만 · ${coin}${c.seed.toLocaleString()}</button></div>
+        <div class="gd-row">${all}</div>
+        <div class="gd-row"><button class="soft gd-act gd-back" data-do="plantback">다른 씨앗 고르기</button></div>`;
+      return;
+    }
     if (!p) {
       // 심기: 열린 작물 + 잠긴 작물(수확 몇 번)
       const open = new Set(st.unlocked || []);
@@ -313,10 +380,57 @@ export class GardenUI {
     return r;
   }
 
+  // 빈 화분 모두 심기: 새 SQL 없이 garden_plant 를 한 칸씩 차례로 (물주기 버튼과 같은 방식) · 중간 실패 = 멈추고 몇 칸 심었는지
+  async plantAll(crop) {
+    const c = GARDEN_CROPS[crop];
+    if (!c || this.busy || this.planting) return;
+    const first = this.sel;
+    const emp = this.emptyPlots().sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
+    const coins = this.game.state.coins || 0;
+    const list = emp.slice(0, c.seed > 0 ? Math.floor(coins / c.seed) : emp.length);
+    if (!list.length) return this.game.toast('코인이 모자라요');
+    this.busy = true;
+    this.planting = { done: 0, n: list.length };
+    this.footCounts();
+    this.renderSheet();
+    let err = null;
+    for (const plot of list) {
+      const r = await call('garden_plant', { plot, crop });
+      if (r?.error) { err = r; break; }
+      this.planting.done++;
+      this.renderSheet();
+    }
+    const done = this.planting.done;
+    this.planting = null;
+    this.busy = false;
+    this.pick = null;
+    this.sel = -1;
+    await this.refresh();
+    if (done) this.game.claimFirst('first_plant');
+    if (!err) this.game.toast(`${c.name} ${done}칸 심었어! 나갔다 와도 알아서 커`);
+    else {
+      let why = ERR[err.error] || '잠시 뒤 다시 해 주세요';
+      if (err.error === 'coins') why = '코인이 모자라요';
+      this.game.toast(done ? `${done}칸 심고 멈췄어요 · ${why}` : why);
+    }
+    this.tutorialStep();
+  }
+
   doAction(what, d) {
     const i = this.sel;
     const g = this.game;
-    if (what === 'plant') return this.act('garden_plant', { plot: i, crop: d.crop }, () => {
+    if (what === 'plant' && this.tut !== 'plant' && this.emptyPlots().length >= 2) {
+      this.pick = d.crop;
+      return this.renderSheet();
+    }
+    if (what === 'plantback') {
+      this.pick = null;
+      return this.renderSheet();
+    }
+    if (what === 'plantall') return this.plantAll(this.pick);
+    if (what === 'plant1') d = { crop: this.pick };
+    if (what === 'plant' || what === 'plant1') return this.act('garden_plant', { plot: i, crop: d.crop }, () => {
+      this.pick = null;
       g.claimFirst('first_plant');
       g.toast(`🌱 ${GARDEN_CROPS[d.crop].name} 심었어! 나갔다 와도 알아서 큼 😴`);
     });
