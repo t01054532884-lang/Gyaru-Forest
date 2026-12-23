@@ -353,6 +353,7 @@ const game = {
     moveTarget = null;
     game.nailShop.open({
       base: state.makeup,
+      skin: game.outfit().skin, // 51 새 손(?a51=1)만 이 피부색으로 칠함 (3팀 f388a73 · 꺼짐이면 안 씀)
       unlocks: game.makeupUnlocks,
       coins: () => state.coins,
       onUnlock: (key) => game.unlockMakeup(key),
