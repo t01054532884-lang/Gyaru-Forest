@@ -117,9 +117,31 @@ function makeupCanvas(makeup, stages) {
   return c;
 }
 
+// ── 걷기 (2차 준비, 12/24) ─────────────────────────────
+// 다리 나눈 그림이 오기 전: 다리가 있는 레이어(몸 · 발톱 · 레그워머 · 신발)를 가랑이 아래에서 왼 · 오른 칸으로 잘라
+// 가랑이 줄은 붙인 채 발 쪽만 옮김 (위 끝 고정 · 아래로 갈수록 기울이고 늘이거나 줄임) → 이음매가 안 생겨 치마 · 속옷이 없어도 끊기지 않음
+// 옮기는 양 = 지금 인형 legOff 와 같음 (그림 왼쪽 다리 · 오른쪽 다리, [x, y] 큰 그림 px). 다리 칸: 앞 가랑이 812 · 가운데 512 (CONNECT-PLAN 5절)
+// 뒷모습 통 그림: 치마 밑단(870) 아래 880 에서 자름 — 치마는 안 움직이게. 다리 나눈 그림이 오면 WALK 값과 LEG_LAYERS 만 바꾸면 됨
+export const WALK = { front: { split: 812, mid: 512 }, back: { split: 880, mid: 512 } };
+const LEG_LAYERS = new Set(['body', 'toenail', 'legwarmer', 'legwarmer_pearl', 'shoes', 'shoes_buckle']);
+export const legOff51 = (frame) => (frame === 'walkL' ? [[-8, -20], [6, 10]] : frame === 'walkR' ? [[-6, 10], [8, -20]] : null);
+// t (art 크기 캔버스, 레이어 하나) → g 에: 가랑이 위는 그대로, 아래 왼 · 오른 칸은 발 쪽만 옮겨서
+function legWarp(g, t, a, { split, mid }, bottom, offs) {
+  const W = t.width, H = t.height, sy0 = split * a, mx = mid * a, hb = Math.max(1, (bottom - split) * a);
+  g.drawImage(t, 0, 0, W, sy0, 0, 0, W, sy0);
+  for (const [i, [ox, oy]] of offs.entries()) {
+    const x0 = i ? mx : 0, x1 = i ? W : mx;
+    const c = (ox * a) / hb, k = (hb + oy * a) / hb; // x' = x + c(y − split), y' = split + k(y − split)
+    g.save();
+    g.setTransform(1, 0, c, k, -c * sy0, sy0 - k * sy0);
+    g.drawImage(t, x0, sy0, x1 - x0, H - sy0, x0, sy0, x1 - x0, H - sy0);
+    g.restore();
+  }
+}
+
 // ── 그리기 ───────────────────────────────────────────
 // renderDoll 과 같은 틀: size big = 1024×1536 인형 틀, small = 발 (128, 240) 기준 1/6
-export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front', bare = false } = {}) {
+export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', bare = false } = {}) {
   const M = await meta();
   if (!LAYER_ORDER.length) LAYER_ORDER = M.order;
   const big = size === 'big', W = canvas.width, H = canvas.height;
@@ -134,9 +156,12 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   const dx = ox + s * BIG.foot[0] * (1 - K), dy = oy + s * (BIG.foot[1] - (GROUND - lift) * K);
   const art = mk(Math.ceil(1024 * a), Math.ceil(1536 * a)), g = art.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  const put = (im, [x, y, w, h]) => g.drawImage(im, x * a, y * a, w * a, h * a);
+  const put = (im, [x, y, w, h], to = g) => to.drawImage(im, x * a, y * a, w * a, h * a);
+  const offs = legOff51(frame);
+  // 걷는 장: 다리 레이어는 따로 그린 뒤 legWarp 로 (서 있는 장은 바로 g 에)
+  const legDraw = (fn, bottom, w = WALK.front) => { if (!offs) return fn(g); const t = mk(art.width, art.height); fn(t.getContext('2d')); legWarp(g, t, a, w, bottom, offs); t.width = t.height = 0; };
   if (back) {
-    const im = await img(M.back.file); if (im) put(im, M.back.box);
+    const im = await img(M.back.file); if (im) legDraw((to) => put(im, M.back.box, to), M.back.sole, WALK.back);
   } else {
     // 그림 미리 불러오기 (나란히)
     const jobs = P.list.map(([name, color]) => (color && M.layers[name].files.mask ? recolored(M, name, color) : M.layers[name].files.orig ? img(`${name}_orig.webp`) : Promise.resolve(null)));
@@ -157,8 +182,8 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     let faceClip = null;
     for (const [i, [name, color]] of P.list.entries()) {
       const r = res[i]; if (!r) continue;
-      if (r.cv) g.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a);
-      else put(r, M.layers[name].files.orig);
+      const draw = (to) => (r.cv ? to.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a) : put(r, M.layers[name].files.orig, to));
+      if (LEG_LAYERS.has(name)) legDraw(draw, GROUND - P.lift); else draw(g);
       if (name === 'face') { // 얼굴 위 · 눈 아래 화장 (볼 · 섀도 등) — 얼굴 칸 안에만
         faceClip = mk(art.width, art.height); const fg = faceClip.getContext('2d');
         if (r.cv) fg.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a); else fg.drawImage(r, ...M.layers.face.files.orig.map((v) => v * a));
