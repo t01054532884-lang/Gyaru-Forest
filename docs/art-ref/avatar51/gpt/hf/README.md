@@ -21,3 +21,42 @@
 - `H4-twosideup`: 양쪽을 조금씩 묶고 나머지는 내린 웨이브(2000×1333, 제작자). 수정 없이 사용.
 - `H5-wolfcut`: 층이 진 울프컷, 끝이 바깥으로 뻗침 (제작자, 수정 없이 사용)
 - `H6-bigcurl`: 아주 크고 긴 컬, 정수리 볼륨 (제작자, 수정 없이 사용)
+
+## 관리자팀이 만든 그림(12/24, 갸루 프롬프트)
+위가 첫 번째 옷, 아래가 두 번째 옷. 왼쪽 앞, 오른쪽 뒤.
+- `H7-lowside`: 낮은 옆 포니테일, 큰 컬
+- `H8-longwave`: 긴 웨이브
+- `H9-twintail`: 높은 양갈래, 굵은 나선 컬
+- `H10-roundbob`: 안으로 말린 둥근 단발
+- `H11-partyupdo`: 고리 올림머리
+- `C2-furjacket-bolero`: 퍼 재킷 · 퍼 볼레로
+- `C4-slip-blackmini`: 새틴 슬립 원피스 · 블랙 미니 원피스
+- `C6-loosesocks-furwarmer`: 루즈삭스 · 퍼 워머
+- `C7-hoodie-ribknit`: 후드 집업 · 골지 니트
+- `C8-corset-offshoulder`: 코르셋 · 오프숄더
+- `C9-leopardtee-sailor`: 호피 티 · 세일러
+- `C10-laceblouse-cardigan`: 레이스 블라우스 · 리본 가디건
+- `C11-cargo-flare`: 카고 스커트 · 로우라이즈 팬츠
+- `C12-tennis-ruffle`: 테니스 스커트 · 2단 프릴
+- `C13-tutu-furskirt`: 4단 프릴 · 퍼 스커트
+- `C14-plaid-stripe`: 체크 스커트 · 흰 줄 주름 스커트
+- `C15-puffdress-partydress`: 퍼프 원피스 · 파티 원피스
+- `C16-furboots-platformheel`: 퍼 부츠 · 통굽 힐
+- `C17-laceboots-loafer`: 레이스업 통굽 부츠 · 리본 로퍼
+- `C18a-clearheel`: 투명 끈 통굽 힐
+- `C18b-shearlingboots`: 양털 미니 부츠
+- `C19a-kneesocks`: 니삭스
+- `C19b-fishnet`: 망사 스타킹(무릎 자국 지움, 그물 사이 완전 투명)
+- `C20-puffer-ski`: 패딩 · 스키 재킷
+- `C21-offknit-furcoat`: 오프숄더 꽈배기 니트 · 퍼 코트
+- `C22a-silvertop`: 실버 글리터 크롭탑
+- `C22b-hotpinkcoat`: 핫핑크 블랙 퍼 코트
+- `C23-winterplaid-shorts`: 겨울 체크 스커트 · 브라운 쇼츠
+- `C24-knitdress-blacksanta`: 니트 원피스 · 블랙 산타 원피스
+- `C25-furcuffboots-winterboots`: 퍼 버클 부츠 · 호피 퍼 부츠
+- `C26-snowtights-leopardwarmer`: 눈꽃 타이츠 · 긴 호피 워머
+- `C27-leopardwarmer-reindeersocks`: 짧은 호피 워머 · 루돌프 양말
+- `C28-santatop-cape`: 산타 크롭탑 · 케이프
+- `C29-reindeerknit-browntop`: 루돌프 니트 · 브라운 크롭탑
+- `C30-santadress`: 산타 원피스
+- `C31-whiteboots-creamwarmer`: 흰 부츠 · 크림 워머
