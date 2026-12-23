@@ -99,6 +99,7 @@ export function marks(m) {
   const H = y1 - y0, cx = NW / 2, w = (y) => { const s = centreSeg(m, y, cx); return s ? s[1] - s[0] : 0; };
   let fy = y0, fw = 0; for (let y = y0; y < y0 + 0.4 * H; y++) { const v = w(y); if (v > fw) { fw = v; fy = y; } } // 얼굴 · 머리 가장 넓은 줄
   let ny = fy, nw = 1e9; for (let y = fy; y < y0 + 0.55 * H; y++) { const v = w(y); if (v > 0 && v < nw) { nw = v; ny = y; } } // 목 = 그 아래 몸통 칸이 가장 가는 줄
+  { let a0 = ny, a1 = ny; while (a0 > fy && w(a0 - 1) > 0 && w(a0 - 1) <= nw + 3) a0--; while (a1 < y0 + 0.55 * H && w(a1 + 1) > 0 && w(a1 + 1) <= nw + 3) a1++; ny = Math.round((a0 + a1) / 2); } // 거의 같은 폭(+3px)이 이어지는 목 구간의 가운데 — 1~2px 차로 가장 가는 줄이 튀지 않게
   const P = { top: y0, bottom: y1, neckY: ny, side: {} };
   const edgeX = (y, side) => { const sg = centreSeg(m, y, cx); return sg ? (side < 0 ? sg[0] : sg[1]) : NaN; };
   // 허리 · 치마 끝 · 다리 갈라짐 (몸통 칸)
