@@ -4,7 +4,7 @@
 const path = require('path'), fs = require('fs'); const L = require('./lib.cjs'); const sharp = L.sharp;
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'doll'), W = 1024, H = 1536, N = W * H;
 const C = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')), R = C.regions, B = C.body;
-const CLS = ['none', 'hair', 'skin', 'tee', 'skirt', 'legwarmer', 'shoes', 'eye', 'lips', 'nose', 'silver', 'brow'];
+const CLS = ['none', 'hair', 'skin', 'tee', 'skirt', 'legwarmer', 'shoes', 'eye', 'lips', 'nose', 'silver', 'brow', 'pearl'];
 const K = Object.fromEntries(CLS.map((c, i) => [c, i]));
 // 닫힌 Catmull-Rom 곡선 (점을 지나는 부드러운 선)
 function spline(P, n = 12) { const o = [], m = P.length; for (let i = 0; i < m; i++) { const p0 = P[(i - 1 + m) % m], p1 = P[i], p2 = P[(i + 1) % m], p3 = P[(i + 2) % m];
@@ -49,15 +49,20 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
     for (let h0 = 0; h0 < q3.length; h0++) { const j = q3[h0], x = j % W; for (const k of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) if (k >= 0 && k < N && dc[k] > dc[j] + 1 && dc[j] < 16 && !(cloth(k) && hid[k])) { dc[k] = dc[j] + 1; q3.push(k); } }
     for (let j = 0; j < N; j++) { if (!vis[j] || dc[j] >= 16 || lineA(j) > 0) continue; let nb = false; for (let d = -5; d <= 5 && !nb; d++) for (let e = -5; e <= 5; e++) { const k = j + d * W + e; if (k >= 0 && k < N && p[k * 4 + 3] < 8) { nb = true; break; } } if (nb) continue; const w = 1 - dc[j] / 16; for (let c = 0; c < 3; c++) body[j * 4 + c] = Math.round(SK[c] * w + body[j * 4 + c] * (1 - w)); } }
   // 레이어 쓰기 도우미: sel(j) → 그 점의 알파 비율(0~1)
+  // 레이어 쓰기: <이름>_orig.png = 원본 점 그대로(기본 색일 때 이것만 씀, 선 포함)
+  //            <이름>_mask.png = 톤(회색, 바탕색 base = 200, 그늘 ↓ · 밝은 곳 ↑) — 다른 색을 고를 때 3단계 색(그늘 · 중간 · 밝음)으로 바꿈
+  //            <이름>_gloss.png = 윤기(흰색 + 알파) — 다른 색일 때 따로 얹음 · <이름>_fixed.png = 선(원본 색)
   async function layer(name, sel, src = p, base = null, extra = null) {
-    const m = Buffer.alloc(N * 4), f = Buffer.alloc(N * 4); let nm = 0, nf = 0; const bl = base ? L.lum(...base) : null;
+    const o = Buffer.alloc(N * 4), m = Buffer.alloc(N * 4), g = Buffer.alloc(N * 4), f = Buffer.alloc(N * 4); let no = 0, nm = 0, ng = 0, nf = 0; const bl = base ? L.lum(...base) : null;
     for (let j = 0; j < N; j++) { const s = sel(j); if (!s) continue; const a0 = src[j * 4 + 3] * s; if (a0 < 1) continue; const la = lineA2(src, j);
-      if (base) { const g = Math.max(0, Math.min(255, Math.round(L.lum(src[j * 4], src[j * 4 + 1], src[j * 4 + 2]) / bl * 255))); const am = la >= 0.999 ? 0 : a0 * (1 - la) / (1 - (a0 / 255) * la); if (am >= 1) { m[j * 4] = m[j * 4 + 1] = m[j * 4 + 2] = g; m[j * 4 + 3] = Math.round(am); nm++; }
-        const af = a0 * la; if (af >= 1) { for (let c = 0; c < 3; c++) f[j * 4 + c] = src[j * 4 + c]; f[j * 4 + 3] = Math.round(af); nf++; } }
-      else { for (let c = 0; c < 3; c++) f[j * 4 + c] = src[j * 4 + c]; f[j * 4 + 3] = Math.round(a0); nf++; } }
+      for (let c = 0; c < 3; c++) o[j * 4 + c] = src[j * 4 + c]; o[j * 4 + 3] = Math.round(a0); no++;
+      if (base) { const r = L.lum(src[j * 4], src[j * 4 + 1], src[j * 4 + 2]) / bl; const t = Math.max(0, Math.min(255, Math.round(r * 200))); const am = la >= 0.999 ? 0 : a0 * (1 - la) / (1 - (a0 / 255) * la);
+        if (am >= 1) { m[j * 4] = m[j * 4 + 1] = m[j * 4 + 2] = t; m[j * 4 + 3] = Math.round(am); nm++; const ga = Math.min(1, (r - 1.12) / 0.45); if (ga > 0.03) { g[j * 4] = g[j * 4 + 1] = g[j * 4 + 2] = 255; g[j * 4 + 3] = Math.round(ga * am); ng++; } }
+        const af = a0 * la; if (af >= 1) { for (let c = 0; c < 3; c++) f[j * 4 + c] = src[j * 4 + c]; f[j * 4 + 3] = Math.round(af); nf++; } } }
     if (extra) for (let j = 0; j < N; j++) if (extra[j * 4 + 3] && !f[j * 4 + 3]) { for (let c = 0; c < 4; c++) f[j * 4 + c] = extra[j * 4 + c]; nf++; }
-    if (nm) await L.save(path.join(OUT, name + '_mask.png'), m, W, H); if (nf) await L.save(path.join(OUT, name + '_fixed.png'), f, W, H);
-    return { name, mask: nm, fixed: nf, base: base ? '#' + base.map((v) => v.toString(16).padStart(2, '0')).join('') : null };
+    if (no) await L.save(path.join(OUT, name + '_orig.png'), o, W, H);
+    if (base) { if (nm) await L.save(path.join(OUT, name + '_mask.png'), m, W, H); if (ng) await L.save(path.join(OUT, name + '_gloss.png'), g, W, H); if (nf) await L.save(path.join(OUT, name + '_fixed.png'), f, W, H); }
+    return { name, orig: no, mask: nm, gloss: ng, fixed: nf, base: base ? '#' + base.map((v) => v.toString(16).padStart(2, '0')).join('') : null };
   }
   function lineA2(src, j) { const v = Math.max(src[j * 4], src[j * 4 + 1], src[j * 4 + 2]); return v <= 72 ? 1 : v >= 128 ? 0 : (128 - v) / 56; }
   const baseOf = (k, extra = () => true) => { const a = [[], [], []]; for (let j = 0; j < N; j++) if (cls[j] === k && p[j * 4 + 3] > 250 && lineA(j) === 0 && extra(j)) for (let c = 0; c < 3; c++) a[c].push(p[j * 4 + c]); return a.map(med); };
@@ -67,7 +72,8 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
   const nails = L.polyMask(W, H, R.nailZones || []);
   const isNail = (j) => nails[j] && hs[j * 3 + 1] < 0.3 && hs[j * 3 + 2] > 150;
   const eyeWhite = (j) => cls[j] === K.eye && hs[j * 3 + 1] < 0.18 && hs[j * 3 + 2] > 175;
-  const eyeIris = (j) => cls[j] === K.eye && !eyeWhite(j) && hs[j * 3 + 1] > 0.12 && hs[j * 3 + 2] > 60 && hs[j * 3 + 2] < 215 && (hs[j * 3] >= 270 || hs[j * 3] <= 25);
+  const inIris = (j) => (R.irises || []).some(([cx, cy, r]) => ((j % W) - cx) ** 2 + (((j / W) | 0) - cy) ** 2 <= r * r);
+  const eyeIris = (j) => cls[j] === K.eye && !eyeWhite(j) && inIris(j) && hs[j * 3 + 1] > 0.12 && hs[j * 3 + 2] > 60 && hs[j * 3 + 2] < 215 && (hs[j * 3] >= 270 || hs[j * 3] <= 25);
   const skinBase = baseHi(K.skin);
   // 맨몸에서 지운 옷 경계선 · 옷 그림자 → 그 옷 레이어의 fixed 에 반투명 어둠으로 (어떤 피부색 위에서도 원본처럼 보이게)
   const near = new Uint8Array(N), dn = new Float32Array(N).fill(99), q4 = [];
@@ -77,12 +83,21 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
   for (let j = 0; j < N; j++) { if (!vis[j] || !near[j]) continue; if (cut[j]) { const k = near[j]; shade[k] = shade[k] || Buffer.alloc(N * 4); for (let c = 0; c < 4; c++) shade[k][j * 4 + c] = p[j * 4 + c]; nshade++; continue; } if (body[j * 4] === p[j * 4] && body[j * 4 + 1] === p[j * 4 + 1] && body[j * 4 + 2] === p[j * 4 + 2]) continue;
     const lb = L.lum(body[j * 4], body[j * 4 + 1], body[j * 4 + 2]), lp = L.lum(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]); const a = Math.max(0, Math.min(1, (lb - lp) / Math.max(1, lb - lnL))); if (a < 0.02) continue;
     const k = near[j]; shade[k] = shade[k] || Buffer.alloc(N * 4); for (let c = 0; c < 3; c++) shade[k][j * 4 + c] = LN[c]; shade[k][j * 4 + 3] = Math.round(a * p[j * 4 + 3]); nshade++; }
+  // 볼터치: 볼 칸에서 원본 = 볼터치 없는 피부 × (1 − a) + 볼터치색 × a 로 나눔 (다시 쌓으면 원본과 같음)
+  const cheeks = L.polyMask(W, H, R.cheeks || []), faceSrc = Buffer.from(p), blush = Buffer.alloc(N * 4); let nb = 0, BC = [0, 0, 0];
+  { const [sh, ss] = L.hsv(...skinBase); const hsv2 = (h, s, v) => { const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m0 = v - c; const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return [r + m0, g + m0, b + m0]; };
+    const cand = []; for (let j = 0; j < N; j++) if (cheeks[j] && face[j] && lineA(j) === 0) cand.push([hs[j * 3 + 1] - ss + (sh - hs[j * 3] > 0 ? (sh - hs[j * 3]) / 60 : 0), j]);
+    cand.sort((x, y) => y[0] - x[0]); const top = cand.slice(0, Math.max(1, Math.floor(cand.length * 0.05))); BC = [0, 1, 2].map((c) => med(top.map(([, j]) => p[j * 4 + c])));
+    for (const [, j] of cand) { const D = hsv2(sh, ss, hs[j * 3 + 2]); let num = 0, den = 0; for (let c = 0; c < 3; c++) { num += (p[j * 4 + c] - D[c]) * (BC[c] - D[c]); den += (BC[c] - D[c]) ** 2; } let a = den > 1 ? num / den : 0; a = Math.max(0, Math.min(0.9, a)); if (a < 0.04) continue;
+      for (let c = 0; c < 3; c++) { faceSrc[j * 4 + c] = Math.max(0, Math.min(255, Math.round((p[j * 4 + c] - BC[c] * a) / (1 - a)))); blush[j * 4 + c] = BC[c]; } blush[j * 4 + 3] = Math.round(a * p[j * 4 + 3]); nb++; } }
   const rep = [];
   rep.push(await layer('hair_back', (j) => cls[j] === K.hair && !front[j] ? 1 : 0, p, baseHi(K.hair)));
   rep.push(await layer('hair_front', (j) => cls[j] === K.hair && front[j] ? 1 : 0, p, baseHi(K.hair)));
   rep.push(await layer('body', (j) => (body[j * 4 + 3] && !isNail(j)) ? 1 : 0, body, skinBase));
   rep.push(await layer('nails', (j) => isNail(j) && vis[j] ? 1 : 0, p, [250, 240, 245]));
-  rep.push(await layer('face', (j) => face[j] ? 1 : 0, p, skinBase));
+  rep.push(await layer('face', (j) => face[j] ? 1 : 0, faceSrc, skinBase));
+  if (nb) { await L.save(path.join(OUT, 'blush_orig.png'), blush, W, H); rep.push({ name: 'blush', orig: nb, base: '#' + BC.map((v) => v.toString(16).padStart(2, '0')).join(''), note: '볼터치 — 원본 색 그대로, 끄고 켜기' }); }
+  rep.push(await layer('brows', (j) => cls[j] === K.brow ? 1 : 0, p, baseHi(K.brow)));
   rep.push(await layer('lips', (j) => cls[j] === K.lips ? 1 : 0, p, baseHi(K.lips)));
   rep.push(await layer('eyes_white', (j) => eyeWhite(j) ? 1 : 0, p, [255, 255, 255]));
   rep.push(await layer('eyes_iris', (j) => eyeIris(j) ? 1 : 0, p, baseHi(K.eye, eyeIris)));
@@ -90,11 +105,12 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
   rep.push(await layer('tee', (j) => cls[j] === K.tee ? 1 : 0, p, baseHi(K.tee), shade[K.tee]));
   rep.push(await layer('skirt', (j) => cls[j] === K.skirt ? 1 : 0, p, baseHi(K.skirt), shade[K.skirt]));
   rep.push(await layer('legwarmer', (j) => cls[j] === K.legwarmer ? 1 : 0, p, baseHi(K.legwarmer), shade[K.legwarmer]));
+  rep.push(await layer('legwarmer_pearl', (j) => cls[j] === K.pearl ? 1 : 0));
   rep.push(await layer('shoes', (j) => cls[j] === K.shoes ? 1 : 0, p, baseHi(K.shoes), shade[K.shoes]));
   rep.push(await layer('shoes_buckle', (j) => cls[j] === K.silver ? 1 : 0));
-  // 맨몸 확인용 (가린 것 없이)
   await L.save(path.join(ROOT, 'work/body.png'), body, W, H);
-  const order = ['hair_back', 'body', 'nails', 'face', 'lips', 'eyes_white', 'eyes_iris', 'eyes_line', 'shoes', 'shoes_buckle', 'legwarmer', 'skirt', 'tee', 'hair_front'];
-  fs.writeFileSync(path.join(OUT, 'layers.json'), JSON.stringify({ frame: { w: W, h: H, top: 90, sole: 1480, cx: 512 }, order, layers: rep, skinBase: SK, line: LN, note: 'mask = 회색(흰색=바탕색 base). 게임은 고른 색 × 회색 후 fixed 를 위에 얹음' }, null, 1));
+  const order = ['hair_back', 'body', 'nails', 'face', 'blush', 'brows', 'lips', 'eyes_white', 'eyes_iris', 'eyes_line', 'shoes', 'shoes_buckle', 'legwarmer', 'legwarmer_pearl', 'skirt', 'tee', 'hair_front'];
+  fs.writeFileSync(path.join(OUT, 'layers.json'), JSON.stringify({ frame: { w: W, h: H, src: 'gpt/01-a.webp' }, order, layers: rep, skinBase: SK, line: LN,
+    how: { default: '고른 색 = base 이면 <이름>_orig 만 그림 (원본 그대로)', recolor: '다른 색이면 mask 톤 t = 회색/200 → 그늘(t 0.35 이하: 깊은 그늘 S×(0.55+0.45·t/0.35)) · 중간(0.35~1: S→C) · 밝음(1 이상: C→H) 3단계 색, 그 위 gloss(흰색, 색 25% 섞음), 그 위 fixed(선)', shadow: 'S = C×0.45 에 붉은 어둠 [110,30,55] 을 30% 섞음 (회색 그늘 금지)', highlight: 'H = C 를 흰색 쪽으로 45%', fixedOnly: 'eyes_line · shoes_buckle · legwarmer_pearl · blush 는 색 안 바뀜' } }, null, 1));
   console.log(JSON.stringify({ SK, LN, erased, nshade, rep }, null, 0));
 })();

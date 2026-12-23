@@ -11,8 +11,9 @@ const bg = async (f, color = '#f3eef2') => { const m = await sharp(f).metadata()
 const fit = (buf, h) => sharp(buf).resize({ height: h }).png().toBuffer();
 const crop = async (buf, [x, y, w, h], H) => sharp(await sharp(buf).extract({ left: x, top: y, width: w, height: h }).png().toBuffer()).resize({ height: H, kernel: 'nearest' }).png().toBuffer();
 (async () => {
-  const orig = await bg(path.join(WK, 'frame.png')), ours = await bg(path.join(WK, 'compose.png')), nude = await bg(path.join(WK, 'nude.png'));
-  const vari = fs.existsSync(path.join(WK, 'var.png')) ? await bg(path.join(WK, 'var.png')) : nude;
+  const orig = await bg(path.join(WK, 'clean.png')), ours = await bg(path.join(WK, 'compose.png')), nude = await bg(path.join(WK, 'nude.png'));
+  const lmap = await bg(path.join(WK, 'map.png'), '#3a3a3a');
+  const { compose } = require('./compose.cjs');
   const diff = await bg(path.join(WK, 'diff.png'), '#ffffff');
   // 반투명 겹침: 원본 위에 다시 쌓은 것 50%
   const cr = await sharp(path.join(WK, 'compose.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (let j = 3; j < cr.data.length; j += 4) cr.data[j] = cr.data[j] >> 1;
@@ -20,7 +21,7 @@ const crop = async (buf, [x, y, w, h], H) => sharp(await sharp(buf).extract({ le
   const PH = 840, PW = Math.round(PH * 1024 / 1536);
   const parts = [];
   let y = 20; parts.push({ input: txt('갸루 빌리지 51 · 번헤어 기본 캐릭터 정면 1단계 — 확정 원본 gpt/01-a.webp 를 그대로 레이어로 나눔 (크레딧 0)', 34, '#c0186a', 2400), left: 30, top: y }); y += 60;
-  const row1 = [['원본 01-a', orig], ['레이어 다시 쌓은 것', ours], ['반투명 겹침 (원본 + 우리 50%)', ov], ['차이 지도 (회색 같음 · 주황 색 24↑ · 빨강/파랑 윤곽)', diff], ['옷 뺀 몸 (가려진 살은 비워 둠)', nude], ['색 바꿔 보기 (회색 mask)', vari]];
+  const row1 = [['원본 01-a', orig], ['기본 색 다시 쌓은 것 (원본 점 그대로)', ours], ['레이어 지도 (레이어마다 단색)', lmap], ['반투명 겹침 (원본 + 우리 50%)', ov], ['차이 지도 (회색 같음 · 주황 색 24↑)', diff], ['옷 뺀 몸 (가려진 살은 비워 둠)', nude]];
   let x = 30; for (const [t, b] of row1) { parts.push({ input: txt(t, 20, '#3a1830', PW + 40), left: x, top: y }); parts.push({ input: await fit(b, PH), left: x, top: y + 34 }); x += PW + 14; }
   y += PH + 50;
   // 확대: 원본 | 우리
@@ -29,6 +30,13 @@ const crop = async (buf, [x, y, w, h], H) => sharp(await sharp(buf).extract({ le
   for (const [t, r] of Z) { const a = await crop(orig, r, ZH), b = await crop(ours, r, ZH); const w = Math.round(r[2] * ZH / r[3]); if (x + 2 * w + 20 > 30 + 6 * (PW + 14)) { x = 30; y += ZH + 50; }
     parts.push({ input: txt(t + ' (왼 원본 · 오른 우리)', 18, '#3a1830', 2 * w + 10), left: x, top: y }); parts.push({ input: a, left: x, top: y + 28 }); parts.push({ input: b, left: x + w + 6, top: y + 28 }); x += 2 * w + 30; }
   y += ZH + 50;
+  // 색 바꾸기: 머리 4 · 피부 4 · 티 3 (얼굴 확대 같이)
+  const V = [['머리 금발', { hair_back: '#e8c27a', hair_front: '#e8c27a' }], ['머리 핑크', { hair_back: '#ff6fae', hair_front: '#ff6fae' }], ['머리 블랙', { hair_back: '#2b2328', hair_front: '#2b2328' }], ['머리 애쉬', { hair_back: '#a9a6ad', hair_front: '#a9a6ad' }],
+    ['피부 1', { body: '#ffe6d8', face: '#ffe6d8' }], ['피부 2', { body: '#f6c7a8', face: '#f6c7a8' }], ['피부 4', { body: '#c98b5e', face: '#c98b5e' }], ['피부 5', { body: '#8a5533', face: '#8a5533' }],
+    ['티 블랙', { tee: '#202020' }], ['티 핫핑크', { tee: '#ff6fae' }], ['티 하늘', { tee: '#8fb8e8' }]];
+  const VH = 420, VW = Math.round(VH * 1024 / 1536); x = 30; parts.push({ input: txt('색 바꾸기 (다른 색일 때만 mask: 그늘 · 중간 · 밝음 3단계 + 윤기 따로) — 위 전신, 아래 얼굴 확대', 22, '#3a1830', 2000), left: 30, top: y }); y += 36;
+  for (const [t, col] of V) { const f = path.join(WK, 'v-' + t.replace(/ /g, '') + '.png'); await compose(f, col); const b = await bg(f); parts.push({ input: txt(t, 18, '#3a1830', VW), left: x, top: y }); parts.push({ input: await fit(b, VH), left: x, top: y + 26 }); parts.push({ input: await crop(b, [370, 220, 290, 250], Math.round(VW * 250 / 290)), left: x, top: y + 26 + VH + 6 }); x += VW + 10; }
+  y += 26 + VH + 6 + Math.round(VW * 250 / 290) + 40;
   // 게임 크기
   const gs = []; for (const h of [110, 360]) for (const b of [ours, nude]) gs.push([h, await fit(b, h)]);
   parts.push({ input: txt('게임 크기 110px · 360px (옷 · 맨몸)', 22, '#3a1830', 700), left: 30, top: y }); x = 30; for (const [h, b] of gs) { const m = await sharp(b).metadata(); parts.push({ input: b, left: x, top: y + 36 + (360 - h) }); x += m.width + 16; }

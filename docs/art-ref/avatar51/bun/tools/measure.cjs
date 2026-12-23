@@ -12,7 +12,7 @@ function lineWidths(p, m) { const o = {}; for (const [k, [y0, y1]] of Object.ent
     for (let y = y0; y < y1; y++) { let r = 0; for (let x = 0; x < W; x++) { const j = y * W + x; const dark = m[j] && Math.max(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) < 95 && p[j * 4 + 3] > 128; if (dark) r++; else { if (r >= 2 && r <= 14) runs.push(r); r = 0; } } }
     runs.sort((a, b) => a - b); o[k] = runs.length ? runs[runs.length >> 1] : 0; } return o; }
 (async () => {
-  const a = await sharp(process.argv[2] || path.join(ROOT, 'work/frame.png')).ensureAlpha().raw().toBuffer();
+  const a = await sharp(process.argv[2] || path.join(ROOT, 'work/clean.png')).ensureAlpha().raw().toBuffer();
   const b = await sharp(process.argv[3] || path.join(ROOT, 'work/compose.png')).ensureAlpha().raw().toBuffer();
   const ma = new Uint8Array(N), mb = new Uint8Array(N); for (let j = 0; j < N; j++) { ma[j] = a[j * 4 + 3] >= 128 ? 1 : 0; mb[j] = b[j * 4 + 3] >= 128 ? 1 : 0; }
   let I = 0, U = 0; for (let j = 0; j < N; j++) { if (ma[j] && mb[j]) I++; if (ma[j] || mb[j]) U++; }
