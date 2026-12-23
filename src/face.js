@@ -1422,12 +1422,12 @@ export function drawHand(canvas, nail, box = null) {
 // 손톱 한 개 그림 (마스크 모양·길이 + 색 + 아트 + 광택 + 테두리) — 손 미리보기와 인형 손(paperdoll)이 같이 씀. 먼저 await nailArtReady()
 // → { one: 캔버스(테두리 여백 o 포함), W, H: 손톱 본체 크기, o } 또는 null. 손톱 끝 = 위, 뿌리 = 아래 가운데
 const PIECE = new Map();
-export function nailPiece(nail) {
+export function nailPiece(nail, plain = false) { // plain = 광택 없이 (51 손: nail51.js 가 젤 광택을 따로 그림)
   if (typeof document === 'undefined') return null;
   const n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
   const mask = n.shape !== 'none' && artImg(nailMaskKey(NAIL_LEN[n.len] ? n.len : 'mid', n.shape));
   if (!mask) return null;
-  const pkey = JSON.stringify([n.shape, n.len, n.color, n.art, n.artc]);
+  const pkey = JSON.stringify([n.shape, n.len, n.color, n.art, n.artc, plain ? 1 : 0]);
   if (PIECE.has(pkey)) return PIECE.get(pkey);
   const art = n.art && n.art !== 'noart' ? artImg(nailArtKey(n.art)) : null;
   // 손톱 하나 그림 (한 번 만들어 5개에 씀): 마스크에 바탕색 → 양옆 그늘 → 아트 → 광택 → 테두리
@@ -1469,7 +1469,7 @@ export function nailPiece(nail) {
   gl.addColorStop(0.3, 'rgba(255,255,255,0.45)');
   gl.addColorStop(0.42, 'rgba(255,255,255,0)');
   g.fillStyle = gl;
-  g.fillRect(0, H * 0.1, W, H * 0.62);
+  if (!plain) g.fillRect(0, H * 0.1, W, H * 0.62);
   // 테두리: 실루엣을 진한 색으로 8방향 살짝 밀어 뒤에 깔고 그 위에 손톱
   const o = Math.round(S * 1.6), one = document.createElement('canvas');
   one.width = W + o * 2;

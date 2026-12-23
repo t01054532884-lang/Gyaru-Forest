@@ -50,11 +50,11 @@ export const HAIR_STYLES = {
 
 // 얼굴형 (처음 만들 때 고르고, 이후엔 뷰티클리닉에서만 변경)
 export const FACE_SHAPES = {
-  round: { name: '동글', sx: 1, sy: 1, chin: 0, jaw: 0 },
-  oval: { name: '계란형', sx: 0.95, sy: 1.07, chin: 0.22, jaw: 0 },
-  vline: { name: 'V라인', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0 },
-  square: { name: '각진', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55 },
-  long: { name: '긴 얼굴', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0 },
+  round: { name: '베이비', sx: 1, sy: 1, chin: 0, jaw: 0 },
+  oval: { name: '내추럴', sx: 0.95, sy: 1.07, chin: 0.22, jaw: 0 },
+  vline: { name: '하트', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0 },
+  square: { name: '시크', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55 },
+  long: { name: '모델', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0 },
 };
 
 // 👁️👃👄 얼굴 파츠 (기획 23 추가 2, 제작자 12/12) — 얼굴형처럼 처음 만들 때 고르고, 이후엔 뷰티클리닉에서
