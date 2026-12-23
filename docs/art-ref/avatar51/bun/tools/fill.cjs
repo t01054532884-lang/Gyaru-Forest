@@ -53,8 +53,8 @@ const ss = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t);
   // 4) 맨머리 두상 = 머리 뒤판 후보 (게임 순서에는 안 넣음, 얼굴 윤곽은 01-a 그대로)
   const hd = Buffer.alloc(N * 4); for (let j = 0; j < (top + 12) * W; j++) { if (q[j * 4 + 3] < 1) continue; for (let c = 0; c < 4; c++) hd[j * 4 + c] = q[j * 4 + c]; const y = (j / W) | 0; if (y > top) hd[j * 4 + 3] = Math.round(q[j * 4 + 3] * (1 - (y - top) / 12)); }
   await L.save(path.join(ROOT, 'doll/head_bald_candidate_orig.png'), hd, W, H);
-  let bot = 0; for (let j = 0; j < N; j++) if (q[j * 4 + 3] >= 128) bot = Math.max(bot, (j / W) | 0);
+  let bot = 0, pb = 0; for (let j = 0; j < N; j++) { if (q[j * 4 + 3] >= 128) bot = Math.max(bot, (j / W) | 0); if (p[j * 4 + 3] >= 128) pb = Math.max(pb, (j / W) | 0); }
   const cnt = [0, 0, 0, 0]; for (let j = 0; j < N; j++) if (out[j * 4 + 3] >= 8) cnt[kind[j]]++;
-  const info = { src: B.src, skinRatio: rs.map((v) => +v.toFixed(3)), lineRatio: rl.map((v) => +v.toFixed(3)), offsetLeft: [y0, Math.round(off['-1'][y0]), Math.round(off['-1'][(y0 + y1) >> 1]), Math.round(off['-1'][y1])], offsetRight: [y0, Math.round(off['1'][y0]), Math.round(off['1'][(y0 + y1) >> 1]), Math.round(off['1'][y1])], skin: cnt[1], innerwear: cnt[2], toenail: cnt[3], bareSole: bot, shoeSole: 1496, floatPx: 1496 - bot };
+  const info = { src: B.src, skinRatio: rs.map((v) => +v.toFixed(3)), lineRatio: rl.map((v) => +v.toFixed(3)), offsetLeft: [y0, Math.round(off['-1'][y0]), Math.round(off['-1'][(y0 + y1) >> 1]), Math.round(off['-1'][y1])], offsetRight: [y0, Math.round(off['1'][y0]), Math.round(off['1'][(y0 + y1) >> 1]), Math.round(off['1'][y1])], skin: cnt[1], innerwear: cnt[2], toenail: cnt[3], bareSole: bot, shoeSole: pb, floatPx: pb - bot };
   fs.writeFileSync(path.join(ROOT, 'work/fill.json'), JSON.stringify(info, null, 1)); console.log(JSON.stringify(info));
 })();
