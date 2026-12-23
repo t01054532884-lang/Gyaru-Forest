@@ -3,6 +3,10 @@
 // 확인: node server/tools/check-ruby-sets.mjs (몫 합 = 세트 값 · 서버 SQL 과 같음)
 // 📱 옷 루비는 47번대로 1.0.4부터 → CLOTH_RUBY_READY = false 동안 화면에 안 보임 (개발 서버 ?rubybuy=1 로 미리 보기)
 export const CLOTH_RUBY_READY = false;
+// 👀 루비 옷이 보이는지 (iOS = RUBY_SHOWN false → 늘 안 보임) · 개발 서버 ?rubybuy=1 로 미리 보기 — 꾸미기샵·갸루 상점 같이 씀
+import { RUBY_SHOWN } from './platform.js';
+const DEV_RUBY = import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('rubybuy');
+export const clothRubyShown = () => RUBY_SHOWN && (CLOTH_RUBY_READY || DEV_RUBY);
 export const RUBY_SETS = {
   winter_fur: {
     name: '겨울 퍼 럭스 세트', icon: '/icons/set-winter_fur.webp', ruby: 30, gx: true, // gx = 갸루 윈터 줄(12/20~2/28)에만

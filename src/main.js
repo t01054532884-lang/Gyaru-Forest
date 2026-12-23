@@ -64,6 +64,7 @@ import { CROPS, GRILL_SEC, BURN_SEC, FRUITS, EGGS, ENERGY, FOOD, BURNT_ENERGY, R
 import { initCurrencyIcons } from './currency.js';
 import { findWalkPath, pushOutBox } from './walkGrid.js'; // 🚶 마을 8방향 A* · 건물 네모 충돌 // 💰💎 재화 그림 (public/ui/ui-coin.png · ui-ruby.png 넣으면 자동으로 바뀜)
 import { SHOT } from './shotFlag.js'; // 📸 스크린샷 장면 (test·admin ?shot=)
+import { setRuby } from './ruby.js'; // 💎 루비 옷·세트 사면 서버가 돌려준 루비 숫자로 HUD 맞춤
 
 const GAME_MIN_PER_SEC = 2; // 실제 1초 = 게임 2분 → 하루(06:00~02:00) 약 10분
 const DAY_START = 6 * 60;
@@ -401,11 +402,20 @@ const game = {
         game.changed();
         return { ok: true };
       },
-      // 🎁 루비 세트 (기획 49 7-3 · schema-67 ruby_shop_buy set:) — 서버만 (이 기기에서 흉내 안 냄) · 결과 items 를 가방에
+      // 🎁 루비 세트 (기획 49 7-3 · schema-67 ruby_shop_buy set:) + 💎 루비 옷 한 벌 (cloth:<id>, schema-64) — 서버만 (이 기기에서 흉내 안 냄) · 결과 items / item 을 가방에
+      ruby: () => game.ruby, // 가진 루비 (모르면 undefined → 버튼은 서버가 판단)
       rubyBuy: async (sku) => {
         const r = await ecoPay(game, 'ruby_shop_buy', { sku }, () => ({ error: 'need_online' }));
-        if (r.error) return notDeployed(r) ? { error: 'ruby_not_ready', msg: '💎 루비 결제는 곧 열려요' } : r.error === 'owned' ? { ...r, msg: '이미 다 가진 세트예요 ✅' } : r.error === 'need_online' ? { ...r, msg: '💎 루비 구매는 서버에 연결되면 할 수 있어요' } : r;
+        if (r.error) {
+          if (notDeployed(r) || r.error === 'not_for_sale') return { error: 'ruby_not_ready', msg: '루비 결제는 곧 열려요' };
+          if (r.error === 'owned') return { ...r, msg: sku.startsWith('set:') ? '이미 다 가진 세트예요' : '이미 가방에 있어요' };
+          if (r.error === 'no_ruby') { if (typeof r.ruby === 'number') setRuby(game, r.ruby); return { ...r, msg: `루비가 모자라요 (지금 ${(r.ruby || 0).toLocaleString()} / ${r.price || ''})` }; }
+          if (r.error === 'need_online') return { ...r, msg: '루비 구매는 서버에 연결되면 할 수 있어요' };
+          return r;
+        }
+        if (typeof r.ruby === 'number') setRuby(game, r.ruby);
         for (const it of r.items || []) game.addServerItem(it);
+        if (r.item?.id) game.addServerItem(r.item);
         fx('harvest', player.position.clone().setY(1.2));
         game.changed();
         return r;

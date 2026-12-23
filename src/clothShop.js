@@ -10,17 +10,20 @@ import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
 import { isGyaruXmas, gyaruRow } from './gyaruXmas.js';
 import { renderDoll } from './paperdoll.js';
-import { RUBY_SETS, CLOTH_RUBY_READY, setQuote } from './rubySets.js';
-import { RUBY_SHOWN } from './platform.js';
-// 🎁 루비 세트 카드 (기획 49 7-3): 갸루 윈터 줄 맨 위 · 옷 루비 1.0.4 전엔 숨김 (개발 서버 ?rubybuy=1 로 미리 보기)
-const DEV_RUBY = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('rubybuy');
-const setsShown = () => (RUBY_SHOWN && (CLOTH_RUBY_READY || DEV_RUBY) ? Object.entries(RUBY_SETS).filter(([, st]) => !st.gx || isGyaruXmas()) : []);
+import { RUBY_SETS, setQuote, clothRubyShown } from './rubySets.js';
+// 🎁 루비 세트 카드 (기획 49 7-3): 갸루 윈터 줄 · 루비 칸 맨 위 · 옷 루비 1.0.4 전엔 숨김 (개발 서버 ?rubybuy=1 로 미리 보기)
+const setsShown = () => (clothRubyShown() ? Object.entries(RUBY_SETS).filter(([, st]) => !st.gx || isGyaruXmas()) : []);
+// 💎 루비 옷 (제작자 12/23 "꾸미기샵에도 나오면 비교가 되니까"): 원래 종류 칸에 코인 옷과 나란히 + '루비' 칸에 모아 보기
+//   CLOTHES 의 ruby 값 = 서버 ruby_shop 'cloth:<id>' (schema-67 B) · 입어 보기 무료 · 사기는 두 번 누르기
+const rubyList = (kind) => (clothRubyShown() ? Object.entries(CLOTHES).filter(([, c]) => c.ruby > 0 && (kind === 'ruby' || (kind === 'gx' ? c.gyaruXmas || c.gxRow : c.kind === kind)) && (!c.gyaruXmas || isGyaruXmas())) : []);
+const isRuby = (id) => CLOTHES[id]?.ruby > 0 && !CLOTHES[id]?.price;
 import { thumbUrl } from './clothThumb.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ANKLE_LEGS = new Set(['xmas_fur_warmer', 'leg_warmer_knit']);
 const COVER_SHOES = new Set(['boots', 'long_boots', 'buckle_boots', 'fur_boots', 'ugg_mini', 'fur_ugg', 'platform', 'legwarmer']); // 양말이 부츠 윗선에서 잘리는 신발
 const KINDS = ['top', 'bottom', 'dress', 'shoes', 'legs', 'belt', 'acc', 'neck', 'hand']; // 🔗 belt = 기획 49 U1 새 칸 (파는 벨트가 생기기 전엔 탭 숨김)
+const KIND_LABEL = (k) => (k === 'ruby' ? '루비' : KIND_NAME[k]);
 
 const CSS = `
 #cloth-shop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(60,20,45,.35);font-family:inherit}
@@ -83,6 +86,13 @@ const CSS = `
 #cloth-shop .cs-set .st-act button.soft{background:#fff;color:#c0306e}
 #cloth-shop .cs-set .st-act button:disabled{background:#7a5a6a;color:#eee}
 @media (max-width:420px){#cloth-shop .cs-set{flex-wrap:wrap}#cloth-shop .cs-set .st-act{flex-direction:row;width:100%}#cloth-shop .cs-set .st-act button{flex:1}}
+#cloth-shop .cs-tabs button.rb{background:linear-gradient(135deg,#2a1020,#5a1838);border-color:#ff4fa0;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+#cloth-shop .cs-tabs button.rb.on{box-shadow:0 0 0 2px #ff9ec4 inset}
+#cloth-shop .card.rb{border-color:#ff4fa0;background:linear-gradient(#fff,#ffeef6)}
+#cloth-shop .card.rb .pr{color:#b0105e}
+#cloth-shop .card .tag.rb{right:auto;left:4px;background:#1c1018;color:#fff}
+#cloth-shop .cs-act .main.rb{background:linear-gradient(135deg,#3a1530,#ff4fa0)}
+#cloth-shop .cs-act .main.rb:disabled{background:#c9a3b6}
 #cloth-shop .cs-msg{min-height:18px;color:#7a3a5a;font-size:13px;margin-top:8px}
 #cloth-shop .cs-msg:not(:empty){background:#fff;border:2px solid #ffc4dd;border-radius:14px;padding:7px 10px}
 @media (max-width:640px){#cloth-shop .cs-box{flex-direction:column;padding:10px;max-height:96vh}#cloth-shop .cs-doll{flex:0 0 auto;height:30vh}#cloth-shop .cs-doll canvas{max-height:28vh;width:auto}#cloth-shop .cs-grid{grid-template-columns:repeat(3,1fr)}}
@@ -90,7 +100,9 @@ const CSS = `
 
 // 가게에서 파는 것 (가격 있고 숨김 아닌 것) — 종류별
 // 🖤 'gx' = 갸루 크리스마스 줄 (12/20~2/28 맨 앞 탭, 1/7부터 이름 '갸루 윈터') — 46번 옷 6 모아 보기 (각 종류 탭에도 그대로 나옴)
-const tabsNow = () => { const ks = KINDS.filter((k) => k !== 'belt' || shopList(k).length); return isGyaruXmas() ? ['gx', ...ks] : ks; };
+const tabsNow = () => { const ks = KINDS.filter((k) => k !== 'belt' || shopList(k).length); const rb = rubyList('ruby').length || setsShown().length ? ['ruby'] : []; return isGyaruXmas() ? ['gx', ...ks, ...rb] : [...ks, ...rb]; };
+// 칸에 보이는 것 = 코인 옷 + 루비 옷 (루비 칸 = 루비 옷만)
+const listOf = (kind) => (kind === 'ruby' ? [] : shopList(kind)).concat(rubyList(kind));
 // 💰💎 상점 글자 속 이모지 → HUD 코인·루비 그림 (관리자팀 12/21·12/23: 상점에 이모지 아이콘 X)
 const CO = '<img class="hm-cur" src="/ui/ui-coin.png" alt="코인" draggable="false">', RU = '<img class="hm-cur" src="/ui/ui-ruby.png" alt="루비" draggable="false">';
 // 🆕 새 상품 — 카드 앞쪽 + NEW 딱지 (기획 50 옷 9개 · 12/23 확정 진열, 한 달)
@@ -109,10 +121,12 @@ export class ClothShop {
     return !!this.el;
   }
 
-  open({ outfit, coins, owned, onBuy, onClose, rubyBuy, kind = isGyaruXmas() ? 'gx' : 'top' } = {}) {
+  open({ outfit, coins, owned, onBuy, onClose, rubyBuy, ruby, kind = isGyaruXmas() ? 'gx' : 'top' } = {}) {
+    if (kind === 'ruby' && !clothRubyShown()) kind = isGyaruXmas() ? 'gx' : 'top';
     if (this.el) return;
     if (!document.getElementById('cloth-shop-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'cloth-shop-css', textContent: CSS }));
-    this.cb = { outfit, coins, owned, onBuy, onClose, rubyBuy };
+    this.cb = { outfit, coins, owned, onBuy, onClose, rubyBuy, ruby };
+    this.rubyAsk = false; // 루비 옷 [구매] 한 번 더 묻는 중
     this.setPick = null; // 세트 입어 보기 (세트 id)
     this.setAsk = null; // [💎 결제하기] 한 번 더 묻는 세트 id
     this.kind = kind;
@@ -126,7 +140,8 @@ export class ClothShop {
     this.el = el;
     document.body.classList.add('cloth-open');
     this.cv = el.querySelector('canvas');
-    this.choose(shopList(kind)[0]?.[0]);
+    if (kind === 'ruby' && !rubyList('ruby').length && setsShown().length) this.trySet(setsShown()[0][0]);
+    else this.choose(listOf(kind)[0]?.[0]);
   }
 
   close() {
@@ -151,6 +166,7 @@ export class ClothShop {
     this.pick = { id, color: pat ? '#ffffff' : col, pattern: pat };
     this.setPick = null;
     this.setAsk = null;
+    this.rubyAsk = false;
     this.confirm = false;
     this.render();
     this.drawDoll();
@@ -181,26 +197,32 @@ export class ClothShop {
     const p = this.pick, c = p && CLOTHES[p.id];
     const coins = this.cb.coins?.() ?? 0;
     const cols = c && clothColorsOf(p.id);
-    const have = c && (p.pattern ? this.cb.owned?.(p.id, null, p.pattern) : c.color ? this.cb.owned?.(p.id) : cols ? this.cb.owned?.(p.id, p.color) : false); // 제 색 소품은 하나만 (acc_colors) · 색 있는 옷은 같은 색 하나만 (기획 41)
+    const have = c && (isRuby(p.id) ? this.cb.owned?.(p.id) : p.pattern ? this.cb.owned?.(p.id, null, p.pattern) : c.color ? this.cb.owned?.(p.id) : cols ? this.cb.owned?.(p.id, p.color) : false); // 제 색 소품은 하나만 (acc_colors) · 색 있는 옷은 같은 색 하나만 (기획 41)
     const cardCol = (id) => this.cardColor?.[id] || clothColorsOf(id)?.[0];
     const cardPat = (id) => this.cardPat?.[id] || null;
-    const allHave = (id, it) => (it.color ? this.cb.owned?.(id) : clothColorsOf(id)?.every((col) => this.cb.owned?.(id, col)) && (patternsOf(id) || []).every((pt) => this.cb.owned?.(id, null, pt)));
+    const allHave = (id, it) => (it.color || isRuby(id) ? this.cb.owned?.(id) : clothColorsOf(id)?.every((col) => this.cb.owned?.(id, col)) && (patternsOf(id) || []).every((pt) => this.cb.owned?.(id, null, pt)));
     const patDots = (id) => (patternsOf(id) || []).map((pt) => `<span class="dot pat${p?.id === id && p.pattern === pt ? ' on' : ''}${this.cb.owned?.(id, null, pt) ? ' have' : ''}" data-dot="${id}" data-pat="${pt}" title="${esc(PATTERN_NAMES[pt])} +${PATTERN_PLUS}" style="background:url(/doll/pattern-${pt}.png)"></span>`).join('');
     const dots = (id) => clothColorsOf(id) ? '<div class="dots">' + clothColorsOf(id).map((col) => '<span class="dot' + (p?.id === id && !p.pattern && p.color === col ? ' on' : '') + (this.cb.owned?.(id, col) ? ' have' : '') + '" data-dot="' + id + '" data-c="' + col + '" title="' + esc(COLOR_NAMES[col] || '') + '" style="background:' + col + '"></span>').join('') + (patternsOf(id) ? '<i class="brk"></i>' + patDots(id) : '') + '</div>' : ''; // 무늬 점은 색 점 아랫줄
-    const list = newFirst(shopList(this.kind));
+    const list = newFirst(listOf(this.kind));
+    const rubyN = typeof this.cb.ruby?.() === 'number' ? this.cb.ruby() : null; // 모르면 null (서버에서 못 읽음)
+    const rp = c && isRuby(p.id) ? c.ruby : 0; // 고른 옷이 루비 옷이면 값
+    const rubyShort = rp && rubyN != null && rubyN < rp;
     side.innerHTML = `
       <div class="cs-head"><b>미나 꾸미기샵</b><button class="soft" data-a="close">✕</button></div>
       <div style="font-size:12px;color:#9a6a80">눌러서 입어 보고, 마음에 들면 [사기] · 산 옷은 가방에 들어가요 · 가진 돈 ${coins}${CO}</div>${adButtonHtml('shop')}
       <div class="cs-tabs">${tabsNow().map((k) => k === 'gx'
         ? `<button data-k="gx" class="gx${k === this.kind ? ' on' : ''}"><img class="gx-ic" src="/icons/ui-shop-${gyaruRow().icon === 'winter' ? 'gwinter' : 'gxmas'}.webp" alt="">${gyaruRow().name}</button>`
-        : `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_NAME[k]}</button>`).join('')}</div>
-      ${this.kind === 'gx' ? this.setCards() : ''}
-      <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}" data-id="${id}">
-        ${allHave(id, it) ? '<span class="tag">있음</span>' : ''}${isNewItem(id) ? '<span class="tag new">NEW</span>' : ''}
-        <div class="pic" data-pic="${id}"></div>${dots(id)}<div class="nm">${esc(nameOf(id, cardCol(id), cardPat(id)))}</div><div class="pr">${it.price + (cardPat(id) ? PATTERN_PLUS : 0)}${CO}</div></button>`).join('')}</div>
+        : k === 'ruby' ? `<button data-k="ruby" class="rb${k === this.kind ? ' on' : ''}">${RU}루비</button>`
+        : `<button data-k="${k}" class="${k === this.kind ? 'on' : ''}">${KIND_LABEL(k)}</button>`).join('')}</div>
+      ${this.kind === 'gx' || this.kind === 'ruby' ? this.setCards() : ''}
+      <div class="cs-grid">${list.map(([id, it]) => `<button class="card${p?.id === id ? ' on' : ''}${isRuby(id) ? ' rb' : ''}" data-id="${id}">
+        ${allHave(id, it) ? '<span class="tag">있음</span>' : ''}${isRuby(id) ? '<span class="tag rb">루비</span>' : isNewItem(id) ? '<span class="tag new">NEW</span>' : ''}
+        <div class="pic" data-pic="${id}"></div>${dots(id)}<div class="nm">${esc(nameOf(id, cardCol(id), cardPat(id)))}</div><div class="pr">${isRuby(id) ? `${RU}${it.ruby}` : `${it.price + (cardPat(id) ? PATTERN_PLUS : 0)}${CO}`}</div></button>`).join('')}</div>
       ${cols ? `<div style="font-size:12px;color:#9a6a80;margin-top:6px">색마다 따로 파는 상품이에요 · 카드의 색 점을 눌러 봐요${patternsOf(p.id) ? ` · 무늬 점은 +${PATTERN_PLUS}${CO}` : ''}</div>` : ''}
-      ${c ? `<div class="cs-bill"><div class="line"><span>${esc(nameOf(p.id, p.color, p.pattern))}</span><b>${priceOf(p)}${CO}</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}${CO}</span></div></div>` : ''}
-      <div class="cs-act">${this.confirm
+      ${c && rp ? `<div class="cs-bill"><div class="line"><span>${esc(nameOf(p.id, p.color, p.pattern))}</span><b>${RU}${rp}</b></div><div class="line" style="color:${rubyShort ? '#d0245e' : '#9a6a80'}"><span>가진 루비</span><span>${rubyN == null ? '-' : `${RU}${rubyN}`}${rubyShort ? ` · ${rp - rubyN}개 모자라요` : ''}</span></div></div>`
+        : c ? `<div class="cs-bill"><div class="line"><span>${esc(nameOf(p.id, p.color, p.pattern))}</span><b>${priceOf(p)}${CO}</b></div><div class="line" style="color:#9a6a80"><span>가진 돈</span><span>${coins}${CO}</span></div></div>` : ''}
+      <div class="cs-act">${rp ? this.rubyAct(have, rp, rubyShort)
+        : this.confirm
         ? `<button data-a="back">조금 더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요! (${priceOf(p)}${CO})</button>`
         : `<button data-a="close">나가기</button><button class="main" data-a="buy" ${!c || have || this.busy ? 'disabled' : ''}>${have ? (p.pattern ? '이미 가진 무늬예요' : cols ? '이미 가진 색이에요' : '이미 가방에 있어요') : c ? `${priceOf(p)}${CO} 사기` : '옷을 골라 봐요'}</button>`}</div>
       <div class="cs-msg"></div>`;
@@ -214,6 +236,12 @@ export class ClothShop {
       });
     }
     side.onclick = (e) => {
+      const ra = e.target.closest('[data-a^="rb"]')?.dataset.a; // 💎 루비 옷: rbask → rbbuy (두 번) · rbno
+      if (ra && !e.target.closest('button')?.disabled) {
+        if (ra === 'rbask') return ((this.rubyAsk = true), this.render(), this.msg(`루비 ${CLOTHES[this.pick.id].ruby}개를 써요. 진짜 루비라 한 번 더 눌러 줘`));
+        if (ra === 'rbno') return ((this.rubyAsk = false), this.render());
+        if (ra === 'rbbuy') return this.buyRuby();
+      }
       const dot = e.target.closest('[data-dot]');
       if (dot) return this.choose(dot.dataset.dot, dot.dataset.c, dot.dataset.pat || null); // 🎨 카드 색 점 = 그 색 상품 · 🐆 무늬 점 = 그 무늬 상품
       const b = e.target.closest('button, [data-a=settry]'); // 세트 그림을 눌러도 입어 보기
@@ -229,7 +257,8 @@ export class ClothShop {
       if (b.dataset.k) {
         this.kind = b.dataset.k;
         this.pick = null;
-        return this.choose(shopList(this.kind)[0]?.[0]);
+        if (this.kind === 'ruby' && !rubyList('ruby').length && setsShown().length) return this.trySet(setsShown()[0][0]);
+        return this.choose(listOf(this.kind)[0]?.[0]);
       }
       if (b.dataset.id) return this.choose(b.dataset.id, null, this.cardPat?.[b.dataset.id] || null);
     };
@@ -246,6 +275,7 @@ export class ClothShop {
       const price = !q.missing ? `옷 ${q.items.length}벌을 이미 다 가졌어요` : q.skipped ? `<s>${RU}${st.ruby}</s>이미 가진 옷 ${q.skipped}개 빠짐 · ${RU}${q.price}` : `옷 ${q.items.length}벌 한 번에 · ${RU}${q.price}`;
       const btns = !q.missing ? '<button disabled>다 가졌어요</button>'
         : !this.cb.rubyBuy ? `<button disabled>${RU} 준비 중</button>`
+        : typeof this.cb.ruby?.() === 'number' && this.cb.ruby() < q.price ? `<button disabled>루비가 모자라요 (${this.cb.ruby()} / ${q.price})</button>`
         : this.setAsk === id ? `<button data-a="setbuy" data-v="${id}" ${this.busy ? 'disabled' : ''}>${RU}${q.price} 결제하기</button><button class="soft" data-a="setno" data-v="${id}">그만두기</button>`
         : `<button data-a="setask" data-v="${id}">${RU}${q.price} 구매</button>`;
       return `<div class="cs-set${this.setPick === id ? ' on' : ''}"><img src="${st.icon}" alt="" data-a="settry" data-v="${id}" draggable="false" onerror="this.remove()">
@@ -277,6 +307,28 @@ export class ClothShop {
     this.setAsk = null;
     this.render();
     this.msg(r?.ok ? `${RUBY_SETS[id].name} 득템! 루비 ${r.spent ?? q.price}개 썼어 · 가방에서 입어 봐` : r?.msg || '사지 못했어');
+  }
+
+  // 💎 루비 옷 버튼 줄: [나가기] [루비 n 구매] → [그만두기] [루비 n 결제하기] · 모자라면 버튼에 바로 표시
+  rubyAct(have, rp, short) {
+    if (have) return `<button data-a="close">나가기</button><button class="main rb" disabled>이미 가방에 있어요</button>`;
+    if (!this.cb.rubyBuy) return `<button data-a="close">나가기</button><button class="main rb" disabled>${RU} 준비 중</button>`;
+    if (short) return `<button data-a="close">나가기</button><button class="main rb" disabled>루비가 모자라요 (${this.cb.ruby()} / ${rp})</button>`;
+    if (this.rubyAsk) return `<button data-a="rbno">그만두기</button><button class="main rb" data-a="rbbuy" ${this.busy ? 'disabled' : ''}>${RU}${rp} 결제하기</button>`;
+    return `<button data-a="close">나가기</button><button class="main rb" data-a="rbask">${RU}${rp} 구매</button>`;
+  }
+
+  async buyRuby() {
+    const p = this.pick, c = p && CLOTHES[p.id];
+    if (!c || !isRuby(p.id) || this.busy || !this.cb.rubyBuy) return;
+    this.busy = true;
+    this.render();
+    const r = await this.cb.rubyBuy('cloth:' + p.id, c.ruby);
+    this.busy = false;
+    if (!this.el) return;
+    this.rubyAsk = false;
+    this.render();
+    this.msg(r?.ok ? `${c.name} 득템! 루비 ${c.ruby}개 썼어 · 가방에서 입어 봐` : r?.msg || '사지 못했어');
   }
 
   msg(t) {

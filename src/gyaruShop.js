@@ -11,6 +11,7 @@ import { adButtonHtml, refreshAdCounts, paintAdButtons } from './adReward.js';
 import { renderCouponPanel, refreshRuby } from './ruby.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
 import { openThemeShop } from './themeShop.js';
+import { clothRubyShown } from './rubySets.js'; // 💎 루비 옷 카드 → 꾸미기샵 루비 칸 (옷 루비 1.0.4 전·iOS 엔 숨김)
 
 const PACKS_READY = false; // 루비 패키지 (7장 질문 1~3 제작자 답 + 토스 인앱결제 신청 뒤에 켬)
 const COIN = '<img class="gs-cur" src="/ui/ui-coin.png" alt="코인" draggable="false">';
@@ -90,6 +91,10 @@ export function openGyaruShop(game, tab) {
       close();
       return openThemeShop(game);
     }
+    if (go === 'cloth') {
+      close();
+      return game.openClothShop?.('ruby');
+    }
     if (go === 'expand') return game.toast('방 넓히기는 하우스 메이커 샵 키라에게 가면 돼요');
   });
   const online = !!(ONLINE && game.social?.ready);
@@ -116,7 +121,7 @@ export function openGyaruShop(game, tab) {
     } else if (st.tab === 'buy') {
       body.innerHTML = `<p class="gs-note">사기 전에 먼저 [사용해 보기] · [놓아 보기]로 내 방에서 확인할 수 있어요.</p>
         <button class="gs-card" data-go="theme"><span>고급 테마<small>방 그림 + 테마 전용 보너스 소품</small></span><i>루비 49 ›</i></button>
-        <button class="gs-card" data-go="expand"><span>방 넓히기<small>8×8 → 10×10 → 12×12 · 놓은 소품은 그대로</small></span><i>루비 49 / 99 ›</i></button>`;
+        <button class="gs-card" data-go="expand"><span>방 넓히기<small>8×8 → 10×10 → 12×12 · 놓은 소품은 그대로</small></span><i>루비 49 / 99 ›</i></button>${clothRubyShown() ? '<button class="gs-card" data-go="cloth"><span>루비 옷<small>롱 퍼 럭스 · 겨울 퍼 럭스 세트 · 꾸미기샵에서 입어 보고 사요</small></span><i>루비 20~ ›</i></button>' : ''}`;
     } else if (st.tab === 'ads') {
       const btns = ['shop', 'boost', 'daily2x'].map((p) => adButtonHtml(p, 'soft')).filter(Boolean);
       body.innerHTML = `<p class="gs-note">광고를 끝까지 보면 받아요. 하루 횟수가 정해져 있어요.</p>
