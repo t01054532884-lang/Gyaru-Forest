@@ -925,7 +925,10 @@
    196,
    96,
    92
-  ]
+  ],
+  "behindIn": 4,
+  "earNear": 10,
+  "earFade": 5
  },
  "eyes6": {
   "ids": [

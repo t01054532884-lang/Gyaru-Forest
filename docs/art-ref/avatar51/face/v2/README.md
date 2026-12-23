@@ -5,9 +5,10 @@
 | 파일 | 하는 일 |
 |---|---|
 | `faces.cjs` | 맨얼굴 `face_base_{default,baby,slim,heart,square}` — 07 머리 윤곽(볼록 껍질) · 08 얼굴형 열, 4배 크기 SVG 곡선(선 5.6px) → lanczos 축소, 귀는 07 |
-| `hf0.cjs` | **기본 얼굴(12/24 3차, 지금 쓰는 판)**: 새 그림 `gpt/hf/H0-bun-front` 를 1024 폭으로 줄여(위 맞춤) 01-a 머리색으로 맞추고 → `hair_front` · `hair_behind`(귀를 덮는 안쪽 면 + 옆 가닥 바깥 선보다 바깥에서 귀를 덮는 머리, 줄마다 찾은 가닥 선을 중앙값으로 다듬음). `E0-eyes-default` 를 폭 300 으로 (360,313) → `eyes_default`(흰자 보랏빛 덜어 냄), 머리 위 날개 · 속눈썹 → `eyes_over`. 볼터치는 얼굴형마다 그 얼굴 안쪽 피부에만 → `blush_<얼굴형>`(원본 `blush_orig` 그대로). 귀 옆 경계는 옆 가닥 바깥 선을 곡선 하나로 정해 4배로 나누고 6px 머리 선을 다시 그림. `hair_shade` 는 새 앞머리 알파를 3px 내려 흐린 그늘(얼굴 안쪽만). 설정 `hf0` |
+| `hf0.cjs` | **기본 얼굴(12/24 3차, 지금 쓰는 판)**: 새 그림 `gpt/hf/H0-bun-front` 를 1024 폭으로 줄여(위 맞춤) 01-a 머리색으로 맞추고 → `hair_front` · `hair_behind`(귀를 덮는 안쪽 면 + 옆 가닥 바깥 선보다 바깥에서 귀를 덮는 머리, 줄마다 찾은 가닥 선을 중앙값으로 다듬음). `E0-eyes-default` 를 폭 300 으로 (360,313) → `eyes_default`(흰자 보랏빛 덜어 냄), 머리 위 날개 · 속눈썹 → `eyes_over`. 볼터치는 얼굴형마다 그 얼굴 안쪽 피부에만 → `blush_<얼굴형>`(원본 `blush_orig` 그대로). 귀 옆 경계는 옆 가닥 바깥 선을 곡선 하나로 정해 4배로 나누고(hair_behind 는 경계 안쪽으로 4px 겹쳐 이음매가 비치지 않게), 6px 머리 선은 귀가 보이는 높이에서만 그리고 위아래 끝은 가늘게 뺌. `hair_shade` 는 새 앞머리 알파를 3px 내려 흐린 그늘(얼굴 안쪽만). 설정 `hf0` |
 | `browsmooth.cjs` | 눈썹 가장자리 곡선: 세로줄마다 가운데 · 두께를 이동 평균해 4배로 채워 줄임, 끝은 뾰족하게. 원본은 `brows_src_orig.png`(다시 돌려도 겹쳐 깎이지 않음). 설정 `browSmooth` |
 | `eyefmt.cjs` | 눈 7종(기본 + 6종)을 게임 형식으로 → `doll2/eyes51/<set>/` 에 doll51 이름 그대로: `eyes_white_{orig,mask}` · `eyes_iris_{orig,mask,gloss,fixed}` · `eyes_line_orig` + `eyes_clip`. 홍채 = 밝은 아래쪽 덩어리 폭으로 잡은 원 ∩ 눈 뜬 칸. mask 가운데값 200. 쌓기: white → iris(mask × 렌즈색, clip 안) → fixed → gloss → line |
+| `hairback_trim.cjs` · `hairback_clean.cjs` | 좁은 얼굴형(slim · heart)에서 턱 옆에 드러나던 점 정리: 기본 얼굴에선 가려지고 다른 얼굴형에선 보이는 hair_back 을 지우고(원본 `hair_back_src_orig.png`), 턱 옆 칸의 1~2px 실선과 옆 가닥 밖으로 나온 뒷머리, slim · heart 귀 끝이 가닥 옆으로 삐져나온 2~3px 를 지움. hf0 다음에 돌림 |
 | `eyes6.cjs` | 눈매 6종(`gpt/hf/A3-eyes6`): 눈마다 따서 폭 · 눈동자 크기를 기본 눈에 가깝게 줄이고 눈동자 가운데를 기본 눈과 같은 자리(448 / 571, y 360)에 → `eyes6_<puppy·cat·dolly·bigglam·sleepy·foxy>`. compose2 에서 `eyes: 'eyes6_<id>'`. 설정 `eyes6` |
 | `from01a.cjs` | **기본 얼굴(12/24 2차 지시)** — ⚠ 0b98d92 이후 눈썹 조각 빼기 · 앞머리 끝 이어 붙이기가 바뀌어 다시 돌리면 208f1e3 층과 달라짐(층은 208f1e3 판을 씀): 01-a 에서 그대로 따기 → `hair_front`(앞머리 + 옆 가닥, 날개 · 속눈썹에 가린 곳은 위아래 결로 메움, 이마 쪽 피부로 잡힌 머리 · 앞머리 끝 이어 붙임, 가닥 안쪽 선 포함) · `hair_behind`(얼굴 다각형에 닿는 가닥에서 이어진 것 말고 귀 쪽 고리, 가로로 자르지 않음) · `hair_back`(01-a 얼굴 선 안 + 3px, 귀 아랫줄 위 + 가닥 가장자리 뒤, 머리색) · `hair_shade`(이마 머리 그늘, 피부색 점의 어두움을 흐려 펼침) · `eyes_default`(날개 · 위아래 속눈썹 · 쌍꺼풀 통째, 피부는 색 차이로 투명) · `eyes_over`(앞머리 · 옆 가닥 위로 나온 속눈썹 · 날개) · `brows`(07 눈썹 모양을 01-a 보이는 눈썹 조각에 좌우 따로 맞추고 01-a 눈썹 색) · `nose` · `mouth` |
 | `features.cjs` | 07 의 `eyes_07`(+눈썹) · `nose_07` · `mouth_07` (다른 눈 고르기용) · `blush`(가중 흐림) |
@@ -22,4 +23,4 @@
 | `side.cjs` | 빠른 나란히 미리보기(작업용) |
 | `check2.cjs` | 기준 검사 → `../work/v2-check.json` (윤곽 겹침 · 선 굵기 · 떨어진 점) |
 
-설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → browsmooth → eyes6 → eyefmt → expr2 → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
+설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → expr2 → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
