@@ -154,8 +154,12 @@ export function updateNPCs(npcs, dt, t, playerPos, talkingTo) {
     const dp = pos.distanceTo(playerPos);
     let moving = false;
     if (talkingTo === n || dp < 2.6) {
-      const a = Math.atan2(playerPos.x - pos.x, playerPos.z - pos.z);
+      let a = Math.atan2(playerPos.x - pos.x, playerPos.z - pos.z);
+      // 12/23 센터 NPC(벨라 · 하나): 뒤에서 말 걸어도 등 돌리지 않게 옆모습까지만 (카메라는 늘 앞쪽)
+      if (n.def.center) a = Math.max(-1.3, Math.min(1.3, a));
       n.group.rotation.y = angleLerp(n.group.rotation.y, a, 1 - Math.exp(-dt * 8));
+    } else if (n.def.center) {
+      n.group.rotation.y = angleLerp(n.group.rotation.y, 0, 1 - Math.exp(-dt * 4)); // 멀어지면 다시 앞
     } else if (n.idle > 0) {
       n.idle -= dt;
     } else {

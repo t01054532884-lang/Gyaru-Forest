@@ -31,7 +31,9 @@ const MK_HANA = { lens: '#ff6fb5', liner: 'cat', lashes: 'doll', blush: 'round',
 export const CENTER_NPCS = [
   {
     id: 'res_bella', key: 'bella', name: '벨라', center: 'shop', booth: S.booth, tag: '갸루 상점 · 벨라', style: '', sub: shopSub,
-    home: [S.booth[0] + 1.15, 0, S.booth[1] + 0.85], wander: 0, // 부스 카운터 오른쪽 앞 (부스를 안 가리게)
+    home: [S.booth[0] + 1.15, 0, S.booth[1] + 1.5], wander: 0, // 부스 카운터 오른쪽 앞 (부스를 안 가리게)
+    // 12/23 제작자: 차양이 벨라 머리 · 얼굴을 덮음 — 카메라가 38° 내려다봐서 세운 그림(스프라이트) 윗부분이 깊이로 약 1m 뒤로 눕는데
+    // 부스보다 0.85만 앞이라 얼굴 높이가 부스 판 뒤로 들어갔음 → 1.5 앞(머리 꼭대기 · 이름표까지 부스 판보다 앞)
     look: { skin: '#e8b48a', hair: '#fff3c4', hairStyle: 'long', faceShape: 'vline', top: { id: 'corset_top', color: '#1c1018' }, bottom: { id: 'leather_pleats', color: '#1c1018' }, shoes: { id: 'platform', color: '#1c1018' }, neck: { id: 'cross_chain' }, makeup: MK_BELLA },
     lines: ['어서 와~ 갸루 상점이야', '루비 충전도 광고 보상도 여기서!', '쿠폰 있으면 나한테 넣어 줘'],
   },
