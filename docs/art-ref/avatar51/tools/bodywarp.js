@@ -137,7 +137,7 @@ function distTo(src, y0 = 0, y1 = H) {
 // ── 바깥 외곽선 다시 긋기: 변형 뒤 실루엣 안쪽 w px 띠를 선 색으로 (안쪽 주름선은 그대로)
 //   - 2px 넘게 벌어지지 않은 틈(소매 · 몸통 이음매, 다리 옆 겹선 사이)은 메워서 선으로
 //   - 가는 곳(끈 · 레이스)은 띠를 안 그음 (통째로 선 색이 되지 않게) · 손 둘레(skip)는 그대로
-export function redrawOutline(cv, { w = T.LINE_W, y0 = 600, skip = [], legY = T.CROTCH[1] + 10 } = {}) {
+export function redrawOutline(cv, { w = T.LINE_W, y0 = 600, skip = [], legY = T.CROTCH[1] + 10, smooth = T.SMOOTH ?? 3 } = {}) {
   const ctx = cv.getContext('2d'), img = ctx.getImageData(0, 0, W, H), p = img.data;
   const inM = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) inM[i] = p[i * 4 + 3] >= 128 ? 1 : 0;
@@ -146,7 +146,16 @@ export function redrawOutline(cv, { w = T.LINE_W, y0 = 600, skip = [], legY = T.
   const rr = (i) => (i >= legY * W ? 5.01 : 3.01); // 다리는 5px 틈까지 메움 (옛 그림 다리 옆 겹선)
   for (let i = 0; i < W * H; i++) outD[i] = dIn[i] > rr(i) ? 1 : 0; // 넓힌 모양의 바깥
   const dOut = distTo(outD, y0, H), C = new Uint8Array(W * H), notC = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) { C[i] = i >= y0 * W && (inM[i] || (dOut[i] > rr(i) && !skipAt(i % W, (i / W) | 0))) ? 1 : 0; notC[i] = 1 - C[i]; }
+  for (let i = 0; i < W * H; i++) C[i] = i >= y0 * W && (inM[i] || (dOut[i] > rr(i) && !skipAt(i % W, (i / W) | 0))) ? 1 : 0;
+  // 실루엣 다듬기 (2차 12/23): 0/1 모양을 3×3 상자 흐림 smooth 번 → 0.5 로 다시 자름. 1~3px 계단 · 톱니는 펴지고, 프릴 물결 · 퍼 털(5px 넘는 것)은 남음
+  const F = new Float32Array(W * H), tmpF = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) F[i] = C[i];
+  for (let k = 0; k < smooth; k++) {
+    for (let y = y0; y < H; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; tmpF[i] = (F[i - 1] + F[i] + F[i + 1]) / 3; }
+    for (let y = y0 + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; F[i] = (tmpF[i - W] + tmpF[i] + tmpF[i + W]) / 3; }
+  }
+  for (let i = y0 * W; i < W * H; i++) { if (!skipAt(i % W, (i / W) | 0)) C[i] = F[i] >= 0.5 ? 1 : 0; notC[i] = 1 - C[i]; }
+  for (let i = 0; i < y0 * W; i++) notC[i] = 1;
   const dEdge = distTo(notC, y0, H); // 실루엣 안에서 바깥까지
   const thick = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) thick[i] = C[i] && dEdge[i] >= w + 1.5 ? 1 : 0;
   const dThick = distTo(thick, y0, H); // 두꺼운 곳(속살)까지 — 가는 곳 거르기
@@ -160,12 +169,28 @@ export function redrawOutline(cv, { w = T.LINE_W, y0 = 600, skip = [], legY = T.
     }
     return bj >= 0 && best < 130 ? [src[bj], src[bj + 1], src[bj + 2]] : LR;
   };
+  const lum = (a, j) => a[j] * 0.3 + a[j + 1] * 0.59 + a[j + 2] * 0.11;
   const put = (j, c, a) => { p[j] = c[0]; p[j + 1] = c[1]; p[j + 2] = c[2]; if (a != null) p[j + 3] = a; };
   for (let y = y0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, j = i * 4;
-    if (!C[i]) { if (p[j + 3] > 0 && !skipAt(x, y)) put(j, lineAt(x, y)); continue; } // 바깥 반투명 가장자리
-    const e = dEdge[i]; if (e > w + 0.5) continue;
-    if (!inM[i]) { put(j, lineAt(x, y), 255); continue; } // 메운 틈
+    if (!C[i]) { // 바깥: 다듬은 모양의 부드러운 가장자리만 남기고 삐죽한 것은 지움
+      if (skipAt(x, y)) continue;
+      if (F[i] > 0.2) put(j, lineAt(x, y), Math.round(Math.min(1, (F[i] - 0.2) / 0.3) * 255)); else p[j + 3] = 0;
+      continue;
+    }
+    if (!inM[i]) { put(j, lineAt(x, y), 255); continue; } // 메운 틈 · 다듬어 늘어난 곳
+    const e = dEdge[i];
+    if (e > w + 0.5) {
+      // 새 선 바로 안쪽(4px)에 남은 옛 선 조각(선 색과 비슷하게 어두운 점)은 안쪽 바탕색으로 덮음 — 선 안쪽 가장자리가 울퉁불퉁하지 않게
+      if (e <= w + 4.5 && dThick[i] <= w + 2.5 && !skipAt(x, y) && lum(src, j) < 80) {
+        const c = lineAt(x, y); if (Math.abs(src[j] - c[0]) + Math.abs(src[j + 1] - c[1]) + Math.abs(src[j + 2] - c[2]) < 90) {
+          let best = -1, bj = -1;
+          for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const xx = x + dx, yy = y + dy, ii = yy * W + xx; if (xx < 0 || xx >= W || yy < 0 || yy >= H || dEdge[ii] < w + 4.5) continue; const l = lum(src, ii * 4); if (l > best) { best = l; bj = ii * 4; } }
+          if (bj >= 0 && best > lum(src, j) + 40) put(j, [src[bj], src[bj + 1], src[bj + 2]]);
+        }
+      }
+      continue;
+    }
     if (dThick[i] > w + 2.5 || skipAt(x, y)) continue; // 가는 곳 · 손
     const cov = Math.min(1, Math.max(0, w + 0.5 - e)), c = lineAt(x, y);
     p[j] = lerp(p[j], c[0], cov); p[j + 1] = lerp(p[j + 1], c[1], cov); p[j + 2] = lerp(p[j + 2], c[2], cov);
@@ -183,7 +208,7 @@ export function redrawOutline(cv, { w = T.LINE_W, y0 = 600, skip = [], legY = T.
 }
 
 // ── 단단한 덩어리 찾기: 끈(가는 곳)을 깎아 내고 남는 덩어리 (가방 · 폰 · 펜던트)
-function blobsOf(cv, { r = 7, maxW = 220, maxH = 220, minA = 120, aspect = 2.6 } = {}) {
+export function blobsOf(cv, { r = 7, maxW = 220, maxH = 220, minA = 120, aspect = 2.6 } = {}) {
   const p = cv.getContext('2d').getImageData(0, 0, W, H).data, a = new Uint8Array(W * H), na = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) { a[i] = p[i * 4 + 3] > 100 ? 1 : 0; na[i] = 1 - a[i]; }
   const dE = distTo(na), core = new Uint8Array(W * H);
@@ -306,7 +331,7 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr
         }
         cc.putImageData(img, 0, 0);
       }
-      const { blobs, rest } = old ? { blobs: [], rest: c } : blobsOf(c);
+      const { blobs, rest } = old ? { blobs: [], rest: c } : blobsOf(c, { r: 14, maxW: 240, maxH: 340, aspect: 3 }); // 끈은 28px 굵기까지 깎음 (체인 · 스터드 끈)
       o.drawImage(warpCanvas(rest, bodyMap), 0, 0);
       for (const b of blobs) drawScaled(o, b.cv, [b.cx, b.cy], handHeld(b.cx, b.cy, t, itS) || forward(bodyMap, b.cx, b.cy), itS);
     } else {
