@@ -214,9 +214,24 @@ function goOnline() {
     });
 }
 
-// 길 안내 3D 화살표 (목적지 위에서 통통)
-const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: '#ff4fa0' }));
-marker.rotation.x = Math.PI;
+// 길 안내 목적지 표시 (목적지 위에서 통통) — 제작자 12/23 "도형같음" → 그림 public/ui/guide-pin.webp (늘 화면을 봄)
+//   그림이 없거나 못 불러오면 예전 핑크 뿔 (안 터지게)
+const marker = new THREE.Group();
+{
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: '#ff4fa0' }));
+  cone.rotation.x = Math.PI;
+  marker.add(cone);
+  new THREE.TextureLoader().load('/ui/guide-pin.webp', (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: 0.05, depthWrite: false }));
+    sp.scale.set(0.8, 0.8, 1);
+    sp.center.set(0.5, 0.1); // 하트 끝이 목적지 쪽 (아래)
+    sp.renderOrder = 11;
+    marker.remove(cone);
+    marker.add(sp);
+    marker.userData.sprite = true;
+  }, undefined, () => {});
+}
 marker.visible = false;
 scene.add(marker);
 
@@ -2292,11 +2307,26 @@ const floorArrow = (() => {
   sh.lineTo(-0.16, 0.18);
   sh.lineTo(-0.42, 0.18);
   sh.closePath();
-  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: '#ff4fa0', transparent: true, opacity: 0.8, depthWrite: false }));
+  // 제작자 12/23 "가운데 횡단보도에서 사라진다": 도시 바닥 판은 층마다 polygonOffset(-층)으로 앞으로 당겨 그려서(cityGround.js tile, 횡단보도 5층)
+  //   y 0.04 인 화살표가 깊이 비교에서 짐 → 화살표는 바닥 판보다 더 크게 당기고(-12) 나중에 그림. 깊이 비교는 그대로라 캐릭터·건물 뒤에선 가려짐
+  const mat = new THREE.MeshBasicMaterial({ color: '#ff4fa0', transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -24 });
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat);
   m.rotation.x = -Math.PI / 2;
+  m.renderOrder = 10;
   const g = new THREE.Group();
   g.add(m);
   g.scale.setScalar(1.5);
+  // 그림 화살표 (public/ui/guide-arrow.webp, 위 = 앞쪽) — 오면 도형 대신 (없으면 도형 그대로)
+  new THREE.TextureLoader().load('/ui/guide-arrow.webp', (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    m.geometry.dispose();
+    m.geometry = new THREE.PlaneGeometry(0.9, 0.9).translate(0, 0.1, 0);
+    mat.map = t;
+    mat.color.set('#ffffff');
+    mat.alphaTest = 0.04;
+    mat.needsUpdate = true;
+  }, undefined, () => {});
   g.visible = false;
   scene.add(g);
   return g;
@@ -2326,9 +2356,9 @@ function updateGuide(t) {
     } else {
       const a = Math.atan2(dx, dz), L = Math.hypot(dx, dz);
       floorArrow.visible = true;
-      floorArrow.position.set(player.position.x + (dx / L) * 1.3, 0.04, player.position.z + (dz / L) * 1.3);
+      floorArrow.position.set(player.position.x + (dx / L) * 1.3, 0.06, player.position.z + (dz / L) * 1.3);
       floorArrow.rotation.y = a + Math.PI; // 모양의 +y(뾰족) → 월드 -z 기준이라 반 바퀴
-      floorArrow.children[0].material.opacity = 0.55 + Math.sin(t * 5) * 0.25;
+      floorArrow.children[0].material.opacity = (floorArrow.children[0].material.map ? 0.8 : 0.55) + Math.sin(t * 5) * (floorArrow.children[0].material.map ? 0.15 : 0.25);
     }
   }
   if (!mapGuide) floorArrow.visible = false;
@@ -2337,7 +2367,7 @@ function updateGuide(t) {
     marker.visible = true;
     const h = guideObj.npc ? 2.0 * S + 0.6 : guideObj.where === 'door' ? 2.6 : 1.4;
     marker.position.set(guideObj.pos.x, h + Math.sin(t * 4) * 0.12, guideObj.pos.z);
-    marker.rotation.y = t * 2;
+    marker.rotation.y = marker.userData.sprite ? 0 : t * 2; // 그림은 늘 화면을 봄 (돌리지 않음)
   } else marker.visible = false;
 }
 
