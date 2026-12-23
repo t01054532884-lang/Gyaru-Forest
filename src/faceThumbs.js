@@ -3,6 +3,7 @@
 // - 360px 폰에서 버벅이지 않게: 한 장씩 차례로 그리고(사이사이 쉼), 한 번 만든 그림은 Map 에 두고 다시 씀
 // - 다른 파츠는 '저장된 내 얼굴'(state.look) 기준 → 고르는 중에 다른 칸을 바꿔도 이미 만든 그림은 그대로 씀
 import { renderDoll, BIG } from './paperdoll.js';
+import { A51 } from './avatar51Flag.js';
 import { bakedHas } from './clothThumb.js';
 
 // ⚡ 헤어 미리 구운 그림 (관리자팀 12/23 "폰에서 늦게 뜨지 않게"): 기본 얼굴 × 머리색 9 × 헤어 → public/doll/th/hair-<id>-<색>.webp
@@ -18,6 +19,8 @@ const PART = {
   lips: { crop: [467, 566, 90, 90], k: 1, hair: false }, // 코끝 ~ 턱
   hairStyle: { crop: [222, 250, 580, 700], k: 0.4, hair: true, top: true }, // 헤어스타일 (관리자팀 12/23): 정수리 ~ 어깨 아래 긴 머리 끝까지
 };
+// 51 새 아바타(test): 얼굴형 · 눈은 새 그림으로 (옛 그림은 새 얼굴형이 구분 안 됨, 관리자팀 12/24)
+if (A51) { PART.faceShape = { crop: [400, 384, 224, 224], k: 0.8, n51: true }; PART.eyes = { crop: [402, 386, 220, 136], k: 0.8, n51: true }; }
 const OUT = 140; // 결과 그림 긴 변 (60px 버튼 × 2배 화면)
 const CLOTH = ['top', 'bottom', 'shoes', 'acc', 'hand', 'legs', 'bag', 'belt', 'outer', 'head', 'neck', 'onepiece', 'socks'];
 const LAYERS = ['hairBack', 'body', 'face', 'eyeWhite', 'eyes', 'eyeShape', 'nose', 'lips', 'hairFront'];
@@ -57,7 +60,8 @@ async function pump() {
       const c = (cv[K] ||= Object.assign(document.createElement('canvas'), { width: Math.round(BIG.w * K), height: Math.round(BIG.h * K) }));
       const o = { ...base, [part]: id, expr: 'basic' };
       for (const k of CLOTH) if (!(P.top && k === 'top')) o[k] = null; // 헤어는 지금 입은 상의까지 (회색 속옷 대신)
-      await renderDoll(c, o, { size: 'big', expr: 'basic', only: P.top ? [...LAYERS, 'topSkin', 'top'] : P.hair ? LAYERS : NO_FRONT });
+      if (P.n51) await renderDoll(c, { ...o, top: { id: 'tee', color: '#ffffff' } }, { size: 'big', expr: 'basic' });
+      else await renderDoll(c, o, { size: 'big', expr: 'basic', only: P.top ? [...LAYERS, 'topSkin', 'top'] : P.hair ? LAYERS : NO_FRONT });
       const sc = OUT / Math.max(w, h);
       out.width = Math.round(w * sc);
       out.height = Math.round(h * sc);

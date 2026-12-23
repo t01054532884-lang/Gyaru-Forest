@@ -1,3 +1,4 @@
+import { A51 } from './avatar51Flag.js';
 import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, clothColorsOf, PATTERN_NAMES, isOldColor, REMOVABLE } from './avatar.js';
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
@@ -317,12 +318,13 @@ export class UI {
       row.classList.add('face-row', 'fr-' + key);
       for (const [id, v] of Object.entries(table)) {
         if (v.retired && curOf(s.look) !== id) continue;
+        if (v.premium && (!A51 || kind === 'first') && curOf(s.look) !== id) continue; // 프리미엄 얼굴형: 새 아바타(test)의 뷰티클리닉에서만
         if (kind === 'first' && v.isNew && !v.first) continue; // 💇 처음 고르기엔 새 헤어 중 first 만
         const b = document.createElement('button');
         b.className = 'fchip' + (curOf(L) === id ? ' on' : '');
         const cur = curOf(s.look) === id && kind !== 'first';
         const lock = v.ready === false;
-        b.innerHTML = `<span class="fc-pic"><img alt="" draggable="false"></span><span class="fc-name">${lock ? giSoon('ui-lock', '') + ' ' : ''}${esc(v.name)}${priceOf && !cur && !lock ? `<small class="fc-pr">${priceOf(id)}💰</small>` : ''}</span>${cur ? '<span class="fc-now">지금</span>' : v.isNew ? '<span class="fc-new">NEW</span>' : ''}`;
+        b.innerHTML = `<span class="fc-pic"><img alt="" draggable="false"></span><span class="fc-name">${lock ? giSoon('ui-lock', '') + ' ' : ''}${esc(v.name)}${priceOf && !cur && !lock ? `<small class="fc-pr">${priceOf(id)}💰</small>` : ''}</span>${cur ? '<span class="fc-now">지금</span>' : v.isNew || v.premium ? '<span class="fc-new">NEW</span>' : ''}`;
         const im = b.querySelector('img');
         const url = lock ? null : faceThumb(thumbBase, key, id, (u) => { if (u && im.isConnected) im.src = u; }); // 그림 없는 헤어(준비 중)는 안 그림
         if (url) im.src = url;
@@ -429,6 +431,12 @@ export class UI {
       : '거울 보면서 골라보세요. 바꾼 것만 계산해요';
     done.textContent = total ? `${total}💰 결제` : ch.length ? '무료로 바꾸기' : '그대로 할래'; // 올림머리 무료 1회 등 0💰 변경
     done.disabled = short;
+    const FS = FACE_SHAPES[L.faceShape];
+    if (FS?.soldYet === false && s.look?.faceShape !== L.faceShape) { // 값이 정해지기 전: 입어 보기만
+      rc.innerHTML = `<div class="line"><span>${FS.name} · 프리미엄 얼굴형</span><span>곧 열려요</span></div>`;
+      done.textContent = '지금은 미리보기만 돼요';
+      done.disabled = true;
+    }
   }
 
   // ── 가방 (마인크래프트식 칸) ─────────────────

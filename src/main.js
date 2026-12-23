@@ -5,7 +5,7 @@ import { initGyaruShop } from './gyaruShop.js'; // 두 손가락 확대·축소 
 import './style.css';
 import { SHOT1, shotState, shotLayout, runShot as runShot1 } from './shot.js'; // 📸 1팀 ?shot= 장면 (room·shop-*·erika-theme, 켜는 조건은 2팀 shotFlag.js)
 import { buildWorld } from './world.js';
-import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, bodyChanges, bodyOf, REMOVABLE, patternsOf, PATTERN_PLUS } from './avatar.js';
+import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, FACE_SHAPES, bodyChanges, bodyOf, REMOVABLE, patternsOf, PATTERN_PLUS } from './avatar.js';
 import { createNPCs, createNPC, updateNPCs } from './npcs.js';
 import { residentDefs, initResidents } from './residents.js'; // 🏠 주민 갸루 4명 (기획 45 · 2팀)
 import { talkTo } from './dialogue.js';
@@ -658,6 +658,7 @@ const game = {
     const kind = game.ui.closetKind;
     const fo = game.ui.firstOutfit;
     if (kind !== 'first' && pay) {
+      if (FACE_SHAPES[game.lookDraft.faceShape]?.soldYet === false && state.look?.faceShape !== game.lookDraft.faceShape) return game.toast('프리미엄 얼굴형은 곧 열려요! 지금은 미리보기만 돼요');
       const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft, { freeUpdo: game.freeUpdo() });
       const total = ch.reduce((a, c) => a + c.price, 0);
       const freeLook = Date.now() - (state.lookChosenAt || 0) < 24 * 3600 * 1000; // 서버: eco_start 후 24시간 0💰

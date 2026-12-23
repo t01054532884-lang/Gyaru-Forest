@@ -13,7 +13,7 @@ const verOf = (dir) => Object.fromEntries(fs.readdirSync(dir).filter((f) => f.en
 
 
 const FACEPARTS = new Set(['hair_back', 'hair_front', 'face', 'blush', 'brows', 'lips', 'eyes_white', 'eyes_iris', 'eyes_line']); // compose2.cjs 와 같음
-const SHAPES = ['default', 'baby', 'slim', 'heart', 'square'];
+const SHAPES = ['default', 'baby', 'slim', 'heart', 'square', 'diva', 'idol', 'runway', 'catwalk'];
 const EYESETS = ['default', 'puppy', 'cat', 'dolly', 'bigglam', 'sleepy', 'foxy'];
 const lum = (d, j) => 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
 async function raw(file) {

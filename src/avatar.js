@@ -55,6 +55,11 @@ export const FACE_SHAPES = {
   vline: { name: '하트', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0 },
   square: { name: '시크', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55 },
   long: { name: '모델', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0 },
+  // ✨ 프리미엄 셀럽 4종 (제작자 12/24) — 51 새 아바타에만 그림이 있음. soldYet false = 입어 보기만, 결제는 값이 정해진 뒤 (관리자팀)
+  diva: { name: '글램 디바', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0, premium: true, soldYet: false },
+  idol: { name: '아이돌 센터', sx: 1, sy: 1, chin: 0, jaw: 0, premium: true, soldYet: false },
+  runway: { name: '런웨이', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0, premium: true, soldYet: false },
+  catwalk: { name: '캣워크 뮤즈', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55, premium: true, soldYet: false },
 };
 
 // 👁️👃👄 얼굴 파츠 (기획 23 추가 2, 제작자 12/12) — 얼굴형처럼 처음 만들 때 고르고, 이후엔 뷰티클리닉에서
