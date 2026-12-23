@@ -17,8 +17,11 @@ const fit = async (buf, h, box) => sharp(await sharp(buf).extract(box).png().toB
   const me = await fit(main, H1, bb); const mm = await sharp(me).metadata();
   const card = await sharp({ create: { width: mm.width + 40, height: H1 + 20, channels: 4, background: '#fff3f8' } }).composite([{ input: me, left: 20, top: 10 }]).png().toBuffer();
   const x2 = 30 + rm.width + 30; parts.push({ input: card, left: x2, top: y + 30 }, { input: txt('따온 전신 (최종 좌표 · 머리 k 0.725)'), left: x2, top: y });
+  // 맨몸 (기본 티·쇼츠, 신발은 따 온 통굽 — 맨발은 아직 안 그림)
+  const baseImg = await fit(await compose({ base: true }), H1, bb); const bm = await sharp(baseImg).metadata();
+  const xb = x2 + mm.width + 60; parts.push({ input: await sharp({ create: { width: bm.width + 40, height: H1 + 20, channels: 4, background: '#f3f6ff' } }).composite([{ input: baseImg, left: 20, top: 10 }]).png().toBuffer(), left: xb, top: y + 30 }, { input: txt('맨몸 (기본 티·쇼츠)'), left: xb, top: y });
   // 얼굴 확대: 따온 것 (최종 좌표 눈 가운데 511,349) / 기준 (눈 가운데 421.6,720, 4.87° 기울어짐)
-  const x3 = x2 + mm.width + 70, FZ = 440;
+  const x3 = xb + bm.width + 70, FZ = 440;
   const face = await sharp(await sharp(main).extract({ left: 401, top: 262, width: 220, height: 180 }).png().toBuffer()).resize(FZ * 220 / 180 | 0, FZ, { kernel: 'lanczos3' }).png().toBuffer();
   const faceCard = await sharp({ create: { width: (FZ * 220 / 180 | 0), height: FZ, channels: 4, background: '#fff3f8' } }).composite([{ input: face }]).png().toBuffer();
   const refFace = await sharp(await sharp(REF).rotate(0).extract({ left: 365, top: 676, width: 113, height: 92 }).png().toBuffer()).resize(FZ * 220 / 180 | 0, FZ, { kernel: 'lanczos3' }).png().toBuffer();
@@ -31,8 +34,8 @@ const fit = async (buf, h, box) => sharp(await sharp(buf).extract(box).png().toB
     { name: '기본', c: {} },
     { name: '블랙 헤어', c: { hair: '#4a3442' } },
     { name: '골드 헤어·블루 렌즈', c: { hair: '#f2cf86', lens: '#4f7fd6' } },
-    { name: '브라운 헤어·밝은 피부', c: { hair: '#9a6248', skin: '#ffd2c2' } },
-    { name: '실버 헤어·태닝 피부', c: { hair: '#dcd6e6', skin: '#d58866', lens: '#8a8aa0' } },
+    { name: '브라운 헤어·피부 #ffe6d8', c: { hair: '#9a6248', skin: '#ffe6d8' } },
+    { name: '실버 헤어·피부 #c98b5e', c: { hair: '#dcd6e6', skin: '#c98b5e', lens: '#8a8aa0' } },
     { name: '블랙 옷', c: { cloth: '#4a3442', shoes: '#4a3442' } },
   ];
   const H2 = 480; let x = 30;

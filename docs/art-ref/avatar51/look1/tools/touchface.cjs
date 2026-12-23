@@ -8,16 +8,36 @@ async function scaleAround(n) {
   return piece;
 }
 (async () => {
-  const lm = await scaleAround('lips_mask'), lf = await scaleAround('lips_fixed');
-  // 살짝 벌어진 입: 윗입술·아랫입술 사이 어두운 틈 + 아주 옅은 이 빛
-  const open = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs><radialGradient id="o" cx="511" cy="604" r="14" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5a1030"/><stop offset="1" stop-color="#8a2048"/></radialGradient></defs><path d="M497,604 Q504,600.5 511,600.5 Q518,600.5 525,604 Q518,608 511,608 Q504,608 497,604 Z" fill="url(#o)"/><path d="M503,602.6 Q511,600.8 519,602.6 L518,603.8 Q511,602.6 504,603.8 Z" fill="#fff" opacity=".55"/></svg>`;
-  await sharp(lm).png().toFile(path.join(D, 'lips_mask.png'));
-  await sharp(lf).composite([{ input: Buffer.from(open) }]).png().toFile(path.join(D, 'lips_fixed.png'));
+  // 입: 좌우 뒤집지 않은 기준 입(head_raw)을 그대로 가져와 가운데(511)로 옮김 — 살짝 벌어진 모양·윤기 그대로
+  { const L = require('./seglib.cjs'); const { data: R } = await sharp(path.resolve(__dirname, '../trace/head_raw.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const CX = 517, CY = 601, RX = 36, RY = 26, DX = 511 - CX, N = W * H;
+    const lip = new Uint8Array(N); for (let y = CY - RY; y <= CY + RY; y++) for (let x = CX - RX; x <= CX + RX; x++) { if (((x - CX) / RX) ** 2 + ((y - CY) / RY) ** 2 > 1) continue; const i = y * W + x; const [h, sa, v] = L.hsv(R[i * 4], R[i * 4 + 1], R[i * 4 + 2]); if (((h > 315 || h < 12) && sa > 0.36) || (v > 215 && sa < 0.4 && Math.abs(y - CY) < 6 && Math.abs(x - CX) < 16)) lip[i] = 1; }
+    const lc = L.fillHoles(W, H, L.erode(W, H, L.dilate(W, H, lip, 2), 2));
+    const vs = []; for (let i = 0; i < N; i++) if (lc[i]) vs.push(L.hsv(R[i * 4], R[i * 4 + 1], R[i * 4 + 2])[2]); vs.sort((p, q) => p - q); const Yl = vs[Math.floor(vs.length * 0.85)];
+    const M = Buffer.alloc(N * 4), F = Buffer.alloc(N * 4);
+    for (let i = 0; i < N; i++) if (lc[i]) { const x = i % W + DX, y = i / W | 0, o = (y * W + x) * 4; const r = R[i * 4], g = R[i * 4 + 1], b2 = R[i * 4 + 2]; const [, sa, v] = L.hsv(r, g, b2);
+      const gray = Math.min(255, Math.round(255 * v / Yl)); M[o] = M[o + 1] = M[o + 2] = gray; M[o + 3] = 255;
+      if (v > 215 && sa < 0.4) { const t = Math.min(1, (v - 215) / 30) * Math.min(1, (0.4 - sa) / 0.15); F[o] = F[o + 1] = F[o + 2] = 255; F[o + 3] = Math.round(255 * t); }
+      else if (v < 120) { const t = Math.min(1, (120 - v) / 40); F[o] = Math.round(r * 0.7); F[o + 1] = Math.round(g * 0.5); F[o + 2] = Math.round(b2 * 0.6); F[o + 3] = Math.round(255 * t); } }
+    // 가장자리 부드럽게
+    const Mb = await sharp(M, { raw: { width: W, height: H, channels: 4 } }).blur(0.6).png().toBuffer();
+    await sharp(Mb).toFile(path.join(D, 'lips_mask.png')); await sharp(F, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(D, 'lips_fixed.png')); console.log('lips from raw', Yl); }
+  // 얼굴: 눈 둘레 네모 자국 지우기 + 턱선 아래(목) 잘라 내기 — 목은 몸 그림에 있음
+  { const fm = path.join(D, 'head_mask.png'), ff = path.join(D, 'head_fixed.png'); const m = await sharp(fm).ensureAlpha().raw().toBuffer(), f = await sharp(ff).ensureAlpha().raw().toBuffer();
+    const JAW = [[270, 575], [330, 578], [355, 573], [378, 600], [402, 621], [430, 637], [460, 649], [490, 655], [511, 657]];
+    const jaw = (x) => { const xx = x <= 511 ? x : 1022 - x; for (let k = 1; k < JAW.length; k++) if (xx <= JAW[k][0]) { const [x0, y0] = JAW[k - 1], [x1, y1] = JAW[k]; return y0 + (y1 - y0) * (xx - x0) / (x1 - x0); } return xx < JAW[0][0] ? JAW[0][1] : 657; };
+    for (let i = 0; i < W * H; i++) { const x = i % W, y = i / W | 0; const below = y > jaw(x) + 1;
+      if (below && x > 250 && x < 774) { m[i * 4 + 3] = 0; f[i * 4 + 3] = 0; continue; }
+      if (m[i * 4 + 3] && y > 600 && x > 340 && x < 684) m[i * 4 + 3] = 255; // 예전 목 흐림 되돌림
+      const ex = x <= 511 ? x : 1022 - x; if (m[i * 4 + 3] && ex > 326 && ex < 482 && y > 452 && y < 562) { const g = Math.max(m[i * 4], 244); m[i * 4] = m[i * 4 + 1] = m[i * 4 + 2] = g; } }
+    // 눈 둘레 이음 부드럽게
+    await sharp(m, { raw: { width: W, height: H, channels: 4 } }).png().toFile(fm + '.tmp.png'); fs.renameSync(fm + '.tmp.png', fm);
+    await sharp(f, { raw: { width: W, height: H, channels: 4 } }).png().toFile(ff + '.tmp.png'); fs.renameSync(ff + '.tmp.png', ff); }
   // 볼 블러셔
-  const blush = ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="40" ry="21" fill="url(#b${x})"/>`;
-  const grad = ([x, y]) => `<radialGradient id="b${x}" cx="${x}" cy="${y}" r="40" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${y * (1 - 21 / 40)}) scale(1 ${21 / 40})"><stop offset="0" stop-color="#ff5a82" stop-opacity=".55"/><stop offset=".6" stop-color="#ff5a82" stop-opacity=".26"/><stop offset="1" stop-color="#ff5a82" stop-opacity="0"/></radialGradient>`;
+  const blush = ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="46" ry="25" fill="url(#b${x})"/>`;
+  const grad = ([x, y]) => `<radialGradient id="b${x}" cx="${x}" cy="${y}" r="46" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${y * (1 - 25 / 46)}) scale(1 ${25 / 46})"><stop offset="0" stop-color="#ff5a82" stop-opacity=".72"/><stop offset=".6" stop-color="#ff5a82" stop-opacity=".36"/><stop offset="1" stop-color="#ff5a82" stop-opacity="0"/></radialGradient>`;
   const P = [[408, 568], [614, 568]];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${P.map(grad).join('')}</defs>${P.map(blush).join('')}<path d="M390,570 l4,-3 M398,572 l4,-3 M406,571 l4,-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".0"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${P.map(grad).join('')}</defs>${P.map(blush).join('')}<ellipse cx="513" cy="560" rx="5" ry="3.2" fill="#c0606a" opacity=".38"/><path d="M507,561 Q511,564.5 516,561.5" stroke="#9a3f50" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"/><circle cx="509" cy="553" r="2.2" fill="#fff" opacity=".85"/></svg>`;
   const hf = path.join(D, 'head_fixed.png'); const hb = await sharp(hf).png().toBuffer();
   // 블러셔는 선 밑에: 블러셔 먼저 깔고 선을 위에
   await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: Buffer.from(svg) }, { input: hb }]).png().toFile(hf);
@@ -26,8 +46,10 @@ async function scaleAround(n) {
     const names = ['hair-twin_back_mask', 'hair-twin_back_fixed', 'hair-twin_front_mask', 'hair-twin_front_fixed', 'hair-twin_bow_fixed'];
     const bufs = await Promise.all(names.map((n) => sharp(path.join(D, n + '.png')).ensureAlpha().raw().toBuffer()));
     const N = W * H, any = new Uint8Array(N); for (const b of bufs) for (let i = 0; i < N; i++) if (b[i * 4 + 3] > 20) any[i] = 1;
-    const bgLike = (i) => { const [h, sa, v] = L.hsv(src[i * 4], src[i * 4 + 1], src[i * 4 + 2]); return v > 60 && v < 165 && (h > 295 || h < 5) && sa > 0.3; };
-    let nrm = 0; for (let k = 0; k < 5; k++) { const rm = []; for (let i = W; i < N - W; i++) if (any[i] && bgLike(i) && (!any[i - 1] || !any[i + 1] || !any[i - W] || !any[i + W])) rm.push(i); for (const i of rm) any[i] = 0; nrm += rm.length; }
+    const under = new Uint8Array(N); for (const n of ['head_mask', 'eyes_white', 'eyes_fixed', 'eyes_lash']) { const b = await sharp(path.join(D, n + '.png')).ensureAlpha().raw().toBuffer(); for (let i = 0; i < N; i++) if (b[i * 4 + 3] > 20) under[i] = 1; }
+    const solid = (j) => any[j] || under[j]; // 얼굴이 밑에 있으면 바깥이 아님
+    const bgLike = (i) => { const [h, sa, v] = L.hsv(src[i * 4], src[i * 4 + 1], src[i * 4 + 2]); return v > 55 && v < 185 && (h > 290 || h < 8) && sa > 0.28; };
+    let nrm = 0; for (let k = 0; k < 9; k++) { const rm = []; for (let i = W; i < N - W; i++) if (any[i] && !under[i] && bgLike(i) && (!solid(i - 1) || !solid(i + 1) || !solid(i - W) || !solid(i + W))) rm.push(i); for (const i of rm) any[i] = 0; nrm += rm.length; }
     for (let j = 0; j < names.length; j++) { const b = bufs[j]; for (let i = 0; i < N; i++) if (!any[i]) b[i * 4 + 3] = 0; await sharp(b, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(D, names[j] + '.png')); }
     console.log('hair rim peeled', nrm); }
   // 앞머리 위 속눈썹 자리 구멍 메우기 (속눈썹 가장자리로 바탕이 비쳐 흰 테가 생김)
