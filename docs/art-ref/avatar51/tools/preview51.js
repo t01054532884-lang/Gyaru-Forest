@@ -4,7 +4,7 @@
 let PD, AV, FC;
 export async function setup(isNew) {
   const D = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), T = Date.now();
-  Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, set(v) { if (isNew && /\/doll\/(face-eyes-normal|face-nose-button|face-lips-full)_/.test(v)) v = v.replace('/doll/', '/docs/art-ref/avatar51/doll/') + '?t=' + T; D.set.call(this, v); }, get() { return D.get.call(this); } });
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, set(v) { if (isNew && /\/doll\/(face-eyes-normal|face-nose-button|face-lips-full)_|\/doll\/body_fixed\.png/.test(v)) v = v.replace('/doll/', '/docs/art-ref/avatar51/doll/') + '?t=' + T; D.set.call(this, v); }, get() { return D.get.call(this); } });
   if (isNew) { const lids = await (await fetch('/docs/art-ref/avatar51/doll/eye-lids-normal.json?t=' + T)).json(); (await import('/src/eyeLids.js')).EYE_LIDS.normal = lids; } // 화장 라인이 새 눈꺼풀을 따라가게 (미리보기 전용)
   PD = await import('/src/paperdoll.js'); AV = await import('/src/avatar.js'); FC = await import('/src/face.js');
   if (isNew) AV.FACE_PARTS.eyes.list.normal.iris = await (await fetch('/docs/art-ref/avatar51/doll/iris-normal.json?t=' + T)).json(); // 원하는 홍채 원 → SPEC 4 식으로 바꾼 값 (미리보기 전용) FC = await import('/src/face.js');
