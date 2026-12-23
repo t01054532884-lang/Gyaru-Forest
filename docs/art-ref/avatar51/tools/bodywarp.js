@@ -159,7 +159,8 @@ function groupOf(l, outfit) {
 }
 
 // 새 체형 전신 (t = 변형 세기 0~1, k = 머리 배율)
-export async function newBody(outfit, { dir = 'front', t = 1, k = HEAD_K, expr } = {}) {
+// chin: 머리 그림의 턱 끝 y (지금 667, 그림 세션 look1 새 얼굴은 684) — 그 턱이 새 턱 633에 오게 올림
+export async function newBody(outfit, { dir = 'front', t = 1, k = HEAD_K, expr, chin = 667 } = {}) {
   const map = buildMap(t, 'leg'), mapS = buildMap(t, 'skirt');
   const L = layersOf(outfit, { dir, expr });
   const runs = [];
@@ -176,7 +177,7 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = HEAD_K, expr }
   const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
   const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
   const tc = tmp.getContext('2d');
-  const chinN = lerp(667, 633, t), [px, py] = PIVOT, lift = chinN - (py - (py - 667) * k); // 줄인 턱을 새 턱 자리로
+  const chinN = lerp(667, 633, t), [px, py] = PIVOT, lift = chinN - (py - (py - chin) * k); // 줄인 턱을 새 턱 자리로
   for (const r of runs) {
     tc.clearRect(0, 0, W, H);
     await renderDoll(tmp, outfit, { size: 'big', dir, expr, only: [...r.names] });
