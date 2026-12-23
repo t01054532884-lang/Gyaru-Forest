@@ -1,0 +1,64 @@
+{
+ "tee": {
+  "holes": [],
+  "thinned_px": 1091,
+  "base": "#fcecec",
+  "mid": 0.99
+ },
+ "back_tee": {
+  "holes": [],
+  "thinned_px": 1113,
+  "base": "#fcecec",
+  "mid": 0.99
+ },
+ "skirt": {
+  "holes": [],
+  "thinned_px": 1417,
+  "base": "#fcecec",
+  "mid": 0.995
+ },
+ "back_skirt": {
+  "holes": [],
+  "thinned_px": 1354,
+  "base": "#fcecec",
+  "mid": 0.995
+ },
+ "legwarmer": {
+  "holes": [
+   1346,
+   1380
+  ],
+  "thinned_px": 3555,
+  "legwarmer_pearl": 1175,
+  "base": "#fc94b4",
+  "mid": 0.93
+ },
+ "back_legwarmer": {
+  "holes": [
+   1307,
+   1283
+  ],
+  "thinned_px": 3519,
+  "base": "#fc94b4",
+  "mid": 0.94
+ },
+ "shoes": {
+  "holes": [
+   5868,
+   5454
+  ],
+  "thinned_px": 2257,
+  "shoes_buckle": 1720,
+  "base": "#fc84ac",
+  "mid": 1
+ },
+ "back_shoes": {
+  "holes": [
+   6188,
+   5815
+  ],
+  "thinned_px": 2163,
+  "base": "#fc84ac",
+  "mid": 0.995
+ }
+}

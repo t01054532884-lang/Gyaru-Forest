@@ -1,0 +1,76 @@
+{
+ "tee": {
+  "line_px_median": 5.77,
+  "line_px_mean": 5.71,
+  "samples": 126,
+  "p10": 4.53,
+  "p90": 6.73,
+  "skin_px": 0
+ },
+ "back_tee": {
+  "line_px_median": 5.81,
+  "line_px_mean": 5.71,
+  "samples": 140,
+  "p10": 4.75,
+  "p90": 6.71,
+  "skin_px": 0
+ },
+ "skirt": {
+  "line_px_median": 6.21,
+  "line_px_mean": 6.39,
+  "samples": 85,
+  "p10": 5.95,
+  "p90": 6.9,
+  "skin_px": 0
+ },
+ "back_skirt": {
+  "line_px_median": 6.21,
+  "line_px_mean": 6.5,
+  "samples": 79,
+  "p10": 5.95,
+  "p90": 6.9,
+  "skin_px": 0
+ },
+ "legwarmer": {
+  "line_px_median": 5.98,
+  "line_px_mean": 5.99,
+  "samples": 366,
+  "p10": 3.62,
+  "p90": 6.8,
+  "skin_px": 0
+ },
+ "back_legwarmer": {
+  "line_px_median": 5.98,
+  "line_px_mean": 6.2,
+  "samples": 443,
+  "p10": 5.77,
+  "p90": 6.73,
+  "skin_px": 0
+ },
+ "shoes": {
+  "line_px_median": 5.91,
+  "line_px_mean": 6.18,
+  "samples": 381,
+  "p10": 5.53,
+  "p90": 6.63,
+  "skin_px": 0
+ },
+ "back_shoes": {
+  "line_px_median": 5.92,
+  "line_px_mean": 6.04,
+  "samples": 362,
+  "p10": 5.44,
+  "p90": 6.45,
+  "skin_px": 0
+ },
+ "skirt_under_tee": {
+  "min_px_center": 37,
+  "at_x": 430,
+  "gap_columns": 0
+ },
+ "back_skirt_under_tee": {
+  "min_px_center": 36,
+  "at_x": 593,
+  "gap_columns": 0
+ }
+}
