@@ -1,0 +1,315 @@
+{
+ "note": "얼굴 부품 · 네일 손 · 뒷모습 레이어. 파일 꼴은 bun/doll 과 같음(_orig = 기본 색, 다른 색은 _mask 3단계 + _gloss + _fixed). 쌓는 순서는 tools/compose.cjs order()",
+ "layers": [
+  {
+   "name": "face_base",
+   "orig": 50208,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "brows_full",
+   "orig": 1117,
+   "base": null
+  },
+  {
+   "name": "face_fill",
+   "orig": 24275,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "nose_default",
+   "orig": 311,
+   "base": null
+  },
+  {
+   "name": "bangs_edge",
+   "orig": 5739,
+   "base": null
+  },
+  {
+   "name": "eyes_tail",
+   "orig": 1763,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_around",
+   "orig": 3444,
+   "base": null
+  },
+  {
+   "name": "lip_default_around",
+   "orig": 426,
+   "base": null
+  },
+  {
+   "name": "eye_puppy09_white",
+   "orig": 537,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_puppy09_iris",
+   "orig": 1111,
+   "base": "#d67593"
+  },
+  {
+   "name": "eye_puppy09_lash",
+   "orig": 417,
+   "base": null
+  },
+  {
+   "name": "eye_puppy09_liner",
+   "orig": 3599,
+   "base": null
+  },
+  {
+   "name": "eye_puppy09_lid",
+   "orig": 1247,
+   "base": null
+  },
+  {
+   "name": "eye_cats_white",
+   "orig": 515,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_cats_iris",
+   "orig": 787,
+   "base": "#d0708d"
+  },
+  {
+   "name": "eye_cats_lash",
+   "orig": 390,
+   "base": null
+  },
+  {
+   "name": "eye_cats_liner",
+   "orig": 3404,
+   "base": null
+  },
+  {
+   "name": "eye_cats_lid",
+   "orig": 1283,
+   "base": null
+  },
+  {
+   "name": "eye_dolly_white",
+   "orig": 619,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_dolly_iris",
+   "orig": 1250,
+   "base": "#d67997"
+  },
+  {
+   "name": "eye_dolly_lash",
+   "orig": 519,
+   "base": null
+  },
+  {
+   "name": "eye_dolly_liner",
+   "orig": 4089,
+   "base": null
+  },
+  {
+   "name": "eye_dolly_lid",
+   "orig": 1495,
+   "base": null
+  },
+  {
+   "name": "eye_bigglam_white",
+   "orig": 622,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_bigglam_iris",
+   "orig": 1132,
+   "base": "#d46e90"
+  },
+  {
+   "name": "eye_bigglam_lash",
+   "orig": 424,
+   "base": null
+  },
+  {
+   "name": "eye_bigglam_liner",
+   "orig": 5060,
+   "base": null
+  },
+  {
+   "name": "eye_bigglam_lid",
+   "orig": 2243,
+   "base": null
+  },
+  {
+   "name": "eye_sleepy_white",
+   "orig": 609,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_sleepy_iris",
+   "orig": 662,
+   "base": "#c45b7f"
+  },
+  {
+   "name": "eye_sleepy_lash",
+   "orig": 325,
+   "base": null
+  },
+  {
+   "name": "eye_sleepy_liner",
+   "orig": 3236,
+   "base": null
+  },
+  {
+   "name": "eye_sleepy_lid",
+   "orig": 1767,
+   "base": null
+  },
+  {
+   "name": "eye_foxy_white",
+   "orig": 520,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_foxy_iris",
+   "orig": 539,
+   "base": "#bc5777"
+  },
+  {
+   "name": "eye_foxy_lash",
+   "orig": 335,
+   "base": null
+  },
+  {
+   "name": "eye_foxy_liner",
+   "orig": 2905,
+   "base": null
+  },
+  {
+   "name": "eye_foxy_lid",
+   "orig": 1454,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_white",
+   "orig": 632,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_puppy_iris",
+   "orig": 1535,
+   "base": "#a14d67"
+  },
+  {
+   "name": "eye_puppy_lash",
+   "orig": 1088,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_liner",
+   "orig": 4228,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_lid",
+   "orig": 792,
+   "base": null
+  },
+  {
+   "name": "lip_glossy",
+   "orig": 1056,
+   "base": "#fc6490"
+  },
+  {
+   "name": "lip_heart",
+   "orig": 821,
+   "base": "#fc6291"
+  },
+  {
+   "name": "lip_cherry",
+   "orig": 690,
+   "base": "#fc6390"
+  },
+  {
+   "name": "lip_sexy",
+   "orig": 884,
+   "base": "#fd6692"
+  },
+  {
+   "name": "lip_lovely",
+   "orig": 844,
+   "base": "#fc6596"
+  },
+  {
+   "name": "nose_button",
+   "orig": 261,
+   "base": null
+  },
+  {
+   "name": "nose_upturn",
+   "orig": 257,
+   "base": null
+  },
+  {
+   "name": "nose_highbridge",
+   "orig": 429,
+   "base": null
+  },
+  {
+   "name": "nose_dot",
+   "orig": 169,
+   "base": null
+  },
+  {
+   "name": "face_baby",
+   "orig": 23634,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_baby_blush",
+   "orig": 5821,
+   "base": null
+  },
+  {
+   "name": "face_heart",
+   "orig": 23621,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_heart_blush",
+   "orig": 6282,
+   "base": null
+  },
+  {
+   "name": "face_square",
+   "orig": 24091,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_square_blush",
+   "orig": 6204,
+   "base": null
+  },
+  {
+   "name": "face_slim",
+   "orig": 24085,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_slim_blush",
+   "orig": 6696,
+   "base": null
+  },
+  {
+   "name": "hair_side",
+   "orig": 37458,
+   "mask": 26582,
+   "gloss": 2135,
+   "fixed": 32260,
+   "base": "#b35971",
+   "note": "hair_front - 앞머리 (앞머리 끔일 때 hair_front 대신)",
+   "removed": 6758
+  }
+ ]
+}

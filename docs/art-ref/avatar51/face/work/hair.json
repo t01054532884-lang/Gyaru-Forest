@@ -1,0 +1,14 @@
+{
+ "rep": [
+  {
+   "name": "hair_side",
+   "orig": 37458,
+   "mask": 26582,
+   "gloss": 2135,
+   "fixed": 32260,
+   "base": "#b35971",
+   "note": "hair_front - 앞머리 (앞머리 끔일 때 hair_front 대신)",
+   "removed": 6758
+  }
+ ]
+}
