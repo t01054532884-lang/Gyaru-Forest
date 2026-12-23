@@ -865,5 +865,65 @@
    96,
    92
   ]
+ },
+ "hf0": {
+  "lineL": 30,
+  "earX": [
+   380,
+   644
+  ],
+  "earRows": [
+   300,
+   430
+  ],
+  "earFrac": 0.25,
+  "earMin": 60,
+  "lineNear": 3,
+  "eyeBox": [
+   360,
+   313,
+   300
+  ],
+  "eyeCrop": [
+   12,
+   458,
+   2024,
+   456
+  ],
+  "whiteFix": 0.75,
+  "overA": 40,
+  "lockStart": 397,
+  "lockFillL": 55,
+  "lockMed": 6,
+  "whiteL": 150,
+  "whiteRef": 225,
+  "whiteCol": [
+   252,
+   247,
+   248
+  ],
+  "blushSkinL": 130,
+  "blushIn": 2,
+  "blushSoft": 1.5
+ },
+ "eyes6": {
+  "ids": [
+   [
+    "puppy",
+    "cat",
+    "dolly"
+   ],
+   [
+    "bigglam",
+    "sleepy",
+    "foxy"
+   ]
+  ],
+  "gap": 123,
+  "cy": 360,
+  "cx": 509.5,
+  "sizeK": 1,
+  "note": "기본 눈(E0) 눈동자 가운데에 맞춤: 448/571, y360",
+  "irisMix": 0.6
  }
 }
