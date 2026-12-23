@@ -61,10 +61,11 @@ function blurA(a, r) { // 상자 흐림 (가로 · 세로), Float32
   for (let x = 0; x < W; x++) { let s = 0; for (let y = -r; y < H; y++) { if (y + r < H) s += t[(y + r) * W + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * W + x]; if (y >= 0) o[y * W + x] = s / (2 * r + 1); } }
   return o;
 }
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lumOf = (p, i) => 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
 
 // 자동 칠 처리. gloss: 'satin' | 'leather' | null (옷마다), skinRGB: 맨살 색 (맨살 칸은 처리 안 함)
-export function styleFx(cv, { gloss = null, glossMask = null, skin = '#faa098', edge = 18, edgeK = 0.4, topK = 0.18, foldK = 0.34 } = {}) {
+export function styleFx(cv, { gloss = null, glossMask = null, skin = '#faa098', edge = 18, edgeK = 0.4, topK = 0.18, foldK = 0.34, cel = 0.3 } = {}) {
   const g = cv.getContext('2d'), im = g.getImageData(0, 0, W, H), p = im.data;
   const sk = [1, 3, 5].map((i) => parseInt(skin.slice(i, i + 2), 16));
   const isSkin = (i) => Math.abs(p[i] - sk[0]) < 40 && Math.abs(p[i + 1] - sk[1]) < 45 && Math.abs(p[i + 2] - sk[2]) < 45;
@@ -95,13 +96,63 @@ export function styleFx(cv, { gloss = null, glossMask = null, skin = '#faa098', 
     const e = dIn[j]; if (e < edge + 6) m += edgeK * white * Math.max(0, 1 - Math.max(0, e - 6) / edge); // 안쪽 가장자리 부드러운 그늘
     m += foldK * white * Math.min(1, foldB[j] * 2.2); // 주름 옆 음영
     m = Math.min(0.5, m);
+    if (cel) m = cel * smooth(0.12, 0.2, m) + m * 0.25; // 셀: 그늘이 한 칸 띠로 (경계만 부드럽게) + 원래 흐름 조금
     for (let c = 0; c < 3; c++) p[i + c] = p[i + c] * (1 - m + m * sh[c]);
-    const tl = topL[j] * topK * Math.min(1, 0.25 + L / 200); if (tl > 0) { p[i] += (255 - p[i]) * tl; p[i + 1] += (244 - p[i + 1]) * tl; p[i + 2] += (248 - p[i + 2]) * tl; } // 위쪽 밝은 면 (밝은 분홍빛 흰색 화면)
+    const tl = (cel ? smooth(0.45, 0.6, topL[j]) : topL[j]) * topK * Math.min(1, 0.25 + L / 200); if (tl > 0) { p[i] += (255 - p[i]) * tl; p[i + 1] += (244 - p[i + 1]) * tl; p[i + 2] += (248 - p[i + 2]) * tl; } // 위쪽 밝은 면 (밝은 분홍빛 흰색 화면)
     if (gl && gl.cm[j] && gl.m[j] > 0.01) { // 새틴 · 가죽 윤기: 주변보다 밝은 곳을 더 밝게, 어두운 곳은 조금 더 어둡게 (색은 유지)
       const loc = gl.mean[j] / gl.m[j], dv = gl.lum[j] - loc, k = gloss === 'leather' ? 1.6 : 1.1;
       const add = dv > 0 ? Math.min(0.45, dv * k * 2.2) : Math.max(-0.18, dv * k);
       for (let c = 0; c < 3; c++) p[i + c] = add > 0 ? p[i + c] + (255 - p[i + c]) * add : p[i + c] * (1 + add);
     }
+  }
+  g.putImageData(im, 0, 0);
+  return cv;
+}
+
+// 선 굵기 통일: 가는 어두운 선(검은 천 덩어리는 빼고)의 가운데 줄기만 남겨, 바깥 외곽선 OUTER · 안쪽 선 INNER px 로 다시 그음
+//  - 잰 값: doll2 새 그림(top-tee · body · hands) 외곽선 2~3px, 안쪽 선 2~3px → 바깥 3.5 · 안 2.5 (모든 옷 같게)
+//  - 줄어든 옛 선 자리는 바깥쪽이면 투명, 안쪽이면 가까운 천 색으로 메움
+const maxF = (a, r) => { // 상자 최대 필터 (가로 · 세로)
+  const t = new Float32Array(W * H), o = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let m = 0; for (let k = Math.max(0, x - r); k <= Math.min(W - 1, x + r); k++) if (a[y * W + k] > m) m = a[y * W + k]; t[y * W + x] = m; }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) { let m = 0; for (let k = Math.max(0, y - r); k <= Math.min(H - 1, y + r); k++) if (t[k * W + x] > m) m = t[k * W + x]; o[y * W + x] = m; }
+  return o;
+};
+export function unifyLines(cv, { outer = 2.5, inner = 2.5, color = LINE } = {}) {
+  const g = cv.getContext('2d'), im = g.getImageData(0, 0, W, H), p = im.data, N = W * H;
+  // 실루엣 다듬기: 불투명 칸을 흐려 0.5 로 다시 자름 → 변형 틀이 남긴 계단 줄임 (새 바깥 선은 이 실루엣 끝에 그음)
+  const sm = blurA(Float32Array.from({ length: N }, (_, j) => (p[j * 4 + 3] >= 100 ? 1 : 0)), 2);
+  for (let j = 0; j < N; j++) p[j * 4 + 3] = sm[j] >= 0.5 ? 255 : 0;
+  const dark = new Uint8Array(N), notD = new Uint8Array(N), tr = new Uint8Array(N);
+  for (let j = 0, i = 0; j < N; j++, i += 4) {
+    if (p[i + 3] < 100) { tr[j] = 1; notD[j] = 1; continue; }
+    const L = lumOf(p, i), sat = Math.max(p[i], p[i + 1], p[i + 2]) - Math.min(p[i], p[i + 1], p[i + 2]);
+    if (L < 100 && sat < 100) dark[j] = 1; else notD[j] = 1;
+  }
+  const dN = dist(notD); // 어두운 점에서 어둡지 않은 곳까지
+  const thick = maxF(Float32Array.from(dN, (v, j) => (dark[j] ? v : 0)), 4);
+  const line = new Uint8Array(N); for (let j = 0; j < N; j++) if (dark[j] && thick[j] <= 4.5) line[j] = 1; // 두께 9px 아래만 선
+  const ridge = new Uint8Array(N), dT = dist(tr);
+  // 가운데 줄기 = 그 선의 반두께(둘레 최대 dN)에서 1.2px 안쪽까지 — 한 점 최대값만 고르면 점선처럼 끊겨서 띠로 잡음
+  const half = maxF(Float32Array.from(dN, (v, j) => (line[j] ? v : 0)), 3);
+  for (let j = 0; j < N; j++) if (line[j] && dN[j] >= half[j] - 1.2) ridge[j] = dT[j] <= 14 ? 2 : 1; // 2 = 바깥 외곽선 자리 (옛 외곽선 · 변형 틀이 다시 그은 선 둘 다) → 줄기로 안 그리고 실루엣 끝에 새로 그음
+  const rI = new Uint8Array(N); for (let j = 0; j < N; j++) if (ridge[j] === 1) rI[j] = 1;
+  const dI = dist(rI);
+  // 지운 선 자리 메우기: 선이 아닌 불투명 점에서 색을 번져 옴 (바깥 테 · 흐림 테도 같이 덮음)
+  const band = new Uint8Array(N); for (let j = 0; j < N; j++) band[j] = !tr[j] && (line[j] || dT[j] <= 3 || (dark[j] && dT[j] <= 12)) ? 1 : 0; // 가장자리 12px 안 어두운 점 = 옛 외곽선 + 변형 틀 선이 붙어 두꺼워진 것 (검은 천이면 안쪽 검은색으로 다시 메워짐)
+  const fill = new Uint8Array(N); for (let j = 0; j < N; j++) fill[j] = !tr[j] && !band[j] ? 1 : 0;
+  const col = new Float32Array(N * 3); for (let j = 0; j < N; j++) if (fill[j]) { col[j * 3] = p[j * 4]; col[j * 3 + 1] = p[j * 4 + 1]; col[j * 3 + 2] = p[j * 4 + 2]; }
+  for (const r of [3, 6, 10, 16]) { // 둘레(선 아닌 칸) 평균색 — 반경을 늘려 가며 빈 칸만
+    const m = Float32Array.from(fill), ch = [0, 1, 2].map((c) => blurA(Float32Array.from({ length: N }, (_, j) => (fill[j] ? col[j * 3 + c] : 0)), r)), mb = blurA(m, r);
+    for (let j = 0; j < N; j++) if (band[j] && !fill[j] && mb[j] > 0.04) { for (let c = 0; c < 3; c++) col[j * 3 + c] = ch[c][j] / mb[j]; fill[j] = 2; }
+    for (let j = 0; j < N; j++) if (fill[j] === 2) fill[j] = 1;
+  }
+  for (let j = 0, i = 0; j < N; j++, i += 4) {
+    if (tr[j]) { if (p[i + 3]) { p[i] = color[0]; p[i + 1] = color[1]; p[i + 2] = color[2]; } continue; } // 바깥 흐림 끝도 선 색으로 (밝은 테 없게)
+    const aO = Math.max(0, Math.min(1, outer + 0.5 - dT[j])), aI = Math.max(0, Math.min(1, inner / 2 + 0.5 - dI[j])), a = Math.max(aO, aI);
+    const base = band[j] && fill[j] ? [col[j * 3], col[j * 3 + 1], col[j * 3 + 2]] : band[j] ? color : [p[i], p[i + 1], p[i + 2]];
+    for (let c = 0; c < 3; c++) p[i + c] = base[c] + (color[c] - base[c]) * a;
+    p[i + 3] = 255;
   }
   g.putImageData(im, 0, 0);
   return cv;
@@ -129,6 +180,7 @@ export async function dressed(look, gloss, { fx = false } = {}) {
       const solo = await newBody(o, { drop }), a = solo.getContext('2d').getImageData(0, 0, W, H).data;
       mask = new Uint8Array(W * H); for (let j = 0; j < W * H; j++) mask[j] = a[j * 4 + 3] > 120 ? 1 : 0;
     }
+    unifyLines(clothes); // 선 먼저 고르게 → 그 실루엣으로 그늘
     styleFx(clothes, { skin: base.skin, gloss: gloss1, glossMask: mask });
   }
   const out = mk(), g = out.getContext('2d');
