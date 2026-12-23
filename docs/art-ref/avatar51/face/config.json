@@ -762,15 +762,108 @@
   "tipReach": 3,
   "tipX": 110,
   "tipRows": [
-   285,
-   318
+   284,
+   314
   ],
-  "tipMax": 6,
-  "tipSkinL": 150,
+  "tipMax": 30,
+  "tipSkinL": 140,
   "lockLine": [
    300,
    470,
    95
+  ],
+  "browShift": [
+   [
+    -2,
+    -11
+   ],
+   [
+    2,
+    -12
+   ]
+  ],
+  "sideHairY": 345
+ },
+ "v2Smooth": {
+  "lineColor": [
+   54,
+   14,
+   28
+  ],
+  "minPiece": 30,
+  "maxHole": 120,
+  "tipX": 115,
+  "tipY": 296,
+  "tipMinW": 10,
+  "tipMaxSlope": 0.35,
+  "tipMaxRes": 2.5,
+  "lineW": 3,
+  "blackL": 45,
+  "wingRows": [
+   306,
+   350
+  ],
+  "eyeRad": 3,
+  "eyeBlack": [
+   30,
+   5,
+   12
+  ],
+  "eyeMinPiece": 40,
+  "floatL": 70,
+  "overA": 40,
+  "solidR": 2,
+  "wingOut": 0,
+  "wingU": 22,
+  "cornerIn": 3,
+  "wingBulgeU": -1,
+  "wingBulgeL": -3,
+  "lowerCut": 4,
+  "tipMerge": 0,
+  "lashL": 26,
+  "creaseL": 60,
+  "zoneRows": [
+   235,
+   320
+  ],
+  "browGap": 9,
+  "traceEps": 1.3,
+  "chaikin": 2,
+  "pocketY": 306,
+  "pocketMin": 40,
+  "wallCurve": 0,
+  "tipRange": [
+   392,
+   632
+  ],
+  "pocketMaxW": 30,
+  "pocketMinW": 4,
+  "bottomBand": 8,
+  "wallBand": 5,
+  "wallMed": 5,
+  "wallAvg": 8,
+  "mainSegW": 30,
+  "slitW": 13,
+  "slitHalf": 0.9,
+  "bangPad": 6,
+  "sideClose": 9,
+  "sideRows": [
+   292,
+   372
+  ],
+  "sideMinX": 88,
+  "eyeIntL": 70,
+  "shadeSigma": 2.2,
+  "shadeRows": [
+   230,
+   340
+  ],
+  "shadeDrop": 2,
+  "shadeA": 0.55,
+  "shadeCol": [
+   196,
+   96,
+   92
   ]
  }
 }
