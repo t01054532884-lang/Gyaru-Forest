@@ -112,6 +112,21 @@ hair_back → 몸·옷 → `neck_<얼굴형>` → hair_behind → `face_base_<�
 - 게임은 json 을 `cache: 'no-cache'` 로 받고, 그림은 `파일?v=<해시>` 로 부름. 그림이 바뀌면 주소가 바뀌어서, 배포 직후 새 json 과 옛 그림이 섞이지 않음.
 - 그림이 같으면 해시도 같아서, 다시 빌드해도 캐시는 그대로 씀.
 
+## 새 머리 연결 준비 (12/24, H1~H6)
+코드만 준비됨. **그림은 아직 public/doll51 에 안 묶음** (30ed4d3 바깥선 불합격, 그림 세션이 다시 그리는 중).
+- 짝 표: face/v2/README.md 맨 아래 (hime · high_pony · side_wave · two_side_up · wolf · mori_curl). 저장 id = HAIR_STYLES id 그대로.
+- 빌드: `hair_front_<id>` · `hair_back_<id>` 는 톤 나눔(바탕 HAIR0, 히메만 선 기준 62%), `hair_shade_<id>` 는 그대로, `back_hair_<id>` 는 뒷모습. 뒷머리 정규식 `[a-z0-9_]+` 로 고침.
+- **묶는 법:** `doll51-build.cjs` 의 `HAIR51_READY` 에 검수 통과한 id 를 넣고 다시 빌드. 시험만 할 때는 `HAIR51=all` (또는 `HAIR51=hime,wolf`) 로 실행하고, 끝나면 그냥 다시 빌드해서 되돌림.
+- 게임: `hair_front_<hairStyle>` 이 빌드에 있으면 그 머리의 hair_back_<id> → … → hair_shade_<id> → … → hair_front_<id> 로 그리고, 기본 hair_behind · hair_back · eyes_over 는 안 그림. 없는 머리는 지금처럼 번헤어.
+- 크기: 6개를 다 묶으면 doll51 이 약 2.0MB → 4.1MB.
+- 시험 시트 `hair51-test` (30ed4d3 그림, 기본 + 6개 × 금발 · 블랙/피부 5 · 뒷모습).
+
+## 속눈썹 · 아이라인을 51 눈에 맞춤 (12/24)
+- 원인: 51 화장(drawFace)이 눈 자리 없이 그려져서, 옛 코드 눈(둥근 42×52) 곡선을 따라감 → 51 눈보다 위 · 밖으로 막대처럼 튐.
+- 고침: `doll51-build` 가 눈 모양마다 눈 뜬 칸(eyes51/<set>/eyes_clip)의 윗 · 아래 가장자리 15점(눈 앞머리 → 눈꼬리)을 `eyes[set].lids` 에 넣음. 게임(`eyeGeo51`)이 얼굴 좌표로 바꿔 눈 화장(섀도 · 애교살 · 라인 · 속눈썹)에 `opts.eye` 로 넘김 → face.js 의 눈꺼풀 곡선(lids) 그리기를 그대로 씀. 눈 줄이기(eyeFit)는 그림 눈과 같이 거침.
+- 시트: `lash51-before` / `lash51-after` (속눈썹 8 · 라인 7 × 기본 · cat · sleepy), `lash51-zoom` (2.2배, 피부 #8a5533, 기본 · sleepy · dolly · foxy).
+- 남은 것: 그래픽(빈 윙) 라인은 이제 자리는 맞지만 가늘어서 잘 안 보임. 더 굵고 진한 모양이 필요하면 그림(눈 모양마다 윙 한 장)이 있으면 좋음.
+
 ## 나중 할 일
 - 옷 · 신발 뒷그림이 오면: 색 바꾸기 붙이기, 신발 밑 1517 맞추기, 마을에서 옷마다 자기 뒷모습이 나오는지 확인.
 - 머리 뒷그림(back_hair_<id>)이 오면 마을에서 머리마다 자기 뒷모습이 나오는지 확인.
