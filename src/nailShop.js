@@ -19,7 +19,9 @@ const CSS = `
 #nail-shop .ns-box{display:flex;gap:14px;width:min(860px,96vw);max-height:94vh;background:#fff7fb;border:3px solid #ff9ec4;border-radius:22px;box-shadow:0 10px 30px rgba(255,79,160,.25);padding:14px;box-sizing:border-box}
 #nail-shop .ns-hand{position:relative;flex:0 0 42%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffe3ef,#fff);border-radius:16px}
 #nail-shop .ns-hand canvas{max-width:100%;max-height:80vh;height:auto}
-#nail-shop .ns-hand.n51{align-items:flex-end;overflow:hidden}
+#nail-shop .ns-hand.n51{overflow:hidden}
+#nail-shop .ns-hand.n51 canvas{-webkit-mask-image:linear-gradient(#000 74%,transparent 99%);mask-image:linear-gradient(#000 74%,transparent 99%)}
+#nail-shop .ns-hand.n51wait canvas{visibility:hidden}
 #nail-shop .ns-zoom{position:absolute;left:8px;bottom:8px;border:2px solid #f3c2da;background:#fff;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700;color:#c0306e;cursor:pointer}
 #nail-shop .ns-zoom.on{border-color:#ff4fa0;box-shadow:0 0 0 3px #ffd1e6}
 #nail-shop .ns-side{flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto}
@@ -82,7 +84,10 @@ export class NailShop {
       this.drawHand();
     };
     this.render();
+    const hb = this.el.querySelector('.ns-hand');
+    if (A51) hb.classList.add('n51wait'); // 새 손이 올 때까지 옛 손을 안 보임
     await Promise.all([nailArtReady(), A51 && this.load51()]);
+    hb.classList.remove('n51wait');
     this.drawHand();
   }
 
@@ -93,7 +98,7 @@ export class NailShop {
       await m.nail51Ready();
       if (!this.el) return;
       this.n51 = m;
-      this.el.querySelector('.ns-hand').classList.add('n51'); // 51 손은 잘린 손목 쪽이 칸 바닥에 붙게 (떠 보이지 않게 · 관리자팀 12/24)
+      this.el.querySelector('.ns-hand').classList.add('n51'); // 51 손은 칸 가운데, 손목 쪽은 배경으로 스르르 사라지게 (제작자 12/24: "손 가운데로")
       this.size51();
     } catch (e) {
       p51 = null;
