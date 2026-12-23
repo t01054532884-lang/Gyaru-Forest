@@ -32,7 +32,8 @@ function level(tab, yN, t) {
   const [oy, ny, ow, nw] = rows[rows.length - 1]; return [oy + (yN - ny), ow, nw];
 }
 // 옛 y → 새 y (몸통 층)
-function trunkNewY(oyQ, t) { for (let y = 540; y < H; y++) if (level(T.TRUNK, y, t)[0] >= oyQ) return y; return oyQ; }
+const yTop = (t) => Math.max(0, Math.floor(lerp(T.TRUNK[0][0], T.TRUNK[0][1], t)) - 40); // 지도 맨 위 줄
+function trunkNewY(oyQ, t) { for (let y = yTop(t); y < H; y++) if (level(T.TRUNK, y, t)[0] >= oyQ) return y; return oyQ; }
 
 // 점 p 에서 꺾인 선(뼈 사슬)까지: 가장 가까운 마디 i, 비율 u, 수직 거리(부호) v, 거리 d
 function nearestOnChain(px, py, pts) {
@@ -283,7 +284,7 @@ function bagBlobs(c) {
 // 옛 점 (ox, oy) 가 새 그림 어디로 가는지 (지도를 거꾸로 찾기)
 function forward(map, ox, oy) {
   let best = 1e9, bx = ox, by = oy;
-  for (let y = 560; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+  for (let y = yTop(1); y < H; y += 2) for (let x = 0; x < W; x += 2) {
     const i = y * W + x, d = (map.sx[i] - ox) ** 2 + (map.sy[i] - oy) ** 2; if (d < best) { best = d; bx = x; by = y; }
   }
   return [bx, by];
@@ -348,7 +349,7 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr
       // 목걸이 · 초커: 줄은 가로만 NECK_SX, 세로는 몸통 층을 따라 (목이 짧아진 만큼 올라감) / 펜던트 덩어리는 통째로
       const c = await R(r.names); c.getContext('2d').clearRect(0, 0, W, NECK_TOP);
       const nk = lerp(1, T.NECK_SX, t), nmap = { sx: new Float32Array(W * H).fill(NaN), sy: new Float32Array(W * H).fill(NaN) };
-      for (let y = 540; y < H; y++) { const [oy] = level(T.TRUNK, y, t); for (let x = 0; x < W; x++) { nmap.sx[y * W + x] = CX + (x - CX) / nk; nmap.sy[y * W + x] = oy; } }
+      for (let y = yTop(t); y < H; y++) { const [oy] = level(T.TRUNK, y, t); for (let x = 0; x < W; x++) { nmap.sx[y * W + x] = CX + (x - CX) / nk; nmap.sy[y * W + x] = oy; } }
       const { blobs, rest } = old ? { blobs: [], rest: c } : blobsOf(c, { r: 5, maxW: 90, maxH: 110, minA: 80, aspect: 2.2 });
       o.drawImage(warpCanvas(rest, nmap), 0, 0);
       for (const b of blobs) drawScaled(o, b.cv, [b.cx, b.cy], [CX + (b.cx - CX) * nk, trunkNewY(b.cy, t)], itS);
@@ -401,8 +402,9 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr
         const over = skirt ? [] : [...r.names].filter((n) => n === 'bottom'); // 바지만 (치마 칸 그림엔 다리 맨살이 같이 있어서)
         if (over.length) {
           const oc = await R(over); oc.getContext('2d').clearRect(0, 0, W, CUT);
-          const ow = redrawOutline(warpCanvas(oc, bodyMap), { y0: 1150, skip: handSkip });
-          o.save(); o.beginPath(); o.rect(0, 1180, W, H); o.clip(); o.drawImage(ow, 0, 0); o.restore();
+          const kneeN = Math.round(lerp(T.LEG[1][0], T.LEG[1][1], t)); // 무릎 아래만
+          const ow = redrawOutline(warpCanvas(oc, bodyMap), { y0: kneeN - 30, skip: handSkip });
+          o.save(); o.beginPath(); o.rect(0, kneeN, W, H); o.clip(); o.drawImage(ow, 0, 0); o.restore();
         }
       }
     }

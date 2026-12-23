@@ -15,6 +15,8 @@ const post = (p, cv, q = 0.86) => fetch(`http://127.0.0.1:5199/?p=avatar51/${p}&
 const big = () => { const c = document.createElement('canvas'); c.width = 1024; c.height = 1536; return c; };
 
 // 옷 6벌 × [지금 앞 · 새 앞 · 지금 뒤 · 새 뒤]
+// 새 몸 머리카락 위 (지금 머리 위 196 을 턱 기준으로 줄인 자리)
+const headTop = () => T.CHIN_N + (196 - 667) * T.HEAD_K;
 export async function testSheet({ hairStyle = 'twin', hair = '#ff7ab8', file = 'body-test.jpg', t = 1 } = {}) {
   const CW = 220, CH = 330, LW = 130, cols = ['지금 앞', '새 몸 앞', '지금 뒤', '새 몸 뒤'];
   const out = document.createElement('canvas'); out.width = LW + cols.length * CW; out.height = 30 + TEST.length * CH;
@@ -26,7 +28,7 @@ export async function testSheet({ hairStyle = 'twin', hair = '#ff7ab8', file = '
     for (const [c, dir] of ['front', 'back'].entries()) {
       const a = big(); await renderDoll(a, look, { size: 'big', dir });
       const b = await newBody(look, { dir, t });
-      for (const [j, cv] of [a, b].entries()) g.drawImage(cv, 112, 140, 800, 1360, LW + (c * 2 + j) * CW + 12, 30 + r * CH, 190, 323);
+      for (const [j, cv] of [a, b].entries()) g.drawImage(cv, 82, 40, 860, 1462, LW + (c * 2 + j) * CW + 12, 30 + r * CH, 190, 323);
     }
   }
   await post(file, out);
@@ -43,10 +45,10 @@ export async function compareSheet({ file = 'body-compare.jpg', t = 1 } = {}) {
   // 세 그림 모두 발바닥을 같은 줄(y 960), 키를 같은 화면 높이로 (머리 위 ~ 발바닥 = 860px)
   const put = (cv, sx, sy, sw, sh, top, sole, x) => { const s = 860 / (sole - top); g.drawImage(cv, sx, sy, sw, sh, x - (sw * s) / 2, 960 - (sole - sy) * s, sw * s, sh * s); };
   put(a, 0, 100, 1024, 1436, 196, 1480, 250);
-  put(b, 0, 100, 1024, 1436, 280, 1480, 750);
+  put(b, 0, 0, 1024, 1536, headTop(), 1480, 750);
   put(ref, 255, 540, 290, 780, 590, 1300, 1250); // ② 트윈 (리본 아래 머리 위 590 ~ 통굽 밑 1300, 원본 좌표)
   g.font = 'bold 22px sans-serif'; g.fillStyle = '#000';
-  g.fillText('지금 (1 : 2.7)', 170, 40); g.fillText('새 체형 (1 : 3.4, 변형 틀 2차)', 600, 40); g.fillText('4-style-intro ② 트윈', 1140, 40);
+  g.fillText('지금 (1 : 2.7)', 170, 40); g.fillText('새 체형 (트윈 몸, 1 : ' + ((1480 - headTop()) / (T.CHIN_N - headTop())).toFixed(1) + ')', 580, 40); g.fillText('4-style-intro ② 트윈', 1140, 40);
   await post(file, out);
 }
 
@@ -60,7 +62,7 @@ export async function allClothes({ kinds = ['top', 'bottom', 'dress', 'shoes', '
     const kind = CLOTHES[id].kind, look = { ...DEFAULT_LOOK, hairStyle: 'bob', hair: '#5a3a2a', [kind]: { id, color: kind === 'acc' ? undefined : '#ff5fae' } };
     let cv; try { cv = await newBody(look, { dir }); } catch (e) { continue; }
     const x = (i % cols) * CW, y = Math.floor(i / cols) * CH;
-    g.drawImage(cv, 162, 220, 700, 1300, x + 5, y + 18, 140, 260 * 0.88);
+    g.drawImage(cv, 112, 40, 800, 1480, x + 13, y + 18, 124, 229);
     g.font = '11px sans-serif'; g.fillStyle = '#000'; g.fillText(id, x + 4, y + 12);
   }
   await post(file, out);
@@ -77,7 +79,7 @@ export const ZOOM_LOOKS = [
   ['청바지 + 폰줄', { bottom: { id: 'low_jeans', color: '#5b7bd6' }, hand: { id: 'gem_strap' } }],
 ];
 export async function zoomSheet({ file = 'body-zoom.jpg', hairStyle = 'twin', hair = '#ff7ab8' } = {}) {
-  const R = [['어깨', 350, 630, 190], ['손', 300, 860, 170], ['신발 · 다리', 360, 1180, 310]], S = 180, LW = 120;
+  const R = [['어깨', 330, 420, 230], ['손', 220, 740, 160], ['신발 · 다리', 340, 1180, 310]], S = 180, LW = 120;
   const out = document.createElement('canvas'); out.width = LW + R.length * 2 * S + R.length * 10; out.height = 34 + ZOOM_LOOKS.length * (S + 8);
   const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
   g.font = 'bold 14px sans-serif'; g.fillStyle = '#000';
@@ -104,7 +106,7 @@ export async function outlineSheet({ file = 'body-outline.png' } = {}) {
   const sh = tr(705), cap = tr(780), pit = tr(850), wa = tr(905), hip = tr(962), knee = lg(1180), ank = lg(1395), A = T.ARM;
   g.strokeStyle = '#e0287a'; g.fillStyle = '#e0287a'; g.lineWidth = 2; g.font = 'bold 18px sans-serif';
   const Hl = (y, t) => { g.setLineDash([8, 6]); g.beginPath(); g.moveTo(60, y); g.lineTo(964, y); g.stroke(); g.setLineDash([]); g.fillText(`${t}  y ${y}`, 66, y - 5); };
-  Hl(280, '머리 위(머리카락)'); Hl(T.CHIN_N, '턱'); Hl(sh[1], '어깨선'); Hl(pit[1], '겨드랑이'); Hl(wa[1], '허리'); Hl(hip[1], '골반'); Hl(T.CROTCH[1], '가랑이'); Hl(knee[1], '무릎'); Hl(ank[1], '발목'); Hl(1480, '발바닥');
+  Hl(Math.round(headTop()), '머리 위(머리카락)'); Hl(T.CHIN_N, '턱'); Hl(sh[1], '어깨선'); Hl(pit[1], '겨드랑이'); Hl(wa[1], '허리'); Hl(hip[1], '골반'); Hl(T.CROTCH[1], '가랑이'); Hl(knee[1], '무릎'); Hl(ank[1], '발목'); Hl(1480, '발바닥');
   const P2 = (x, y, t) => { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.beginPath(); g.arc(1024 - x, y, 6, 0, 7); g.fill(); if (t) g.fillText(t, 1024 - x + 10, y + 5); };
   const nk = T.TRUNK[1][3];
   P2(512 - nk, T.CHIN_N + 22, `목 폭 ${nk * 2} (${512 - nk}~${512 + nk})`); P2(512 - cap[3], cap[1], `어깨 끝 ${512 - cap[3]} / ${512 + cap[3]}`); P2(512 - pit[3], pit[1], '');
@@ -112,8 +114,8 @@ export async function outlineSheet({ file = 'body-outline.png' } = {}) {
   P2(A[1][2], A[1][3], `팔꿈치 ${A[1][2]} / ${1024 - A[1][2]}`); P2(A[2][2], A[2][3], `손목 ${A[2][2]} / ${1024 - A[2][2]}`); P2(A[4][2], A[4][3], `손끝 ${A[4][2]} / ${1024 - A[4][2]}`);
   P2(T.LEG_C[1], knee[1], `무릎 가운데 ${T.LEG_C[1]} / ${1024 - T.LEG_C[1]} (폭 ${knee[3] * 2})`);
   g.fillStyle = '#333'; g.font = '16px sans-serif';
-  g.fillText('흐린 그림 = 지금 몸, 진한 그림 = 새 몸 (변형 틀 2차). 큰 그림 1024×1536 좌표, 오른쪽은 x → 1024 − x. 값: tools/bodytarget.js', 40, 40);
-  g.fillText(`머리는 지금 자리에 그리면 틀이 (512, 678) 기준 ${k}배 후 턱을 ${T.CHIN_N}으로 올림. 목 길이 ${sh[1] - T.CHIN_N}`, 40, 64);
+  g.fillText('흐린 그림 = 지금 몸, 진한 그림 = 새 몸 (트윈 몸에서 잰 값). 큰 그림 1024×1536 좌표, 오른쪽은 x → 1024 − x. 값: tools/bodytarget.js', 40, 1508);
+  g.fillText(`머리는 지금 자리에 그리면 틀이 (512, 678) 기준 ${k}배 후 턱을 ${T.CHIN_N}으로 올림. 목 길이 ${sh[1] - T.CHIN_N}`, 40, 1530);
   await fetch(`http://127.0.0.1:5199/?p=avatar51/${file}&b64=1`, { method: 'POST', body: o.toDataURL().split(',')[1] });
 }
 
@@ -131,7 +133,7 @@ export async function bagSheet({ file = 'body-bags.jpg', hairStyle = 'bob', hair
       const a = big(); await renderDoll(a, look, { size: 'big', dir }); const b = await newBody(look, { dir });
       g.fillStyle = '#e8f6f1'; g.fillRect(LW + c * 2 * S, y, 2 * S - 4, S - 4);
       g.drawImage(a, 172, 640, 680, 680, LW + c * 2 * S, y, S - 4, S - 4);
-      g.drawImage(b, 272, 620, 480, 480, LW + (c * 2 + 1) * S, y, S - 4, S - 4);
+      g.drawImage(b, 232, 380, 560, 560, LW + (c * 2 + 1) * S, y, S - 4, S - 4);
     }
   }
   await post(file, out);
