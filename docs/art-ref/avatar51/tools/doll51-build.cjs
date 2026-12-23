@@ -95,14 +95,37 @@ async function crop(file, outName) {
     }
     eyes[set] = e;
   }
-  // 뒷모습: 레이어가 오기 전 임시로 통 그림 (02-back-fit, 01-a 자리에 맞춘 것) — 신발 밑 1517
-  const back = await crop(path.join(GPT, '02-back-fit.webp'), 'back_full.webp');
+  // ── 뒷모습 (12/24 3차): 바탕 → (옷 뒷그림) → 머리, face/doll2 의 back_* (01-a 틀, 신발 밑 1517) ──
+  //  back_base = 머리 없는 몸(옷 · 양말 · 신발까지 그려진 한 장). 피부 점만 톤 마스크(_mask)로 떼고 나머지(옷 · 선)는 _rest 원래 색
+  //  back_body = 옷 없는 뒷몸(오면 back_base 대신 씀, 피부 나눔 같음). back_<몸 층 이름> = 옷 뒷그림(오면 앞모습과 같은 보이기 · 색으로 얹음)
+  //  back_hair = 번헤어 뒤(머리 기준색 HAIR0 로 톤 나눔). back_hair_<hairStyle> 가 있으면 그 머리에 씀
+  const isSkin = (d, j) => { const r = d[j], g = d[j + 1], b = d[j + 2]; return d[j + 3] && r > 150 && g > 80 && b < g && r - b > 55 && g - b > 12 && lum(d, j) >= 80; };
+  const backSkin = async (name) => {
+    const d = await raw(path.join(D2, name + '_orig.png')), m = new Map();
+    for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 250 && isSkin(d, j)) { const k = ((d[j] >> 3) << 10) | ((d[j + 1] >> 3) << 5) | (d[j + 2] >> 3); m.set(k, (m.get(k) || 0) + 1); }
+    const k = [...m].sort((a, b) => b[1] - a[1])[0][0], b0 = [((k >> 10) & 31) * 8 + 4, ((k >> 5) & 31) * 8 + 4, (k & 31) * 8 + 4], L0 = 0.299 * b0[0] + 0.587 * b0[1] + 0.114 * b0[2];
+    const mask = Buffer.alloc(d.length), rest = Buffer.from(d);
+    for (let j = 0; j < d.length; j += 4) if (isSkin(d, j)) { const g = Math.min(255, Math.round((200 * lum(d, j)) / L0)); mask[j] = mask[j + 1] = mask[j + 2] = g; mask[j + 3] = d[j + 3]; rest[j + 3] = 0; }
+    const e = { base: hexOf(b0), mid: 1, files: {} };
+    for (const [kk, buf] of [['mask', mask], ['rest', rest]]) { const r = await crop(buf, `${name}_${kk}.webp`); if (r) e.files[kk] = r.box; }
+    return e;
+  };
+  // back_full.webp = 옛 통 그림. 게임은 안 씀. 그림 세션 face/v2/backbase.cjs 가 읽는 입력이라 계속 만듦 (자리 173,13)
+  await crop(path.join(GPT, '02-back-fit.webp'), 'back_full.webp');
+  const back = { sole: 1517, base: null, body: null, wear: {}, hair: {} };
+  back.base = await backSkin('back_base');
+  if (fs.existsSync(path.join(D2, 'back_body_orig.png'))) back.body = await backSkin('back_body');
+  for (const n of meta.order) if (!FACEPARTS.has(n) && n !== 'body' && fs.existsSync(path.join(D2, `back_${n}_orig.png`))) { const r = await crop(path.join(D2, `back_${n}_orig.png`), `back_${n}_orig.webp`); if (r) back.wear[n] = r.box; }
+  for (const f of fs.readdirSync(D2)) { const m = /^back_hair(?:_([a-z0-9]+))?_orig\.png$/.exec(f); if (!m || f.includes('_src_')) continue;
+    const name = m[1] ? 'back_hair_' + m[1] : 'back_hair', d = await raw(path.join(D2, f)), { mask, fixed } = splitTone(d, HAIR0), e = { base: hexOf(HAIR0), mid: 1, files: {} };
+    for (const [kk, buf] of [['mask', mask], ['fixed', fixed]]) { const r = await crop(buf, `${name}_${kk}.webp`); if (r) e.files[kk] = r.box; }
+    back.hair[m[1] || 'default'] = e; }
   const out = {
     note: '51 새 아바타 레이어 (bun/doll 에서 doll51-build.cjs 로 만듦 — 직접 고치지 말 것). 좌표 = 01-a 픽셀 (1024×1536). box = [x, y, w, h]',
     frame: { w: W, h: H }, ground: 1523, barefoot: 1425,
     order: meta.order.filter((n) => !FACEPARTS.has(n)), layers, line: meta.line,
     face, eyes, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
-    back: { file: 'back_full.webp', box: back.box, sole: 1517 },
+    back,
   };
   fs.writeFileSync(path.join(OUT, 'layers51.json'), JSON.stringify(out));
   const size = fs.readdirSync(OUT).reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0);
