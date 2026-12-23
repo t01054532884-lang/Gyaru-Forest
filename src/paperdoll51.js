@@ -13,8 +13,11 @@ const EYE_OLD = [412, 510], EYE_NEW = [450, 351], FACE_K = 128 / 200;
 // 눈 크기 (제작자 12/24 "눈이 너무 커"): 눈 · 눈 화장을 눈마다 제자리에서 줄임. 기준점은 눈 가운데보다 코 쪽 6px (두 눈이 벌어져 보이지 않게)
 export const CHEEK_SCALE = 0.84, CHEEK_DY = -3; // 블러셔 자리 (관리자팀 12/24)
 // 얼굴 자리 올리기 (제작자 12/24 "눈 높이가 너무 내려와서 얼굴형까지 이상해") — 제작자 얼굴형 그림의 눈 ~ 턱 비율에 가깝게. 큰 그림 px, 위로
-export const FACE_UP = { eye: 12, nose: 7, mouth: 5, cheek: 8 };
-const upOf = (n) => (n === 'brows' ? FACE_UP.eye : n === 'nose' ? FACE_UP.nose : n === 'mouth' || n === 'expr_laugh_mouth' ? FACE_UP.mouth : n?.startsWith('blush_') ? FACE_UP.cheek : 0);
+export const FACE_UP = { eye: 12, nose: 7, mouth: 1, cheek: 8 };
+// 턱이 기본(베이비)보다 긴 얼굴형: 길어진 만큼(px) 코 · 입도 조금씩 내림 (제작자 12/24 "길이 긴 애들은 코랑 입도 살짝씩 내려서")
+export const CHIN_LONG = { slim: 7, idol: 6, diva: 11, catwalk: 16, runway: 17 }, LONG_NOSE = 0.3, LONG_MOUTH = 0.55;
+const upOf = (n, shape) => upBase(n) - (CHIN_LONG[shape] || 0) * (n === 'nose' ? LONG_NOSE : n === 'mouth' || n === 'expr_laugh_mouth' ? LONG_MOUTH : 0);
+const upBase = (n) => (n === 'brows' ? FACE_UP.eye : n === 'nose' ? FACE_UP.nose : n === 'mouth' || n === 'expr_laugh_mouth' ? FACE_UP.mouth : n?.startsWith('blush_') ? FACE_UP.cheek : 0);
 const EYE_SCALE = 0.87; const EYE_PIVOT = [[456, 352], [568, 352]];
 
 // 새 그림이 있는 옷 id (01-a 기본 옷). 나머지는 같은 칸의 이 그림으로 대신 그림 (CONNECT-PLAN 3절 B, test 확인용)
@@ -130,7 +133,7 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   const steps = [{ k: 'face', name: 'hair_back', color: hair }];
   for (const name of LAYER_ORDER) if (!(name in show) || show[name]) steps.push({ k: 'body', name, color: okHex(C[name]) ? C[name] : null });
   steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, { k: 'face', name: 'hair_behind', color: hair }, { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
-  steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => FACE_UP.nose }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
+  steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
   steps.push({ k: 'face', name: 'hair_shade', color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: null } : { k: 'face', name: 'mouth', color: lip });
   if (browArt && B.shape !== 'none') steps.push({ k: 'face', name: 'brows', color: B.color !== BB.color && okHex(B.color) ? B.color : null, alpha: Math.max(0, Math.min(1, (B.amount ?? 100) / 100)) });
@@ -265,7 +268,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
         continue;
       }
       const box = layerOf(st).files.orig;
-      const up = st.k === 'face' ? upOf(st.name) * a : 0;
+      const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
       const draw = (to) => { if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
       if (st.k === 'body' && LEG_LAYERS.has(st.name)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
