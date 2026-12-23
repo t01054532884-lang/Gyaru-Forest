@@ -249,8 +249,11 @@ export async function run(src, opt = {}) {
 }
 
 // 원본 관절점 · 각도 표 (그림 세션 · bodytarget 용). 비교 틀 좌표와 원본 그림 픽셀 좌표 둘 다
-export async function refTable(which = 'a') {
-  const A = await refNorm(which), P = marks(A.m), { out } = anglesOf(P), o = (q) => q && [Math.round((q[0] - A.ox) / A.k), Math.round((q[1] - A.oy) / A.k)];
+export async function refTable(which = 'a') { return tableOf(await refNorm(which)); }
+// 아무 그림이나 같은 표로 (원본 픽셀 좌표). 예: Y.measure('/docs/art-ref/avatar51/gpt/03-body-fit.webp')
+export async function measure(src, opt = {}) { return tableOf(normalize(await silhouette(src, opt))); }
+function tableOf(A) {
+  const P = marks(A.m), { out } = anglesOf(P), o = (q) => q && [Math.round((q[0] - A.ox) / A.k), Math.round((q[1] - A.oy) / A.k)];
   const pts = {}; for (const [side, S] of Object.entries(P.side)) for (const [k, v] of Object.entries(S)) if (Array.isArray(v) && typeof v[0] === 'number' && v.length === 2 && k !== 'kneeEdge') pts[`${k}${side < 0 ? 'L' : 'R'}`] = { 틀: v.map(Math.round), 원본: o(v) };
   for (const k of ['top', 'neckY', 'waistY', 'splitY', 'bottom']) pts[k] = { 틀: Math.round(P[k]), 원본: Math.round((P[k] - A.oy) / A.k) };
   const rows = {}; for (let y = P.top; y <= P.bottom; y += 10) rows[Math.round((y - A.oy) / A.k)] = segsOf(A.m, y).map(([a, b]) => [Math.round((a - A.ox) / A.k), Math.round((b - A.ox) / A.k)]);
