@@ -19,16 +19,22 @@ function irisSvg(lens, I) {
   return svg(draw(I.R, 'r') + draw(I.L, 'l'), one(I.R, 'r') + one(I.L, 'l'));
 }
 
-async function compose({ skin = '#d99a74', hair = '#ff74b4', lens = '#c2457e', lips = '#e0507e', k = 1, legs = 1, outfit = [], body = true } = {}) {
+// 옛 몸의 티·쇼츠 지우기: 옛 코르셋·프릴 치마의 erase(지움) + skin(맨살) 을 빌려 씀 (미리보기 전용, 새 체형은 3팀)
+const BARE = ['top-corset_top', 'bottom-frill_tiered'];
+async function eraseBy(buf, files) { const { data } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (const f of files) { const e = await raw(f); for (let i = 3; i < data.length; i += 4) data[i] = Math.round(data[i] * (1 - e[i] / 255)); } return sharp(data, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer(); }
+async function compose({ skin = '#d99a74', hair = '#ff74b4', lens = '#c2457e', lips = '#e0507e', k = 1, legs = 1, outfit = [], body = true, bare = false, body1 = false, acc = true } = {}) {
   const I = JSON.parse(fs.readFileSync(path.join(L1, 'iris.json'), 'utf8'));
   const head = [], bodyL = [];
   const add = (arr, input, blend) => arr.push(blend ? { input, blend } : { input });
   const lay = async (arr, name, color) => { const m = path.join(L1, name + '_mask.png'), fx = path.join(L1, name + '_fixed.png'); if (ex(m)) add(arr, await tint(m, color)); if (ex(fx)) add(arr, fx); };
   await lay(head, 'hair-twin_back', hair);
   if (body) { // 옛 몸: 머리·목 윗부분 지움 (새 머리가 덮음) — 시범 미리보기 전용
-    const gone = (x, y) => y < 704;
-    add(bodyL, await cut(await tint(path.join(DOLL, 'body_mask.png'), skin), gone)); add(bodyL, await cut(fs.readFileSync(path.join(DOLL, 'body_fixed.png')), gone));
+    const gone = body1 ? (x, y) => y < 704 || (y < 1162 && !(y >= 845 && (x < 378 || x > 644))) : (x, y) => y < 704;
+    const er = bare ? BARE.map((n) => path.join(DOLL, n + '_erase.png')) : [];
+    add(bodyL, await eraseBy(await cut(await tint(path.join(DOLL, 'body_mask.png'), skin), gone), er)); add(bodyL, await eraseBy(await cut(fs.readFileSync(path.join(DOLL, 'body_fixed.png')), gone), er));
+    if (bare) for (const n of BARE) add(bodyL, await cut(await tint(path.join(DOLL, n + '_skin.png'), skin), gone));
   }
+  if (body1) await lay(bodyL, 'body1', skin);
   for (const [name, color] of outfit) await lay(bodyL, name, color);
   await lay(head, 'head', skin);
   add(head, path.join(L1, 'eyes_skin.png'), 'multiply');
@@ -43,7 +49,7 @@ async function compose({ skin = '#d99a74', hair = '#ff74b4', lens = '#c2457e', l
   await lay(head, 'hair-twin_front', hair);
   add(head, path.join(L1, 'eyes_lash.png'));
   add(head, await sharp(path.join(L1, 'brows_fixed.png')).ensureAlpha(0.55).composite([{ input: Buffer.from([255, 255, 255, 165]), raw: { width: 1, height: 1, channels: 4 }, tile: true, blend: 'dest-in' }]).png().toBuffer()); // 눈썹은 앞머리 위에 옅게 (기준 그림처럼)
-  if (ex(path.join(L1, 'acc-hoop_fixed.png'))) add(head, path.join(L1, 'acc-hoop_fixed.png'));
+  if (acc) { add(head, path.join(L1, 'neck-choker1_fixed.png')); add(head, path.join(L1, 'acc-hoop_fixed.png')); }
   const flat = async (list) => sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(list).png().toBuffer();
   // 뒷머리는 몸 뒤: 머리 묶음을 둘로 (뒷머리 / 나머지)
   const back = await flat(head.slice(0, 2)), front = await flat(head.slice(2)), bod = await flat(bodyL.length ? bodyL : [{ input: Buffer.from(svg('')) }]);
