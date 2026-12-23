@@ -73,7 +73,11 @@ async function crop(file, outName) {
   const face = {};
   // tone: 색 바꾸는 층 → { base, mask, fixed } (+ orig 를 둘지), plain: 그대로 한 장
   const addTone = async (name, base, keepOrig) => {
-    const d = await raw(path.join(D2, name + '_orig.png')), b = base || (await baseColor(path.join(D2, name + '_orig.png'))), { mask, fixed } = splitTone(d, b);
+    const d = await raw(path.join(D2, name + '_orig.png'));
+    if (name === 'hair_behind') { // 앞머리 층과 가로 직선으로 맞닿은 이음새(크기를 바꾸면 옅은 줄이 보임) → 앞머리 밑으로 6줄 이어 줌
+      const f = await raw(path.join(D2, 'hair_front_orig.png')); let y0 = 0; for (let j = 3; j < d.length; j += 4) if (d[j]) { y0 = ((j / 4) / W) | 0; break; }
+      for (let y = y0 - 6; y <= y0; y++) for (let x = 0; x < W; x++) { const j = (y * W + x) * 4; const q = ((y0 + 1) * W + x) * 4; if (d[j + 3] < 255 && f[j + 3] > 60 && d[q + 3] > 60) { for (let c = 0; c < 4; c++) d[j + c] = f[j + 3] > 250 ? f[j + c] : d[q + c]; } } }
+    const b = base || (await baseColor(path.join(D2, name + '_orig.png'))), { mask, fixed } = splitTone(d, b);
     const e = { base: hexOf(b), mid: 1, files: {} };
     for (const [k, buf] of [['mask', mask], ['fixed', fixed], ...(keepOrig ? [['orig', d]] : [])]) { const r = await crop(buf, `${name}_${k}.webp`); if (r) e.files[k] = r.box; }
     face[name] = e;

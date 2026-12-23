@@ -53,6 +53,7 @@ export function release51() {
 
 // 길이 (뿌리부터, 그림 px): 짧게 = 손끝 윤곽을 살짝 넘게 · 길게 = 맨손톱의 2.1배 (손끝 밖으로) · 보통 = 그 사이
 const tipLen = (n, k) => { const s = n.tip + 2, l = n.len * 2.1; return k === 'short' ? s : k === 'long' ? l : (s + l) / 2; };
+const SLIM = 0.86, EDGE = 'rgba(84,26,56,0.85)'; // 손톱 폭 = 맨손톱의 86% · 테두리 색
 const ROOT_BACK = 2; // 뿌리를 손가락 쪽으로 조금 당겨 큐티클 자리까지 덮음
 
 // 보이는 칸 [x0, y0, x1, y1] — 손 전체(두 손) / 손끝 확대 = 그림 왼손 하나의 손끝 (제작자 12/13 "네일은 손가락만 크게" — 두 손을 한 칸에 넣으면 폰에서 손톱이 지금의 1/3 크기)
@@ -94,11 +95,17 @@ export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel 
     const L = pc ? tipLen(m, one.len) + ROOT_BACK : m.tip;
     spots.push({ i, root: m.root, u: m.u, len: L, w: m.width + 6 });
     if (!pc) return;
-    const { one: pic, W, H, o } = pc, fx = (m.width + 3) / W, fy = L / H;
+    const { one: pic, W, H, o } = pc, nw = m.width * SLIM, fx = nw / W, fy = L / H;
     ctx.save();
     ctx.translate(m.root[0] - m.u[0] * ROOT_BACK, m.root[1] - m.u[1] * ROOT_BACK);
     ctx.rotate(Math.atan2(m.u[0], -m.u[1])); // 그림의 위(손톱 끝) → 손끝 방향
+    // 큐티클: 뿌리를 둥글게, 옆선은 뿌리로 갈수록 살짝 좁게 (제작자 12/24 "일자로 떨어져 어색하고 커 보여") — 밖은 잘라내고 테두리를 다시 그림
+    const hw = nw / 2, rw = hw * 0.86, d = nw * 0.46, e = 1.2;
+    const cut = () => { ctx.moveTo(-hw - e, -L * 0.5); ctx.quadraticCurveTo(-hw, -L * 0.34, -rw, -d); ctx.bezierCurveTo(-rw * 0.96, -d * 0.3, -rw * 0.5, 0, 0, 0); ctx.bezierCurveTo(rw * 0.5, 0, rw * 0.96, -d * 0.3, rw, -d); ctx.quadraticCurveTo(hw, -L * 0.34, hw + e, -L * 0.5); };
+    ctx.save(); ctx.beginPath(); cut(); ctx.lineTo(hw + 6, -L - 12); ctx.lineTo(-hw - 6, -L - 12); ctx.closePath(); ctx.clip();
     ctx.drawImage(pic, (-W / 2 - o) * fx, (-H - o) * fy, pic.width * fx, pic.height * fy);
+    ctx.restore();
+    ctx.beginPath(); cut(); ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.strokeStyle = EDGE; ctx.stroke();
     ctx.restore();
   });
   // 네일 없는 손톱만 분홍 맨손톱 (있는 손톱 자리는 nails_bare 를 빼고)

@@ -20,6 +20,8 @@ const raw = async (f) => (await sharp(path.join(SRC, f)).ensureAlpha().raw().toB
   const bufs = {};
   for (const f of files) { const b = await raw(f); bufs[f] = b; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
   x0 = Math.max(0, x0 - PAD); y0 = Math.max(0, y0 - PAD); x1 = Math.min(W - 1, x1 + PAD); y1 = Math.min(H - 1, y1 + 4);
+  // 손톱 밑 피부를 고르게 (관리자팀 12/24): 네일을 좁혀도 밑의 얼룩이 안 드러나게, 손톱 자리 둘레를 손가락 밝기로
+  for (const n of meta.nails) { const t = (n.angleDeg * Math.PI) / 180, ux = Math.cos(t), uy = Math.sin(t), R = Math.ceil(n.len); for (let y = Math.floor(n.cy) - R; y <= n.cy + R; y++) for (let x = Math.floor(n.cx) - R; x <= n.cx + R; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const dx = x - n.cx, dy = y - n.cy, al = Math.abs(dx * ux + dy * uy), pp = Math.abs(-dx * uy + dy * ux), j = (y * W + x) * 4; if (al > n.len / 2 + 16 || pp > n.width * 0.72 || !skin[j + 3]) continue; const g = Math.round(252 - 26 * Math.max(0, (pp / n.width - 0.42) / 0.3)); skin[j] = skin[j + 1] = skin[j + 2] = g; } }
   const cw = x1 - x0 + 1, ch = y1 - y0 + 1, ow = Math.round(cw * SCALE), oh = Math.round(ch * SCALE);
   const save = async (buf, name, opt) => {
     await sharp(buf, { raw: { width: W, height: H, channels: 4 } }).extract({ left: x0, top: y0, width: cw, height: ch }).resize(ow, oh, { kernel: 'lanczos3' }).webp(opt).toFile(path.join(OUT, name));
@@ -29,7 +31,7 @@ const raw = async (f) => (await sharp(path.join(SRC, f)).ensureAlpha().raw().toB
   const bare = Buffer.alloc(W * H * 4);
   for (const n of meta.nails) { const b = bufs[n.name + '.png']; for (let j = 0; j < W * H; j++) { const a = b[j * 4 + 3]; if (!a) continue; const A = bare[j * 4 + 3] / 255, B = a / 255, o = B + A * (1 - B); for (let c = 0; c < 3; c++) bare[j * 4 + c] = Math.round((b[j * 4 + c] * B + bare[j * 4 + c] * A * (1 - B)) / o); bare[j * 4 + 3] = Math.round(o * 255); } }
   const sizes = {
-    skin: await save(bufs['hands_skin.png'], 'hands_skin.webp', { quality: 90, alphaQuality: 100 }),
+    skin: await save(skin, 'hands_skin.webp', { quality: 90, alphaQuality: 100 }),
     fixed: await save(bufs['hands_fixed.png'], 'hands_fixed.webp', { quality: 92, alphaQuality: 100 }),
     bare: await save(bare, 'nails_bare.webp', { quality: 92, alphaQuality: 100 }),
   };

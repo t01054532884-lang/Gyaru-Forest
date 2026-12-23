@@ -10,6 +10,8 @@ const K = 0.94; // 01-a 키(1507) → 인형 틀. 작은 그림(256, 1/6)에서 
 const GROUND = 1523, BAREFOOT = 1425;
 // 화장 자리: 지금 얼굴 틀 눈 가운데 (412, 510) · (612, 510) → 01-a 눈동자 (450, 351) · (578, 350)
 const EYE_OLD = [412, 510], EYE_NEW = [450, 351], FACE_K = 128 / 200;
+// 눈 크기 (제작자 12/24 "눈이 너무 커"): 눈 · 눈 화장을 눈마다 제자리에서 줄임. 기준점은 눈 가운데보다 코 쪽 6px (두 눈이 벌어져 보이지 않게)
+export const EYE_SCALE = 0.87; const EYE_PIVOT = [[456, 352], [568, 352]];
 
 // 새 그림이 있는 옷 id (01-a 기본 옷). 나머지는 같은 칸의 이 그림으로 대신 그림 (CONNECT-PLAN 3절 B, test 확인용)
 export const OWN51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform', hairStyle: 'bun' };
@@ -116,16 +118,16 @@ export function plan51(outfit = {}, { bare = false } = {}, M = META_NOW) {
   const steps = [{ k: 'face', name: 'hair_back', color: hair }];
   for (const name of LAYER_ORDER) if (!(name in show) || show[name]) steps.push({ k: 'body', name, color: okHex(C[name]) ? C[name] : null });
   steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, { k: 'face', name: 'hair_behind', color: hair }, { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
-  steps.push({ k: 'mk', stages: ['shading', 'highlight', ...(blushCustom ? ['blush'] : []), 'shadow', 'drawShadow', 'aegyo'], clip: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
+  steps.push({ k: 'mk', stages: ['shading', 'highlight', ...(blushCustom ? ['blush'] : [])], clip: true }, { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
   steps.push({ k: 'face', name: 'hair_shade', color: null }, { k: 'face', name: 'nose', color: null }, { k: 'face', name: 'mouth', color: lip });
   if (browArt && B.shape !== 'none') steps.push({ k: 'face', name: 'brows', color: B.color !== BB.color && okHex(B.color) ? B.color : null, alpha: Math.max(0, Math.min(1, (B.amount ?? 100) / 100)) });
   steps.push({ k: 'mk', stages: [...(browMk ? ['brow'] : []), 'drawBrow'], clip: false });
   steps.push({ k: 'eyes', set, lens });
-  const over = [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(mkp.lashes.shape !== 'basic' || mkp.lashes.lower !== 'nolower' ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'mole', 'point', 'sticker'];
-  steps.push({ k: 'mk', stages: over, clip: false }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
+  const over = [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(mkp.lashes.shape !== 'basic' || mkp.lashes.lower !== 'nolower' ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
+  steps.push({ k: 'mk', stages: over, clip: false, eye: true }, { k: 'mk', stages: ['mole', 'sticker'], clip: false }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
   steps.push({ k: 'face', name: 'hair_front', color: hair });
-  if (set === 'default') steps.push({ k: 'face', name: 'eyes_over', color: null }); // 기본 눈 + 번헤어(지금은 모든 머리를 번으로 대신 그림)일 때만
+  if (set === 'default') steps.push({ k: 'face', name: 'eyes_over', color: null, eye: true }); // 기본 눈 + 번헤어(지금은 모든 머리를 번으로 대신 그림)일 때만
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 let LAYER_ORDER = [], META_NOW = null;
@@ -219,11 +221,14 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     const jobs = P.steps.map((st) => (st.k === 'eyes' ? eyeLoad(st) : st.k === 'mk' ? Promise.resolve(null) : load(st)));
     await faceArtReady(outfit?.makeup);
     const fb = faceBox();
-    const putFace = (c, clip) => {
+    // 눈 줄이기: 왼눈 · 오른눈 칸을 나눠 각자 기준점에서 EYE_SCALE 배
+    const eyeFit = (to, fn) => { for (const [i, [px, py]] of EYE_PIVOT.entries()) { to.save(); to.beginPath(); to.rect(i ? 512 * a : 0, 0, i ? art.width : 512 * a, art.height); to.clip(); to.translate(px * a, py * a); to.scale(EYE_SCALE, EYE_SCALE); to.translate(-px * a, -py * a); fn(to); to.restore(); } };
+    const putFace = (c, clip, eye) => {
       const w = 512 * fb.s * a, h = 448 * fb.s * a;
-      if (!clip) { g.drawImage(c, fb.x * a, fb.y * a, w, h); return; }
+      const one = (to) => to.drawImage(c, fb.x * a, fb.y * a, w, h), all = (to) => (eye ? eyeFit(to, one) : one(to));
+      if (!clip) { all(g); return; }
       const t = mk(art.width, art.height), tg = t.getContext('2d');
-      tg.drawImage(c, fb.x * a, fb.y * a, w, h);
+      all(tg);
       tg.globalCompositeOperation = 'destination-in'; tg.drawImage(clip, 0, 0);
       g.drawImage(t, 0, 0);
     };
@@ -231,24 +236,24 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     let faceClip = null;
     for (const [i, st] of P.steps.entries()) {
       const r = res[i];
-      if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages), st.clip ? faceClip : null); continue; }
+      if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages), st.clip ? faceClip : null, st.eye); continue; }
       if (!r) continue;
       if (st.k === 'eyes') { // 흰자 → 눈동자(눈 뜬 칸 안) → 눈 선
         const { e, white, iris, line, clip } = r;
-        if (white) put(white, e.white);
+        let irisC = null;
         if (iris) {
           const t = mk(art.width, art.height), tg = t.getContext('2d');
           drawR(iris, e.iris, tg);
           if (clip) { tg.globalCompositeOperation = 'destination-in'; put(clip, e.clip, tg); }
-          g.drawImage(t, 0, 0);
+          irisC = t;
         }
-        if (line) put(line, e.line);
+        eyeFit(g, (to) => { if (white) put(white, e.white, to); if (irisC) to.drawImage(irisC, 0, 0); if (line) put(line, e.line, to); });
         continue;
       }
       const box = layerOf(st).files.orig;
       const draw = (to) => drawR(r, box, to);
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
-      if (st.k === 'body' && LEG_LAYERS.has(st.name)) legDraw(draw, GROUND - P.lift); else draw(g);
+      if (st.k === 'body' && LEG_LAYERS.has(st.name)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw); else draw(g);
       g.globalAlpha = 1;
       if (st.clip) { faceClip = mk(art.width, art.height); draw(faceClip.getContext('2d')); }
     }
