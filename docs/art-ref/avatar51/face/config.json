@@ -622,13 +622,78 @@
   "edgeWhite": [
    236,
    110
-  ]
+  ],
+  "backCut": 345,
+  "split": {
+   "top": 300,
+   "ramp": 40,
+   "lockRows": [
+    340,
+    440
+   ],
+   "shift": [
+    14,
+    -12
+   ],
+   "note": "앞머리 그림: top 아래 · 가운데(centerHalf) 밖은 옆 가닥(가장 큰 채움 덩어리 + 선 outline px)만 앞, 나머지는 귀 뒤 머리(hair_behind). 옆 가닥은 ramp 동안 shift 만큼 옮겨 01-a 자리(얼굴 가운데에서 안쪽 112 · 바깥 142)로",
+   "near": 8,
+   "tail": 30,
+   "gap": 4,
+   "wx": [
+    96,
+    124
+   ]
+  },
+  "backFade": 6,
+  "minPiece": 60,
+  "earTop": 326,
+  "earIn": 4,
+  "Ry": [
+   296,
+   346
+  ],
+  "Rline": 5
  },
  "v2Neck": {
-  "from": 466,
-  "top": 400,
-  "shade": 0.08,
-  "note": "01-a 목 y=from 줄을 위로 top 까지 늘림, 턱 밑으로 갈수록 shade 만큼 어둡게(그늘)"
+  "from": 470,
+  "top": 395,
+  "bottom": 500,
+  "line": 6,
+  "shadeLen": 26,
+  "shade": 0.85,
+  "shadeColor": [
+   207,
+   102,
+   85
+  ],
+  "note": "01-a 목 폭(y=from 줄) · 선 line px. 턱 밑 shadeLen px 동안 그늘(01-a 목 그늘 색) 옅어짐"
  },
- "v2Stroke": 5.6
+ "v2Stroke": 5.6,
+ "v2Wing": {
+  "tipL": [
+   361,
+   331
+  ],
+  "tipR": [
+   658,
+   331
+  ],
+  "trim": 3,
+  "lidY": 336,
+  "lift": 2,
+  "overTop": 318,
+  "overX": 107,
+  "note": "01-a 날개 끝(tipL · tipR). 07 눈 끊긴 끝에서 trim px 안쪽부터 날개. 옆머리 위(eyes_wing)는 가운데에서 overX 밖 · overTop 아래 짙은 선",
+  "padTop": 1,
+  "padBot": 3,
+  "overlap": 6
+ },
+ "v2Shapes": [
+  "default",
+  "baby",
+  "slim",
+  "heart",
+  "square"
+ ],
+ "v2EarShiftMax": 6
 }

@@ -1,0 +1,10 @@
+// 나란히 검수 시트: 왼쪽 01-a · 오른쪽 v2, 같은 자리 · 같은 배율(3배), 귀까지 → ../../sheets/face-v2-side.png
+const path = require('path'); const { sharp } = require('../tools/flib.cjs'); const { compose } = require('./compose2.cjs');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); const txt = (s, size, w, color = '#3a1830') => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${size + 12}"><text x="2" y="${size}" font-family="Malgun Gothic" font-size="${size}" font-weight="bold" fill="${color}">${esc(s)}</text></svg>`);
+(async () => { const CR = { left: 316, top: 250, width: 392, height: 240 }, Z = 3, PW = CR.width * Z, PH = CR.height * Z, G = 14; const rows = [['기본', {}], ['베이비', { shape: 'baby' }], ['슬림', { shape: 'slim' }], ['하트', { shape: 'heart' }], ['스퀘어', { shape: 'square' }]];
+  const bg = (b) => sharp({ create: { width: 1024, height: 1536, channels: 4, background: '#c9d3dc' } }).composite([{ input: b }]).png().toBuffer();
+  const ref = await sharp(await bg(path.resolve(__dirname, '../../bun/work/clean.png'))).extract(CR).resize({ width: PW, kernel: 'lanczos3' }).png().toBuffer();
+  const parts = [{ input: txt('아바타 51 얼굴 v2 — 왼쪽 01-a · 오른쪽 v2 (같은 자리 · 3배)', 30, 2 * PW), left: G, top: 12 }, { input: txt('고친 것: 귀 보이게(귀 뒤 머리 → 귀 → 옆 가닥, 옆 가닥 01-a 자리) · 눈꼬리 날개 옆머리 위 · 볼터치 턱선까지(귀 X) · 뒷머리 끝 귀 뒤로 · 머리 가장자리 선 색 · 목 턱 밑 둥근 그늘', 18, 2 * PW, '#6a5060'), left: G, top: 54 }]; let y = 92;
+  for (const [label, o] of rows) { const r = await compose(o); const v = await sharp(await bg(await sharp(r, { raw: { width: 1024, height: 1536, channels: 4 } }).png().toBuffer())).extract(CR).resize({ width: PW, kernel: 'lanczos3' }).png().toBuffer();
+    parts.push({ input: ref, left: G, top: y }, { input: v, left: G * 2 + PW, top: y }, { input: txt('01-a', 22, 200), left: G, top: y + PH + 4 }, { input: txt('v2 · ' + label, 22, 400), left: G * 2 + PW, top: y + PH + 4 }); y += PH + 40; }
+  const out = path.resolve(__dirname, '../../sheets/face-v2-side.png'); await sharp({ create: { width: G * 3 + PW * 2, height: y, channels: 4, background: '#fff' } }).composite(parts).png().toFile(out); console.log(out); })();

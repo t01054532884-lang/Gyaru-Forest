@@ -23,6 +23,10 @@
   "comps": 4,
   "smallDots": 0
  },
+ "eyes_wing": {
+  "comps": 2,
+  "smallDots": 0
+ },
  "face_base_baby": {
   "comps": 2,
   "smallDots": 0,
@@ -50,8 +54,12 @@
   "lineTh": 5.95
  },
  "hair_back": {
-  "comps": 6,
-  "smallDots": 4
+  "comps": 1,
+  "smallDots": 0
+ },
+ "hair_behind": {
+  "comps": 4,
+  "smallDots": 0
  },
  "hair_front": {
   "comps": 1,
@@ -61,7 +69,23 @@
   "comps": 1,
   "smallDots": 0
  },
- "neck": {
+ "neck_baby": {
+  "comps": 1,
+  "smallDots": 0
+ },
+ "neck_default": {
+  "comps": 1,
+  "smallDots": 0
+ },
+ "neck_heart": {
+  "comps": 1,
+  "smallDots": 0
+ },
+ "neck_slim": {
+  "comps": 1,
+  "smallDots": 0
+ },
+ "neck_square": {
   "comps": 1,
   "smallDots": 0
  },

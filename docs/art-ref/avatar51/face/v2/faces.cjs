@@ -31,7 +31,7 @@ const smooth = (a, R) => a.map((_, i) => { let s = 0, n = 0; for (let k = -R; k 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${cw * Z}" height="${ch * Z}"><path d="${dpath}" fill="${hex(SK)}" stroke="${hex(LN)}" stroke-width="${(CF.v2Stroke || TH) * Z}" stroke-linejoin="round"/></svg>`;
     const small = await sharp(Buffer.from(svg)).resize(cw, ch, { kernel: 'lanczos3' }).ensureAlpha().raw().toBuffer();
     // 귀: 얼굴이 좁아진 만큼 안쪽으로 옮김(귀 가운데 높이에서 잼)
-    const yE = Math.round(CF.v2EarMid), hS = new Map(hw.map(([y, v]) => [y, v])), sh = Math.round(((hwDef.get(yE) || 0) - (hS.get(yE) || hwDef.get(yE) || 0)) * F7.sx);
+    const yE = Math.round(CF.v2EarMid), hS = new Map(hw.map(([y, v]) => [y, v])), sh = Math.min(CF.v2EarShiftMax ?? 99, Math.round(((hwDef.get(yE) || 0) - (hS.get(yE) || hwDef.get(yE) || 0)) * F7.sx));
     const earS = Buffer.alloc(N * 4); for (let y = CB[1]; y < CB[3]; y++) for (let x = CB[0]; x < CB[2]; x++) { const j = (y * W + x) * 4; if (!earD[j + 3]) continue; const xx = x < 512 ? x + sh : x - sh, q = (y * W + xx) * 4; for (let c = 0; c < 4; c++) earS[q + c] = earD[j + c]; }
     const o = Buffer.alloc(N * 4); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const q = (y * cw + x) * 4, j = ((y + CB[1]) * W + x + CB[0]) * 4, a = small[q + 3] / 255, e = earS[j + 3] / 255; const A2 = a + e * (1 - a); if (A2 <= 0) continue; for (let c = 0; c < 3; c++) o[j + c] = Math.round((small[q + c] * a + earS[j + c] * e * (1 - a)) / A2); o[j + 3] = Math.round(A2 * 255); }
     await save('face_base_' + name, o); console.log(name, 'chin', yBot.toFixed(1)); }
