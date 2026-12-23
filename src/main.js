@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { pinchZoom } from './pinchZoom.js';
+import { A51_LIFT } from './avatar51Flag.js';
 import { initGyaruShop } from './gyaruShop.js'; // 두 손가락 확대·축소 (기획 47번 · 1팀)
 import './style.css';
 import { SHOT1, shotState, shotLayout, runShot as runShot1 } from './shot.js'; // 📸 1팀 ?shot= 장면 (room·shop-*·erika-theme, 켜는 조건은 2팀 shotFlag.js)
@@ -544,7 +545,7 @@ const game = {
       player.userData.tag.material.dispose();
     }
     const tag = textSprite(state.name || '나', '', { scale: 0.8 });
-    tag.position.y = 2.0;
+    tag.position.y = 2.0 + A51_LIFT; // 51 새 인형(?a51=1)은 머리가 높아 이름표를 올림 (3팀 59d219d · 꺼짐이면 0)
     tag.visible = game.mode !== 'closet';
     player.add(tag);
     player.userData.tag = tag;

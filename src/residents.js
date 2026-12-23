@@ -5,6 +5,7 @@
 // - 코디는 상점에서 파는 옷만 (색도 파는 색). 매주 월요일 바꾸기 = 서버 catalog_meta 'resident_looks' { yuna: {look}, ... } (관리자팀) — 없으면 아래 기본
 // - 같은 맵에 진짜 유저가 10명 넘으면 주민은 2명만 (혼잡 방지)
 import * as THREE from 'three';
+import { A51_LIFT } from './avatar51Flag.js'; // 51 새 인형: 이름표 아래 끝 +0.4 (3팀 59d219d · 꺼짐이면 0)
 import { buildAvatar } from './avatar.js';
 import { renderDoll } from './paperdoll.js';
 import { isWinter } from './winter.js';
@@ -174,7 +175,7 @@ function heart(c, x, y, s, col) {
 //   (그림을 왼쪽 리본 칸 | 가운데 분홍 칸(늘림) | 오른쪽 끝 칸 으로 잘라 그림 — 리본 · 진주는 안 늘어남)
 // - 화면에서 보이는 글자 = 윗줄 12px · 아랫줄 11px 이상이 되게 1초마다 이름표 크기를 맞춤 (sizeTags)
 const TAG_TOP = 40, TAG_SUB = 34, TAG_MIN = Math.max(12 / TAG_TOP, 11 / TAG_SUB); // 화면 px ÷ 캔버스 px 최소
-const TAG_BASE_Y = 0.576, TAG_BOTTOM = 1.71; // 예전 이름표 높이(월드) · 아래 끝 높이 (머리 위)
+const TAG_BASE_Y = 0.576, TAG_BOTTOM = 1.71 + A51_LIFT; // 예전 이름표 높이(월드) · 아래 끝 높이 (머리 위)
 function badgeTags(res) {
   const img = new Image();
   img.onload = () => {

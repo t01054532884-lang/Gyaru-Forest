@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAvatar, animateAvatar } from './avatar.js';
+import { A51_LIFT } from './avatar51Flag.js';
 import { textSprite, angleLerp } from './util.js';
 
 export const NPC_DEFS = [
@@ -136,7 +137,7 @@ export function createNPC(def, scene) {
   const group = createAvatar(def.look);
   group.position.set(...def.home);
   const tag = textSprite(def.tagName || def.name, def.role, { scale: 0.8 }); // 🏠 주민은 tagName = '🏠 주민 · 이름'
-  tag.position.y = 2.0;
+  tag.position.y = 2.0 + A51_LIFT; // 51 새 인형(?a51=1)은 머리가 높아 이름표를 올림 (3팀 59d219d · 꺼짐이면 0)
   group.add(tag);
   scene.add(group);
   return { def, group, target: null, idle: Math.random() * 3 };
