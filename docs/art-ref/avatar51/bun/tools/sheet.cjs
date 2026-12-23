@@ -1,10 +1,11 @@
 // 7) 보고 시트 → ../../sheets/bun-trace.png
-// 원본 · 다시 쌓은 것 나란히 / 반투명 겹침 / 차이 지도 / 맨몸 / 색 바꿔 보기 / 게임 크기 110·360 / 얼굴 · 손 · 허리 · 무릎 · 신발 확대 / 숫자 / 어긋난 곳
+// 원본 · 다시 쌓은 것 나란히 / 레이어 지도 / 옷 갈아입기 5장 · 이음새 · 피부 4색 속옷 차림 / 반투명 겹침 / 차이 지도 / 맨몸 / 색 바꿔 보기 / 게임 크기 110·360 / 얼굴 · 손 · 허리 · 무릎 · 신발 확대 / 숫자 / 어긋난 곳
 const path = require('path'), fs = require('fs'); const L = require('./lib.cjs'); const sharp = L.sharp;
 const ROOT = path.resolve(__dirname, '..'), WK = path.join(ROOT, 'work');
 const M = JSON.parse(fs.readFileSync(path.join(WK, 'measure.json'), 'utf8'));
 const SY = fs.existsSync(path.join(WK, 'synchro.json')) ? JSON.parse(fs.readFileSync(path.join(WK, 'synchro.json'), 'utf8')) : null;
 const NOTES = fs.existsSync(path.join(ROOT, 'notes.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'notes.json'), 'utf8')) : [];
+const C = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const txt = (s, size = 26, color = '#3a1830', w = null) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w || Math.ceil(s.length * size * 1.0) + 20}" height="${size + 14}"><text x="4" y="${size}" font-family="Malgun Gothic" font-size="${size}" font-weight="bold" fill="${color}">${esc(s)}</text></svg>`);
 const bg = async (f, color = '#f3eef2') => { const m = await sharp(f).metadata(); return sharp({ create: { width: m.width, height: m.height, channels: 4, background: color } }).composite([{ input: f }]).png().toBuffer(); };
@@ -21,7 +22,7 @@ const crop = async (buf, [x, y, w, h], H) => sharp(await sharp(buf).extract({ le
   const PH = 840, PW = Math.round(PH * 1024 / 1536);
   const parts = [];
   let y = 20; parts.push({ input: txt('갸루 빌리지 51 · 번헤어 기본 캐릭터 정면 1단계 — 확정 원본 gpt/01-a.webp 를 그대로 레이어로 나눔 (크레딧 0)', 34, '#c0186a', 2400), left: 30, top: y }); y += 60;
-  const row1 = [['원본 01-a', orig], ['기본 색 다시 쌓은 것 (원본 점 그대로)', ours], ['레이어 지도 (레이어마다 단색)', lmap], ['반투명 겹침 (원본 + 우리 50%)', ov], ['차이 지도 (회색 같음 · 주황 색 24↑)', diff], ['옷 뺀 몸 (가려진 살은 비워 둠)', nude]];
+  const row1 = [['원본 01-a', orig], ['기본 색 다시 쌓은 것 (원본 점 그대로)', ours], ['레이어 지도 (레이어마다 단색)', lmap], ['반투명 겹침 (원본 + 우리 50%)', ov], ['차이 지도 (회색 같음 · 주황 색 24↑)', diff], ['옷 뺀 몸 (3번 기본 몸 + 기본 속옷)', nude]];
   let x = 30; for (const [t, b] of row1) { parts.push({ input: txt(t, 20, '#3a1830', PW + 40), left: x, top: y }); parts.push({ input: await fit(b, PH), left: x, top: y + 34 }); x += PW + 14; }
   y += PH + 50;
   // 확대: 원본 | 우리
@@ -30,6 +31,18 @@ const crop = async (buf, [x, y, w, h], H) => sharp(await sharp(buf).extract({ le
   for (const [t, r] of Z) { const a = await crop(orig, r, ZH), b = await crop(ours, r, ZH); const w = Math.round(r[2] * ZH / r[3]); if (x + 2 * w + 20 > 30 + 6 * (PW + 14)) { x = 30; y += ZH + 50; }
     parts.push({ input: txt(t + ' (왼 원본 · 오른 우리)', 18, '#3a1830', 2 * w + 10), left: x, top: y }); parts.push({ input: a, left: x, top: y + 28 }); parts.push({ input: b, left: x + w + 6, top: y + 28 }); x += 2 * w + 30; }
   y += ZH + 50;
+  // 옷 갈아입기 5장 + 이음새 확대 + 피부 4색 속옷 차림 (body.fill = image 일 때)
+  if (C.body && C.body.fill === 'image') { const { compose } = require('./compose.cjs');
+    const O = [['옷 전부 입음 (= 01-a)', []], ['티만 뺌', ['tee']], ['치마만 뺌', ['skirt']], ['신발 · 레그워머 뺌', ['feet']], ['속옷만', ['inner']]]; const OB = [];
+    for (const [t, h] of O) { const f = path.join(WK, 'o-' + (h.join('-') || 'all') + '.png'); await compose(f, {}, { hide: h }); OB.push([t, await bg(f, '#9aabba')]); }
+    const OW = Math.floor((6 * (PW + 14) - 5 * 14) / 5), OH = Math.round(OW * 1536 / 1024); x = 30; parts.push({ input: txt('옷 갈아입기 — 보이는 팔 · 다리 · 목은 01-a 점 그대로, 옷 밑(어깨 · 몸통 · 골반 · 허벅지 위 · 종아리 · 발)만 3번 기본 몸', 22, '#3a1830', 2200), left: 30, top: y }); y += 36;
+    for (const [t, b] of OB) { parts.push({ input: txt(t, 20, '#3a1830', OW), left: x, top: y }); parts.push({ input: await fit(b, OH), left: x, top: y + 30 }); x += OW + 14; } y += 30 + OH + 30;
+    const SZ = [['어깨 · 목 (티 뺌 / 원본)', 1, [330, 440, 370, 230]], ['허벅지 · 치마 끝 (속옷만 / 원본)', 4, [360, 800, 300, 200]], ['무릎 아래 · 레그워머 위 (속옷만 / 원본)', 4, [370, 990, 280, 170]], ['발 · 발톱 (신발 뺌)', 3, [340, 1280, 340, 220]]];
+    x = 30; const SH = 300; for (const [t, k, r] of SZ) { const a = await crop(OB[k][1], r, SH), b = await crop(OB[0][1], r, SH); const w = Math.round(r[2] * SH / r[3]); parts.push({ input: txt(t, 18, '#3a1830', 2 * w + 10), left: x, top: y }); parts.push({ input: a, left: x, top: y + 28 }); if (k !== 3) { parts.push({ input: b, left: x + w + 6, top: y + 28 }); x += 2 * w + 30; } else x += w + 30; }
+    y += 28 + SH + 30;
+    const SKC = [['피부 1', '#ffe6d8'], ['피부 2', '#f6c7a8'], ['피부 4', '#c98b5e'], ['피부 5', '#8a5533']]; x = 30; parts.push({ input: txt('피부 4색 속옷 차림 (속옷은 회색 그대로)', 22, '#3a1830', 900), left: 30, top: y }); y += 36;
+    for (const [t, c] of SKC) { const f = path.join(WK, 'sk-' + c.slice(1) + '.png'); await compose(f, { body: c, face: c }, { hide: ['inner'] }); const b = await bg(f, '#9aabba'); parts.push({ input: txt(t + ' ' + c, 18, '#3a1830', 300), left: x, top: y }); parts.push({ input: await fit(b, 560), left: x, top: y + 26 }); x += Math.round(560 * 1024 / 1536) + 14; }
+    y += 26 + 560 + 40; }
   // 색 바꾸기: 머리 4 · 피부 4 · 티 3 (얼굴 확대 같이)
   const V = [['원본', {}], ['머리 금발', { hair_back: '#e8c27a', hair_front: '#e8c27a' }], ['머리 핑크', { hair_back: '#ff6fae', hair_front: '#ff6fae' }], ['머리 블랙', { hair_back: '#2b2328', hair_front: '#2b2328' }], ['머리 애쉬', { hair_back: '#a9a6ad', hair_front: '#a9a6ad' }],
     ['피부 1', { body: '#ffe6d8', face: '#ffe6d8' }], ['피부 2', { body: '#f6c7a8', face: '#f6c7a8' }], ['피부 4', { body: '#c98b5e', face: '#c98b5e' }], ['피부 5', { body: '#8a5533', face: '#8a5533' }],

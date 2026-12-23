@@ -7,6 +7,8 @@
  "order": [
   "hair_back",
   "body",
+  "toenail",
+  "innerwear",
   "nails",
   "face",
   "blush",
@@ -42,11 +44,27 @@
   },
   {
    "name": "body",
-   "orig": 83472,
-   "mask": 69031,
-   "gloss": 16,
-   "fixed": 17296,
+   "orig": 222538,
+   "mask": 196854,
+   "gloss": 54,
+   "fixed": 30395,
    "base": "#f99d7c"
+  },
+  {
+   "name": "toenail",
+   "orig": 1213,
+   "mask": 1213,
+   "gloss": 0,
+   "fixed": 0,
+   "base": "#fae1e4"
+  },
+  {
+   "name": "innerwear",
+   "orig": 57403,
+   "mask": 52497,
+   "gloss": 115,
+   "fixed": 5874,
+   "base": "#c4c0c6"
   },
   {
    "name": "nails",
@@ -112,26 +130,26 @@
   },
   {
    "name": "tee",
-   "orig": 50073,
+   "orig": 53291,
    "mask": 45142,
    "gloss": 0,
-   "fixed": 5732,
+   "fixed": 7218,
    "base": "#fde8eb"
   },
   {
    "name": "skirt",
-   "orig": 43448,
+   "orig": 48576,
    "mask": 40534,
    "gloss": 0,
-   "fixed": 3339,
+   "fixed": 6993,
    "base": "#fde8eb"
   },
   {
    "name": "legwarmer",
-   "orig": 65175,
+   "orig": 68529,
    "mask": 57256,
    "gloss": 687,
-   "fixed": 11721,
+   "fixed": 12704,
    "base": "#fd88ad"
   },
   {
@@ -174,6 +192,9 @@
   "recolor": "다른 색이면 t = (회색/200) ÷ (그 레이어 mask 회색의 가운데값/200) → 0~0.5 깊은 그늘 D→S, 0.5~0.85 S→C(HSV 로 섞음), 0.85~1.05 C 그대로, 1.05~1.4 C→H, 그 위 gloss(흰색에 C 25%), 그 위 fixed(선; 머리 레이어는 선도 깊은 그늘 D = S×0.6 쪽으로 60% 섞음). compose.cjs ramp() 와 같음",
   "shadow": "S = C 색상을 붉은 쪽으로 14°(노랑 계열 22°) · 채도×1.15+0.05(밝은 색 +0.22) · 밝기×0.55 에 붉은 어둠 [110,30,55] 을 밝은 색 12% / 어두운 색 25% 섞음, D = S×0.6",
   "highlight": "H = C 를 흰색 쪽으로 40%",
+  "innerwear": "기본 속옷(회색 민소매 · 반바지) — 피부색을 바꿔도 그대로, 옷 밑에 늘 깔림",
+  "toenail": "발 네일 자리 (신발을 벗으면 보임)",
+  "headCandidate": "head_bald_candidate_orig.png = 맨머리 두상, hair 를 뺐을 때 쓸 머리 뒤판 후보 (order 에 없음)",
   "fixedOnly": "eyes_line · shoes_buckle · legwarmer_pearl · blush · brows(자두갈색) 는 색 안 바뀜"
  }
 }
