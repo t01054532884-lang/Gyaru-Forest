@@ -1,0 +1,4 @@
+// 1024×1536 판에 100px 격자 겹쳐 보기: node grid.cjs in.png out.png [scale]
+const s = require('sharp'); const [IN, OUT, SC] = process.argv.slice(2);
+const grid = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1536">' + Array.from({ length: 16 }, (_, i) => `<line x1="0" y1="${i * 100}" x2="1024" y2="${i * 100}" stroke="#00f" opacity=".35"/><text x="2" y="${i * 100 + 18}" font-size="18" fill="#00f">${i * 100}</text>`).join('') + Array.from({ length: 11 }, (_, i) => `<line y1="0" x1="${i * 100}" y2="1536" x2="${i * 100}" stroke="#00f" opacity=".35"/><text x="${i * 100 + 2}" y="1530" font-size="18" fill="#00f">${i * 100}</text>`).join('') + '</svg>');
+(async () => { const b = await s(IN).composite([{ input: grid }]).png().toBuffer(); await s(b).resize(Math.round(1024 * (+SC || 0.66))).png().toFile(OUT); })();
