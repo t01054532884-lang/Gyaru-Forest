@@ -16,6 +16,9 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); const txt = (
   const noHair = flat(await compose({ hair: false })), e07 = flat(await compose({ eyes: '07' })), e07n = flat(await compose({ eyes: '07', hair: false }));
   parts.push({ input: await img(noHair, CR, Z), left: G, top: y }, { input: await img(e07, CR, Z), left: G * 2 + PW, top: y }, { input: await img(e07n, CR, Z), left: G * 3 + PW * 2, top: y }); y += PH + 4;
   for (const [i, t] of ['머리 뺀 얼굴 (E0 눈 · 눈썹)', '07 눈으로 바꿈 (머리 있음)', '07 눈 · 머리 뺌'].entries()) parts.push({ input: txt(t, 22, PW), left: G + i * (PW + G), top: y }); y += 40;
+  // 가장자리 7배: 귀 · 볼 · 이마 양쪽 (위 01-a, 아래 v2)
+  { const Z = 7, CS = [['왼귀', 328, 335], ['오른귀', 636, 335], ['왼볼', 382, 362], ['오른볼', 582, 362], ['왼이마', 420, 255], ['오른이마', 544, 255]]; const S0 = 60, PZ = S0 * Z;
+    for (const [ri, src] of [[0, ref], [1, v2]]) { for (let i = 0; i < CS.length; i++) { const [t, x, yy] = CS[i]; parts.push({ input: await img(src, { left: x, top: yy, width: S0, height: S0 }, Z), left: G + i * (PZ + G), top: y }); if (ri === 1 || true) parts.push({ input: txt((ri ? 'v2 ' : '01-a ') + t + ' 7배', 20, PZ), left: G + i * (PZ + G), top: y + PZ + 2 }); } y += PZ + 36; } }
   // 눈매 6종 한 줄 (기본 눈 + A3 6종, 머리 있음)
   { const E6 = [['기본', '01a'], ['퍼피', 'eyes6_puppy'], ['캣츠', 'eyes6_cat'], ['돌리', 'eyes6_dolly'], ['빅글램', 'eyes6_bigglam'], ['슬리피', 'eyes6_sleepy'], ['폭시', 'eyes6_foxy']]; const CE = { left: 330, top: 250, width: 364, height: 200 }; const tw = Math.floor((3 * PW + 2 * G - 6 * G) / 7), th = Math.round(tw * CE.height / CE.width);
     for (let i = 0; i < E6.length; i++) { const b = flat(await compose({ eyes: E6[i][1] })); parts.push({ input: await sharp(b, { raw: { width: W, height: H, channels: 3 } }).extract(CE).resize({ width: tw }).png().toBuffer(), left: G + i * (tw + G), top: y }, { input: txt(E6[i][0], 22, tw), left: G + i * (tw + G), top: y + th + 4 }); } y += th + 44; }
