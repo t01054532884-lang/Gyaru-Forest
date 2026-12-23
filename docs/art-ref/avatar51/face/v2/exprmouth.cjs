@@ -17,12 +17,16 @@ const laughSVG = `<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop
   <path d="M490.5,401 C495,402.6 505,403.6 513,403.6 C521,403.6 531,402.6 535.5,401 C537.2,400.6 537.6,402 537.2,403.4 C535,416 527,431 513,431 C499,431 491,416 488.8,403.4 C488.4,402 488.8,400.6 490.5,401 Z" fill="none" stroke="${RIM2}" stroke-width="3.4" stroke-linejoin="round"/>
   <path d="M490.5,401 C495,402.6 505,403.6 513,403.6 C521,403.6 531,402.6 535.5,401 C537.2,400.6 537.6,402 537.2,403.4 C535,416 527,431 513,431 C499,431 491,416 488.8,403.4 C488.4,402 488.8,400.6 490.5,401 Z" fill="none" stroke="${RIM}" stroke-width="1.1" stroke-linejoin="round" transform="translate(0,0.4)"/>`;
 // 메롱: 양 끝이 올라간 웃는 선(가운데 도톰 · 끝 가늘게) + 아래로 내민 혀(가운데 홈)
+//   12/24 관리자 검수: 혀 1.3배(윗변 가운데 513,406 기준), 혀 · 입선 테두리 = 활짝 입과 같은 RIM2 3.4px + RIM 1.1px
+const TK = 1.3, tq = (w) => (w / TK).toFixed(3);
 const tongueSVG = `<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TG}"/><stop offset="1" stop-color="${TG2}"/></linearGradient></defs>
-  <path d="M502.5,406 C502.5,419 504,430 513,430 C522,430 523.5,419 523.5,406 Z" fill="url(#t)" stroke="${RIM2}" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M502.5,406 C502.5,419 504,430 513,430 C522,430 523.5,419 523.5,406" fill="none" stroke="${RIM}" stroke-width="0.9"/>
-  <path d="M513,409.5 C513,413 512.8,416 512.6,419" fill="none" stroke="${RIM2}" stroke-width="1.3" stroke-linecap="round"/>
-  <ellipse cx="508" cy="413" rx="2.2" ry="3.5" fill="#ffffff" fill-opacity="0.3"/>
-  <path d="M488,399.2 C490.5,400 491.5,402 493,403.2 C500,406.2 526,406.2 533,403.2 C534.5,402 535.5,400 538,399.2 C537,401.8 535.5,404.5 533.5,405.8 C526,411.4 500,411.4 492.5,405.8 C490.5,404.5 489,401.8 488,399.2 Z" fill="${RIM2}" stroke="${RIM}" stroke-width="0.8" stroke-linejoin="round"/>`;
+  <g transform="translate(513,406) scale(${TK}) translate(-513,-406)">
+  <path d="M502.5,406 C502.5,419 504,430 513,430 C522,430 523.5,419 523.5,406 Z" fill="url(#t)" stroke="${RIM2}" stroke-width="${tq(3.4)}" stroke-linejoin="round"/>
+  <path d="M502.5,406 C502.5,419 504,430 513,430 C522,430 523.5,419 523.5,406" fill="none" stroke="${RIM}" stroke-width="${tq(1.1)}" transform="translate(0,${tq(0.4)})"/>
+  <path d="M513,409.5 C513,413 512.8,416 512.6,419" fill="none" stroke="${RIM2}" stroke-width="${tq(1.6)}" stroke-linecap="round"/>
+  <ellipse cx="508" cy="413" rx="2.2" ry="3.5" fill="#ffffff" fill-opacity="0.3"/></g>
+  <path d="M488,399.2 C490.5,400 491.5,402 493,403.2 C500,406.2 526,406.2 533,403.2 C534.5,402 535.5,400 538,399.2 C537,401.8 535.5,404.5 533.5,405.8 C526,411.4 500,411.4 492.5,405.8 C490.5,404.5 489,401.8 488,399.2 Z" fill="${RIM2}" stroke="${RIM2}" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M488,399.2 C490.5,400 491.5,402 493,403.2 C500,406.2 526,406.2 533,403.2 C534.5,402 535.5,400 538,399.2 C537,401.8 535.5,404.5 533.5,405.8 C526,411.4 500,411.4 492.5,405.8 C490.5,404.5 489,401.8 488,399.2 Z" fill="${IN}" stroke="${RIM}" stroke-width="1.1" stroke-linejoin="round" transform="translate(0,0.4)"/>`;
 (async () => {
   const brows = await load(path.join(D2, 'brows_orig.png')), mouth = await load(path.join(D2, 'mouth_orig.png'));
   const a4laugh = await load(path.join(D2, 'expr_laugh_orig.png')); // exprA4 결과(눈썹 + A4 웃는 입)
