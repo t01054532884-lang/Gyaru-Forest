@@ -1,34 +1,41 @@
-// 시안 비교 시트: 지금 얼굴 / 새 얼굴 / 기획서 — 크게 · 방 안 크기 · 지도 크기, 피부 3, 렌즈 2, 앞머리 있음·없음
-// node sheet.cjs <렌더 폴더(old_*.png · new_*.png)> <out.png>   (렌더는 preview51.js 로 게임 renderDoll 에서 뽑음)
+// 시안 v2 비교 시트: 지금 / 새 얼굴 / 머리만 줄인 몸 + 새 얼굴 / 최종 스타일(4-style-intro)
+// node sheet.cjs <렌더 폴더> <out.png>  (렌더 = preview51.js 로 게임 renderDoll 에서: old_* · new_* · hs_{p,t,v}_{hb,hf,rest})
 const sharp = require('sharp'), path = require('path');
-const [IN, OUT] = process.argv.slice(2), REF = path.resolve(__dirname, '../../../plan/ref-51/2-avatar-make.webp');
+const { headShrink, CHIN } = require('./headshrink.cjs');
+const [IN, OUT] = process.argv.slice(2), REF = path.resolve(__dirname, '../../../plan/ref-51/4-style-intro.webp'), DOLL = path.resolve(__dirname, '../doll');
 const F = (n) => path.join(IN, n + '.png'), FACE = { left: 300, top: 330, width: 424, height: 330 }, BODY = { left: 150, top: 150, width: 724, height: 1360 };
 const lab = (t, w, sz = 18, bg = null) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${sz + 12}">${bg ? `<rect width="${w}" height="${sz + 12}" rx="6" fill="${bg}"/>` : ''}<text x="${bg ? 8 : 0}" y="${sz + 2}" font-family="Malgun Gothic" font-size="${sz}" font-weight="bold" fill="${bg ? '#fff' : '#3a1a2a'}">${t}</text></svg>`);
 const onBg = async (buf, bg = '#fff4f9') => { const m = await sharp(buf).metadata(); return sharp({ create: { width: m.width, height: m.height, channels: 4, background: bg } }).composite([{ input: buf }]).png().toBuffer(); };
-const face = async (n, w) => onBg(await sharp(F(n)).extract(FACE).resize(w).png().toBuffer());
-const body = async (n, h) => onBg(await sharp(F(n)).extract(BODY).resize({ height: h }).png().toBuffer());
-const refFace = (w) => sharp(REF).extract({ left: 70, top: 262, width: 212, height: 165 }).resize(w).png().toBuffer();
-const refBody = (h) => sharp(REF).extract({ left: 0, top: 150, width: 330, height: 870 }).resize({ height: h }).png().toBuffer();
+const crop = async (src, r, w) => onBg(await sharp(src).extract(r).resize(w).png().toBuffer());
+const face = (n, w) => crop(F(n), FACE, w);
 (async () => {
-  const W = 1560, C = [], put = (input, left, top) => C.push({ input, left, top }); let y = 16;
-  put(lab('기획 51 시안 — 퍼피페이스 + 퍼피아이 + 버튼노즈 + 글로시립 (게임 몸 그대로, 그림 세션 12/23, 크레딧 0)', W, 22), 20, y); y += 46;
+  const hs = {}; for (const t of ['p', 't', 'v']) hs[t] = await headShrink(path.join(IN, 'hs_' + t));
+  const s = hs.p.s, hsFace = (t) => ({ left: Math.round(512 - (512 - FACE.left) * s), top: Math.round(CHIN - (CHIN - FACE.top) * s), width: Math.round(FACE.width * s), height: Math.round(FACE.height * s) });
+  const iris = await sharp(F('new_plum')).composite([{ input: path.join(DOLL, 'iris-target.png') }]).png().toBuffer();
+  const W = 1700, C = [], put = (input, left, top) => C.push({ input, left, top }); let y = 16;
+  put(lab('기획 51 시안 v2 — 최종 스타일(4-style-intro) 기준 기본 얼굴: 반쯤 내려온 눈꺼풀 · 굵은 속눈썹 · 작은 코 · 도톰한 입술 (그림 세션 12/23, 크레딧 0)', W, 20), 20, y); y += 44;
   // ① 크게
-  put(lab('① 크게', 300, 18, '#ff2d8a'), 20, y); y += 38;
-  const big = 480; for (const [i, [t, b]] of [['지금 얼굴', await face('old_base', big)], ['새 얼굴 (시안)', await face('new_base', big)], ['기획서', await refFace(big)]].entries()) { put(lab(t, big, 16), 20 + i * (big + 30), y); put(b, 20 + i * (big + 30), y + 28); }
-  y += 28 + Math.round(big * 330 / 424) + 24;
-  // ② 방 안 크기 (얼굴 약 110px) · ③ 지도 크기 (얼굴 약 60px)
-  put(lab('② 방 안 크기 (얼굴 약 110px)', 600, 18, '#ff2d8a'), 20, y); put(lab('③ 지도 크기 (얼굴 약 60px)', 600, 18, '#ff2d8a'), 820, y); y += 38;
-  const hR = Math.round(1360 * 110 / 420), hM = Math.round(1360 * 60 / 420);
-  let x = 20; for (const [t, b] of [['지금', await body('old_base', hR)], ['새', await body('new_base', hR)], ['기획서', await refBody(hR)]]) { put(lab(t, 200, 15), x, y); put(b, x, y + 26); x += (await sharp(b).metadata()).width + 24; }
-  x = 820; for (const [t, b] of [['지금', await body('old_base', hM)], ['새', await body('new_base', hM)], ['기획서', await refBody(hM)]]) { put(lab(t, 200, 15), x, y); put(b, x, y + 26); x += (await sharp(b).metadata()).width + 30; }
-  x = 1180; put(lab('지도 얼굴만 (60px)', 300, 15), x, y); for (const [i, n] of ['old_base', 'new_base'].entries()) put(await face(n, 140), x + i * 160, y + 26);
-  y += 26 + hR + 28;
-  // ④ 피부 3 · ⑤ 렌즈 2 · ⑥ 머리
-  const sm = 236, grid = async (title, cols) => { put(lab(title, 900, 18, '#ff2d8a'), 20, y); y += 38;
-    for (const [i, [t, n]] of cols.entries()) { put(lab(t, sm, 14), 20 + i * (sm * 2 + 30), y); put(await face('old_' + n, sm), 20 + i * (sm * 2 + 30), y + 24); put(await face('new_' + n, sm), 20 + i * (sm * 2 + 30) + sm + 4, y + 24); }
+  put(lab('① 크게 (렌즈 = 자두 브라운 #4a1a2e 추천 기본)', 700, 18, '#ff2d8a'), 20, y); y += 38;
+  const bw = 390, cols = [['지금 얼굴', await face('old_plum', bw)], ['새 얼굴', await face('new_plum', bw)], ['새 + 원하는 홍채 원(하늘색)', await crop(iris, FACE, bw)], ['최종 스타일', await crop(REF, { left: 116, top: 598, width: 176, height: 137 }, bw)]];
+  for (const [i, [t, b]] of cols.entries()) { put(lab(t, bw, 15), 20 + i * (bw + 22), y); put(b, 20 + i * (bw + 22), y + 26); }
+  y += 26 + Math.round(bw * 330 / 424) + 24;
+  // ② 몸 비율
+  put(lab('② 머리만 줄인 게임 몸 + 새 얼굴 (머리:키 ≈ 1:3.4, 옷 그대로) — 지금과 최종 스타일 비교', 1000, 18, '#ff2d8a'), 20, y); y += 38;
+  const bh = 520; let x = 20;
+  const bodies = [['지금 (1:2.4)', await crop(F('old_plum'), BODY, Math.round(724 * bh / 1360))], ['새 얼굴 · 지금 비율', await crop(F('new_plum'), BODY, Math.round(724 * bh / 1360))], ['새 · 머리 줄임', await crop(hs.p.buf, BODY, Math.round(724 * bh / 1360))], ['트윈 핑크', await crop(hs.t.buf, BODY, Math.round(724 * bh / 1360))], ['턱 갸름(하트쉐입)', await crop(hs.v.buf, BODY, Math.round(724 * bh / 1360))], ['최종 스타일', await onBg(await sharp(REF).extract({ left: 10, top: 520, width: 290, height: 800 }).resize({ height: bh }).png().toBuffer())]];
+  for (const [t, b] of bodies) { put(lab(t, 260, 14), x, y); put(b, x, y + 24); x += (await sharp(b).metadata()).width + 14; }
+  y += 24 + bh + 24;
+  // ③ 게임 크기
+  put(lab('③ 머리 줄인 몸에서 얼굴 크기 — 방 안(얼굴 약 110px) · 지도(약 60px)', 900, 18, '#ff2d8a'), 20, y); y += 38;
+  const fr = hsFace('p'); const hR = Math.round(1360 * 110 / (424 * s)), hM = Math.round(1360 * 60 / (424 * s)); x = 20;
+  for (const [t, b] of [['방 안', await crop(hs.p.buf, BODY, Math.round(724 * hR / 1360))], ['지도', await crop(hs.p.buf, BODY, Math.round(724 * hM / 1360))], ['얼굴 110px', await crop(hs.p.buf, fr, 140)], ['얼굴 60px', await crop(hs.p.buf, fr, 76)], ['지금 얼굴 60px', await face('old_plum', 76)]]) { put(lab(t, 160, 14), x, y); put(b, x, y + 24); x += (await sharp(b).metadata()).width + 24; }
+  y += 24 + hR + 24;
+  // ④⑤⑥
+  const sm = 250, grid = async (title, cs) => { put(lab(title, 900, 18, '#ff2d8a'), 20, y); y += 38;
+    for (const [i, [t, n]] of cs.entries()) { put(lab(t, sm, 14), 20 + i * (sm * 2 + 40), y); put(await face('old_' + n, sm), 20 + i * (sm * 2 + 40), y + 24); put(await face('new_' + n, sm), 20 + i * (sm * 2 + 40) + sm + 4, y + 24); }
     y += 24 + Math.round(sm * 330 / 424) + 26; };
-  await grid('④ 피부색 3가지 (각 칸 왼쪽 = 지금, 오른쪽 = 새)', [['밝음', 's0'], ['중간', 's2'], ['어두움', 's4']]);
-  await grid('⑤ 렌즈 색 2가지 + 기본', [['기본 렌즈', 'base'], ['베리 브라운', 'lensA'], ['블루', 'lensB']]);
-  await grid('⑥ 머리 — 앞머리 있음(히메컷) · 없음(하이 포니) · 번', [['앞머리 있음', 'bangs'], ['앞머리 없음', 'nobangs'], ['번(기획서 머리)', 'bun']]);
+  await grid('④ 피부색 3가지 (칸마다 왼쪽 = 지금, 오른쪽 = 새 · 기본 렌즈)', [['밝음', 's0'], ['중간', 's2'], ['어두움', 's4']]);
+  await grid('⑤ 렌즈 색 (기본 · 베리 · 블루)', [['기본 렌즈', 'base'], ['베리 브라운', 'lensA'], ['블루', 'lensB']]);
+  await grid('⑥ 머리 — 앞머리 있음(히메컷) · 없음(하이 포니) · 트윈', [['앞머리 있음', 'bangs'], ['앞머리 없음', 'nobangs'], ['트윈', 'bun']]);
   await sharp({ create: { width: W, height: y + 10, channels: 4, background: '#ffffff' } }).composite(C).png().toFile(OUT); console.log('ok', OUT, y);
 })();
