@@ -695,5 +695,82 @@
   "heart",
   "square"
  ],
- "v2EarShiftMax": 6
+ "v2EarShiftMax": 6,
+ "v2From01a": {
+  "eyeGrow": 6,
+  "alpha": [
+   14,
+   40
+  ],
+  "noseAlpha": [
+   10,
+   30
+  ],
+  "black": {
+   "r": 42,
+   "l": 24
+  },
+  "band": [
+   312,
+   352
+  ],
+  "bandX": 160,
+  "split": [
+   322,
+   560
+  ],
+  "lockMax": 46,
+  "fillReach": 40,
+  "backGrow": 3,
+  "backAboveChin": 0,
+  "browGrow": 4,
+  "noseGrow": 3,
+  "lipGrow": 3,
+  "note": "01-a 에서 그대로 따기. black: 눈 검정 판정(R<r, 밝기<l). split: 이 줄 사이에서 얼굴 쪽 첫 머리 덩어리(옆 가닥, 폭 lockMax 이하) 바깥 = 귀 뒤 고리",
+  "eyeAlpha": [
+   24,
+   40
+  ],
+  "hairBandTop": 320,
+  "backBottom": 392,
+  "shadeReach": 22,
+  "shadeMaxY": 335,
+  "shadeColor": [
+   196,
+   96,
+   92
+  ],
+  "browRows": [
+   272,
+   292
+  ],
+  "browCut": 309,
+  "shadeEyeY": 318,
+  "shadeBlur": 2,
+  "hairFixY": 300,
+  "lockTouch": 4,
+  "lockX": 160,
+  "centerHalf": 90,
+  "earRows": [
+   322,
+   425
+  ],
+  "lockXEar": 145,
+  "hairFixY2": 316,
+  "eyeTop": 304,
+  "eyeLooseY": 316,
+  "tipReach": 3,
+  "tipX": 110,
+  "tipRows": [
+   285,
+   318
+  ],
+  "tipMax": 6,
+  "tipSkinL": 150,
+  "lockLine": [
+   300,
+   470,
+   95
+  ]
+ }
 }
