@@ -15,7 +15,8 @@ const EYE_OLD = [412, 510], EYE_NEW = [450, 351], FACE_K = 128 / 200;
 export const OWN51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform', hairStyle: 'bun' };
 
 let META = null;
-const meta = () => (META ||= fetch(DIR + 'layers51.json').then((r) => r.json()));
+// 받기가 실패하면 META 를 비워 다음 그리기 때 다시 받음
+const meta = () => (META ||= fetch(DIR + 'layers51.json').then((r) => { if (!r.ok) throw new Error('layers51.json ' + r.status); return r.json(); }).catch((e) => { META = null; throw e; }));
 const imgs = new Map();
 function img(file) {
   let p = imgs.get(file);
@@ -39,9 +40,13 @@ export function ramp(C) {
 }
 const okHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 
-// 색 바꾼 레이어 캐시 — 최근 것 몇 개만 (마을 주민 여럿일 때 메모리), 버릴 땐 캔버스 크기 0
-const RECOLOR_MAX = 48;
-const recolorCache = new Map();
+// 색 바꾼 레이어 캐시 — 최근 것 RECOLOR_MAX 개만. 넘치면 Map 에서만 뺌 (캔버스 크기를 0 으로 만들면 아직 그리는 중인 다른 renderDoll51 이 깨짐 — 관리자팀 12/24). 메모리는 자동 정리
+// 한도: 마을 한 화면에 필요한 (레이어, 색) 수를 재서 정함 — connect1/README.md
+export const RECOLOR_MAX = 160, RECOLOR_BUDGET = 96 * 1048576; // 마을(주민 + 나) 75개 · 41MB (12/24 빌드판 402×874 에서 잼) → 개수 160 · 96MB 까지
+const recolorCache = new Map(), recolorSize = new Map();
+let recolorBytes = 0;
+const dropRecolor = (k) => { recolorCache.delete(k); recolorBytes -= recolorSize.get(k) || 0; recolorSize.delete(k); };
+const trimRecolor = (keep) => { for (const k of recolorCache.keys()) { if (recolorCache.size <= RECOLOR_MAX && recolorBytes <= RECOLOR_BUDGET) break; if (k !== keep) dropRecolor(k); } };
 async function recolored(M, name, color) {
   const key = `${name}|${color.toLowerCase()}`;
   let hit = recolorCache.get(key);
@@ -67,7 +72,8 @@ async function recolored(M, name, color) {
     return { cv: out, x: x0, y: y0 };
   })();
   recolorCache.set(key, hit);
-  while (recolorCache.size > RECOLOR_MAX) { const [k, v] = recolorCache.entries().next().value; recolorCache.delete(k); v.then((r) => { if (r) r.cv.width = r.cv.height = 0; }); }
+  hit.then((r) => { if (r && recolorCache.get(key) === hit) { const b = r.cv.width * r.cv.height * 4; recolorSize.set(key, b); recolorBytes += b; trimRecolor(key); } }, () => { if (recolorCache.get(key) === hit) dropRecolor(key); }); // 실패한 것은 남기지 않음
+  trimRecolor(key);
   return hit;
 }
 
@@ -171,4 +177,5 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
 }
 
 // 확인용 (개발 콘솔): 메모리 · 캐시
-export const stats51 = () => ({ images: imgs.size, recolor: recolorCache.size });
+export const stats51 = () => ({ images: imgs.size, recolor: recolorCache.size, max: RECOLOR_MAX, keys: [...recolorCache.keys()] });
+export const recolorBytes51 = () => recolorBytes;

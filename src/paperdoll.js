@@ -1060,7 +1060,10 @@ function erode(src, r) {
 // canvas 에 그리기. size 'big'(1024×1536) | 'small'(256×256). 레이어 이미지는 처음 한 번 불러옴(비동기)
 export async function renderDoll(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', expr, only = null, zoom = false } = {}) {
   // 51 새 아바타 (test · ?a51=1 에서만, avatar51Flag.js) — 꺼져 있으면 아래 지금 그림 그대로, 새 파일 · 그림도 안 불러옴. 칸만 그리기(only)는 지금 그림 (썸네일 등)
-  if (A51 && !only) return (p51 ||= import('./paperdoll51.js')).then((m) => m.renderDoll51(canvas, outfit, { size, dir, frame, expr, zoom }));
+  if (A51 && !only) {
+    try { const m = await (p51 ||= import('./paperdoll51.js')); await m.renderDoll51(canvas, outfit, { size, dir, frame, expr, zoom }); return; }
+    catch (e) { p51 = null; console.warn('[a51] 새 아바타 그리기 실패 → 지금 그림으로', e); } // 빈 그림으로 남지 않게 아래 지금 그림으로 이어 감
+  }
   // 💅 큐빅 네일(만들기 소품, acc): 머리 장식 도형 대신 손톱 그림(라인스톤 아트)으로 — 메이크업 네일을 안 했을 때만 (12/15)
   if (outfit?.acc?.id === 'gem_nail') {
     const n = outfit.makeup?.nail;
