@@ -226,7 +226,7 @@ const marker = new THREE.Group();
     t.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: 0.05, depthWrite: false }));
     sp.scale.set(0.8, 0.8, 1);
-    sp.center.set(0.5, 0.1); // 하트 끝이 목적지 쪽 (아래)
+    sp.center.set(0.5, 0.035); // 아래 뾰족한 끝(그림 247/256줄) = 목적지 (그림 세션 c35f671)
     sp.renderOrder = 11;
     marker.remove(cone);
     marker.add(sp);
