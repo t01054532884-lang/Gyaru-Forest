@@ -4,6 +4,10 @@
 // - 잠긴 아트는 🔒 → [💗 100으로 열기] = eco_makeup_unlock (처음 한 번, 그 뒤 계속 사용)
 // 열기: shop.open({ base: makeup, unlocks:Set, coins:()=>n, onUnlock(key)→{ok}|{error,msg}, onPay(nail, cost)→{ok}|{error,msg}, onClose() })
 import { MAKEUP_CATS, BARE_MAKEUP, isLocked, lockKey, UNLOCK_PRICE, nailArtReady, drawHand, normalizeMakeup, HAND_TIPS_BOX } from './face.js';
+import { A51 } from './avatar51Flag.js';
+// 💅 51 새 손 (test · A51 일 때만, 3팀 12/24): 두 손 · 손톱 10개 · 피부색. 꺼지면 import 도 안 함 → 지금 손 그대로
+let p51 = null;
+const N51_W = 600; // 두 손이라 가로로 넓게 (세로는 보이는 칸 비율로)
 
 const CAT = MAKEUP_CATS.find((c) => c.id === 'nail');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -47,7 +51,7 @@ export class NailShop {
     return !!this.el;
   }
 
-  async open({ base, unlocks, coins, onUnlock, onPay, onClose } = {}) {
+  async open({ base, unlocks, coins, onUnlock, onPay, onClose, skin } = {}) {
     if (this.el) return;
     if (!document.getElementById('nail-shop-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'nail-shop-css', textContent: CSS }));
     this.cb = { coins, onUnlock, onPay, onClose };
@@ -66,28 +70,53 @@ export class NailShop {
     document.body.classList.add('nail-open');
     this.cv = el.querySelector('canvas');
     this.zoom = true; // 💅 손끝부터 크게 (제작자 12/13) — 🔍 로 손 전체
+    this.skin = skin;
+    this.n51 = null;
     el.querySelector('.ns-zoom').onclick = (e) => {
       this.zoom = !this.zoom;
-      Object.assign(this.cv, this.zoom ? { width: 460, height: 476 } : { width: 420, height: 640 });
+      if (this.n51) this.size51();
+      else Object.assign(this.cv, this.zoom ? { width: 460, height: 476 } : { width: 420, height: 640 });
       e.currentTarget.classList.toggle('on', this.zoom);
       e.currentTarget.textContent = this.zoom ? '🔍 손끝' : '🖐 손 전체';
       this.drawHand();
     };
     this.render();
-    await nailArtReady();
+    await Promise.all([nailArtReady(), A51 && this.load51()]);
     this.drawHand();
+  }
+
+  // 51 새 손 불러오기 — 실패하면 지금 손으로 (n51 = null)
+  async load51() {
+    try {
+      const m = await (p51 ||= import('./nail51.js'));
+      await m.nail51Ready();
+      if (!this.el) return;
+      this.n51 = m;
+      this.size51();
+    } catch (e) {
+      p51 = null;
+      console.warn('[a51] 새 손 그림 실패 → 지금 손으로', e);
+    }
+  }
+
+  size51() {
+    Object.assign(this.cv, { width: N51_W, height: Math.round(N51_W / this.n51.nail51Aspect(this.zoom)) });
   }
 
   close(paid = false) {
     if (!this.el) return;
     this.el.remove();
     this.el = null;
+    this.n51?.release51();
+    this.n51 = null;
     document.body.classList.remove('nail-open');
     this.cb.onClose?.(paid);
   }
 
   drawHand() {
-    if (this.el) drawHand(this.cv, this.draft, this.zoom ? HAND_TIPS_BOX : null);
+    if (!this.el) return;
+    if (this.n51) this.n51.drawHand51(this.cv, this.draft, { zoom: this.zoom, skin: this.skin });
+    else drawHand(this.cv, this.draft, this.zoom ? HAND_TIPS_BOX : null);
   }
 
   locked(field, val) {
