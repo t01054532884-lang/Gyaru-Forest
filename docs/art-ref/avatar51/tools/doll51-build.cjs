@@ -110,9 +110,7 @@ async function crop(file, outName) {
     for (const [kk, buf] of [['mask', mask], ['rest', rest]]) { const r = await crop(buf, `${name}_${kk}.webp`); if (r) e.files[kk] = r.box; }
     return e;
   };
-  // back_full.webp = 옛 통 그림. 게임은 안 씀. 그림 세션 face/v2/backbase.cjs 가 읽는 입력이라 계속 만듦 (자리 173,13)
-  await crop(path.join(GPT, '02-back-fit.webp'), 'back_full.webp');
-  const back = { sole: 1517, base: null, body: null, wear: {}, hair: {} };
+  const back = { sole: 1517, bodySole: 1425, base: null, body: null, wear: {}, hair: {} }; // back_base = 신발 신은 그림(밑 1517), back_body = 맨발(발바닥 1425, 앞 맨몸과 같음)
   back.base = await backSkin('back_base');
   if (fs.existsSync(path.join(D2, 'back_body_orig.png'))) back.body = await backSkin('back_body');
   for (const n of meta.order) if (!FACEPARTS.has(n) && n !== 'body' && fs.existsSync(path.join(D2, `back_${n}_orig.png`))) { const r = await crop(path.join(D2, `back_${n}_orig.png`), `back_${n}_orig.webp`); if (r) back.wear[n] = r.box; }

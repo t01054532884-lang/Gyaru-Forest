@@ -129,6 +129,7 @@ export function plan51(outfit = {}, { bare = false } = {}, M = META_NOW) {
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 let LAYER_ORDER = [], META_NOW = null;
+const BACK_IN_BODY = new Set(['body', 'toenail', 'innerwear', 'nails']); // back_body 한 장에 이미 그려져 있음 (속옷 · 손)
 
 // 화장 (drawFace) — 얼굴 틀(512×448)을 지금 인형 자리 → 01-a 자리로 0.64 배 옮겨 그림
 const faceBox = () => { const [ax, ay] = faceToDoll(0, 0), [bx] = faceToDoll(1, 0), fs = bx - ax; return { x: EYE_NEW[0] + (ax - EYE_OLD[0]) * FACE_K, y: EYE_NEW[1] + (ay - EYE_OLD[1]) * FACE_K, s: fs * FACE_K }; };
@@ -173,7 +174,11 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   const a = s * K; // 01-a 1px → 캔버스
   const P = plan51(outfit, { bare }, M);
   const back = dir === 'back';
-  const lift = back ? GROUND - M.back.sole : P.lift; // 뒷모습 그림은 신발 신은 한 장이라 신발 밑(1517)에 맞춤
+  // 뒷모습: 옷 없는 뒷몸(back_body)은 보이는 옷 · 신발 층이 모두 뒷그림(back_<층>)을 가졌을 때만 씀 — 하나라도 없으면 옷까지 그려진 back_base (벗은 뒷모습이 나오지 않게)
+  const BK = M.back || {}, shoesOn = P.steps.some((st) => st.k === 'body' && st.name === 'shoes');
+  const useBody = back && !!BK.body && P.steps.every((st) => st.k !== 'body' || BACK_IN_BODY.has(st.name) || BK.wear?.[st.name]);
+  // 밑 맞춤: back_base = 신발 밑 1517, back_body = 맨발 발바닥 1425 (신발 뒷그림이 들어오면 1517)
+  const lift = back ? GROUND - (useBody && !shoesOn ? BK.bodySole || 1425 : BK.sole) : P.lift;
   // 01-a (x, y) → 캔버스: (dx + a·x, dy + a·y)
   const dx = ox + s * BIG.foot[0] * (1 - K), dy = oy + s * (BIG.foot[1] - (GROUND - lift) * K);
   const art = mk(Math.ceil(1024 * a), Math.ceil(1536 * a)), g = art.getContext('2d');
@@ -187,16 +192,16 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     const im = await img(M.back.file); if (im) legDraw((to) => put(im, M.back.box, to), M.back.sole, WALK.back);
   } else if (back) {
     // 뒷모습 3층: 바탕(머리 없는 몸, 피부만 색) → 옷 뒷그림(옷 없는 뒷몸 back_body 가 있을 때만) → 뒷머리(머리 기준색). 머리 id 별 back_hair_<id> 가 있으면 그것, 없으면 번헤어 뒤
-    const B = M.back, bn = B.body ? 'back_body' : 'back_base', BE = B.body || B.base;
+    const B = BK, bn = useBody ? 'back_body' : 'back_base', BE = useBody ? B.body : B.base;
     const hid = B.hair[outfit?.hairStyle] ? outfit.hairStyle : 'default', HE = B.hair[hid], hn = hid === 'default' ? 'back_hair' : 'back_hair_' + hid;
-    const wear = B.body ? P.steps.filter((st) => st.k === 'body' && B.wear[st.name]) : [];
+    const wear = useBody ? P.steps.filter((st) => st.k === 'body' && B.wear[st.name]) : [];
     const [rest, skin, hairR, ...wr] = await Promise.all([
       BE.files.rest ? img(bn + '_rest.webp') : null,
       BE.files.mask ? recolored({ files: { mask: BE.files.mask }, mid: BE.mid }, bn, P.skin) : null,
       HE ? recolored(HE, hn, P.hair) : null,
       ...wear.map((st) => img(`back_${st.name}_orig.webp`)),
     ]);
-    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => wr[i] && put(wr[i], B.wear[st.name], to)); }, B.sole, WALK.back);
+    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => wr[i] && put(wr[i], B.wear[st.name], to)); }, GROUND - lift, WALK.back);
     if (hairR) drawR(hairR, null, g);
   } else {
     // 그림 미리 불러오기 (나란히): 층마다 { cv, x, y } (색 바꾼 것) 또는 Image (원본) 또는 null

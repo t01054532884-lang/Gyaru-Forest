@@ -82,17 +82,20 @@ hair_back → 몸·옷 → `neck_<얼굴형>` → hair_behind → `face_base_<�
 - 지금처럼 화면에 안 나오는 것: 렌즈 '디자인' 무늬. 1차 묶음부터 51 에서는 렌즈 색만 보임.
 - 그림 관찰: 귀 뒤 · 번 둘레의 가는 머리 가닥은 원본에서도 머리 선 색으로만 그려져 있음. 그래서 밝은 머리색에서는 갈색 선으로 보임.
 
-## 뒷모습 2층 (12/24, 관리자팀 요청)
-통 그림 한 장(back_full) 대신 **바탕 → (옷 뒷그림) → 머리** 로 그림. A51 일 때만 이렇게 그림. 꺼지면 paperdoll.js 가 그대로라 지금과 같음 (확인: A51 false, doll51 요청 0).
-- 그림: face/doll2 `back_base_orig.png` · `back_hair_orig.png` (545395b). 그림 세션이 같은 이름으로 다시 올리면 `doll51-build.cjs` 만 다시 돌림.
-- `back_base` = 머리 없는 몸 한 장 (옷 · 레그워머 · 신발까지 그려져 있음). 빌드가 피부 점만 `back_base_mask`(톤, 피부색으로 칠함)로 떼고, 옷 · 선은 `back_base_rest`(원래 색)로 둠. 그래서 피부색을 바꾸면 피부만 바뀜.
+## 뒷모습 층 (12/24, 관리자팀 요청 · 그림 6078ca5 마감판)
+통 그림 한 장 대신 **바탕 → (옷 뒷그림) → 머리** 로 그림. A51 일 때만 이렇게 그림. 꺼지면 paperdoll.js 가 그대로라 지금과 같음 (확인: A51 false, doll51 요청 0).
+- 그림: face/doll2 `back_base` · `back_body` · `back_hair` (_orig.png). 그림이 같은 이름으로 바뀌면 `doll51-build.cjs` 만 다시 돌림.
+- `back_base` = 머리 없는 몸 한 장 (흰 티 · 치마 · 레그워머 · 신발까지 그려져 있음, 신발 밑 1517). 빌드가 피부 점만 `_mask`(톤, 피부색으로 칠함)로 떼고 옷 · 선은 `_rest`(원래 색)로 둠 → 피부색을 바꾸면 피부만 바뀜.
+- `back_body` = 옷 없는 뒷몸 (회색 속옷 · 손까지 그려져 있음, 맨발 발바닥 1425 = 앞 맨몸과 같음). 피부 나누기는 같음.
+  - **쓰는 조건:** 보이는 옷 · 신발 층(tee · skirt · legwarmer · shoes · 장식)이 모두 `back_<층 이름>` 뒷그림을 가졌을 때만 씀. 하나라도 없으면 back_base. 벗은 뒷모습이 나오지 않게 하려는 것. body · toenail · innerwear · nails 는 back_body 에 이미 있어서 조건에서 뺌.
+  - 지금 옷 뒷그림이 없어서 back_body 는 맨몸(bare, 속옷만)일 때만 나옴. 신발 뒷그림이 오면 신발 신었을 때 밑을 1517 로 맞춤.
+- `back_<층 이름>_orig.png` (예: back_tee · back_skirt · back_legwarmer · back_shoes) = 옷 뒷그림. 오면 빌드가 `back.wear` 에 넣고, 게임이 back_body 위에 앞모습과 같은 보이기 규칙으로 얹음. 옷 뒷그림 색 바꾸기는 그림이 오면 붙임.
 - `back_hair` = 번헤어 뒤. 앞머리와 같은 머리 기준색 `#74344c` 로 톤을 나눠서, 머리색을 바꾸면 앞 · 뒤가 같은 색이 됨.
-- 머리 id 별: doll2 에 `back_hair_<hairStyle>_orig.png` 가 생기면 빌드가 `back.hair.<id>` 로 넣고, 게임이 그 머리에 자동으로 씀. 없으면 `back_hair`(번헤어 뒤). (twin 을 임시로 넣어 `back_hair_twin_*` 를 부르는 것까지 확인함)
-- 옷 자리: `back_body_orig.png`(옷 없는 뒷몸)가 오면 back_base 대신 씀. 그 위에 `back_<몸 층 이름>_orig.png`(예: back_tee · back_skirt · back_legwarmer · back_shoes)를 앞모습과 같은 보이기 규칙으로 얹음. 옷 뒷그림 색 바꾸기는 그림이 오면 붙임.
-- 알아 둘 것: back_body 가 오기 전에는 바탕에 그려진 옷(흰 티 · 치마 · 핑크 레그워머 · 신발)이 그대로 나와서, 앞모습 옷과 다를 수 있음 (전과 같음).
-- `public/doll51/back_full.webp`: 게임은 이제 안 씀. 그림 세션 `face/v2/backbase.cjs` 가 이 파일을 읽어서 빌드가 계속 만듦. backbase.cjs 가 `gpt/02-back-fit.webp` 를 읽게 바뀌면 지워도 됨 (552KB).
-- 시트: `back51-hair-skin` (머리색 5 × 피부 5, 큰 그림 = 프로필 전신 · 뒷모습 보기와 같은 그림), `back51-village` (마을 걷는 그림 256 — 뒷모습 서기 · 왼발 · 오른발 + 앞모습 비교).
+- 머리 id 별: `back_hair_<hairStyle>_orig.png` 가 생기면 `back.hair.<id>` 로 들어가 그 머리에 자동으로 씀. 없으면 back_hair. (twin 을 임시로 넣어 `back_hair_twin_*` 를 부르는 것까지 확인함)
+- 옛 통 그림 `back_full.webp` 은 뺌 (그림 세션 도구가 이제 gpt/02-back-fit.webp 를 직접 읽음).
+- 시트: `back51-hair-skin` (머리색 5 × 피부 5, 큰 그림 = 프로필 전신 · 뒷모습 보기와 같은 그림), `back51-village` (마을 걷는 그림 256 — 서기 · 왼발 · 오른발 + 앞모습), `back51-body-rule` (back_base / back_body 고르기 · 발 높이).
 
 ## 나중 할 일
-- 고친 뒷그림(귀 틈 · 톱니 선 · 번 크기)이 오면 다시 빌드하고 시트를 다시 만듦.
-- 머리 · 옷 뒷그림이 오면 마을에서 머리 · 옷마다 자기 뒷모습이 나오는지 확인.
+- 옷 · 신발 뒷그림이 오면: 색 바꾸기 붙이기, 신발 밑 1517 맞추기, 마을에서 옷마다 자기 뒷모습이 나오는지 확인.
+- 머리 뒷그림(back_hair_<id>)이 오면 마을에서 머리마다 자기 뒷모습이 나오는지 확인.
+- 표정(expr_*)은 아직 51 에 연결 안 됨 (지금 표정 그대로).
