@@ -95,7 +95,18 @@ hair_back → 몸·옷 → `neck_<얼굴형>` → hair_behind → `face_base_<�
 - 옛 통 그림 `back_full.webp` 은 뺌 (그림 세션 도구가 이제 gpt/02-back-fit.webp 를 직접 읽음).
 - 시트: `back51-hair-skin` (머리색 5 × 피부 5, 큰 그림 = 프로필 전신 · 뒷모습 보기와 같은 그림), `back51-village` (마을 걷는 그림 256 — 서기 · 왼발 · 오른발 + 앞모습), `back51-body-rule` (back_base / back_body 고르기 · 발 높이).
 
+## 표정 (12/24, 관리자팀 요청)
+게임 표정 버튼 · 저장 id 는 그대로 (기본 basic · 웃음 smile · 윙크 wink). 짝은 `paperdoll51.js` 의 `EXPR51`.
+| 게임 id | 새 그림 | 그리는 법 |
+|---|---|---|
+| basic 기본 | 기본 얼굴 | 그대로 |
+| smile 웃음 | 활짝 (expr_laugh) | 눈 = `expr_laugh_eyes`(감은 눈 둘), 입 = `expr_laugh_mouth`(벌린 입). 감은 눈이라 라인 · 속눈썹 화장 · eyes_over 는 안 그림 |
+| wink 윙크 | 윙크 (expr_wink) | 그림 왼쪽 눈 = 고른 눈 모양 · 렌즈 색 · 눈 화장 그대로, 오른쪽 = `expr_wink_eyes` 의 감은 눈. 입은 기본 입 (립 색 그대로) |
+- 짝이 없는 것: **메롱(expr_tongue) · 심쿵(expr_heart)** — 게임에 표정 id · 버튼이 없음. 그림(eyes · mouth · hearts)은 빌드에 넣어 두었고, id 가 생기면 `EXPR51` 에 한 줄 + 그리는 법만 붙이면 됨. expr_panic 도 같음.
+- 눈 쪽(감은 눈 포함)은 모두 `eyeFit`(눈마다 제자리 0.87배)를 거침. 윙크는 eyeFit 를 한쪽만 (half L/R).
+- 활짝 입은 원본 색 그대로 (립 색을 바꿔도 벌린 입은 안 바뀜).
+- 시트: `expr51-eyes` (표정 3 × 눈 6, 렌즈 스카이블루), `expr51-lens-makeup` (표정 × 렌즈 3 · 눈 화장).
+
 ## 나중 할 일
 - 옷 · 신발 뒷그림이 오면: 색 바꾸기 붙이기, 신발 밑 1517 맞추기, 마을에서 옷마다 자기 뒷모습이 나오는지 확인.
 - 머리 뒷그림(back_hair_<id>)이 오면 마을에서 머리마다 자기 뒷모습이 나오는지 확인.
-- 표정(expr_*)은 아직 51 에 연결 안 됨 (지금 표정 그대로).
