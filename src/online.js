@@ -5,6 +5,7 @@ import { createAvatar, buildAvatar, animateAvatar } from './avatar.js';
 import { textSprite, angleLerp } from './util.js';
 
 import { PLAZA_SERVER } from './config.js';
+import { A51_LIFT } from './avatar51Flag.js';
 export const SERVER = PLAZA_SERVER;
 
 function bubbleSprite(text) {
@@ -196,12 +197,12 @@ export class OnlineNet {
     group.position.set(p.x || 0, 0, p.z || 0);
     group.rotation.y = p.rot || 0;
     const tag = textSprite(p.nick, '', { scale: 0.8 });
-    tag.position.y = 2.0;
+    tag.position.y = 2.0 + A51_LIFT; // 51 새 인형(test ?a51=1)은 키가 커서 머리 위 것을 올림 · 꺼짐이면 0
     group.add(tag);
     // 🏘️ 마을(schema-22): 닉네임 위 작은 줄 — via 있으면 'OO의 친구', null 이면 '💗 친구' (via 칸이 없으면 마을 밖이라 안 붙임)
     if ('via' in p) {
       const rel = textSprite(p.via ? `${p.via}의 친구` : '💗 친구', '', { scale: 0.5 });
-      rel.position.y = 2.42;
+      rel.position.y = 2.42 + A51_LIFT;
       group.add(rel);
     }
     this.scene.add(group);
@@ -237,7 +238,7 @@ export class OnlineNet {
     }
     p.bubble = bubbleSprite(text);
     p.bubbleText = text; // 2D 방은 글로 다시 그림
-    p.bubble.position.y = 2.55;
+    p.bubble.position.y = 2.55 + A51_LIFT;
     p.group.add(p.bubble);
     p.bubbleT = 5;
   }
