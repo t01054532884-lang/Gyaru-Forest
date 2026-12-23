@@ -112,6 +112,15 @@ hair_back → 몸·옷 → `neck_<얼굴형>` → hair_behind → `face_base_<�
 - 게임은 json 을 `cache: 'no-cache'` 로 받고, 그림은 `파일?v=<해시>` 로 부름. 그림이 바뀌면 주소가 바뀌어서, 배포 직후 새 json 과 옛 그림이 섞이지 않음.
 - 그림이 같으면 해시도 같아서, 다시 빌드해도 캐시는 그대로 씀.
 
+## 새 머리 연결 준비 (12/24, H1~H6)
+코드만 준비됨. **그림은 아직 public/doll51 에 안 묶음** (30ed4d3 바깥선 불합격, 그림 세션이 다시 그리는 중).
+- 짝 표: face/v2/README.md 맨 아래 (hime · high_pony · side_wave · two_side_up · wolf · mori_curl). 저장 id = HAIR_STYLES id 그대로.
+- 빌드: `hair_front_<id>` · `hair_back_<id>` 는 톤 나눔(바탕 HAIR0, 히메만 선 기준 62%), `hair_shade_<id>` 는 그대로, `back_hair_<id>` 는 뒷모습. 뒷머리 정규식 `[a-z0-9_]+` 로 고침.
+- **묶는 법:** `doll51-build.cjs` 의 `HAIR51_READY` 에 검수 통과한 id 를 넣고 다시 빌드. 시험만 할 때는 `HAIR51=all` (또는 `HAIR51=hime,wolf`) 로 실행하고, 끝나면 그냥 다시 빌드해서 되돌림.
+- 게임: `hair_front_<hairStyle>` 이 빌드에 있으면 그 머리의 hair_back_<id> → … → hair_shade_<id> → … → hair_front_<id> 로 그리고, 기본 hair_behind · hair_back · eyes_over 는 안 그림. 없는 머리는 지금처럼 번헤어.
+- 크기: 6개를 다 묶으면 doll51 이 약 2.0MB → 4.1MB.
+- 시험 시트 `hair51-test` (30ed4d3 그림, 기본 + 6개 × 금발 · 블랙/피부 5 · 뒷모습).
+
 ## 나중 할 일
 - 옷 · 신발 뒷그림이 오면: 색 바꾸기 붙이기, 신발 밑 1517 맞추기, 마을에서 옷마다 자기 뒷모습이 나오는지 확인.
 - 머리 뒷그림(back_hair_<id>)이 오면 마을에서 머리마다 자기 뒷모습이 나오는지 확인.

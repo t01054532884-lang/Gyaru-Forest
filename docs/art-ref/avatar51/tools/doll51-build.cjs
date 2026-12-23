@@ -29,13 +29,13 @@ async function baseColor(file) {
   return [((k >> 10) & 31) * 8 + 4, ((k >> 5) & 31) * 8 + 4, (k & 31) * 8 + 4];
 }
 // 색 칠해진 한 장 → 톤 마스크 + 선
-function splitTone(d, base) {
+function splitTone(d, base, K = 0.45) {
   const L0 = 0.299 * base[0] + 0.587 * base[1] + 0.114 * base[2];
   const mask = Buffer.alloc(d.length), fixed = Buffer.alloc(d.length);
   for (let j = 0; j < d.length; j += 4) {
     if (!d[j + 3]) continue;
     const L = lum(d, j);
-    if (L < L0 * 0.45) { fixed[j] = d[j]; fixed[j + 1] = d[j + 1]; fixed[j + 2] = d[j + 2]; fixed[j + 3] = d[j + 3]; }
+    if (L < L0 * K) { fixed[j] = d[j]; fixed[j + 1] = d[j + 1]; fixed[j + 2] = d[j + 2]; fixed[j + 3] = d[j + 3]; }
     else { const g = Math.min(255, Math.round((200 * L) / L0)); mask[j] = mask[j + 1] = mask[j + 2] = g; mask[j + 3] = d[j + 3]; }
   }
   return { mask, fixed };
@@ -75,18 +75,28 @@ async function crop(file, outName) {
   const hexOf = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
   const face = {};
   // tone: 색 바꾸는 층 → { base, mask, fixed } (+ orig 를 둘지), plain: 그대로 한 장
-  const addTone = async (name, base, keepOrig) => {
+  const addTone = async (name, base, keepOrig, K) => {
     const d = await raw(path.join(D2, name + '_orig.png'));
     if (name === 'hair_behind') { // 앞머리 층과 가로 직선으로 맞닿은 이음새(크기를 바꾸면 옅은 줄이 보임) → 앞머리 밑으로 6줄 이어 줌
       const f = await raw(path.join(D2, 'hair_front_orig.png')); let y0 = 0; for (let j = 3; j < d.length; j += 4) if (d[j]) { y0 = ((j / 4) / W) | 0; break; }
       for (let y = y0 - 6; y <= y0; y++) for (let x = 0; x < W; x++) { const j = (y * W + x) * 4; const q = ((y0 + 1) * W + x) * 4; if (d[j + 3] < 255 && f[j + 3] > 60 && d[q + 3] > 60) { for (let c = 0; c < 4; c++) d[j + c] = f[j + 3] > 250 ? f[j + c] : d[q + c]; } } }
-    const b = base || (await baseColor(path.join(D2, name + '_orig.png'))), { mask, fixed } = splitTone(d, b);
+    const b = base || (await baseColor(path.join(D2, name + '_orig.png'))), { mask, fixed } = splitTone(d, b, K);
     const e = { base: hexOf(b), mid: 1, files: {} };
     for (const [k, buf] of [['mask', mask], ['fixed', fixed], ...(keepOrig ? [['orig', d]] : [])]) { const r = await crop(buf, `${name}_${k}.webp`); if (r) e.files[k] = r.box; }
     face[name] = e;
   };
   const addPlain = async (name, src = path.join(D2, name + '_orig.png'), out = name) => { const r = await crop(src, out + '_orig.webp'); if (r) face[out] = { files: { orig: r.box } }; };
   for (const n of ['hair_back', 'hair_behind', 'hair_front']) await addTone(n, HAIR0, false);
+  // 새 머리 (H1~H6 …, face/v2/README 짝 표): hair_front_<id> · hair_back_<id> (톤, 바탕 HAIR0) · hair_shade_<id> (그대로) + 뒷모습 back_hair_<id>
+  //  검수 통과한 id 만 묶음: HAIR51_READY (기본 = 없음). 시험할 때만 HAIR51=all 또는 HAIR51=hime,wolf 로 실행
+  const HAIR51_READY = [], HAIR_K = { hime: 0.62 }; // 히메는 그림 선이 밝아 선 기준 62%
+  const hairOk = (id) => process.env.HAIR51 === 'all' || HAIR51_READY.includes(id) || (process.env.HAIR51 || '').split(',').includes(id);
+  const hairs = [];
+  for (const fn of fs.readdirSync(D2).sort()) { const m = /^hair_front_([a-z0-9_]+)_orig\.png$/.exec(fn); if (!m || !hairOk(m[1])) continue;
+    const id = m[1]; await addTone('hair_front_' + id, HAIR0, false, HAIR_K[id]);
+    if (fs.existsSync(path.join(D2, `hair_back_${id}_orig.png`))) await addTone('hair_back_' + id, HAIR0, false, HAIR_K[id]);
+    if (fs.existsSync(path.join(D2, `hair_shade_${id}_orig.png`))) await addPlain('hair_shade_' + id);
+    hairs.push(id); }
   for (const sh of SHAPES) { await addTone('face_base_' + sh, SKIN0, false); await addTone('neck_' + sh, SKIN0, false); await addPlain('blush_' + sh); }
   await addTone('brows', null, true);
   await addTone('mouth', null, true);
@@ -123,15 +133,15 @@ async function crop(file, outName) {
   back.base = await backSkin('back_base');
   if (fs.existsSync(path.join(D2, 'back_body_orig.png'))) back.body = await backSkin('back_body');
   for (const n of meta.order) if (!FACEPARTS.has(n) && n !== 'body' && fs.existsSync(path.join(D2, `back_${n}_orig.png`))) { const r = await crop(path.join(D2, `back_${n}_orig.png`), `back_${n}_orig.webp`); if (r) back.wear[n] = r.box; }
-  for (const f of fs.readdirSync(D2)) { const m = /^back_hair(?:_([a-z0-9]+))?_orig\.png$/.exec(f); if (!m || f.includes('_src_')) continue;
-    const name = m[1] ? 'back_hair_' + m[1] : 'back_hair', d = await raw(path.join(D2, f)), { mask, fixed } = splitTone(d, HAIR0), e = { base: hexOf(HAIR0), mid: 1, files: {} };
+  for (const f of fs.readdirSync(D2)) { const m = /^back_hair(?:_([a-z0-9_]+))?_orig\.png$/.exec(f); if (!m || f.includes('_src_') || (m[1] && !hairs.includes(m[1]))) continue;
+    const name = m[1] ? 'back_hair_' + m[1] : 'back_hair', d = await raw(path.join(D2, f)), { mask, fixed } = splitTone(d, HAIR0, HAIR_K[m[1]]), e = { base: hexOf(HAIR0), mid: 1, files: {} };
     for (const [kk, buf] of [['mask', mask], ['fixed', fixed]]) { const r = await crop(buf, `${name}_${kk}.webp`); if (r) e.files[kk] = r.box; }
     back.hair[m[1] || 'default'] = e; }
   const out = {
     note: '51 새 아바타 레이어 (bun/doll 에서 doll51-build.cjs 로 만듦 — 직접 고치지 말 것). 좌표 = 01-a 픽셀 (1024×1536). box = [x, y, w, h]',
     frame: { w: W, h: H }, ground: 1523, barefoot: 1425,
     order: meta.order.filter((n) => !FACEPARTS.has(n)), layers, line: meta.line,
-    face, eyes, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
+    face, eyes, hairs, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
     back,
   };
   out.v = verOf(OUT);

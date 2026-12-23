@@ -130,12 +130,14 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   // 표정: 웃음(smile) = 감은 눈 둘(expr_laugh_eyes) + 활짝 입, 윙크 = 고른 눈 · 렌즈는 그림 왼쪽 눈만 + 오른쪽 감은 눈(expr_wink_eyes 오른쪽 반), 입은 기본
   const ex = EXPR51[expr] || null, hasEx = (n) => !!M?.face?.[n];
   const laugh = ex === 'laugh' && hasEx('expr_laugh_eyes'), wink = ex === 'wink' && hasEx('expr_wink_eyes');
-  const steps = [{ k: 'face', name: 'hair_back', color: hair }];
+  // 새 머리 (H1~H6 …): 빌드에 hair_front_<hairStyle> 이 있으면 그 머리의 앞 · 뒷머리 안쪽 · 이마 그늘을 쓰고, 기본 hair_behind · hair_back 은 안 그림 (귀를 다 덮는 머리). 없으면 지금처럼 번헤어
+  const nh = M?.face?.['hair_front_' + o.hairStyle] ? o.hairStyle : null, HN = (n) => (nh ? `${n}_${nh}` : n);
+  const steps = nh && !M.face[HN('hair_back')] ? [] : [{ k: 'face', name: HN('hair_back'), color: hair }];
   for (const name of LAYER_ORDER) if (!(name in show) || show[name]) steps.push({ k: 'body', name, color: okHex(C[name]) ? C[name] : null });
-  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, { k: 'face', name: 'hair_behind', color: hair }, { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
+  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
   steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
-  steps.push({ k: 'face', name: 'hair_shade', color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: lip } : { k: 'face', name: 'mouth', color: lip });
+  steps.push({ k: 'face', name: HN('hair_shade'), color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: lip } : { k: 'face', name: 'mouth', color: lip });
   if (browArt && B.shape !== 'none') steps.push({ k: 'face', name: 'brows', color: B.color !== BB.color && okHex(B.color) ? B.color : null, alpha: Math.max(0, Math.min(1, (B.amount ?? 100) / 100)) });
   steps.push({ k: 'mk', stages: [...(browMk ? ['brow'] : []), 'drawBrow'], clip: false, up: () => FACE_UP.eye });
   if (laugh) steps.push({ k: 'face', name: 'expr_laugh_eyes', color: null, eye: true });
@@ -143,8 +145,8 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   if (wink) steps.push({ k: 'face', name: 'expr_wink_eyes', color: null, eye: true, half: 'R' });
   const over = laugh ? ['point'] : [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(mkp.lashes.shape !== 'basic' || mkp.lashes.lower !== 'nolower' ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
   steps.push({ k: 'mk', stages: over, clip: false, eye: true, half: wink ? 'L' : null }, { k: 'mk', stages: ['mole', 'sticker'], clip: false, up: () => FACE_UP.nose }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
-  steps.push({ k: 'face', name: 'hair_front', color: hair });
-  if (set === 'default' && !laugh) steps.push({ k: 'face', name: 'eyes_over', color: null, eye: true, half: wink ? 'L' : null }); // 기본 눈 + 번헤어(지금은 모든 머리를 번으로 대신 그림)일 때만
+  steps.push({ k: 'face', name: HN('hair_front'), color: hair });
+  if (set === 'default' && !laugh && !nh) steps.push({ k: 'face', name: 'eyes_over', color: null, eye: true, half: wink ? 'L' : null }); // 기본 눈 + 번헤어(지금은 모든 머리를 번으로 대신 그림)일 때만
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 let LAYER_ORDER = [], META_NOW = null;
