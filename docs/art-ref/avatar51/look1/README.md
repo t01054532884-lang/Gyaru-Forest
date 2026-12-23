@@ -30,3 +30,32 @@
 | body1_mask/fixed | **미리보기용 맨살 몸통·위팔·허벅지** — 옛 몸의 티·쇼츠를 지우고 깖. 3팀 새 체형이 오면 버림 |
 - 시트: `../sheets/look1.png` (`tools/sheet1.cjs`) — 전신 옛 비율 / 머리 0.75·다리 1.1(headscale 방식) / 기준 그림, 얼굴 확대, 색 바꾸기 3종
 - 3팀 새 체형 변형 틀은 아직 없음 → 받으면 옷 3장·body1 을 그 틀에 통과시켜 다시 시트
+
+## 따온 한 벌 (doll2) — 관리자 피드백(417ec62 검토) 반영, 기준 그림에서 직접 따 옴
+기준 그림 `docs/plan/ref-51/4-style-intro.webp` 왼쪽에서 두 번째 핑크 트윈테일을 **새로 그리지 않고 따 와서** 정면 대칭으로 바로잡음. 칠한 질감 그대로, 명암은 회색 mask 라 색 바꾸기 유지. Higgsfield 0 크레딧.
+
+순서 (tools/, NODE_PATH=garu-forest/server/node_modules):
+1. `trace0.cjs` → `trace/head_raw.png`(머리: 2.689배, +4.87° 기울기 바로잡기, 눈 가운데 → 옛 좌표 511,516) · `trace/body_raw.png`(몸: 1.95배, 기울기 없음, 최종 좌표 발바닥 1480)
+2. `trace1.cjs head|body` → `*_sym.png` 보는 사람 기준 왼쪽 반을 뒤집어 대칭. 몸은 살짝 돌아서 있어 줄마다 가운데 선을 옮김(`seglib.bodyOff`: 초커 516 · 코르셋 끈 538 · 허벅지 511 · 통굽 사이 532)
+3. `exphead.cjs` → 머리·얼굴 레이어, `touchface.cjs` → 고칠 점(입술 1.18배·살짝 벌림, 볼 블러셔, 윤기 띠 부드럽게, 머리 외곽 배경 테 벗기기, 속눈썹 자리 구멍 메우기, 귀걸이 금색)
+4. `expbody.cjs` → 몸·옷 레이어 (옆 사람과 잡은 손은 버리고 손 새로 그림)
+5. `compose2.cjs` 미리보기 합성 / `sheet2.cjs` → `../sheets/look1-trace.png`
+(`trace/` 는 기준 그림에서 다시 만들 수 있어 커밋 안 함, 21MB)
+
+좌표: **머리 묶음은 옛 좌표(1024×1536, 눈 가운데 511,516)** → 합성 때 **k = 0.725, 기준점 P = (511, −91)** 로 줄이면 눈 가운데가 (511,349). **몸 묶음은 이미 최종 좌표**(발바닥 1480, 변형 필요 없음).
+
+| 파일 | 묶음 | 내용 |
+|---|---|---|
+| hair-twin_back_mask/fixed | 머리(뒤) | 트윈테일 뒷머리·꼬리 컬 — mask 회색 명암, fixed 선·윤기 |
+| head_mask/fixed | 머리 | 뾰족 턱 얼굴·귀 피부(mask), 선·볼 블러셔(fixed) |
+| eyes_white/clip/fixed/lash | 머리 | 흰자 / 홍채 자르는 틀 / 아이라인·날개·속눈썹·반짝이 / 앞머리 위로 올라오는 속눈썹. 홍채는 코드(`iris.json`: L 418,519 · R 604,519 · r 35) |
+| lips_mask/fixed | 머리 | 도톰한 입술(회색) + 살짝 벌린 틈·윤기 |
+| hair-twin_front_mask/fixed | 머리(앞) | 일자 앞머리·정수리 가르마·리본 사이 머리 |
+| hair-twin_bow_fixed | 머리(앞) | 검정 리본 2개 (각진 주름·회색 하이라이트) |
+| acc-hoop_fixed | 머리 | 금색 링 귀걸이 |
+| body_mask/fixed | 몸 | 맨살 몸(옷 밑 메움)·새 손 |
+| corset_mask/fixed | 몸 | 분홍 코르셋 + 가운데 검정 끈 판·리본·검정 어깨 프릴·끈 |
+| skirt_mask/fixed | 몸 | 분홍 프릴 2단(mask) + 검정 단(fixed) |
+| legwear_fixed | 몸 | 가터·망사 스타킹·분홍 리본 밴드 |
+| shoes_mask/fixed | 몸 | 분홍 통굽(mask) + 검정 앞코·분홍 리본(fixed) |
+| choker_fixed / bracelet_fixed | 몸 | 하트 초커 / 금색 팔찌 |

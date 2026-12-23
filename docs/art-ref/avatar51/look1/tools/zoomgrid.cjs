@@ -1,0 +1,5 @@
+// 확대 + 20px 격자: node zoomgrid.cjs in.png out.png x y w h scale
+const s = require('sharp'); const [IN, OUT, X, Y, Wc, Hc, SC] = process.argv.slice(2); const x0 = +X, y0 = +Y, w = +Wc, h = +Hc, sc = +SC;
+let g = ''; for (let x = Math.ceil(x0 / 20) * 20; x <= x0 + w; x += 20) g += `<line x1="${(x - x0) * sc}" y1="0" x2="${(x - x0) * sc}" y2="${h * sc}" stroke="#0ff" stroke-width="${x % 100 ? 0.5 : 1.5}"/>` + (x % 100 ? '' : `<text x="${(x - x0) * sc + 2}" y="12" font-size="13" fill="#ff0">${x}</text>`);
+for (let y = Math.ceil(y0 / 20) * 20; y <= y0 + h; y += 20) g += `<line y1="${(y - y0) * sc}" x1="0" y2="${(y - y0) * sc}" x2="${w * sc}" stroke="#0ff" stroke-width="${y % 100 ? 0.5 : 1.5}"/>` + (y % 100 ? '' : `<text y="${(y - y0) * sc - 2}" x="2" font-size="13" fill="#ff0">${y}</text>`);
+(async () => { const b = await s(IN).extract({ left: x0, top: y0, width: w, height: h }).resize(Math.round(w * sc)).png().toBuffer(); await s(b).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w * sc)}" height="${Math.round(h * sc)}">${g}</svg>`) }]).png().toFile(OUT); })();
