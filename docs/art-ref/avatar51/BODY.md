@@ -4,6 +4,12 @@
 게임 코드 · `public/doll` 은 안 바꿈 — 도구는 `tools/bodywarp.js`(변형 틀 코드) · **`tools/bodytarget.js`(목표 몸 값만)** · `tools/bodysheets.js`(시트).
 그림 세션이 4-style-intro ② 트윈 몸을 따 오면 `bodytarget.js` 값만 바꿔 넣고 시트를 다시 뽑음 (코드는 그대로, 콘솔에서는 `W.setTarget({...})`).
 
+## 000. 방향 바뀜 (관리자 12/23, 기획 51 7 · 7-1) — 지금 기준
+- 기준 캐릭터 = 기획서 번헤어 캐릭터 (1-plan-v1 4번 칸). 핑크 트윈(look1) · 옛 그림체 옷 변형본은 최종 그림에 안 씀
+- 아래 00 (stylefx 그림체 맞추기)은 **중단**. bodywarp 는 옛 옷의 자리 · 길이를 새 몸 위에 안내선으로 뽑는 데만 남김
+- 새로 만든 것: 싱크로율 측정 도구 `tools/synchro.js` · 원본 몸 좌표 · 각도 표 `synchro/REF-BODY.md` (사용법 포함), 도구 확인 그림 `synchro/test-*.png`
+- bodytarget 은 아직 그대로 (트윈 값). 그림 세션의 깨끗한 번헤어 몸이 오면 그 좌표로 바꿈 (앞 값은 bodytarget-v3 로 보관 예정)
+
 ## 00. 옛 옷 그림체 맞추기 시범 (3팀 12/23, docs 안에서만 · 게임 연결 안 함)
 
 도구 `tools/stylefx.js` — `const S = await import('/docs/art-ref/avatar51/tools/stylefx.js'); await S.styleSheet(); await S.styleZoom()`
