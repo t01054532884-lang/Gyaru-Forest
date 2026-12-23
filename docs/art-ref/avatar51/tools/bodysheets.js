@@ -1,5 +1,5 @@
 // 51 새 체형 시트 (3팀 12/23) — 개발 서버 콘솔: const B = await import('/docs/art-ref/avatar51/tools/bodysheets.js'); await B.compareSheet()
-import { newBody } from './bodywarp.js';
+import { newBody, buildMap, warpCanvas, T } from './bodywarp.js';
 import { renderDoll } from '/src/paperdoll.js';
 import { DEFAULT_LOOK, CLOTHES } from '/src/avatar.js';
 
@@ -46,7 +46,7 @@ export async function compareSheet({ file = 'body-compare.jpg', t = 1 } = {}) {
   put(b, 0, 100, 1024, 1436, 280, 1480, 750);
   put(ref, 255, 540, 290, 780, 590, 1300, 1250); // ② 트윈 (리본 아래 머리 위 590 ~ 통굽 밑 1300, 원본 좌표)
   g.font = 'bold 22px sans-serif'; g.fillStyle = '#000';
-  g.fillText('지금 (1 : 2.7)', 170, 40); g.fillText('새 체형 (1 : 3.4, 변형 틀)', 620, 40); g.fillText('4-style-intro ② 트윈', 1140, 40);
+  g.fillText('지금 (1 : 2.7)', 170, 40); g.fillText('새 체형 (1 : 3.4, 변형 틀 2차)', 600, 40); g.fillText('4-style-intro ② 트윈', 1140, 40);
   await post(file, out);
 }
 
@@ -65,4 +65,54 @@ export async function allClothes({ kinds = ['top', 'bottom', 'dress', 'shoes', '
   }
   await post(file, out);
   return ids.length;
+}
+
+// 확대 시트 (2차): 어깨 · 손 · 신발 — 각 칸 [변형만 | + 2차 처리] (같은 목표 몸, 변형만 = 1차 방식: 신발 구역 변형 · 덩어리 눌림 · 변형된 선)
+export const ZOOM_LOOKS = [
+  ['코르셋 + 통굽', TEST[3][1]],
+  ['패딩', { top: { id: 'short_padding', color: '#ff3d9a' } }],
+  ['퍼 코트', { top: { id: 'fur_coat', color: '#2b2230' } }],
+  ['슬립 + 체인백', TEST[4][1]],
+  ['롱부츠 + 박스백', TEST[5][1]],
+  ['청바지 + 폰줄', { bottom: { id: 'low_jeans', color: '#5b7bd6' }, hand: { id: 'gem_strap' } }],
+];
+export async function zoomSheet({ file = 'body-zoom.jpg', hairStyle = 'twin', hair = '#ff7ab8' } = {}) {
+  const R = [['어깨', 350, 630, 190], ['손', 300, 860, 170], ['신발 · 다리', 360, 1180, 310]], S = 180, LW = 120;
+  const out = document.createElement('canvas'); out.width = LW + R.length * 2 * S + R.length * 10; out.height = 34 + ZOOM_LOOKS.length * (S + 8);
+  const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
+  g.font = 'bold 14px sans-serif'; g.fillStyle = '#000';
+  R.forEach(([n], i) => { const x = LW + i * (2 * S + 10); g.fillText(n + ' — 변형만', x + 4, 20); g.fillText('+ 2차 처리', x + S + 4, 20); });
+  for (const [r, [lab, o]] of ZOOM_LOOKS.entries()) {
+    const look = { ...DEFAULT_LOOK, hairStyle, hair, ...o }, y = 30 + r * (S + 8);
+    g.font = '13px sans-serif'; g.fillStyle = '#000'; lab.split(' + ').forEach((s, i) => g.fillText(s, 6, y + 70 + i * 17));
+    const v1 = await newBody(look, { old: true }), v2 = await newBody(look);
+    R.forEach(([, sx, sy, sz], i) => { const x = LW + i * (2 * S + 10); g.fillStyle = '#e8f6f1'; g.fillRect(x, y, 2 * S, S); g.drawImage(v1, sx, sy, sz, sz, x, y, S, S); g.drawImage(v2, sx, sy, sz, sz, x + S, y, S, S); });
+  }
+  await post(file, out);
+}
+
+// 새 몸 윤곽 + 좌표 (그림 세션용) — 값은 bodytarget.js 에서 읽음
+export async function outlineSheet({ file = 'body-outline.png' } = {}) {
+  const look = { ...DEFAULT_LOOK };
+  const old = big(); await renderDoll(old, look, { size: 'big', only: ['body'] });
+  const o = big(), g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1536);
+  g.globalAlpha = 0.18; g.drawImage(old, 0, 0); g.globalAlpha = 1;
+  const ob = big(); ob.getContext('2d').drawImage(old, 0, 668, 1024, 868, 0, 668, 1024, 868); g.drawImage(warpCanvas(ob, buildMap(1, 'leg')), 0, 0);
+  const k = T.HEAD_K, lift = T.CHIN_N - (678 - (678 - 667) * k);
+  g.save(); g.beginPath(); g.rect(0, 0, 1024, T.CHIN_N + 2); g.clip(); g.translate(512, 678 + lift); g.scale(k, k); g.translate(-512, -678); g.drawImage(old, 0, 0, 1024, 668, 0, 0, 1024, 668); g.restore();
+  const tr = (oy) => T.TRUNK.find((r) => r[0] === oy), lg = (oy) => T.LEG.find((r) => r[0] === oy);
+  const sh = tr(705), cap = tr(780), pit = tr(850), wa = tr(905), hip = tr(962), knee = lg(1180), ank = lg(1395), A = T.ARM;
+  g.strokeStyle = '#e0287a'; g.fillStyle = '#e0287a'; g.lineWidth = 2; g.font = 'bold 18px sans-serif';
+  const Hl = (y, t) => { g.setLineDash([8, 6]); g.beginPath(); g.moveTo(60, y); g.lineTo(964, y); g.stroke(); g.setLineDash([]); g.fillText(`${t}  y ${y}`, 66, y - 5); };
+  Hl(280, '머리 위(머리카락)'); Hl(T.CHIN_N, '턱'); Hl(sh[1], '어깨선'); Hl(pit[1], '겨드랑이'); Hl(wa[1], '허리'); Hl(hip[1], '골반'); Hl(T.CROTCH[1], '가랑이'); Hl(knee[1], '무릎'); Hl(ank[1], '발목'); Hl(1480, '발바닥');
+  const P2 = (x, y, t) => { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.beginPath(); g.arc(1024 - x, y, 6, 0, 7); g.fill(); if (t) g.fillText(t, 1024 - x + 10, y + 5); };
+  const nk = T.TRUNK[1][3];
+  P2(512 - nk, T.CHIN_N + 22, `목 폭 ${nk * 2} (${512 - nk}~${512 + nk})`); P2(512 - cap[3], cap[1], `어깨 끝 ${512 - cap[3]} / ${512 + cap[3]}`); P2(512 - pit[3], pit[1], '');
+  P2(512 - wa[3], wa[1], `허리 ${512 - wa[3]} / ${512 + wa[3]}`); P2(512 - hip[3], hip[1], `골반 ${512 - hip[3]} / ${512 + hip[3]}`);
+  P2(A[1][2], A[1][3], `팔꿈치 ${A[1][2]} / ${1024 - A[1][2]}`); P2(A[2][2], A[2][3], `손목 ${A[2][2]} / ${1024 - A[2][2]}`); P2(A[4][2], A[4][3], `손끝 ${A[4][2]} / ${1024 - A[4][2]}`);
+  P2(T.LEG_C[1], knee[1], `무릎 가운데 ${T.LEG_C[1]} / ${1024 - T.LEG_C[1]} (폭 ${knee[3] * 2})`);
+  g.fillStyle = '#333'; g.font = '16px sans-serif';
+  g.fillText('흐린 그림 = 지금 몸, 진한 그림 = 새 몸 (변형 틀 2차). 큰 그림 1024×1536 좌표, 오른쪽은 x → 1024 − x. 값: tools/bodytarget.js', 40, 40);
+  g.fillText(`머리는 지금 자리에 그리면 틀이 (512, 678) 기준 ${k}배 후 턱을 ${T.CHIN_N}으로 올림. 목 길이 ${sh[1] - T.CHIN_N}`, 40, 64);
+  await fetch(`http://127.0.0.1:5199/?p=avatar51/${file}&b64=1`, { method: 'POST', body: o.toDataURL().split(',')[1] });
 }
