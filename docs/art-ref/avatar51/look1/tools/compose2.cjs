@@ -13,11 +13,11 @@ function irisSvg(lens, I) {
   const draw = ([x, y], id) => `<circle cx="${x}" cy="${y}" r="${I.r}" fill="url(#g${id})"/><circle cx="${x}" cy="${y}" r="${I.r - 1.2}" fill="none" stroke="${rgb(pupil)}" stroke-width="2.4"/><ellipse cx="${x}" cy="${y + 1}" rx="9" ry="11" fill="${rgb(pupil)}"/><ellipse cx="${x + 10}" cy="${y - 12}" rx="9" ry="7" fill="#fff"/><circle cx="${x - 13}" cy="${y + 13}" r="4" fill="#fff" opacity=".85"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${one(I.L, 'l') + one(I.R, 'r')}</defs>${draw(I.L, 'l') + draw(I.R, 'r')}</svg>`;
 }
-const BODY_PARTS = ['body', 'legwear', 'shoes', 'skirt', 'corset', 'choker', 'hands', 'bracelet']; // 아래 → 위
+const BODY_PARTS = ['body', 'legwear', 'shoes', 'skirt', 'corset', 'choker', 'hands']; // 아래 → 위
 async function compose(o = {}) {
   const I = JSON.parse(fs.readFileSync(path.join(D2, 'iris.json'), 'utf8')), B = I.base;
   const c = { hair: '#f85a8f' /* 기준 그림 머리 밝은 부분 (238,86,137) ÷ 0.96 */, skin: '#f6c7a8' /* 게임 기본 피부(avatar.js SKIN[1]) */, lips: B.lips, lens: B.lens, cloth: B.cloth || '#e8327e', shoes: B.shoes || B.cloth || '#e8327e', ...o.colors };
-  const k = o.k ?? 0.725, P = o.P ?? [511, -91];
+  const k = o.k ?? 0.805, P = o.P ?? [511, -91.8]; // 기획 51 6절 비율 1:3.3 (newbody.cjs RATIO)
   const L = [], add = (input, blend) => L.push(blend ? { input, blend } : { input });
   const lay = async (n, color) => { if (ex(n + '_mask')) add(await tint(n + '_mask', color)); if (ex(n + '_fixed')) add(path.join(D2, n + '_fixed.png')); };
   // 머리 묶음
@@ -27,7 +27,7 @@ async function compose(o = {}) {
   add(path.join(D2, 'eyes_fixed.png')); await lay('lips', c.lips);
   await lay('hair-twin_front', c.hair); add(path.join(D2, 'hair-twin_bow_fixed.png')); add(path.join(D2, 'eyes_lash.png')); add(path.join(D2, 'acc-hoop_fixed.png'));
   const front = L.splice(0);
-  const parts0 = o.base ? ['body', 'shoes', 'bottom-shorts', 'top-tee', 'hands'] : BODY_PARTS; // base: 맨몸(기본 티·쇼츠)
+  const parts0 = o.nude ? ['body', 'hands'] : o.base ? ['body', 'bottom-shorts', 'top-tee', 'hands'] : BODY_PARTS; // base: 맨몸(기본 티·쇼츠)
   for (const n of parts0) { const col = (n === 'body' || n === 'hands') ? c.skin : n === 'shoes' ? c.shoes : n === 'top-tee' ? (c.tee || '#ffffff') : n === 'bottom-shorts' ? (c.shorts || '#ff7fbf') : c.cloth; if (ex(n + '_mask') || ex(n + '_fixed')) await lay(n, col); }
   const body = L.splice(0);
   const flat = async (list) => sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(list.length ? list : [{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`), left: 0, top: 0 }]).png().toBuffer();
@@ -38,4 +38,4 @@ async function compose(o = {}) {
   return flat(parts);
 }
 module.exports = { compose };
-if (require.main === module) (async () => { const [OUTP = 'c2.png', k] = process.argv.slice(2); const b = await compose({ base: k === 'base', k: k && k !== 'base' ? +k : undefined, P: k === '1' ? [0, 0] : undefined }); await sharp({ create: { width: W, height: H, channels: 4, background: '#fff6fa' } }).composite([{ input: b }]).png().toFile(OUTP); console.log('ok'); })();
+if (require.main === module) (async () => { const [OUTP = 'c2.png', k] = process.argv.slice(2); const b = await compose({ nude: k === 'nude', base: k === 'base', k: k && !['base', 'nude'].includes(k) ? +k : undefined, P: k === '1' ? [0, 0] : undefined }); await sharp({ create: { width: W, height: H, channels: 4, background: '#fff6fa' } }).composite([{ input: b }]).png().toFile(OUTP); console.log('ok'); })();

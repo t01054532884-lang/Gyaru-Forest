@@ -3,7 +3,7 @@
 // 옆 사람과 잡은 손은 버리고 손을 새로 그림
 const path = require('path'), fs = require('fs'); const L = require('./seglib.cjs'); const sharp = require('sharp');
 const { smooth, svg, LN } = require('./lib.cjs');
-const T = path.resolve(__dirname, '../trace'), OUT = path.resolve(__dirname, '../doll2'), AX = 511;
+const T = path.resolve(__dirname, '../trace'), OUT = path.resolve(__dirname, '../trace/wear') /* 따 온 옷(옛 몸 좌표) — warpwear.cjs 가 새 몸으로 옮겨 ../doll2 에 */, AX = 511;
 const KEEP = [[511, 408], [446, 410], [392, 456], [356, 540], [334, 640], [314, 720], [300, 758], [298, 792], [354, 800], [340, 805], [334, 830], [348, 858], [375, 863], [378, 940], [375, 1000], [365, 1040], [351, 1100], [346, 1160], [334, 1196], [326, 1210], [322, 1300], [318, 1500], [511, 1500]];
 // 치마 검정 단 (배경과 색이 비슷해 강제로 남김) / 다리 사이 (강제로 배경)
 const SKB = [[338, 798], [333, 820], [342, 845], [360, 860], [400, 866], [450, 868], [511, 866], [511, 798]];
@@ -112,9 +112,9 @@ async function run() {
   for (let i = 0; i < N; i++) { const a = nl[i * 4 + 3]; if (a) { const o = i * 4, t = a / 255; for (let c = 0; c < 3; c++) B.hands_fixed[o + c] = Math.round(B.hands_fixed[o + c] * (1 - t) + lnc[c] * t); B.hands_fixed[o + 3] = Math.max(B.hands_fixed[o + 3], a); } }
   await Promise.all(Object.entries(B).map(([n, buf]) => L.save(path.join(OUT, n + '.png'), W, H, buf)));
   const avg = (sel) => { let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < N; i += 2) if (sel(i)) { r += d[i * 4]; g += d[i * 4 + 1]; b += d[i * 4 + 2]; n++; } const hx = (q) => Math.round(q / n).toString(16).padStart(2, '0'); return '#' + hx(r) + hx(g) + hx(b); };
-  const I = JSON.parse(fs.readFileSync(path.join(OUT, 'iris.json'), 'utf8'));
+  const IJ = path.resolve(__dirname, '../doll2/iris.json'); const I = JSON.parse(fs.readFileSync(IJ, 'utf8'));
   I.base.cloth = avg((i) => sil[i] && isPink(i) && Math.abs(v(i) - Vp) < 10 && (i / W | 0) < 900); I.base.shoes = avg((i) => sil[i] && isPink(i) && Math.abs(v(i) - Vsh) < 10 && (i / W | 0) > 1250); I.base.bodySkin = avg((i) => sil[i] && isSkin(i) && Math.abs(v(i) - Vs) < 8);
-  fs.writeFileSync(path.join(OUT, 'iris.json'), JSON.stringify(I, null, 1));
+  fs.writeFileSync(IJ, JSON.stringify(I, null, 1));
   console.log('body layers ok', I.base, { Vs, Vp, Vsh });
 }
 function fillGray(Bm, hole, W, H) { const v = new Float32Array(W * H), known = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) if (Bm[i * 4 + 3] && !hole[i]) { v[i] = Bm[i * 4]; known[i] = 1; } const idx = []; for (let i = 0; i < W * H; i++) if (hole[i]) idx.push(i); for (let k = 0; k < 200; k++) for (const i of (k % 2 ? idx.slice().reverse() : idx)) { let s = 0, n = 0; for (const j of [i - 1, i + 1, i - W, i + W]) if (known[j] || (hole[j] && v[j] > 0)) { s += v[j]; n++; } if (n) v[i] = s / n; } for (const i of idx) { const g = Math.round(v[i] || 225); Bm[i * 4] = Bm[i * 4 + 1] = Bm[i * 4 + 2] = g; Bm[i * 4 + 3] = 255; } }
