@@ -65,7 +65,7 @@ console.table(r.table);   // [볼 것, 값, 기준, 통과]  r.pass = 전부 통
 | 01-b (안 고른 후보) | 미통과 — IoU 84.4 · 머리 93.7 (머리 105.7%) · 몸 91.6. 각도 차 0~2.3° (앞 방식은 어깨선 43° · 골반 40° 로 잘못 나왔음) |
 
 ## 옛 옷 자리 안내선
-- `tools/bodytarget.js` = 01-a 에서 잰 새 몸 값 (앞 트윈 값은 `bodytarget-v3.js`)
+- `tools/bodytarget.js` = 01-a 에서 잰 새 몸 값. 옷에 가려진 골반 · 가랑이 · 종아리 · 발목 · 발바닥은 그림 세션 맨몸 윤곽(`bun/doll/body-outline.json`, b61093a — 곡선으로 채운 값)에서 (앞 트윈 값은 `bodytarget-v3.js`)
 - `synchro/guide-old-clothes.png` = 01-a 위에 옛 옷 6벌을 이 값으로 옮긴 윤곽(자홍 선). 옷을 새로 그릴 때 자리 · 길이 참고용, 최종 그림 아님
 - 만드는 법: `const B = await import('/docs/art-ref/avatar51/tools/bodysheets.js'); await B.guideSheet({ looks: [['이름', { top: { id: '...', color: '#ff3d9a' } }]] })`
 
