@@ -13,7 +13,12 @@
   },
   {
    "name": "face_fill",
-   "orig": 24275,
+   "orig": 28045,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "face_soft",
+   "orig": 7029,
    "base": "#f99d7c"
   },
   {
@@ -23,7 +28,12 @@
   },
   {
    "name": "bangs_edge",
-   "orig": 5739,
+   "orig": 1969,
+   "base": null
+  },
+  {
+   "name": "bangs_eye",
+   "orig": 4885,
    "base": null
   },
   {
@@ -192,6 +202,11 @@
    "base": null
   },
   {
+   "name": "bangs_eye_clean",
+   "orig": 4885,
+   "base": null
+  },
+  {
    "name": "eye_puppy_white",
    "orig": 632,
    "base": "#ffffff"
@@ -263,7 +278,7 @@
   },
   {
    "name": "face_baby",
-   "orig": 23634,
+   "orig": 27404,
    "base": "#f89c7a"
   },
   {
@@ -273,7 +288,7 @@
   },
   {
    "name": "face_heart",
-   "orig": 23621,
+   "orig": 27391,
    "base": "#f89c7a"
   },
   {
@@ -283,7 +298,7 @@
   },
   {
    "name": "face_square",
-   "orig": 24091,
+   "orig": 27861,
    "base": "#f89c7a"
   },
   {
@@ -293,7 +308,7 @@
   },
   {
    "name": "face_slim",
-   "orig": 24085,
+   "orig": 27855,
    "base": "#f89c7a"
   },
   {
@@ -310,6 +325,26 @@
    "base": "#b35971",
    "note": "hair_front - 앞머리 (앞머리 끔일 때 hair_front 대신)",
    "removed": 6758
+  },
+  {
+   "name": "expr_wink",
+   "orig": 7771,
+   "base": null
+  },
+  {
+   "name": "expr_laugh",
+   "orig": 6551,
+   "base": null
+  },
+  {
+   "name": "expr_panic",
+   "orig": 10505,
+   "base": null
+  },
+  {
+   "name": "expr_heart",
+   "orig": 10684,
+   "base": null
   }
  ]
 }

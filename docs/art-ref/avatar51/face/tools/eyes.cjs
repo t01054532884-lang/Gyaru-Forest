@@ -3,7 +3,7 @@
 //    레이어: eye_<종류>_white(흰자) · _iris(홍채, 색 바꾸기) · _lash(속눈썹) · _liner(아이라인) · _lid(쌍꺼풀 · 섀도)
 //    크기: 09 퍼피 눈 폭 ↔ 01-a 눈 폭 으로 한 배율, 자리: 홍채 가운데 = 01-a 동공 (두 눈 간격 = 01-a)
 const path = require('path'), fs = require('fs');
-const { L, FACE, BUN, REPO, W, H, N, med, read, hsvAt, cutout, place, saveLayer, baseHi } = require('./flib.cjs');
+const { L, FACE, BUN, REPO, W, H, N, med, read, hsvAt, cutout, place, saveLayer, baseHi, inpaint, smoothIn } = require('./flib.cjs');
 const C = JSON.parse(fs.readFileSync(path.join(FACE, 'config.json'), 'utf8')), E = C.eyeParts;
 const OUT = path.join(FACE, 'doll');
 // 눈 한 개(RGBA, 크기 w×h)를 5개 칸으로 나눔 → 같은 크기의 Uint8 칸 번호 (1 white, 2 iris, 3 lash, 4 liner, 5 lid)
@@ -50,14 +50,14 @@ const NAMES = ['', 'white', 'iris', 'lash', 'liner', 'lid'];
   const lash = Buffer.alloc(N * 4), liner = Buffer.alloc(N * 4), lid = Buffer.alloc(N * 4);
   for (let j = 0; j < N; j++) { for (const src of [ln, tail]) { if (!src[j * 4 + 3]) continue; const t = dark[j] ? (thick[j] ? liner : lash) : lid; for (let q = 0; q < 4; q++) t[j * 4 + q] = src[j * 4 + q]; } }
   // 앞머리에 잘린 01-a 눈 위 조각(앞머리 끝 그림자 등) → bangs_edge 로 (앞머리를 빼면 안 보임)
-  { const be = (await read(path.join(OUT, 'bangs_edge_orig.png'))).b; const hm = new Uint8Array(N); for (let j = 0; j < N; j++) if (cls01[j] === 1) hm[j] = 1; const hn = L.dilate(hm, W, H, 3); let moved = 0;
+  { const be = (await read(path.join(OUT, 'bangs_eye_orig.png'))).b; const hm = new Uint8Array(N); for (let j = 0; j < N; j++) if (cls01[j] === 1) hm[j] = 1; const hn = L.dilate(hm, W, H, 3); let moved = 0;
     for (let j = 0; j < N; j++) { if (((j / W) | 0) >= C.bangEdgeBottom || !hn[j]) continue; for (const t of [lash, liner, lid]) if (t[j * 4 + 3]) { for (let q = 0; q < 4; q++) be[j * 4 + q] = t[j * 4 + q]; t[j * 4 + 3] = 0; moved++; } }
     // 눈과 떨어진 위쪽 조각(01-a 앞머리 끝이 눈 선으로 잡힌 것)도 bangs_edge 로: 양쪽 눈의 큰 덩어리에 안 붙고 가운데가 y < bangsBottom 인 덩어리
     { const all = new Uint8Array(N); for (let j = 0; j < N; j++) if (lash[j * 4 + 3] > 20 || liner[j * 4 + 3] > 20 || lid[j * 4 + 3] > 20 || wt[j * 4 + 3] > 20 || ir[j * 4 + 3] > 20) all[j] = 1; const lab = new Int32Array(N).fill(-1), comps = []; const al = L.dilate(all, W, H, 1);
       for (let s0 = 0; s0 < N; s0++) { if (!al[s0] || lab[s0] >= 0) continue; const q = [s0]; lab[s0] = comps.length; let sy = 0, k = 0; for (let h = 0; h < q.length; h++) { const j = q[h]; sy += (j / W) | 0; k++; for (const d of [-1, 1, -W, W]) { const t = j + d; if (t >= 0 && t < N && al[t] && lab[t] < 0) { lab[t] = comps.length; q.push(t); } } } comps.push({ n: k, cy: sy / k }); }
       const big = new Set(); for (const side of [0, 1]) { let bi = -1, bn = 0; comps.forEach((c, i) => { const p = E.pupils01[side]; const j = Math.round(p[1]) * W + Math.round(p[0]); if (lab[j] === i && c.n > bn) { bi = i; bn = c.n; } }); if (bi >= 0) big.add(bi); }
       for (let j = 0; j < N; j++) { const l = lab[j]; if (l < 0 || big.has(l) || comps[l].cy >= C.bangsBottom) continue; for (const t of [lash, liner, lid]) if (t[j * 4 + 3]) { for (let q = 0; q < 4; q++) be[j * 4 + q] = t[j * 4 + q]; t[j * 4 + 3] = 0; moved++; } } }
-    await saveLayer(OUT, 'bangs_edge', be); info.movedToBangsEdge = moved; }
+    rep.push(await saveLayer(OUT, 'bangs_eye', be)); { /* bangs_eye_clean: 퍼피가 아닐 때 · 표정일 때 쓰는 것. 01-a 눈 선 · 그늘(피부가 아닌 점)을 둘레 피부로 메움 */ const cl = Buffer.from(be), hole = new Uint8Array(N); for (let j = 0; j < N; j++) { if (!cl[j * 4 + 3]) continue; const [hh, s, v] = hsvAt(cl, j); if (!(hh >= 4 && hh <= 38 && s >= 0.2 && s <= 0.62 && v > 150) || cl[j * 4 + 3] < 250) hole[j] = 1; } const hd = L.dilate(hole, W, H, 1); for (let j = 0; j < N; j++) if (hd[j] && cl[j * 4 + 3]) { hole[j] = 1; cl[j * 4 + 3] = 255; } inpaint(cl, hole); smoothIn(cl, L.dilate(hole, W, H, 2), 3, 2); for (let j = 0; j < N; j++) if (!be[j * 4 + 3]) cl[j * 4 + 3] = 0; rep.push(await saveLayer(OUT, 'bangs_eye_clean', cl)); } info.movedToBangsEdge = moved; }
   rep.push(await saveLayer(OUT, 'eye_puppy_white', wt, [255, 255, 255])); rep.push(await saveLayer(OUT, 'eye_puppy_iris', ir, baseHi(ir)));
   rep.push(await saveLayer(OUT, 'eye_puppy_lash', lash)); rep.push(await saveLayer(OUT, 'eye_puppy_liner', liner)); rep.push(await saveLayer(OUT, 'eye_puppy_lid', lid));
   info.rep = rep; fs.writeFileSync(path.join(FACE, 'work/eyes.json'), JSON.stringify(info, null, 1)); console.log(JSON.stringify({ w01, scale: info.scale, types: info.types }));

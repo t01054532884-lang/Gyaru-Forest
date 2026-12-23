@@ -3,6 +3,7 @@
 //   eye: puppy(기본, 01-a) · cats · dolly · bigglam · sleepy · foxy
 //   lip: default(01-a) · glossy · heart · cherry · sexy · lovely      nose: default(01-a) · button · upturn · highbridge · dot
 //   shape: puppy(01-a) · baby · heart · square · slim                  bangs: false → 앞머리(hair_front) · bangs_edge · 01-a 눈썹 점 뺌
+//   expr: default(01-a) · wink · laugh · panic · heart — 켜면 눈 · 눈썹 · 입 대신 그 표정
 //   colors: { eyes_iris, lips, hair, skin, nails, ... } 바꿀 색, hide: 뺄 레이어 이름
 // node compose.cjs out.png '{"eye":"cats","lip":"cherry","bangs":false,"colors":{"eyes_iris":"#3a8ad8"}}'
 const path = require('path'), fs = require('fs'); const { L, sharp, FACE, BUN, W, H, N } = require('./flib.cjs');
@@ -12,11 +13,12 @@ const cache = {}; async function rd(f) { if (!(f in cache)) cache[f] = fs.exists
 function order(o) { const eye = o.eye || 'puppy', lip = o.lip || 'default', nose = o.nose || 'default', shape = o.shape || 'puppy', bangs = o.bangs !== false;
   const F = (n) => ['face', n], B = (n) => ['bun', n];
   const ey = eye === 'puppy' && !bangs ? 'puppy09' : eye; // 앞머리 끔 + 퍼피 → 09 퍼피 눈 (01-a 눈은 위 속눈썹이 앞머리에 잘려 있음)
+  const ex = o.expr && o.expr !== 'default' ? o.expr : null; // 표정(윙크 · 웃음 · 당황 · 심쿵): 켜면 눈매 · 눈썹 · 입술 대신 expr_<이름>
   const E = [...(ey === 'puppy' ? [F('eye_puppy_around')] : []), ...['lid', 'white', 'iris', 'liner', 'lash'].map((k) => F(`eye_${ey}_${k}`))];
   return [F('face_base'), B('hair_back'), B('body'), B('toenail'), B('innerwear'), B('nails'),
-    shape === 'puppy' ? F('face_fill') : F(`face_${shape}`), shape === 'puppy' ? B('blush') : F(`face_${shape}_blush`), F('brows_full'), ...(bangs ? [B('brows')] : []),
-    nose === 'default' ? F('nose_default') : F(`nose_${nose}`), ...(lip === 'default' ? [F('lip_default_around'), B('lips')] : [F(`lip_${lip}`)]), ...E,
-    B('shoes'), B('shoes_buckle'), B('legwarmer'), B('legwarmer_pearl'), B('skirt'), B('tee'), ...(bangs ? [F('bangs_edge'), B('hair_front')] : [F('hair_side')])]; }
+    shape === 'puppy' ? F('face_fill') : F(`face_${shape}`), ...(ey !== 'puppy' || ex ? [F('face_soft')] : []), shape === 'puppy' ? B('blush') : F(`face_${shape}_blush`), ...(ex ? [] : [F('brows_full'), ...(bangs ? [B('brows')] : [])]),
+    nose === 'default' ? F('nose_default') : F(`nose_${nose}`), ...(ex ? [] : [...(lip === 'default' ? [F('lip_default_around'), B('lips')] : [F(`lip_${lip}`)]), ...E]),
+    B('shoes'), B('shoes_buckle'), B('legwarmer'), B('legwarmer_pearl'), B('skirt'), B('tee'), ...(bangs ? [F('bangs_edge'), ey === 'puppy' && !ex ? F('bangs_eye') : F('bangs_eye_clean'), ...(ex ? [F(`expr_${ex}`)] : []), B('hair_front')] : [...(ex ? [F(`expr_${ex}`)] : []), F('hair_side')])]; }
 // 색 이름 → 레이어: skin = body · face_* , hair = hair_back · hair_front, lips = lips · lip_*, eyes_iris = eye_*_iris
 const colorFor = (name, c) => { if (c[name]) return c[name]; if (c.skin && (name === 'body' || name.startsWith('face_'))) return c.skin; if (c.hair && name.startsWith('hair_')) return c.hair; if (c.lips && (name === 'lips' || name.startsWith('lip_'))) return c.lips; if (c.eyes_iris && /^eye_.*_iris$|^eyes_iris$/.test(name)) return c.eyes_iris; if (c.nails && name === 'nails') return c.nails; return null; };
 async function compose(outFile, o = {}) { const colors = o.colors || {}, hide = new Set(o.hide || []);

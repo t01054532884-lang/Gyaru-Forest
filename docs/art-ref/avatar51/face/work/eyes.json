@@ -216,6 +216,16 @@
    "base": null
   },
   {
+   "name": "bangs_eye",
+   "orig": 4885,
+   "base": null
+  },
+  {
+   "name": "bangs_eye_clean",
+   "orig": 4885,
+   "base": null
+  },
+  {
    "name": "eye_puppy_white",
    "orig": 632,
    "base": "#ffffff"
