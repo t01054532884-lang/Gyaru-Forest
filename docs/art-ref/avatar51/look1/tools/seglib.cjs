@@ -17,7 +17,7 @@ function erode(W, H, m, r) { const inv = new Uint8Array(W * H); for (let i = 0; 
 function largest(W, H, m, near) { const lab = new Int32Array(W * H).fill(-1); let best = null; for (let i = 0; i < W * H; i++) if (m[i] && lab[i] < 0) { const c = flood(W, H, [i], (j) => m[j] && lab[j] < 0); let n = 0, has = false; for (let j = 0; j < W * H; j++) if (c[j]) { lab[j] = i; n++; if (near && j === near) has = true; } if (near ? has : (!best || n > best.n)) best = { n, c }; if (near && has) break; } return best ? best.c : new Uint8Array(W * H); }
 async function save(p, W, H, rgba) { await sharp(Buffer.from(rgba), { raw: { width: W, height: H, channels: 4 } }).png().toFile(p); }
 // 몸 원본은 살짝 오른쪽을 향해 있어 줄마다 가운데 선이 다름 (초커 516 · 코르셋 끈 538 · 허벅지 사이 511 · 통굽 사이 532, 최종 좌표)
-const OFFK = [[0, 5], [500, 5], [590, 27], [760, 27], [800, 23], [860, 23], [920, 0], [1200, 0], [1300, 21], [1536, 21]];
+const OFFK = [[0, 5], [500, 5], [590, 27], [760, 27], [800, 23], [860, 30], [940, 29], [1000, 23], [1040, 13], [1100, 0], [1160, -8], [1200, -6], [1300, 21], [1536, 21]]; // 다리: 왼다리 가운데 선을 x 412 로 곧게 (예전 좌표 다리 가운데 442→404 로 바깥으로 벌어지던 것)
 function bodyOff(y) { for (let k = 1; k < OFFK.length; k++) if (y <= OFFK[k][0]) { const [y0, a] = OFFK[k - 1], [y1, b] = OFFK[k]; return Math.round(a + (b - a) * (y - y0) / (y1 - y0)); } return OFFK[OFFK.length - 1][1]; }
 const adj = (P, AX = 511) => P.map(([x, y]) => [x === AX ? x : x - bodyOff(y), y]); // 예전(가운데 511 고정) 좌표로 잰 점 → 새 좌표
 module.exports = { bodyOff, adj, load, hsv, polyMask, mirP, symP, flood, fillHoles, grad, dilate, erode, largest, save };
