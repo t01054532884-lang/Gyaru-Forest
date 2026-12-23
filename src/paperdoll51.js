@@ -1,0 +1,174 @@
+// 51 새 아바타 그리기 (3팀 12/23, docs/art-ref/avatar51/CONNECT-PLAN.md) — avatar51Flag.js 의 A51 이 켜졌을 때만 renderDoll 이 불러옴
+// 1차 묶음: 정면 기본 그리기 · 피부 · 머리 · 옷 색 바꾸기 · 속옷 · 기본 옷 4종 입고 벗기 · 맨발 98px · 화장 자리 0.64배 · 새 그림 없는 머리 · 옷은 기본 것으로 대신(B) · 뒷모습은 통 그림
+// 좌표: 그림은 01-a 픽셀(1024×1536, 바닥 1523). 화면에 그릴 때는 지금 인형 틀(발 (512, 1480))에 K 배로 맞춰 발 자리를 그대로 둠
+// 저장 데이터는 읽기만 함
+import { BIG, SMALL, faceToDoll } from './paperdoll.js';
+import { drawFace, withDefault, faceArtReady, BARE_MAKEUP, DEFAULT_MAKEUP } from './face.js';
+
+const DIR = '/doll51/';
+const K = 0.94; // 01-a 키(1507) → 인형 틀. 작은 그림(256, 1/6)에서 번 꼭대기가 잘리지 않게 (1 이면 4px 잘림)
+const GROUND = 1523, BAREFOOT = 1425;
+// 화장 자리: 지금 얼굴 틀 눈 가운데 (412, 510) · (612, 510) → 01-a 눈동자 (450, 351) · (578, 350)
+const EYE_OLD = [412, 510], EYE_NEW = [450, 351], FACE_K = 128 / 200;
+
+// 새 그림이 있는 옷 id (01-a 기본 옷). 나머지는 같은 칸의 이 그림으로 대신 그림 (CONNECT-PLAN 3절 B, test 확인용)
+export const OWN51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform', hairStyle: 'bun' };
+
+let META = null;
+const meta = () => (META ||= fetch(DIR + 'layers51.json').then((r) => r.json()));
+const imgs = new Map();
+function img(file) {
+  let p = imgs.get(file);
+  if (!p) { p = new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = DIR + file; }); imgs.set(file, p); }
+  return p;
+}
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+
+// ── 색 바꾸기 (bun/tools/compose.cjs ramp() 그대로) ─────────────────────────
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const toHsv = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return [h, mx ? d / mx : 0, mx]; };
+const toRgb = ([h, s, v]) => { const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c; const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return [r + m, g + m, b + m]; };
+export function ramp(C) {
+  const [h, sa, v] = toHsv(C); const sh = h >= 25 && h <= 75 ? 22 : 14, toward = h > 180 ? Math.min(360, h + sh) % 360 : Math.max(0, h - sh);
+  const lum = 0.299 * C[0] + 0.587 * C[1] + 0.114 * C[2];
+  const S = mix(toRgb([toward, Math.min(1, sa * 1.15 + (lum > 150 ? 0.22 : 0.05)), v * 0.55]), [110, 30, 55], lum > 150 ? 0.12 : 0.25), D = S.map((x) => x * 0.6), Hh = mix(C, [255, 255, 255], 0.4), G = mix([255, 255, 255], C, 0.25);
+  const hS = toHsv(S), hC = toHsv(C);
+  const hm = (u) => { let dh = hC[0] - hS[0]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; return toRgb([(hS[0] + dh * u + 360) % 360, Math.max(hS[1], hC[1]) * (1 - u) + hC[1] * u, hS[2] + (hC[2] - hS[2]) * u]); };
+  return { G, D, at: (t) => (t <= 0.5 ? mix(D, S, Math.max(0, t) / 0.5) : t <= 0.85 ? hm((t - 0.5) / 0.35) : t <= 1.05 ? C : mix(C, Hh, Math.min(1, (t - 1.05) / 0.35))) };
+}
+const okHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+
+// 색 바꾼 레이어 캐시 — 최근 것 몇 개만 (마을 주민 여럿일 때 메모리), 버릴 땐 캔버스 크기 0
+const RECOLOR_MAX = 48;
+const recolorCache = new Map();
+async function recolored(M, name, color) {
+  const key = `${name}|${color.toLowerCase()}`;
+  let hit = recolorCache.get(key);
+  if (hit) { recolorCache.delete(key); recolorCache.set(key, hit); return hit; }
+  hit = (async () => {
+    const L = M.layers[name], f = L.files, boxes = ['mask', 'gloss', 'fixed'].filter((k) => f[k]).map((k) => f[k]);
+    if (!boxes.length) return null;
+    const x0 = Math.min(...boxes.map((b) => b[0])), y0 = Math.min(...boxes.map((b) => b[1])), x1 = Math.max(...boxes.map((b) => b[0] + b[2])), y1 = Math.max(...boxes.map((b) => b[1] + b[3]));
+    const out = mk(x1 - x0, y1 - y0), o = out.getContext('2d');
+    const R = ramp(hex(color)), mid = L.mid || 1, lut = new Uint8ClampedArray(256 * 3);
+    for (let g = 0; g < 256; g++) { const c = R.at(g / 200 / mid); lut[g * 3] = c[0]; lut[g * 3 + 1] = c[1]; lut[g * 3 + 2] = c[2]; }
+    const paint = async (k, fn) => {
+      const im = await img(`${name}_${k}.webp`); if (!im) return;
+      const [bx, by, bw, bh] = f[k], t = mk(bw, bh), tg = t.getContext('2d', { willReadFrequently: true });
+      tg.drawImage(im, 0, 0); const d = tg.getImageData(0, 0, bw, bh), a = d.data;
+      for (let i = 0; i < a.length; i += 4) if (a[i + 3]) fn(a, i);
+      tg.putImageData(d, 0, 0); o.drawImage(t, bx - x0, by - y0);
+    };
+    if (f.mask) await paint('mask', (a, i) => { const g = a[i] * 3; a[i] = lut[g]; a[i + 1] = lut[g + 1]; a[i + 2] = lut[g + 2]; });
+    if (f.gloss) await paint('gloss', (a, i) => { a[i] = R.G[0]; a[i + 1] = R.G[1]; a[i + 2] = R.G[2]; });
+    const LT = name.startsWith('hair') ? 0.6 : 0; // 머리 선은 깊은 그늘 쪽으로 60%
+    if (f.fixed) await paint('fixed', LT ? (a, i) => { for (let c = 0; c < 3; c++) a[i + c] = a[i + c] * (1 - LT) + R.D[c] * LT; } : () => {});
+    return { cv: out, x: x0, y: y0 };
+  })();
+  recolorCache.set(key, hit);
+  while (recolorCache.size > RECOLOR_MAX) { const [k, v] = recolorCache.entries().next().value; recolorCache.delete(k); v.then((r) => { if (r) r.cv.width = r.cv.height = 0; }); }
+  return hit;
+}
+
+// ── 이 겉모습에서 그릴 레이어 · 색 ─────────────────────────────
+// 반환: { list: [[레이어, 색 | null]], lift } — 색 null = 원본(_orig) 그대로
+export function plan51(outfit = {}, { bare = false } = {}) {
+  const o = outfit || {}, mkp = withDefault(o.makeup);
+  // 상의 · 하의가 없으면 지금 인형처럼 흰 기본 티 · 치마 (layersOf 와 같음). 신발이 없으면 맨발 (지금은 흰 부츠 — 새 몸에선 맨발 98px 내림)
+  // bare (확인용, 게임에서는 안 씀): 대신 입히는 흰 티 · 치마 없이 → 속옷이 보임
+  const T0 = bare ? null : { id: 'tee', color: '#ffffff' }, B0 = bare ? null : { id: 'skirt', color: '#ffffff' };
+  const top = o.dress || o.top || T0, bottom = o.dress || o.bottom || B0;
+  const col = (it, def) => (okHex(it?.color) ? it.color : def);
+  const C = {
+    hair_back: o.hair, hair_front: o.hair, body: o.skin, face: o.skin,
+    tee: top ? col(top, '#ffffff') : null, skirt: bottom ? col(bottom, '#ffffff') : null,
+    legwarmer: o.legs?.id ? col(o.legs, '#fd88ad') : null, shoes: o.shoes?.id ? col(o.shoes, '#fd81a6') : null,
+    lips: mkp.lip.shape !== 'none' && mkp.lip.color !== BARE_MAKEUP.lip.color ? mkp.lip.color : null,
+    eyes_iris: mkp.lens.color !== BARE_MAKEUP.lens.color ? mkp.lens.color : null,
+  };
+  const blushDefault = mkp.blush.shape === DEFAULT_MAKEUP.blush.shape && mkp.blush.color === DEFAULT_MAKEUP.blush.color;
+  const show = {
+    tee: !!top, skirt: !!bottom, legwarmer: !!o.legs?.id, legwarmer_pearl: !!o.legs?.id,
+    shoes: !!o.shoes?.id, shoes_buckle: !!o.shoes?.id, toenail: !o.shoes?.id,
+    blush: mkp.blush.shape !== 'none' && blushDefault,
+  };
+  const list = [];
+  for (const name of LAYER_ORDER) {
+    if (name in show && !show[name]) continue;
+    const c = C[name];
+    list.push([name, okHex(c) ? c : null]);
+  }
+  return { list, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, blushCustom: mkp.blush.shape !== 'none' && !blushDefault, mkp };
+}
+let LAYER_ORDER = [];
+
+// 화장 (drawFace) — 얼굴 틀(512×448)을 지금 인형 자리 → 01-a 자리로 0.64 배 옮겨 그림
+const faceBox = () => { const [ax, ay] = faceToDoll(0, 0), [bx] = faceToDoll(1, 0), fs = bx - ax; return { x: EYE_NEW[0] + (ax - EYE_OLD[0]) * FACE_K, y: EYE_NEW[1] + (ay - EYE_OLD[1]) * FACE_K, s: fs * FACE_K }; };
+function makeupCanvas(makeup, stages) {
+  const c = mk(1024, 896); // 512×448 의 2배
+  drawFace(c, makeup, { only: stages });
+  return c;
+}
+
+// ── 그리기 ───────────────────────────────────────────
+// renderDoll 과 같은 틀: size big = 1024×1536 인형 틀, small = 발 (128, 240) 기준 1/6
+export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front', bare = false } = {}) {
+  const M = await meta();
+  if (!LAYER_ORDER.length) LAYER_ORDER = M.order;
+  const big = size === 'big', W = canvas.width, H = canvas.height;
+  const s = big ? W / BIG.w : W / SMALL.w / 6;
+  const ox = big ? 0 : SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s;
+  const oy = big ? 0 : SMALL.foot[1] * (W / SMALL.w) - BIG.foot[1] * s;
+  const a = s * K; // 01-a 1px → 캔버스
+  const P = plan51(outfit, { bare });
+  const back = dir === 'back';
+  const lift = back ? GROUND - M.back.sole : P.lift;
+  // 01-a (x, y) → 캔버스: (dx + a·x, dy + a·y)
+  const dx = ox + s * BIG.foot[0] * (1 - K), dy = oy + s * (BIG.foot[1] - (GROUND - lift) * K);
+  const art = mk(Math.ceil(1024 * a), Math.ceil(1536 * a)), g = art.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  const put = (im, [x, y, w, h]) => g.drawImage(im, x * a, y * a, w * a, h * a);
+  if (back) {
+    const im = await img(M.back.file); if (im) put(im, M.back.box);
+  } else {
+    // 그림 미리 불러오기 (나란히)
+    const jobs = P.list.map(([name, color]) => (color && M.layers[name].files.mask ? recolored(M, name, color) : M.layers[name].files.orig ? img(`${name}_orig.webp`) : Promise.resolve(null)));
+    const under = ['shading', 'highlight', ...(P.blushCustom ? ['blush'] : []), 'shadow', 'drawShadow', 'aegyo'];
+    const mkp = P.mkp;
+    const over = [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(mkp.lashes.shape !== 'basic' || mkp.lashes.lower !== 'nolower' ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'mole', 'point', 'sticker'];
+    await faceArtReady(outfit?.makeup);
+    const fb = faceBox();
+    const putFace = (c, clip) => {
+      const w = 512 * fb.s * a, h = 448 * fb.s * a;
+      if (!clip) { g.drawImage(c, fb.x * a, fb.y * a, w, h); return; }
+      const t = mk(art.width, art.height), tg = t.getContext('2d');
+      tg.drawImage(c, fb.x * a, fb.y * a, w, h);
+      tg.globalCompositeOperation = 'destination-in'; tg.drawImage(clip, 0, 0);
+      g.drawImage(t, 0, 0);
+    };
+    const res = await Promise.all(jobs);
+    let faceClip = null;
+    for (const [i, [name, color]] of P.list.entries()) {
+      const r = res[i]; if (!r) continue;
+      if (r.cv) g.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a);
+      else put(r, M.layers[name].files.orig);
+      if (name === 'face') { // 얼굴 위 · 눈 아래 화장 (볼 · 섀도 등) — 얼굴 칸 안에만
+        faceClip = mk(art.width, art.height); const fg = faceClip.getContext('2d');
+        if (r.cv) fg.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a); else fg.drawImage(r, ...M.layers.face.files.orig.map((v) => v * a));
+        putFace(makeupCanvas(outfit?.makeup, under), faceClip);
+      }
+      if (name === 'eyes_line') putFace(makeupCanvas(outfit?.makeup, over), null); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
+    }
+    if (faceClip) faceClip.width = faceClip.height = 0;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(art, dx, dy);
+  art.width = art.height = 0;
+}
+
+// 확인용 (개발 콘솔): 메모리 · 캐시
+export const stats51 = () => ({ images: imgs.size, recolor: recolorCache.size });
