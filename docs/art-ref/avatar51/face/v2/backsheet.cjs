@@ -1,0 +1,7 @@
+// 뒷모습 검수 시트 → sheets/back-H0.png: 옛 통 그림 · 머리 없는 바탕 · 바탕 + 새 번헤어 뒤 · 귀 / 목 4배
+const s = require('sharp'), path = require('path'); const D2 = path.join(__dirname, '../doll2'); const BF = path.join(__dirname, '../../../../../public/doll51/back_full.webp');
+(async () => { const bg = () => s({ create: { width: 1024, height: 1536, channels: 4, background: '#c9d3dc' } }); const old = await bg().composite([{ input: await s(BF).png().toBuffer(), left: 173, top: 13 }]).png().toBuffer();
+  const base = await bg().composite([{ input: path.join(D2, 'back_base_orig.png') }]).png().toBuffer(), on = await bg().composite([{ input: path.join(D2, 'back_base_orig.png') }, { input: path.join(D2, 'back_hair_orig.png') }]).png().toBuffer();
+  const full = (b) => s(b).extract({ left: 150, top: 0, width: 724, height: 1536 }).resize({ height: 900 }).png().toBuffer(); const z = (b, l, t, w, h) => s(b).extract({ left: l, top: t, width: w, height: h }).resize({ width: w * 4, kernel: 'nearest' }).png().toBuffer();
+  const parts = [{ input: await full(old), left: 0, top: 0 }, { input: await full(base), left: 434, top: 0 }, { input: await full(on), left: 868, top: 0 }, { input: await z(on, 330, 300, 70, 90), left: 1302, top: 0 }, { input: await z(on, 624, 300, 70, 90), left: 1302, top: 370 }, { input: await z(on, 470, 410, 84, 70), left: 1302, top: 740 }];
+  await s({ create: { width: 1302 + 340, height: 1030, channels: 4, background: '#fff' } }).composite(parts).png().toFile(path.join(__dirname, '../../sheets/back-H0.png')); })();

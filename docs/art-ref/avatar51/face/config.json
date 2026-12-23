@@ -1067,5 +1067,18 @@
   "postMin": 60,
   "olT": 26,
   "feather": 10
+ },
+ "backHair": {
+  "src": "gpt/hf/H0-bun-back.webp",
+  "cutX": 1029,
+  "oldBox": [
+   251,
+   14,
+   771
+  ],
+  "lineL": 30,
+  "headRow": 300,
+  "headW": 341,
+  "headBottom": 435
  }
 }
