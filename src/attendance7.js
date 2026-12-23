@@ -103,8 +103,22 @@ const CSS = `
 #att7 .c{position:relative;border:2px solid #ffc2de;border-radius:14px;background:#fff6fb;padding:6px 4px;text-align:center;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 #att7 .c b{font-size:12px;color:#b3306e}
 #att7 .c span{font-size:13px;line-height:1.25;word-break:keep-all}
-#att7 .c.done{background:#ffe3f0;border-color:#ff8cc4;opacity:.75}
-#att7 .c img.stamp{position:absolute;right:-14px;top:-16px;width:30px;height:26px;margin:0;z-index:2;object-fit:contain;transform:rotate(14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+#att7 .c.done{background:#ffe3f0;border-color:#ff8cc4}
+/* 💋 받은 칸 = 칸 한가운데 큰 입술 도장 (제작자 12/23 "입술이 위에 있어서 받은지 잘 모르겠음") · 보상 글은 아래로 흐리게 */
+#att7 .c img.stamp{position:absolute;left:50%;top:40%;width:64%;max-width:58px;height:auto;margin:0;z-index:2;object-fit:contain;pointer-events:none;transform:translate(-50%,-46%) rotate(-14deg);filter:drop-shadow(0 2px 2px rgba(90,0,40,.28))}
+#att7 .c.big img.stamp{top:46%;width:40%;max-width:80px;transform:translate(-50%,-40%) rotate(-12deg)}
+#att7 .c.done{justify-content:flex-end}#att7 .c.done>b,#att7 .c.done>span{opacity:.5}#att7 .c.done>b{font-size:10px}
+#att7 .c.done:not(.today) img.stamp{opacity:.78;filter:saturate(.75) drop-shadow(0 1px 1px rgba(90,0,40,.2))}
+#att7 .c.done.today img.stamp{filter:drop-shadow(0 0 5px rgba(255,61,154,.75)) drop-shadow(0 2px 2px rgba(90,0,40,.3))}
+#att7 .c .got{position:absolute;left:50%;top:3px;transform:translateX(-50%);z-index:3;background:#ff3d9a;color:#fff;font-style:normal;font-size:10px;font-weight:800;line-height:15px;padding:0 6px;border-radius:999px;white-space:nowrap}
+#att7 .c.big .got{top:auto;bottom:10px}
+#att7 .c img.stamp.slam{animation:a7slam .42s cubic-bezier(.2,1.5,.45,1) both}
+#att7 .c.big img.stamp.slam{animation-name:a7slamB}
+@keyframes a7slam{0%{opacity:0;transform:translate(-50%,-46%) rotate(-30deg) scale(2.6)}60%{opacity:1;transform:translate(-50%,-46%) rotate(-12deg) scale(.88)}100%{opacity:1;transform:translate(-50%,-46%) rotate(-14deg) scale(1)}}
+@keyframes a7slamB{0%{opacity:0;transform:translate(-50%,-40%) rotate(-28deg) scale(2.4)}60%{opacity:1;transform:translate(-50%,-40%) rotate(-10deg) scale(.9)}100%{opacity:1;transform:translate(-50%,-40%) rotate(-12deg) scale(1)}}
+#att7 .c.thud{animation:a7thud .3s ease-out .26s}
+@keyframes a7thud{40%{transform:translateY(2px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){#att7 .c img.stamp.slam,#att7 .c.thud{animation:none}}
 #att7 .stk{height:1.25em;width:auto;vertical-align:-0.25em;margin:0 .08em}
 #att7 h3 .stk{height:1.4em}
 #att7 button .stk{height:1.3em}
@@ -114,11 +128,10 @@ const CSS = `
 #att7 .c.big span{color:#fff}
 #att7.fr .c{border:none;border-radius:0;background:url(/icons/att-cell.webp) center/100% 100% no-repeat;box-shadow:none;padding:12px 9px 10px;min-height:76px}
 #att7.fr .c.now{background-image:url(/icons/att-cell-today.webp);animation:a7p 1.2s ease-in-out infinite}
-#att7.fr .c.done{opacity:.8}
-#att7.fr .c.big{background:url(/icons/att-cell-day7.webp) center/100% 100% no-repeat;padding:38px 26px 22px;color:#3a1a2e}
+#att7.fr .c.done{filter:saturate(.92)}
+#att7.fr .c.big{background:url(/icons/att-cell-day7.webp) center/100% 100% no-repeat;padding:50px 26px 20px;color:#3a1a2e} /* '★7일' 이 위 리본에 가려짐 → 아래로 (12/23) */
 #att7.fr .grid{align-items:center}
 #att7.fr .c.big span{font-size:12px}
-#att7.fr .c img.stamp{right:-6px;top:-10px}
 #att7.fr .c.big b{color:#b3306e}
 #att7.fr .c.big span{color:#3a1a2e}
 #att7 .row{display:flex;gap:8px;margin-top:12px}
@@ -173,7 +186,8 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
     const today = st.today_done ? -1 : st.day; // 오늘 찍을 칸
     const cells = table.map((rw, i) => {
       const cls = i < day ? 'done' : i === today ? 'now' : '';
-      return `<div class="c ${cls}${i === 6 ? ' big' : ''}">${cls === 'done' ? stk('stamp', '', 'stamp') : ''}<b>${i === 6 ? `${stk('star')}7일` : `${i + 1}일`}</b><span>${rewardHtml(rw, i !== 6)}</span></div>`;
+      const got = st.today_done && i === day - 1; // 오늘 받은 칸
+      return `<div class="c ${cls}${got ? ' today' : ''}${i === 6 ? ' big' : ''}">${cls === 'done' ? stk('stamp', '', 'stamp') : ''}${got ? '<i class="got">오늘 받음</i>' : ''}<b>${i === 6 ? `${stk('star')}7일` : `${i + 1}일`}</b><span>${rewardHtml(rw, i !== 6)}</span></div>`;
     }).join('');
     const el = modal(`<h3>${stk('cal')}7일 출석판${kind === 'new' ? ` · ${stk('newb')}신규 판` : ''}</h3>
       <div class="sub">${full ? '오늘 7일째 도장으로 한 판 완성! · 내일부터 새 출석판이 열려요' : st.today_done ? `오늘 도장은 찍었어요 · ${st.day}/7칸 · 내일 또 만나요` : `오늘 = ${st.day + 1}일째 · 놓친 날이 있어도 이어져요`}</div>
@@ -201,8 +215,8 @@ export function initAttendance7(game, { tutDone, call: c } = {}) {
       await game.resyncEconomy?.();
       const cell = el.querySelectorAll('.c')[r.stamped - 1];
       cell?.classList.remove('now');
-      cell?.classList.add('done');
-      cell?.insertAdjacentHTML('afterbegin', stk('stamp', '', 'stamp'));
+      cell?.classList.add('done', 'today', 'thud');
+      cell?.insertAdjacentHTML('afterbegin', stk('stamp', '', 'stamp slam') + '<i class="got">오늘 받음</i>'); // 쾅 찍히는 짧은 움직임
       if (cell) stkFallback(cell);
       el.querySelector('.msg').innerHTML = `${stk('stamp')}${r.stamped}일째 도장! ${rewardHtml(r.reward)}${r.stamped === 7 ? ' · 한 판 완성! 내일부터 새 판' : ''}`;
       hydrate(el.querySelector('.msg'));
