@@ -1568,10 +1568,12 @@ const left = (id) => (S.embed?.owned?.[id] || 0) - S.items.filter((i) => i.id ==
 // ── 오른쪽 패널 ──
 const KINDS = [['floor', '가구'], ['rug', '러그'], ['wall', '벽'], ['top', '위에 올리기'], ['small', '바닥 소품']];
 let tab = 'floor';
-function thumb(D) {
+function thumb(D, px = 72) {
   const c = document.createElement('canvas');
-  c.width = c.height = 72;
+  c.width = c.height = px; // 그릴 때부터 큰 크기로 (72 를 늘리면 깨짐 — 제작자 12/23 화장대)
   const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.scale(px / 72, px / 72);
   if (D.img) {
     const k = Math.min(64 / D.img.width, 64 / D.img.height);
     g.drawImage(D.img, 36 - (D.img.width * k) / 2, 36 - (D.img.height * k) / 2, D.img.width * k, D.img.height * k);
@@ -1949,12 +1951,7 @@ function fxApi() {
 export function itemThumb(code, px = 96) {
   const D = S.defs.get(code);
   if (!D) return null;
-  const c = thumb(D);
-  if (px === 72) return c;
-  const o = document.createElement('canvas');
-  o.width = o.height = px;
-  o.getContext('2d').drawImage(c, 0, 0, px, px);
-  return o;
+  return thumb(D, px);
 }
 export const room2d = {
   get visible() {
