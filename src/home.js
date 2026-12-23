@@ -14,6 +14,7 @@ import { gi } from './icons.js';
 import { storyArtUrl } from './avatarArt.js'; // 🖼️ 2팀: 기분·글 스토리 = 큰 이모지 대신 올린 사람 코디 그림 + 하는 일 배경
 import { themeButtonsHtml, openThemeShop } from './themeShop.js'; // 🎨 테마 상점 (2팀, 기획 21)
 import { pauseForHome, bgmPaused, setRoomSong } from './bgm.js'; // 🎵 방 곡 = 이 홈피 곡 (bgm.js 가 틀고, 여기선 곡 고르기·잠깐 끄기)
+import { likeHtml, likeClick, ensureCss as likeCss } from './storyLikes.js'; // 💗 스토리 좋아요 (2팀, schema-69)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const poseName = (p) => POSES.find(([k]) => k === p)?.[1] || '';
@@ -346,8 +347,9 @@ class StoryUI {
       <div class="sv-head"><b>${esc(p.mine ? '내 스토리' : p.nick)}</b> <small>${when != null ? `${when < 12 ? '오전' : '오후'} ${when % 12 || 12}시쯤` : ''} · ${si + 1}/${p.list.length}</small><button class="x" data-a="close">✕</button></div>
       <div class="sv-body">${s.path ? '<img alt="스토리 사진">' : '<img class="sv-art" alt="" style="display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:18px">'}
         ${s.pose ? `<div class="sv-pose">${esc(poseName(s.pose))}</div>` : ''}${s.text ? `<div class="sv-text">${esc(s.text)}</div>` : ''}</div>
-      <div class="sv-act">${si > 0 ? '<button data-a="prev">◀</button>' : ''}${si < p.list.length - 1 ? '<button data-a="next">▶</button>' : ''}
+      <div class="sv-act">${likeHtml(s, 'sv-lk')}${si > 0 ? '<button data-a="prev">◀</button>' : ''}${si < p.list.length - 1 ? '<button data-a="next">▶</button>' : ''}
         ${s.mine ? '<button data-a="del">🗑️ 지우기</button><button data-a="more">➕ 더 올리기</button>' : s.path ? '<button data-a="report">🚨 신고</button>' : ''}</div></div>`;
+    likeCss();
     document.body.appendChild(el);
     if (!s.path) // 2팀 storyArtUrl — 못 그리면 예전처럼 큰 이모지
       storyArtUrl(p.mine ? 'me' : p.uid, s).then((u) => {
@@ -366,6 +368,7 @@ class StoryUI {
       net.storySeen(s.id);
     }
     el.onclick = async (e) => {
+      if (likeClick(e, () => s, this.game)) return; // 💗 하트·좋아요 n (2팀 storyLikes) — 창은 그대로
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (e.target === el || a === 'close') return el.remove(), this.refresh();
       if (a === 'prev') return this.view(pi, si - 1);

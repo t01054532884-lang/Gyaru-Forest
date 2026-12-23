@@ -4,6 +4,7 @@
 // 한 사람을 누르면 1팀 스토리 보기 창(home.stories.view — 넘기기·지우기·신고 그대로)
 import { storyFeed } from './homeNet.js';
 import { esc, raw } from './phoneKit.js';
+import { likeHtml, likeClick, ensureCss as likeCss, setLikeServer, mockLikeServer } from './storyLikes.js'; // 💗 좋아요 (schema-69, 12/23)
 import { demoStoryFeed } from './dmApi.js';
 import { badgeImg, storyCardUrl, storyBgUrl, prefetchLooks } from './avatarArt.js';
 import { signedUrls } from './photoUpload.js'; // 사진 스토리 = 올린 사진 (1팀 보기 창과 같은 서명 주소) // 🖼️ 친구 코디 얼굴 · 모임 배지 그림 // 📸 스크린샷 장면 (?shot=story)
@@ -45,6 +46,9 @@ const CSS = `
 #story-browse .sb-mood{position:absolute;top:-8px;right:-8px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:21px;box-shadow:0 3px 6px rgba(0,0,0,.4);transform:rotate(10deg)}
 #story-browse .sb-cnt{position:absolute;top:12px;left:12px;background:rgba(12,4,12,.75);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
 #story-browse .sb-new{position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(-3deg);background:#111;color:#ff2e93;border:1.5px solid #ff2e93;font-size:11px;font-weight:900;letter-spacing:1px;padding:1px 9px;border-radius:3px}
+#story-browse .sb-lk{position:absolute;right:8px;top:38px;z-index:3} /* 💗 기분 스티커 아래 — 글 칸은 그대로 넓게 */
+#story-browse .sb-card.mine-lk .sb-lk{right:auto;left:8px}
+#story-browse .sb-card:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
 #story-browse .sb-add{background:transparent;box-shadow:none;border:2px dashed #ff7fbf}
 #story-browse .sb-add .sb-ph{background:rgba(255,46,147,.08);display:grid;place-items:center;align-content:center;gap:8px;color:#ffb3d6;font-weight:800;font-size:13px}
 #story-browse .sb-plus{width:44px;height:44px;border-radius:50%;background:#ff2e93;position:relative}
@@ -71,6 +75,8 @@ export async function openStoryBrowse(game) {
   if (!document.getElementById('story-browse-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'story-browse-css', textContent: CSS }));
   const api = game.phone?.api;
   const mock = api?.kind === 'mock';
+  likeCss();
+  if (mock || api?.demo) setLikeServer(mockLikeServer()); // 가짜 스토리엔 가짜 좋아요 (서버로 안 감)
   const el = document.createElement('div');
   el.id = 'story-browse';
   el.innerHTML = '<div class="sb-box"><div class="sb-head"><b>스토리</b><small>24시간 동안만 보여요</small><button class="x" data-a="close" aria-label="닫기">✕</button></div><div class="sb-body"><div class="sb-deck"><div class="sb-empty">불러오는 중…</div></div></div></div>';
@@ -104,7 +110,7 @@ export async function openStoryBrowse(game) {
   } else {
     // 스토리 · 친구 · 내 모임 멤버 한꺼번에
     const [feed, friends, groups] = await Promise.all([
-      api?.demo ? demoStoryFeed(api.me) : mock ? mockFeed(api) : storyFeed().catch(() => []),
+      api?.demo ? demoStoryFeed(api.me) : mock ? (import.meta.env.DEV && window.__sbFeed) || mockFeed(api) : storyFeed().catch(() => []), // 개발 시험: window.__sbFeed 로 가짜 피드
       api?.friends ? api.friends().catch(() => []) : Promise.resolve((game.friends?.list || []).map((f) => ({ uid: f.uid }))),
       api?.groupsMine ? api.groupsMine().catch(() => []) : Promise.resolve([]),
     ]);
@@ -168,12 +174,14 @@ export async function openStoryBrowse(game) {
       // 시각은 늘 다 보이게, 좁으면 모임 이름만 줄임 (관리자팀 12/22 · 360px 에서 '2시…' 로 잘리던 것)
       const when = (gs.length ? `<span class="sb-g">${badgeImg(gs[0], 'av-mini')}${raw(gs.map((g) => g.name).join(' · '))}</span><span class="sb-dot">·</span>` : '') + `<span class="sb-t">${esc(ago(s.hour))}</span>`;
       const line = preview(s);
-      return `<button class="sb-card${unseen(p) ? ' unseen' : ''}" data-u="${esc(p.uid)}" style="${tilt()}">
+      // 카드 안에 하트 버튼이 들어가서 카드는 button 대신 role=button (button 안에 button 은 안 됨)
+      return `<div class="sb-card${unseen(p) ? ' unseen' : ''} has-lk${p.mine ? ' mine-lk' : ''}" role="button" tabindex="0" data-u="${esc(p.uid)}" style="${tilt()}">
         <span class="sb-ph"${storyBgUrl(s) ? ` style="background-image:url(${storyBgUrl(s)})"` : ''}><img data-sa="${esc(p.uid)}" alt=""></span>
         ${p.list.length > 1 ? `<span class="sb-cnt">${p.list.length}장</span>` : ''}
         ${s.emoji ? `<span class="sb-mood">${esc(s.emoji)}</span>` : ''}
         ${unseen(p) ? '<span class="sb-new">NEW</span>' : ''}
-        <span class="sb-cap"><span class="sb-l1"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${when}</small></span>${line ? `<span class="sb-l2" data-raw>${esc(line)}</span>` : ''}</span></button>`;
+        <span class="sb-cap"><span class="sb-l1"><b>${esc(p.mine ? '내 스토리' : p.nick || '친구')}</b><small>${when}</small></span>${line ? `<span class="sb-l2" data-raw>${esc(line)}</span>` : ''}</span>
+        ${likeHtml(s, 'sb-lk')}</div>`;
     };
     const add = () => `<button class="sb-card sb-add" data-a="new" style="${tilt()}"><span class="sb-ph"><span class="sb-plus"></span>내 스토리 올리기</span></button>`;
     const nF = st.people.filter((p) => !p.mine && st.friendSet.has(p.uid)).length, nG = st.people.filter((p) => !p.mine && st.groupOf.has(p.uid)).length;
@@ -193,7 +201,13 @@ export async function openStoryBrowse(game) {
     }
   }
   paint();
+  const storyById = (id) => { for (const p of st.people || []) for (const s of p.list) if (String(s.id) === id) return s; return null; };
+  el.onkeydown = (e) => {
+    const c = (e.code === 'Enter' || e.code === 'Space') && e.target.classList?.contains('sb-card') && e.target;
+    if (c) (e.preventDefault(), c.click());
+  };
   el.onclick = (e) => {
+    if (likeClick(e, storyById, game)) return; // 하트 = 카드 안 열림
     if (e.target === el) return close();
     const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'close') return close();

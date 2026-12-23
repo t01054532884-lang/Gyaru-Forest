@@ -114,3 +114,13 @@
 - 1분에 한 번만 다시 불러옴 (출석판을 열면 새로). 테두리는 DM 말풍선처럼 #1d1418 2px + 그림자
 - attendance7.js(1팀)에 game.attend7State() 한 줄 추가
 - 33-phone-home-widgets-360.jpg: 360px (출석 칸은 3일 찍은 가짜 상태로 찍음)
+
+## 💗 스토리 좋아요 (관리자팀 12/23 · schema-69 운영 적용)
+- 새 파일 src/storyLikes.js: story_like(id, on: true/false) · story_likers(id) · 하트 버튼 · 누른 사람 목록 · click 위임
+- 남의 스토리: 하트(빈 e-heart-empty ↔ 찬 ui-heart, 44px). 누르면 바로 채움 → 실패하면 되돌리고 짧게 알림 · 처리 중엔 다시 안 보냄 · 숫자 없음
+- 내 스토리: '좋아요 n'(story_feed likes) → 누른 사람 목록(닉네임 data-raw, '오후 3시쯤' 시 단위, 0명 안내)
+- 목록 카드: 하트는 기분 스티커 아래(글 칸 그대로). 카드 안에 버튼이 들어가서 카드는 div role=button(Enter·Space 됨)
+- 크게 보기(1팀 home.js view): sv-act 맨 앞에 같은 버튼 + click 첫 줄 likeClick (창 안 닫힘)
+- 실패 알림이 스토리 창 뒤에 가려져서, 스토리 창이 열려 있을 때만 #toasts 를 위로(:has)
+- 시험: window.__sbFeed(개발 mock 전용) + setLikeServer 가짜 응답 · 운영 서버 스토리는 안 누름
+- 34-story-likes.jpg: 320·360·402 · 안 누름/누름/실패 되돌림 · 0명/여러 명·긴 닉네임 · 크게 보기 · 실패 알림
