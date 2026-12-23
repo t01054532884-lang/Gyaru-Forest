@@ -74,3 +74,9 @@
   - 눈꼬리 속눈썹 덩어리 · 코(빛 점 + 그늘) · 3팀 몸 = 시안 3 통과분 그대로. 몸 그림 코 점은 미리보기 복사본 `doll/body_fixed.png`로 지움(연결 때 3팀)
 - 잰 값: clip 왼 (415,520.5) · 오른 (606,520.5), 125×58 → 폭·높이는 SPEC/6종 범위 안, 가운데 y 520.5만 범위(506~518)보다 2.5 아래
 - iris-normal.json: dx −1.14 · mx −1.87 · dy 6.19 · k 1.12 · clean true (홍채 원 왼 416,511.5 · 오른 606,511.5, 지름 77). 눈꺼풀 15점 새로 뽑음
+
+## 후보 = 시안 4 (관리자팀 12/23) — doll/ 은 시안 4(3bef8d0)로 되돌림
+- 제작자께 보여 드린 후보는 시안 4 (`sheets/from-plan-v4.png`). doll/ · iris-normal.json · eye-lids-normal.json · `tools/extract.cjs` 모두 시안 4 그대로
+  - clip 116×44, 가운데 (415.5/605.5, 516.5) · iris dx −1.14 · mx −1.87 · dy 6.19 · k 1.12 · clean true
+- 시안 5는 기록으로만: `sheets/from-plan-v5.png`, 다시 뽑는 도구는 `tools/extract-v5.cjs` (실행하면 doll/ 을 덮어쓰니 주의)
+- 3팀 연결 방침: 몸 그림 코 점(body_fixed 510,567)은 연결 때 3팀이 public/doll 에서 지움, 그 전 미리보기는 `doll/body_fixed.png` 복사본
