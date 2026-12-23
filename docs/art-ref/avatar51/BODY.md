@@ -4,6 +4,11 @@
 게임 코드 · `public/doll` 은 안 바꿈 — 도구는 `tools/bodywarp.js`(변형 틀 코드) · **`tools/bodytarget.js`(목표 몸 값만)** · `tools/bodysheets.js`(시트).
 그림 세션이 4-style-intro ② 트윈 몸을 따 오면 `bodytarget.js` 값만 바꿔 넣고 시트를 다시 뽑음 (코드는 그대로, 콘솔에서는 `W.setTarget({...})`).
 
+## 0000. 기준 = 확정 원본 01-a (관리자 12/23, 기획 51 7-2) — 지금 기준
+- synchro.js 원본을 `gpt/01-a.webp` 로 (1-plan-v1 4번 칸은 `{ ref: 'plan' }` 선택 비교)
+- 각도: 정한 높이 대신 그림마다 관절점(목 · 어깨 끝 · 겨드랑이 · 팔꿈치 · 손목 · 손끝 · 허리 · 치마 끝 · 무릎)을 찾아 그 사이에서 잼. 머리 구간 · 몸 구간 따로 맞춘 IoU 추가
+- 01-a 몸 좌표 · 각도 표: `synchro/REF-BODY.md` · `ref-rows.json`. bodytarget.js 를 01-a 값으로 (트윈 값은 bodytarget-v3.js), 옛 옷 자리 안내선 `synchro/guide-old-clothes.png`
+
 ## 000. 방향 바뀜 (관리자 12/23, 기획 51 7 · 7-1) — 지금 기준
 - 기준 캐릭터 = 기획서 번헤어 캐릭터 (1-plan-v1 4번 칸). 핑크 트윈(look1) · 옛 그림체 옷 변형본은 최종 그림에 안 씀
 - 아래 00 (stylefx 그림체 맞추기)은 **중단**. bodywarp 는 옛 옷의 자리 · 길이를 새 몸 위에 안내선으로 뽑는 데만 남김
