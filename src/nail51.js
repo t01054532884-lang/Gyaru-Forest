@@ -82,10 +82,13 @@ export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel 
   const [x0, y0, x1, y1] = viewBox(zoom), k = Math.min(canvas.width / (x1 - x0), canvas.height / (y1 - y0));
   const tx = (canvas.width - (x1 - x0) * k) / 2 - x0 * k, ty = (canvas.height - (y1 - y0) * k) / 2 - y0 * k;
   ctx.setTransform(k, 0, 0, k, tx, ty);
-  ctx.drawImage(skinHand(skin), 0, 0);
-  ctx.drawImage(IMG.fixed, 0, 0);
+  // 손끝 확대 = 그림 왼손만 (관리자팀 12/24: 오른손 엄지 네일 끝이 가장자리에 비쳤음) — 피부 · 선 · 맨손톱은 두 손 사이 빈 틈(x 528~595)에서 자르고, 오른손 손톱은 안 그림
+  const leftOnly = (draw) => { if (!zoom) return draw(); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, META.size[0] / 2, META.size[1]); ctx.clip(); draw(); ctx.restore(); };
+  const shown = (m) => !zoom || m.name.startsWith('L-');
+  leftOnly(() => { ctx.drawImage(skinHand(skin), 0, 0); ctx.drawImage(IMG.fixed, 0, 0); });
   const n0 = { ...BARE_MAKEUP.nail, ...(nail || {}) }, spots = [];
   META.list.forEach((m, i) => {
+    if (!shown(m)) return;
     const one = tips?.[i] ? { ...n0, ...tips[i] } : n0;
     const pc = one.shape !== 'none' ? nailPiece(one) : null;
     const L = pc ? tipLen(m, one.len) + ROOT_BACK : m.tip;
@@ -100,9 +103,9 @@ export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel 
   });
   // 네일 없는 손톱만 분홍 맨손톱 (있는 손톱 자리는 nails_bare 를 빼고)
   if (META.list.some((m, i) => ({ ...n0, ...(tips?.[i] || {}) }).shape === 'none')) {
-    if (n0.shape === 'none' && !tips) ctx.drawImage(IMG.bare, 0, 0);
+    if (n0.shape === 'none' && !tips) leftOnly(() => ctx.drawImage(IMG.bare, 0, 0));
     else META.list.forEach((m, i) => {
-      if (({ ...n0, ...(tips?.[i] || {}) }).shape !== 'none') return;
+      if (!shown(m) || ({ ...n0, ...(tips?.[i] || {}) }).shape !== 'none') return;
       const r = m.tip + 6;
       ctx.save();
       ctx.beginPath();
@@ -112,8 +115,9 @@ export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel 
       ctx.restore();
     });
   }
-  if (sel >= 0 && spots[sel]) { // 고른 손톱 표시 (흰 테 + 핫핑크)
-    const s = spots[sel], cx = s.root[0] + s.u[0] * s.len * 0.5, cy = s.root[1] + s.u[1] * s.len * 0.5;
+  const ss = spots.find((q) => q.i === sel);
+  if (ss) { // 고른 손톱 표시 (흰 테 + 핫핑크)
+    const s = ss, cx = s.root[0] + s.u[0] * s.len * 0.5, cy = s.root[1] + s.u[1] * s.len * 0.5;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(Math.atan2(s.u[0], -s.u[1]));
