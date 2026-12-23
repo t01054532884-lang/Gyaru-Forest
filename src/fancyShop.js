@@ -109,7 +109,7 @@ export class FancyShop {
         return `<button class="card${code === this.code ? ' on' : ''}" data-code="${esc(code)}">${n ? `<span class="tag">${n}개 있음</span>` : ''}${isNewRoom(d) ? '<span class="new">NEW</span>' : d.newLine && this.kind !== 'new' ? '<span class="new">신상</span>' : ''}<span class="ph" data-th="${esc(code)}"></span><div class="nm">${this.cb.wished?.(code) ? '💗 ' : ''}${esc(d.name)}</div><div class="pr">${d.theme ? `🎁 ${esc(bonusOf(d).name)}` : priceTag(d)}</div></button>`;
       }).join('') : `<div style="grid-column:1/-1;color:#9a6a80;padding:20px;text-align:center">${this.kind === 'wish' ? '아직 찜한 게 없어요 — 마음에 드는 걸 골라 💗 눌러 둬요' : '아직 없어요'}</div>`}</div>`;
     for (const ph of side.querySelectorAll('[data-th]')) {
-      const c = itemThumb(ph.dataset.th, 80);
+      const c = itemThumb(ph.dataset.th, 160);
       if (c) ph.replaceWith(c);
     }
     this.renderPick();
@@ -131,7 +131,7 @@ export class FancyShop {
         <div style="font-size:15px;font-weight:800;color:#e0307e">🎁 ${esc(bt.emoji)} ${esc(bt.name)} 테마를 사면 받아요</div>
         <div style="font-size:12px;opacity:.8">테마 전용 보너스 소품이라 따로 팔지 않아요 · 테마는 홈피 [🎨 테마 상점]에서</div>
         <div class="fs-act">${this.cb.onTry ? '<button data-a="try">✨ 놓아 보기</button>' : ''}</div><div class="fs-msg"></div>`;
-      const big0 = itemThumb(this.code, 200);
+      const big0 = itemThumb(this.code, 400);
       if (big0) box.querySelector('[data-big]').replaceWith(big0);
       return;
     }
@@ -146,7 +146,7 @@ export class FancyShop {
         <div style="font-size:12px;opacity:.8">루비 소품이에요 · 코인으로는 안 팔아요</div>
         <div class="fs-act">${btn}${this.confirm ? '' : (this.cb.onTry ? '<button data-a="try">✨ 놓아 보기</button>' : '') + `<button class="fs-heart" data-a="wish" title="${wish ? '찜 빼기' : '찜'}">${wish ? '💗' : '🤍'}</button>`}</div>
         <div class="fs-msg"></div>`;
-      const bigR = itemThumb(this.code, 200);
+      const bigR = itemThumb(this.code, 400);
       if (bigR) box.querySelector('[data-big]').replaceWith(bigR);
       return;
     }
@@ -155,7 +155,7 @@ export class FancyShop {
         ? `<button data-a="back">더 볼래</button><button class="main" data-a="ok" ${this.busy ? 'disabled' : ''}>살래요!</button>`
         : `<button class="main" data-a="buy" ${this.busy || coins < d.price ? 'disabled' : ''}>${coins < d.price ? '돈이 모자라요' : `💳 ${d.price}💰 구매하기`}</button>${this.cb.onTry ? '<button data-a="try">✨ 놓아 보기</button>' : ''}<button class="fs-heart" data-a="wish" title="${wish ? '찜 빼기' : '찜'}">${wish ? '💗' : '🤍'}</button>`}</div>
       <div class="fs-msg"></div>`;
-    const big = itemThumb(this.code, 200);
+    const big = itemThumb(this.code, 400);
     const slot = box.querySelector('[data-big]');
     if (big) slot.replaceWith(big);
   }
