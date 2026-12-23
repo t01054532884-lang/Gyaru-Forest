@@ -112,6 +112,16 @@ async function crop(file, outName) {
       const r = await crop(f, `eyes51_${set}_${k}${k.includes("_") ? "" : "_orig"}.webp`); // 원본 한 장 = _orig, iris_mask 등은 그 이름 그대로 if (!r) continue;
       e[k] = r.box; if (k === 'iris_mask') e.mid = +r.mid.toFixed(4);
     }
+    // 눈꺼풀 곡선 (12/24): 눈 뜬 칸(eyes_clip)의 윗 · 아래 가장자리 15점, 눈 앞머리 → 눈꼬리 (01-a 좌표). 게임이 얼굴 좌표로 바꿔 drawFace opts.eye.lids 로 넘김
+    //  → 고른 속눈썹 · 아이라인 · 애교살이 51 눈 모양을 따라감 (옛 코드 눈 자리에 그려져 막대처럼 튀던 것)
+    const cf = path.join(dir, 'eyes_clip.png');
+    if (fs.existsSync(cf)) { const d = await raw(cf), A = (x, y) => d[(y * W + x) * 4 + 3];
+      e.lids = [0, 1].map((side) => { let x0 = W, x1 = -1; for (let y = 200; y < 700; y++) for (let x = side ? 512 : 0; x < (side ? W : 512); x++) if (A(x, y) > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+        const up = [], lo = [];
+        for (let k = 0; k <= 14; k++) { const t = k / 14, cx = (x0 + x1) / 2; let x = Math.round(side ? x0 + (x1 - x0) * t : x1 - (x1 - x0) * t), yu = -1, yl = -1;
+          for (let n = 0; n < 40 && yu < 0; n++, x += x < cx ? 1 : -1) for (let y = 200; y < 700; y++) if (A(x, y) > 128) { if (yu < 0) yu = y; yl = y; } // 끝이 가늘어 빈 줄이면 안쪽으로 한 칸씩
+          if (yu < 0) continue; up.push([x, yu]); lo.push([x, yl]); }
+        return { up, lo, box: [x0, x1] }; }); }
     eyes[set] = e;
   }
   // ── 뒷모습 (12/24 3차): 바탕 → (옷 뒷그림) → 머리, face/doll2 의 back_* (01-a 틀, 신발 밑 1517) ──

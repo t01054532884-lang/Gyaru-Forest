@@ -154,9 +154,21 @@ const BACK_IN_BODY = new Set(['body', 'toenail', 'innerwear', 'nails']); // back
 
 // 화장 (drawFace) — 얼굴 틀(512×448)을 지금 인형 자리 → 01-a 자리로 0.64 배 옮겨 그림
 const faceBox = () => { const [ax, ay] = faceToDoll(0, 0), [bx] = faceToDoll(1, 0), fs = bx - ax; return { x: EYE_NEW[0] + (ax - EYE_OLD[0]) * FACE_K, y: EYE_NEW[1] + (ay - EYE_OLD[1]) * FACE_K, s: fs * FACE_K }; };
-function makeupCanvas(makeup, stages) {
+// 51 눈꺼풀 곡선 → drawFace opts.eye (얼굴 좌표 [cx, cy, rx, ry] + lids). 빌드가 eyes_clip 에서 뽑은 윗 · 아래 15점 (01-a)
+//  속눈썹 · 아이라인 · 애교살 · 섀도가 옛 코드 눈 대신 51 눈 모양을 따라감. 눈 모양마다 같은 객체 (face.js 마스크 캐시 키)
+const geo51Cache = new Map();
+function eyeGeo51(M, set) {
+  const e = M?.eyes?.[set] || M?.eyes?.default; if (!e?.lids) return null;
+  if (!geo51Cache.has(e)) {
+    const fb = faceBox(), F = ([x, y]) => [(x - fb.x) / fb.s, (y - fb.y) / fb.s];
+    geo51Cache.set(e, e.lids.map((l) => { const up = l.up.map(F), lo = l.lo.map(F), xs = [...up, ...lo].map((p) => p[0]), y0 = Math.min(...up.map((p) => p[1])), y1 = Math.max(...lo.map((p) => p[1])), x0 = Math.min(...xs), x1 = Math.max(...xs);
+      return Object.assign([(x0 + x1) / 2, (y0 + y1) / 2, ((x1 - x0) / 2) * 1.03, ((y1 - y0) / 2) * 1.12], { lids: { up, lo } }); }));
+  }
+  return geo51Cache.get(e);
+}
+function makeupCanvas(makeup, stages, eye = null) {
   const c = mk(1024, 896); // 512×448 의 2배
-  drawFace(c, makeup, { only: stages });
+  drawFace(c, makeup, { only: stages, ...(eye ? { eye } : {}) });
   return c;
 }
 
@@ -255,7 +267,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     let faceClip = null;
     for (const [i, st] of P.steps.entries()) {
       const r = res[i];
-      if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); continue; }
+      if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? eyeGeo51(M, P.set) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); continue; }
       if (!r) continue;
       if (st.k === 'eyes') { // 흰자 → 눈동자(눈 뜬 칸 안) → 눈 선
         const { e, white, iris, line, clip } = r;
