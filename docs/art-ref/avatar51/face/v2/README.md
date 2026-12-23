@@ -12,7 +12,8 @@
 | `earfit.cjs` | 얼굴형 4종(slim · square · heart · baby)의 귀를 기본 얼굴의 온전한 왼귀로 바꿈(오른귀는 좌우 대칭). 귀가 붙는 자리 기울기를 그 얼굴 윤곽선에 맞춰 돌리고(slim 15° · heart 14° · square −4° · baby 0°), 붙는 자리 전부가 윤곽선 밑으로 4px 들어가게 옮겨 얼굴 뒤에 깜 → 귀와 턱 사이 틈 없음. 원본은 `face_base_<shape>_src_orig.png`. 설정 `earFit`. 검수 시트 `earsheet.cjs` → `sheets/face-v2-ears.png` |
 | `hairback_trim.cjs` · `hairback_clean.cjs` | 좁은 얼굴형(slim · heart)에서 턱 옆에 드러나던 점 정리: 기본 얼굴에선 가려지고 다른 얼굴형에선 보이는 hair_back 을 지우고(원본 `hair_back_src_orig.png`), 턱 옆 칸의 1~2px 실선과 옆 가닥 밖으로 나온 뒷머리, slim · heart 귀 끝이 가닥 옆으로 삐져나온 2~3px 를 지움. hf0 다음에 돌림 |
 | `exprA4.cjs` | 표정 4종(A4: 윙크 · 웃음 · 당황 · 심쿵) → `expr_<name>_orig.png`(눈 · 눈썹 · 입) + `expr_<name>_eyes_orig.png`(눈만). 당황 칸 두 홍채 → 기본 눈 자리(509.5 ± 61.5, y360), 홍채 넓이를 기본 눈에 맞춰 눈만 0.94배. 눈썹 · 입은 심쿵 칸 가운데를 기본 brows · mouth 가운데에 맞춤. 피부색 거리로 알파 · 피부 빼고 색 되돌림, 얼굴 윤곽선은 줄마다 따라가며 뺌. 설정 `exprA4`. 홍채 나누기: `node eyefmt.cjs expr_wink:expr_wink_eyes expr_panic:expr_panic_eyes` → `eyes51/expr_wink · expr_panic`(웃음은 감은 눈, 심쿵 하트 눈은 그대로). 시트 `exprsheet.cjs` → `sheets/face-v2-expr.png` |
-| `expreyes.cjs` | 표정 눈을 확정 기본 눈(E0)으로: 당황 = 기본 눈, 윙크 = 기본 눈 + 오른쪽 감은 눈, 웃음 = 감은 눈 둘, 심쿵 = 기본 눈 + 새 흰자 + SVG 하트. 감은 눈 아래 가장자리는 눈 앞머리 → 날개 끝 3차 곡선(베지어) 하나, 위쪽은 선 색 34,4,17 한 색(가운데 8px → 끝 1.2px), 4×4 표본. 하트: 흰자는 뜬 칸 전체 한 덩어리 + 위 그늘 띠 하나, 하트 폭 = 홍채 지름 × 0.98, 분홍 그라데이션 + 자두색 테두리 + 광택 하나, 4배로 그려 줄임, 홍채 고리 지우고 윗 · 아랫눈꺼풀 경계를 매끈한 띠로 덮음 |
+| `exprmouth.cjs` | 표정 입(A5 시트): 윙크 = 기본 입, 활짝 = 벌린 D자 입 + 혀, 메롱 = 웃는 선 + 내민 혀(가운데 홈), 심쿵 = A4 웃는 입(윗니)을 폭 0.85 · 높이 0.72 로. 새 입은 SVG 4배 → 줄임. → `expr_<이름>_orig`(기본 눈썹 + 입), `expr_<이름>_mouth_orig` |
+| `expreyes.cjs` | 표정 눈을 확정 기본 눈(E0)으로: 당황 = 기본 눈, 윙크 = 기본 눈 + 오른쪽 감은 눈, 웃음 = 감은 눈 둘, 메롱 = 윙크와 같은 눈, 심쿵 = A5 시트처럼 큰 하트(뜬 칸 폭 × 0.9, SVG 4배)가 눈 자리를 덮음(쌍꺼풀 선 뺌). 옛 작은 하트(heart2, 홍채 98%)는 코드에 남김. 감은 눈 아래 가장자리는 눈 앞머리 → 날개 끝 3차 곡선(베지어) 하나, 위쪽은 선 색 34,4,17 한 색(가운데 8px → 끝 1.2px), 4×4 표본. 하트: 흰자는 뜬 칸 전체 한 덩어리 + 위 그늘 띠 하나, 하트 폭 = 홍채 지름 × 0.98, 분홍 그라데이션 + 자두색 테두리 + 광택 하나, 4배로 그려 줄임, 홍채 고리 지우고 윗 · 아랫눈꺼풀 경계를 매끈한 띠로 덮음 |
 | `exprcheck.cjs` | 표정 눈 숫자 검사: 떨어진 조각 · 점, 선 색, 날개 끝 위치를 기본 눈과 비교 + 눈꺼풀 아래 보라색 점 수(윙크 · 웃음 · 심쿵) |
 | `holefill.cjs` | 얼굴 바탕 귀 · 얼굴선 만나는 곳 작은 틈(알파 구멍) 메우기, 5모양. earfit 다음 |
 | `backhair.cjs` | 뒷모습 번헤어(H0-bun-back 오른쪽) → `doll2/back_hair_orig.png`(01-a 틀). 머리통 폭(y300)을 옛 뒷머리 341px 에, 가운데 아래 끝을 y435 에 맞춤(배율 0.451), 색은 hairRef. 번은 돋보기 변형(`backHair.bun`: 가운데 · 배율 sx 1.12 / sy 1.045 · R1 95 / R2 175)으로 앞모습 번과 폭 · 높이 3% 안. 가닥 사이 반투명 구멍 메움 |
@@ -35,4 +36,4 @@
 | `side.cjs` | 빠른 나란히 미리보기(작업용) |
 | `check2.cjs` | 기준 검사 → `../work/v2-check.json` (윤곽 겹침 · 선 굵기 · 떨어진 점) |
 
-설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → earfill_default → earfit → holefill → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → exprA4 → expreyes (expr2 는 예전 05-06-12 표정, 안 씀) → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
+설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → earfill_default → earfit → holefill → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → exprA4 → exprmouth → expreyes (expr2 는 예전 05-06-12 표정, 안 씀) → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
