@@ -18,11 +18,14 @@ export const OWN51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', sho
 
 let META = null;
 // 받기가 실패하면 META 를 비워 다음 그리기 때 다시 받음
-const meta = () => (META ||= fetch(DIR + 'layers51.json').then((r) => { if (!r.ok) throw new Error('layers51.json ' + r.status); return r.json(); }).catch((e) => { META = null; throw e; }));
+// layers51.json 은 매번 서버에 확인(no-cache), 그림은 json 의 판 번호(v)를 ?v= 로 붙여 부름 → 배포 직후에도 새 json 과 옛 그림이 섞이지 않음
+let VER = {};
+const meta = () => (META ||= fetch(DIR + 'layers51.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('layers51.json ' + r.status); return r.json(); }).then((j) => ((VER = j.v || {}), j)).catch((e) => { META = null; throw e; }));
+const urlOf = (file) => DIR + file + (VER[file] ? '?v=' + VER[file] : '');
 const imgs = new Map();
 function img(file) {
   let p = imgs.get(file);
-  if (!p) { p = new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = DIR + file; }); imgs.set(file, p); }
+  if (!p) { p = new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = urlOf(file); }); imgs.set(file, p); }
   return p;
 }
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };

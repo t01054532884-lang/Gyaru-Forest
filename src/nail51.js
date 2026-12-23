@@ -9,10 +9,12 @@ const BASE = '/doll51/nail/';
 // 손톱 순서 (tips · nailAt51 번호): 그림 왼손 새끼 → 엄지, 오른손 엄지 → 새끼
 export const NAIL51_ORDER = ['L-pinky', 'L-ring', 'L-middle', 'L-index', 'L-thumb', 'R-thumb', 'R-index', 'R-middle', 'R-ring', 'R-pinky'];
 let META = null, IMG = null, P = null;
-const img = (f) => new Promise((ok, no) => { const a = new Image(); a.decoding = 'async'; a.onload = () => ok(a); a.onerror = () => no(new Error('nail51 ' + f)); a.src = BASE + f; });
+// nail51.json 은 no-cache 로, 그림은 json 의 판 번호(v)를 ?v= 로 붙여 부름 (배포 직후 옛 그림 섞임 막기)
+const img = (f, v) => new Promise((ok, no) => { const a = new Image(); a.decoding = 'async'; a.onload = () => ok(a); a.onerror = () => no(new Error('nail51 ' + f)); a.src = BASE + f + (v?.[f] ? '?v=' + v[f] : ''); });
 export function nail51Ready() {
   return (P ||= (async () => {
-    const [m, skin, fixed, bare] = await Promise.all([fetch(BASE + 'nail51.json').then((r) => { if (!r.ok) throw new Error('nail51.json ' + r.status); return r.json(); }), img('hands_skin.webp'), img('hands_fixed.webp'), img('nails_bare.webp')]);
+    const m = await fetch(BASE + 'nail51.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('nail51.json ' + r.status); return r.json(); });
+    const [skin, fixed, bare] = await Promise.all([img('hands_skin.webp', m.v), img('hands_fixed.webp', m.v), img('nails_bare.webp', m.v)]);
     const by = Object.fromEntries(m.nails.map((n) => [n.name, n]));
     META = { ...m, list: NAIL51_ORDER.map((k) => by[k]) };
     IMG = { skin, fixed, bare };

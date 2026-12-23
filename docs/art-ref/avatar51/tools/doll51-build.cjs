@@ -8,6 +8,9 @@
 const path = require('path'), fs = require('fs'), sharp = require('sharp');
 const ROOT = path.resolve(__dirname, '../../../..'), SRC = path.join(ROOT, 'docs/art-ref/avatar51/bun/doll'), D2 = path.join(ROOT, 'docs/art-ref/avatar51/face/doll2'), GPT = path.join(ROOT, 'docs/art-ref/avatar51/gpt'), OUT = path.join(ROOT, 'public/doll51');
 const W = 1024, H = 1536;
+// 판 번호: 파일 내용 sha1 앞 8자리. 게임이 그림 주소에 ?v= 로 붙임 (배포 직후 새 json + 옛 그림 섞임 막기)
+const verOf = (dir) => Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.webp') && fs.statSync(path.join(dir, f)).isFile()).sort().map((f) => [f, require('crypto').createHash('sha1').update(fs.readFileSync(path.join(dir, f))).digest('hex').slice(0, 8)]));
+
 
 const FACEPARTS = new Set(['hair_back', 'hair_front', 'face', 'blush', 'brows', 'lips', 'eyes_white', 'eyes_iris', 'eyes_line']); // compose2.cjs 와 같음
 const SHAPES = ['default', 'baby', 'slim', 'heart', 'square'];
@@ -131,6 +134,7 @@ async function crop(file, outName) {
     face, eyes, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
     back,
   };
+  out.v = verOf(OUT);
   fs.writeFileSync(path.join(OUT, 'layers51.json'), JSON.stringify(out));
   const size = fs.readdirSync(OUT).reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0);
   console.log('ok', Object.keys(layers).length, 'layers', (size / 1024).toFixed(0) + 'KB');

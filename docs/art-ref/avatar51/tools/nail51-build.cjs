@@ -10,6 +10,8 @@ const SCALE = 0.75, PAD = 70; // 긴 손톱이 손끝 밖으로 자랄 자리 (�
 const W = 1536, H = 1024;
 const raw = async (f) => (await sharp(path.join(SRC, f)).ensureAlpha().raw().toBuffer());
 
+// 판 번호: 파일 내용 sha1 앞 8자리. 게임이 그림 주소에 ?v= 로 붙임 (배포 직후 새 json + 옛 그림 섞임 막기)
+const verOf = (dir) => Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.webp') && fs.statSync(path.join(dir, f)).isFile()).sort().map((f) => [f, require('crypto').createHash('sha1').update(fs.readFileSync(path.join(dir, f))).digest('hex').slice(0, 8)]));
 (async () => {
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
   const meta = JSON.parse(fs.readFileSync(path.join(SRC, 'nails.json'), 'utf8'));
@@ -50,6 +52,7 @@ const raw = async (f) => (await sharp(path.join(SRC, f)).ensureAlpha().raw().toB
     return { name: n.name.replace('nail-', ''), root: [S(root[0] - x0), S(root[1] - y0)], u: u.map((v) => +v.toFixed(4)), len: S(n.len), width: S(n.width), tip: S(tip) };
   });
   const out = { note: '51 네일 화면 손 (nail51-build.cjs 로 만듦 — 직접 고치지 말 것). 좌표 = 이 폴더 그림 px. 쌓기: hands_skin(회색 × 피부색, 그늘은 붉은 쪽) → hands_fixed → 네일(없으면 nails_bare)', size: [ow, oh], scale: SCALE, crop: [x0, y0, cw, ch], baseSkin: meta.baseSkin, nails };
+  out.v = verOf(OUT);
   fs.writeFileSync(path.join(OUT, 'nail51.json'), JSON.stringify(out));
   console.log('ok', ow + '×' + oh, sizes, 'total', Math.round((sizes.skin + sizes.fixed + sizes.bare) / 1024) + 'KB');
   console.log(nails.map((n) => `${n.name} len ${n.len} tip ${n.tip}`).join('\n'));
