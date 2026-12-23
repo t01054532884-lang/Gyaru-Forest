@@ -31,10 +31,10 @@ const crop = async (buf, [x, y, w, h], H) => sharp(await sharp(buf).extract({ le
     parts.push({ input: txt(t + ' (왼 원본 · 오른 우리)', 18, '#3a1830', 2 * w + 10), left: x, top: y }); parts.push({ input: a, left: x, top: y + 28 }); parts.push({ input: b, left: x + w + 6, top: y + 28 }); x += 2 * w + 30; }
   y += ZH + 50;
   // 색 바꾸기: 머리 4 · 피부 4 · 티 3 (얼굴 확대 같이)
-  const V = [['머리 금발', { hair_back: '#e8c27a', hair_front: '#e8c27a' }], ['머리 핑크', { hair_back: '#ff6fae', hair_front: '#ff6fae' }], ['머리 블랙', { hair_back: '#2b2328', hair_front: '#2b2328' }], ['머리 애쉬', { hair_back: '#a9a6ad', hair_front: '#a9a6ad' }],
+  const V = [['원본', {}], ['머리 금발', { hair_back: '#e8c27a', hair_front: '#e8c27a' }], ['머리 핑크', { hair_back: '#ff6fae', hair_front: '#ff6fae' }], ['머리 블랙', { hair_back: '#2b2328', hair_front: '#2b2328' }], ['머리 애쉬', { hair_back: '#a9a6ad', hair_front: '#a9a6ad' }],
     ['피부 1', { body: '#ffe6d8', face: '#ffe6d8' }], ['피부 2', { body: '#f6c7a8', face: '#f6c7a8' }], ['피부 4', { body: '#c98b5e', face: '#c98b5e' }], ['피부 5', { body: '#8a5533', face: '#8a5533' }],
     ['티 블랙', { tee: '#202020' }], ['티 핫핑크', { tee: '#ff6fae' }], ['티 하늘', { tee: '#8fb8e8' }]];
-  const VH = 420, VW = Math.round(VH * 1024 / 1536); x = 30; parts.push({ input: txt('색 바꾸기 (다른 색일 때만 mask: 그늘 · 중간 · 밝음 3단계 + 윤기 따로) — 위 전신, 아래 얼굴 확대', 22, '#3a1830', 2000), left: 30, top: y }); y += 36;
+  const VH = 420, VW = Math.round(VH * 1024 / 1536); x = 30; parts.push({ input: txt('색 바꾸기 (가운데 톤 = 고른 색, 붉은 어둠은 그늘에만 · 윤기 따로 · 눈썹은 자두갈색 고정) — 위 전신, 아래 얼굴 확대', 22, '#3a1830', 2000), left: 30, top: y }); y += 36;
   for (const [t, col] of V) { const f = path.join(WK, 'v-' + t.replace(/ /g, '') + '.png'); await compose(f, col); const b = await bg(f); parts.push({ input: txt(t, 18, '#3a1830', VW), left: x, top: y }); parts.push({ input: await fit(b, VH), left: x, top: y + 26 }); parts.push({ input: await crop(b, [370, 220, 290, 250], Math.round(VW * 250 / 290)), left: x, top: y + 26 + VH + 6 }); x += VW + 10; }
   y += 26 + VH + 6 + Math.round(VW * 250 / 290) + 40;
   // 게임 크기

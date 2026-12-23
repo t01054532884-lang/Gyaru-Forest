@@ -97,7 +97,7 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
   rep.push(await layer('nails', (j) => isNail(j) && vis[j] ? 1 : 0, p, [250, 240, 245]));
   rep.push(await layer('face', (j) => face[j] ? 1 : 0, faceSrc, skinBase));
   if (nb) { await L.save(path.join(OUT, 'blush_orig.png'), blush, W, H); rep.push({ name: 'blush', orig: nb, base: '#' + BC.map((v) => v.toString(16).padStart(2, '0')).join(''), note: '볼터치 — 원본 색 그대로, 끄고 켜기' }); }
-  rep.push(await layer('brows', (j) => cls[j] === K.brow ? 1 : 0, p, baseHi(K.brow)));
+  rep.push(await layer('brows', (j) => cls[j] === K.brow ? 1 : 0));
   rep.push(await layer('lips', (j) => cls[j] === K.lips ? 1 : 0, p, baseHi(K.lips)));
   rep.push(await layer('eyes_white', (j) => eyeWhite(j) ? 1 : 0, p, [255, 255, 255]));
   rep.push(await layer('eyes_iris', (j) => eyeIris(j) ? 1 : 0, p, baseHi(K.eye, eyeIris)));
@@ -111,6 +111,6 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
   await L.save(path.join(ROOT, 'work/body.png'), body, W, H);
   const order = ['hair_back', 'body', 'nails', 'face', 'blush', 'brows', 'lips', 'eyes_white', 'eyes_iris', 'eyes_line', 'shoes', 'shoes_buckle', 'legwarmer', 'legwarmer_pearl', 'skirt', 'tee', 'hair_front'];
   fs.writeFileSync(path.join(OUT, 'layers.json'), JSON.stringify({ frame: { w: W, h: H, src: 'gpt/01-a.webp' }, order, layers: rep, skinBase: SK, line: LN,
-    how: { default: '고른 색 = base 이면 <이름>_orig 만 그림 (원본 그대로)', recolor: '다른 색이면 mask 톤 t = 회색/200 → 그늘(t 0.35 이하: 깊은 그늘 S×(0.55+0.45·t/0.35)) · 중간(0.35~1: S→C) · 밝음(1 이상: C→H) 3단계 색, 그 위 gloss(흰색, 색 25% 섞음), 그 위 fixed(선)', shadow: 'S = C×0.45 에 붉은 어둠 [110,30,55] 을 30% 섞음 (회색 그늘 금지)', highlight: 'H = C 를 흰색 쪽으로 45%', fixedOnly: 'eyes_line · shoes_buckle · legwarmer_pearl · blush 는 색 안 바뀜' } }, null, 1));
+    how: { default: '고른 색 = base 이면 <이름>_orig 만 그림 (원본 그대로)', recolor: '다른 색이면 t = (회색/200) ÷ (그 레이어 mask 회색의 가운데값/200) → 0~0.5 깊은 그늘 D→S, 0.5~0.85 S→C(HSV 로 섞음), 0.85~1.05 C 그대로, 1.05~1.4 C→H, 그 위 gloss(흰색에 C 25%), 그 위 fixed(선; 머리 레이어는 선도 깊은 그늘 D = S×0.6 쪽으로 60% 섞음). compose.cjs ramp() 와 같음', shadow: 'S = C 색상을 붉은 쪽으로 14°(노랑 계열 22°) · 채도×1.15+0.05(밝은 색 +0.22) · 밝기×0.55 에 붉은 어둠 [110,30,55] 을 밝은 색 12% / 어두운 색 25% 섞음, D = S×0.6', highlight: 'H = C 를 흰색 쪽으로 40%', fixedOnly: 'eyes_line · shoes_buckle · legwarmer_pearl · blush · brows(자두갈색) 는 색 안 바뀜' } }, null, 1));
   console.log(JSON.stringify({ SK, LN, erased, nshade, rep }, null, 0));
 })();
