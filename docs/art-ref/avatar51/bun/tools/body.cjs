@@ -24,6 +24,8 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
   const hid = L.polyMask(W, H, B.parts.map((P) => spline(P)));
   // 맨살은 원본 실루엣 안에서만 (옷 안쪽) — 곡선이 보이는 살 밖 배경으로 나가지 않게
   for (let j = 0; j < N; j++) if (hid[j] && p[j * 4 + 3] < 128) hid[j] = 0;
+  // fillHidden: false → 가려진 살은 비워 둠 (제작자가 기본 몸 그림을 따로 받아 줄 때까지)
+  if (B.fillHidden === false) hid.fill(0);
   let erased = 0;
   const vis = new Uint8Array(N); for (let j = 0; j < N; j++) if (cls[j] === K.skin && ((j / W) | 0) >= (R.chinY + 8) && p[j * 4 + 3] >= 8) vis[j] = 1;
   const face = new Uint8Array(N); for (let j = 0; j < N; j++) if ((cls[j] === K.skin && ((j / W) | 0) < R.chinY + 8) || cls[j] === K.nose) face[j] = 1;
@@ -41,7 +43,7 @@ const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.lengt
   for (let j = 0; j < N; j++) { if (!inHid(j)) continue; const d = edgeD[j], t = d < LW - 0.5 ? 1 : d > LW + 0.5 ? 0 : LW + 0.5 - d; const sh = 0.86 + 0.14 * Math.min(1, Math.max(0, (d - LW) / 22)); for (let c = 0; c < 3; c++) body[j * 4 + c] = Math.round(LN[c] * t + SK[c] * sh * (1 - t)); body[j * 4 + 3] = 255; }
   const cut = new Uint8Array(N);
   // 가려진 칸 밖으로 삐져나온 옷 끝선 토막 (치마 끝선이 허벅지 바깥선에 닿는 곳 등) → 맨몸에서 지움
-  for (let j = 0; j < N; j++) { if (!vis[j] || hid[j] || ((j / W) | 0) < R.skirtTop0) continue; let nc = false; for (let d = -7; d <= 7 && !nc; d++) for (let e = -7; e <= 7; e++) { const k = j + d * W + e; if (k >= 0 && k < N && cloth(k)) { nc = true; break; } } if (nc) { body[j * 4 + 3] = 0; cut[j] = 1; erased++; } }
+  for (let j = 0; j < N; j++) { if (B.fillHidden === false || !vis[j] || hid[j] || ((j / W) | 0) < R.skirtTop0) continue; let nc = false; for (let d = -7; d <= 7 && !nc; d++) for (let e = -7; e <= 7; e++) { const k = j + d * W + e; if (k >= 0 && k < N && cloth(k)) { nc = true; break; } } if (nc) { body[j * 4 + 3] = 0; cut[j] = 1; erased++; } }
   // 옷 그림자 띠 (치마 밑 · 소매 밑 · 레그워머 위 등) 를 맨몸에서는 이어지게: 옷에서 16px 안쪽 보이는 피부를 채운 색 쪽으로 섞음
   { const dc = new Float32Array(N).fill(99), q3 = []; for (let j = 0; j < N; j++) if (hid[j] && (cloth(j) || (vis[j] && body[j * 4] === SK[0] && body[j * 4 + 1] === SK[1]))) { dc[j] = 0; q3.push(j); }
     for (let h0 = 0; h0 < q3.length; h0++) { const j = q3[h0], x = j % W; for (const k of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) if (k >= 0 && k < N && dc[k] > dc[j] + 1 && dc[j] < 16 && !(cloth(k) && hid[k])) { dc[k] = dc[j] + 1; q3.push(k); } }
