@@ -208,7 +208,7 @@ export function redrawOutline(cv, { w = T.LINE_W, y0 = 600, skip = [], legY = T.
 }
 
 // ── 단단한 덩어리 찾기: 끈(가는 곳)을 깎아 내고 남는 덩어리 (가방 · 폰 · 펜던트)
-export function blobsOf(cv, { r = 7, maxW = 220, maxH = 220, minA = 120, aspect = 2.6 } = {}) {
+export function blobsOf(cv, { r = 7, maxW = 220, maxH = 220, minA = 120, aspect = 2.6, single = false, pad = 40, grow = 0 } = {}) {
   const p = cv.getContext('2d').getImageData(0, 0, W, H).data, a = new Uint8Array(W * H), na = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) { a[i] = p[i * 4 + 3] > 100 ? 1 : 0; na[i] = 1 - a[i]; }
   const dE = distTo(na), core = new Uint8Array(W * H);
@@ -228,17 +228,57 @@ export function blobsOf(cv, { r = 7, maxW = 220, maxH = 220, minA = 120, aspect 
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
     if (A >= minA && bw <= maxW && bh <= maxH && Math.max(bw, bh) / Math.min(bw, bh) <= aspect) out.push({ id: n, x0, x1, y0, y1, cx: cx / A, cy: cy / A });
   }
+  // single (가방): 가장 큰 덩어리 하나만 — 그 둘레 pad 안에서 끈처럼 밖으로 나가지 않는 조각(퍼 털 · 토끼 귀 · 발)은 몸통에 붙임
+  if (single && out.length) {
+    out.sort((u, v) => (v.x1 - v.x0) * (v.y1 - v.y0) - (u.x1 - u.x0) * (u.y1 - u.y0)); out.length = 1;
+    const b = out[0], X0 = Math.max(0, b.x0 - pad), X1 = Math.min(W - 1, b.x1 + pad), Y0 = Math.max(0, b.y0 - pad), Y1 = Math.min(H - 1, b.y1 + pad);
+    // 몸통 둘레 grow px 안의 그림(가방 아랫단 · 고리 · 끈 끝)도 몸통으로 — 굵은 덮개만 잡히고 아랫단이 끈과 함께 눌리던 것
+    const bm = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) bm[i] = lab[i] === b.id ? 1 : 0;
+    const dB = distTo(bm, Math.max(0, Y0 - grow), Math.min(H, Y1 + grow + 1));
+    for (let y = Math.max(0, b.y0 - grow); y <= Math.min(H - 1, b.y1 + grow); y++) for (let x = Math.max(0, b.x0 - grow); x <= Math.min(W - 1, b.x1 + grow); x++) { const i = y * W + x; if (p[i * 4 + 3] > 0 && dB[i] <= grow) { lab[i] = b.id; if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; } }
+    const seen = new Uint8Array(W * H);
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+      const s0 = y * W + x; if (seen[s0] || lab[s0] === b.id || p[s0 * 4 + 3] === 0) continue;
+      const st = [s0], mem = []; seen[s0] = 1; let edge = false;
+      while (st.length) { const i = st.pop(); mem.push(i); const xx = i % W, yy = (i / W) | 0; if (xx <= X0 || xx >= X1 || yy <= Y0 || yy >= Y1) edge = true;
+        for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) { const jx = j % W, jy = (j / W) | 0; if (jx >= X0 && jx <= X1 && jy >= Y0 && jy <= Y1 && !seen[j] && lab[j] !== b.id && p[j * 4 + 3] > 0) { seen[j] = 1; st.push(j); } } }
+      if (!edge) for (const i of mem) { lab[i] = b.id; const xx = i % W, yy = (i / W) | 0; if (xx < b.x0) b.x0 = xx; if (xx > b.x1) b.x1 = xx; if (yy < b.y0) b.y0 = yy; if (yy > b.y1) b.y1 = yy; }
+    }
+  }
   // 덩어리 그림 / 나머지(끈) 그림으로 나눔
   const rest = mk(), rc = rest.getContext('2d');
   rc.drawImage(cv, 0, 0);
   const ri = rc.getImageData(0, 0, W, H), rp = ri.data;
   for (const b of out) {
+    // 덩어리 안 구멍(옅은 알파의 가방 몸통 가운데 등)도 덩어리로 — 안 그러면 구멍만 눌린 채 남아 아래가 비침
+    const X0 = Math.max(0, b.x0 - 1), X1 = Math.min(W - 1, b.x1 + 1), Y0 = Math.max(0, b.y0 - 1), Y1 = Math.min(H - 1, b.y1 + 1), bw = X1 - X0 + 1;
+    const outside = new Uint8Array(bw * (Y1 - Y0 + 1)), st = [];
+    const at = (x, y) => (y - Y0) * bw + (x - X0);
+    for (let x = X0; x <= X1; x++) for (const y of [Y0, Y1]) if (lab[y * W + x] !== b.id) { outside[at(x, y)] = 1; st.push([x, y]); }
+    for (let y = Y0; y <= Y1; y++) for (const x of [X0, X1]) if (lab[y * W + x] !== b.id && !outside[at(x, y)]) { outside[at(x, y)] = 1; st.push([x, y]); }
+    while (st.length) { const [x, y] = st.pop(); for (const [xx, yy] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) if (xx >= X0 && xx <= X1 && yy >= Y0 && yy <= Y1 && !outside[at(xx, yy)] && lab[yy * W + xx] !== b.id) { outside[at(xx, yy)] = 1; st.push([xx, yy]); } }
+    const inB = (x, y) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1 && !outside[at(x, y)];
+    // 끈이 붙는 고리 자리: 덩어리 밖 2px 안의 끈 점들 평균 (옮긴 가방을 이 점에 맞춰 끈 끝과 이음)
+    let ax = 0, ay = 0, an = 0;
+    for (let y = Y0 - 2; y <= Y1 + 2; y++) for (let x = X0 - 2; x <= X1 + 2; x++) {
+      if (x < 0 || x >= W || y < 0 || y >= H || inB(x, y) || p[(y * W + x) * 4 + 3] < 40) continue;
+      let near = false; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (inB(x + dx, y + dy)) { near = true; break; }
+      if (near) { ax += x; ay += y; an++; }
+    }
+    if (an > 6) { b.ax = ax / an; b.ay = ay / an; }
     const c = mk(), cc = c.getContext('2d'), ci = cc.createImageData(W, H);
-    for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) { const i = y * W + x; if (lab[i] === b.id) { for (let q = 0; q < 4; q++) ci.data[i * 4 + q] = p[i * 4 + q]; rp[i * 4 + 3] = 0; } }
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { if (!inB(x, y)) continue; const i = y * W + x; for (let q = 0; q < 4; q++) ci.data[i * 4 + q] = p[i * 4 + q]; rp[i * 4 + 3] = 0; }
     cc.putImageData(ci, 0, 0); b.cv = c;
   }
   rc.putImageData(ri, 0, 0);
   return { blobs: out, rest };
+}
+// 메는 가방: 끈 28px 까지 깎아 몸통 하나 (체인 · 스터드 끈) — 몸통이 안 잡히면(리본 끈처럼 더 굵은 끈) 40px 까지 깎아 다시. 몸통 둘레 60px(아랫단 · 고리 · 끈 끝)도 몸통으로
+function bagBlobs(c) {
+  for (const r of [14, 20]) { const res = blobsOf(c, { r, maxW: 300, maxH: 440, aspect: 3.5, single: true, grow: 60 }); if (res.blobs.length) return res; }
+  // 그래도 없으면(뒷모습 토트처럼 몸 옆으로 얇게 보이는 가방) 그림 전체를 한 덩어리로
+  const whole = blobsOf(c, { r: 3, maxW: 300, maxH: 460, aspect: 6, single: true, grow: 400 }); if (whole.blobs.length) return whole;
+  return { blobs: [], rest: c };
 }
 // 옛 점 (ox, oy) 가 새 그림 어디로 가는지 (지도를 거꾸로 찾기)
 function forward(map, ox, oy) {
@@ -331,9 +371,14 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr
         }
         cc.putImageData(img, 0, 0);
       }
-      const { blobs, rest } = old ? { blobs: [], rest: c } : blobsOf(c, { r: 14, maxW: 240, maxH: 340, aspect: 3 }); // 끈은 28px 굵기까지 깎음 (체인 · 스터드 끈)
+      const { blobs, rest } = old ? { blobs: [], rest: c } : bagBlobs(c);
       o.drawImage(warpCanvas(rest, bodyMap), 0, 0);
-      for (const b of blobs) drawScaled(o, b.cv, [b.cx, b.cy], handHeld(b.cx, b.cy, t, itS) || forward(bodyMap, b.cx, b.cy), itS);
+      for (const b of blobs) {
+        const held = handHeld(b.cx, b.cy, t, itS);
+        if (held) drawScaled(o, b.cv, [b.cx, b.cy], held, itS);
+        else if (b.ax != null) drawScaled(o, b.cv, [b.ax, b.ay], forward(bodyMap, b.ax, b.ay), itS); // 끈 고리 자리를 끈 끝이 간 곳에 맞춤
+        else drawScaled(o, b.cv, [b.cx, b.cy], forward(bodyMap, b.cx, b.cy), itS);
+      }
     } else {
       // 몸 · 옷: 신발 빼고 한 번에 (지우개 · 소매 틈 효과 유지) → 변형 → 바깥 선 다시
       const shoes = r.names.has('shoes') && !old;

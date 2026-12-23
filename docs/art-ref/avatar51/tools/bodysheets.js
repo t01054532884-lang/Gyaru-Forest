@@ -116,3 +116,24 @@ export async function outlineSheet({ file = 'body-outline.png' } = {}) {
   g.fillText(`머리는 지금 자리에 그리면 틀이 (512, 678) 기준 ${k}배 후 턱을 ${T.CHIN_N}으로 올림. 목 길이 ${sh[1] - T.CHIN_N}`, 40, 64);
   await fetch(`http://127.0.0.1:5199/?p=avatar51/${file}&b64=1`, { method: 'POST', body: o.toDataURL().split(',')[1] });
 }
+
+// 메는 가방 확대 (2차 확인): 가방마다 [지금 앞 · 새 앞 · 지금 뒤 · 새 뒤] 상반신
+export async function bagSheet({ file = 'body-bags.jpg', hairStyle = 'bob', hair = '#5a3a2a' } = {}) {
+  const ids = Object.entries(CLOTHES).filter(([, v]) => v.kind === 'hand' && !v.retired).map(([k]) => k);
+  const S = 230, cols = 4, LW = 130;
+  const out = document.createElement('canvas'); out.width = LW + cols * S; out.height = 30 + ids.length * S;
+  const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
+  g.font = 'bold 14px sans-serif'; g.fillStyle = '#000'; ['지금 앞', '새 몸 앞', '지금 뒤', '새 몸 뒤'].forEach((c, i) => g.fillText(c, LW + i * S + 6, 20));
+  for (const [r, id] of ids.entries()) {
+    const look = { ...DEFAULT_LOOK, hairStyle, hair, dress: { id: 'slip_dress', color: '#c9a0ff' }, hand: { id, color: '#ffffff' } }, y = 30 + r * S;
+    g.font = '13px sans-serif'; g.fillStyle = '#000'; g.fillText(id, 6, y + S / 2);
+    for (const [c, dir] of ['front', 'back'].entries()) {
+      const a = big(); await renderDoll(a, look, { size: 'big', dir }); const b = await newBody(look, { dir });
+      g.fillStyle = '#e8f6f1'; g.fillRect(LW + c * 2 * S, y, 2 * S - 4, S - 4);
+      g.drawImage(a, 172, 640, 680, 680, LW + c * 2 * S, y, S - 4, S - 4);
+      g.drawImage(b, 272, 620, 480, 480, LW + (c * 2 + 1) * S, y, S - 4, S - 4);
+    }
+  }
+  await post(file, out);
+  return ids.length;
+}
