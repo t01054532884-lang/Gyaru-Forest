@@ -15,7 +15,7 @@ export const CHEEK_SCALE = 0.84, CHEEK_DY = -3; // 블러셔 자리 (관리자�
 // 얼굴 자리 올리기 (제작자 12/24 "눈 높이가 너무 내려와서 얼굴형까지 이상해") — 제작자 얼굴형 그림의 눈 ~ 턱 비율에 가깝게. 큰 그림 px, 위로
 export const FACE_UP = { eye: 12, nose: 7, mouth: 1, cheek: 8 };
 // 턱이 기본(베이비)보다 긴 얼굴형: 길어진 만큼(px) 코 · 입도 조금씩 내림 (제작자 12/24 "길이 긴 애들은 코랑 입도 살짝씩 내려서")
-export const CHIN_LONG = { slim: 7, idol: 6, diva: 11, catwalk: 16, runway: 17 }, LONG_NOSE = 0.3, LONG_MOUTH = 0.55;
+export const CHIN_LONG = { slim: 8, idol: 7, diva: 12, catwalk: 18, runway: 19 }, LONG_NOSE = 0.3, LONG_MOUTH = 0.55;
 const upOf = (n, shape) => upBase(n) - (CHIN_LONG[shape] || 0) * (n === 'nose' ? LONG_NOSE : n === 'mouth' || n === 'expr_laugh_mouth' ? LONG_MOUTH : 0);
 const upBase = (n) => (n === 'brows' ? FACE_UP.eye : n === 'nose' ? FACE_UP.nose : n === 'mouth' || n === 'expr_laugh_mouth' ? FACE_UP.mouth : n?.startsWith('blush_') ? FACE_UP.cheek : 0);
 const EYE_SCALE = 0.87; const EYE_PIVOT = [[456, 352], [568, 352]];
@@ -135,7 +135,7 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, { k: 'face', name: 'hair_behind', color: hair }, { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
   steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
-  steps.push({ k: 'face', name: 'hair_shade', color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: null } : { k: 'face', name: 'mouth', color: lip });
+  steps.push({ k: 'face', name: 'hair_shade', color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: lip } : { k: 'face', name: 'mouth', color: lip });
   if (browArt && B.shape !== 'none') steps.push({ k: 'face', name: 'brows', color: B.color !== BB.color && okHex(B.color) ? B.color : null, alpha: Math.max(0, Math.min(1, (B.amount ?? 100) / 100)) });
   steps.push({ k: 'mk', stages: [...(browMk ? ['brow'] : []), 'drawBrow'], clip: false, up: () => FACE_UP.eye });
   if (laugh) steps.push({ k: 'face', name: 'expr_laugh_eyes', color: null, eye: true });

@@ -92,7 +92,7 @@ async function crop(file, outName) {
   await addTone('mouth', null, true);
   for (const n of ['hair_shade', 'nose', 'eyes_over']) await addPlain(n);
   // 표정 (12/24): expr_<이름>_{eyes,mouth,hearts}_orig 를 그대로 한 장씩. 게임 짝 = paperdoll51.js EXPR51
-  for (const fn of fs.readdirSync(D2).sort()) { const m = /^(expr_[a-z]+_(?:eyes|mouth|hearts))_orig\.png$/.exec(fn); if (m) await addPlain(m[1]); }
+  for (const fn of fs.readdirSync(D2).sort()) { const m = /^(expr_[a-z]+_(?:eyes|mouth|hearts))_orig\.png$/.exec(fn); if (m) await (m[1] === 'expr_laugh_mouth' ? addTone(m[1], null, true) : addPlain(m[1])); } // 웃는 입은 입술이라 고른 립 색을 입힘
   // 눈 7종: eyes51_<set>_{white,iris,line,clip}. iris = mask(톤) · gloss · fixed + orig
   const eyes = {};
   for (const set of EYESETS) {

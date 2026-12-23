@@ -1,5 +1,5 @@
 // 얼굴형 5종 턱선 (관리자팀 12/24): 제작자가 준 얼굴형 그림 gpt/F5-faces.png 의 턱 안쪽 선을 재서(5px 마다) 우리 얼굴에 옮김 — 눈 · 귀 · 이마는 그대로
-// 옮기는 식: 반폭 × 0.797 (머리 폭 177 → 141), y = 352 + (r − 290) × 0.68 (눈높이 맞춤). r = 그림에서 윗줄 기준 y
+// 옮기는 식: 반폭 × 0.797 (머리 폭 177 → 141), y = 339 + (r − 290) × 0.755 (눈을 12px 올린 뒤 눈높이 맞춤). r = 그림에서 윗줄 기준 y
 // 실행 (garu-app 에서): NODE_PATH=server/node_modules node docs/art-ref/avatar51/tools/jaw4.cjs → blush51.cjs → doll51-build.cjs. 바탕은 face/base0 (고치기 전 기본 얼굴)
 const path = require('path'), sharp = require('sharp'); const D2 = path.resolve(__dirname, '../face/doll2'), W = 1024, H = 1536, CX = 512, TH = 5.6, Y0 = 342;
 const REF = { // [r, 반폭]
@@ -19,9 +19,9 @@ const REF = { // [r, 반폭]
   idol: [[340,147.5],[352,144],[364,139],[376,131],[388,121.5],[400,108],[412,89.5],[424,62],[436,35.5],[445,18],[450,0]],
   runway: [[340,132],[351,126],[362.1,119.5],[373.1,112],[384.2,104],[395.2,95],[406.2,85],[417.3,74],[428.3,63],[439.4,50],[450.4,36.5],[461.4,18.5],[466,0]], // 턱이 옷깃에 안 닿게 길이 92%
   velvet: [[340,143.5],[352,139.5],[364,134.5],[376,127.5],[388,119.5],[400,109.5],[412,97.5],[424,83.5],[436,67.5],[448,48],[459,25.5],[464,0]],
-  catwalk: [[340,145],[352,141],[364,136],[376,129],[388,119],[400,105.5],[412,89.5],[424,72],[436,55],[448,38.5],[460,18],[465,0]],
+  catwalk: [[340,145],[352,141],[364,136],[376,129],[388,119],[400,105.5],[412,89.5],[424,72],[436,55],[445,42.5],[454,28.5],[460,18],[463.500,9],[465,0]], // 제작자 그림 그대로 (12/24)
 };
-const J = Object.fromEntries(Object.entries(REF).map(([k, P]) => { const Q = P.map(([r, h]) => [352 + (r - 290) * 0.68, h * 0.797]), d = (Q[0][1] - 111.5) * 0.55; return [k, [[326, 133.5], [342, 128 + d * 0.3], [364, 119.5 + d], ...Q]]; }));
+const J = Object.fromEntries(Object.entries(REF).map(([k, P]) => { const Q = P.map(([r, h]) => [339 + (r - 290) * 0.755, h * 0.797]), d = (Q[0][1] - 111.5) * 0.55; return [k, [[326, 133.5], [342, 128 + d * 0.3], [364, 119.5 + d], ...Q]]; }));
 const save = (b, f) => sharp(b, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(D2, f));
 const spline = (P) => { let s = `M${P[0].join(' ')}`; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; s += ` C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (d[0] - b[0]) / 6} ${c[1] - (d[1] - b[1]) / 6} ${c[0]} ${c[1]}`; } return s; };
 (async () => { const F = await sharp(path.join(D2, '../base0/face_base_default_orig.png')).ensureAlpha().raw().toBuffer(), lum = (d, j) => 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
@@ -29,7 +29,7 @@ const spline = (P) => { let s = `M${P[0].join(' ')}`; for (let i = 0; i < P.leng
   const SKIP = ['princess', 'peach', 'dia', 'sleek', 'dolly', 'velvet']; // 기본 · 셀럽과 너무 비슷해 안 씀 (숫자만 남김)
   for (const [name, P] of Object.entries(J)) { if (SKIP.includes(name)) continue; const o = Buffer.from(F);
     for (let y = Y0; y < 480; y++) { let r = 0; while (lum(F, (y * W + CX + r) * 4) >= 90 && r < 200) r++; for (let x = 300; x < 724; x++) if (y > 402 || Math.abs(x - CX) <= r + 7) o[(y * W + x) * 4 + 3] = 0; }
-    const R = P.map(([y, h]) => [CX + h + (h ? TH / 2 : 0), y + (h ? 0 : TH / 2)]), Q = [...R, ...R.slice(0, -1).reverse().map(([x, y]) => [2 * CX - x, y])], p = spline(Q);
+    const R = P.map(([y, h], i) => { const a = P[Math.max(0, i - 1)], b = P[i + 1] || [a[0], -a[1]], dx = b[1] - a[1], dy = b[0] - a[0], l = Math.hypot(dx, dy) || 1; return [CX + h + (h ? dy / l * TH / 2 : 0), y - dx / l * TH / 2]; }) /* 선 두께만큼 바깥으로 — 선에 수직으로 밀기 (전에는 턱 끝 점만 아래로 밀려 뾰족했음, 12/24) */, Q = [...R, ...R.slice(0, -1).reverse().map(([x, y]) => [2 * CX - x, y])], p = spline(Q);
     const big = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W * 4}" height="${600 * 4}" viewBox="0 0 ${W} 600"><path d="${p} Z" fill="${SK}"/><path d="${p}" fill="none" stroke="${LN}" stroke-width="${TH}" stroke-linejoin="round"/></svg>`)).resize(W, 600, { kernel: 'lanczos3' }).ensureAlpha().raw().toBuffer();
     for (let y = Y0; y < 480; y++) for (let x = 0; x < W; x++) { const j = (y * W + x) * 4, a = big[j + 3] / 255; if (!a) continue; const b = o[j + 3] / 255, q = a + b * (1 - a); for (let c = 0; c < 3; c++) o[j + c] = Math.round((big[j + c] * a + o[j + c] * b * (1 - a)) / q); o[j + 3] = Math.round(q * 255); }
     await save(o, `face_base_${name}_orig.png`); }
