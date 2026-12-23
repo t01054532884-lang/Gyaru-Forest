@@ -1,6 +1,6 @@
 // 51 새 체형 시트 (3팀 12/23) — 개발 서버 콘솔: const B = await import('/docs/art-ref/avatar51/tools/bodysheets.js'); await B.compareSheet()
 import { newBody, buildMap, warpCanvas, T } from './bodywarp.js';
-import { renderDoll } from '/src/paperdoll.js';
+import { renderDoll, layersOf } from '/src/paperdoll.js';
 import { DEFAULT_LOOK, CLOTHES } from '/src/avatar.js';
 
 export const TEST = [
@@ -138,4 +138,27 @@ export async function bagSheet({ file = 'body-bags.jpg', hairStyle = 'bob', hair
   }
   await post(file, out);
   return ids.length;
+}
+
+// 옛 옷 자리 안내선 (12/23, 7-1 · 7-2): 01-a 위에 옛 옷을 새 몸 값(bodytarget.js)으로 옮긴 윤곽만 색선으로 — 최종 그림 아님, 옷을 새로 그릴 때 자리 · 길이 참고
+export async function guideSheet({ file = 'guide-old-clothes.png', looks = TEST } = {}) {
+  const ref = new Image(); ref.src = '/docs/art-ref/avatar51/gpt/01-a.webp'; await ref.decode();
+  const CW = 512, CH = 768, cols = 3, rows = Math.ceil(looks.length / cols);
+  const out = document.createElement('canvas'); out.width = cols * CW; out.height = rows * CH + 40;
+  const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
+  for (const [i, [lab, o]] of looks.entries()) {
+    const look = { ...DEFAULT_LOOK, ...o };
+    const KEEP = new Set(['top', 'bottom', 'dress', 'shoes', 'legs', 'hand', 'neck', 'acc', 'outer']), drop = new Set(layersOf(look, { dir: 'front' }).map((l) => l.name).filter((n) => !KEEP.has(n)));
+    const cv = await newBody(look, { drop });
+    const x0 = (i % cols) * CW, y0 = Math.floor(i / cols) * CH;
+    g.globalAlpha = 0.35; g.drawImage(ref, x0, y0, CW, CH); g.globalAlpha = 1;
+    // 옷 알파의 테두리만 색선
+    const d = cv.getContext('2d').getImageData(0, 0, 1024, 1536).data, e = document.createElement('canvas'); e.width = 1024; e.height = 1536; const eg = e.getContext('2d'), ed = eg.createImageData(1024, 1536);
+    const A = (j) => d[j * 4 + 3] >= 100;
+    for (let y = 1; y < 1535; y++) for (let x = 1; x < 1023; x++) { const j = y * 1024 + x; if (A(j) && (!A(j - 1) || !A(j + 1) || !A(j - 1024) || !A(j + 1024))) for (const k of [j, j + 1, j + 1024, j + 1025]) { ed.data[k * 4] = 230; ed.data[k * 4 + 1] = 20; ed.data[k * 4 + 2] = 120; ed.data[k * 4 + 3] = 255; } }
+    eg.putImageData(ed, 0, 0); g.drawImage(e, x0, y0, CW, CH);
+    g.font = 'bold 16px sans-serif'; g.fillStyle = '#000'; g.fillText(lab, x0 + 8, y0 + 20);
+  }
+  g.font = '15px sans-serif'; g.fillStyle = '#333'; g.fillText('흐린 그림 = 확정 원본 01-a, 자홍 선 = 옛 옷을 01-a 몸 값(tools/bodytarget.js)으로 옮긴 자리 (안내선, 최종 그림 아님)', 10, rows * CH + 26);
+  await fetch(`http://127.0.0.1:5199/?p=avatar51/synchro/${file}&b64=1`, { method: 'POST', body: out.toDataURL().split(',')[1] });
 }

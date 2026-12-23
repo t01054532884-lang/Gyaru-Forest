@@ -4,11 +4,13 @@
 //   const r = await Y.run('/docs/art-ref/avatar51/<제작본>.png');          // 제작본 = 투명 배경 PNG (게임 1024×1536 등 아무 크기)
 //   r.table  → 7-1 표 숫자 · 통과 여부,  그림은 docs/art-ref/avatar51/synchro/<이름>.png 로 저장 (저장 서버 5199 가 켜져 있을 때)
 //   배경이 있는 그림은 Y.run(src, { rect: [x, y, w, h] }) 로 잘라서 (배경은 테두리 색에서 자동으로 지움)
-// 원본 = ref-51/1-plan-v1.webp 4번 칸 번헤어 전신 (옆 3면도 · 표정 칸은 가림)
+// 원본 = gpt/01-a.webp (확정 원본, 7-2). 기획서 4번 칸과 비교는 { ref: 'plan' }
+// 각도는 그림마다 따로 찾은 관절점(목 · 어깨 끝 · 겨드랑이 · 팔꿈치 · 손목 · 손끝 · 허리 · 치마 끝 · 무릎) 사이에서 잼 — 머리 크기가 달라도 흔들리지 않게
 // 맞추는 법: 두 그림의 실루엣을 같은 높이(머리 맨 위 ~ 신발 밑 = 1400)로 늘리고, 가로는 허리 띠(높이 42~48%, 팔과 떨어진 곳)의 몸통 칸 가운데로 맞춤 → 같은 틀(1000×1500)에서 비교
 
 const NW = 1000, NH = 1500, TOP = 50, SH = 1400, N = NW * NH;
-export const REF = {
+export const REF = { src: '/docs/art-ref/avatar51/gpt/01-a.webp' }; // 확정 원본 (기획 51 7-2, 1024×1536 투명)
+export const PLAN_REF = { // 선택: 기획서 4번 칸 (run(src, { ref: 'plan' }))
   src: '/docs/plan/ref-51/1-plan-v1.webp',
   rect: [262, 430, 270, 562],
   hide: [[225, 0, 999, 275], [206, 405, 999, 999]], // rect 안 좌표 [x0, y0, x1, y1] — 옆 3면도 · 기본 표정 칸
@@ -74,21 +76,9 @@ function normalize(s) {
   const out = cvs(NW, NH), og = out.getContext('2d', { willReadFrequently: true }); og.imageSmoothingQuality = 'high'; og.drawImage(mc, ox, oy, s.w * k, s.h * k);
   const a = og.getImageData(0, 0, NW, NH).data, m = new Uint8Array(N); for (let j = 0; j < N; j++) m[j] = a[j * 4 + 3] >= 128 ? 1 : 0;
   const col = cvs(NW, NH), cg = col.getContext('2d', { willReadFrequently: true }); cg.fillStyle = '#fff'; cg.fillRect(0, 0, NW, NH); cg.imageSmoothingQuality = 'high'; cg.drawImage(s.c, ox, oy, s.w * k, s.h * k);
-  return { m, rgb: cg.getImageData(0, 0, NW, NH).data, col, k };
+  return { m, rgb: cg.getImageData(0, 0, NW, NH).data, col, k, ox, oy };
 }
 
-// 부위 (틀 좌표 — 원본에서 정함. 높이 비율 f = (y − 50) / 1400). side: L = 그림 왼쪽, R = 오른쪽
-// 각도는 '세로에서 바깥으로 기운 각' (어깨선 · 발은 '가로에서 기운 각')
-export const PARTS = {
-  어깨선: { kind: 'top', from: 0.30, L: [395, 450], R: [550, 605] }, // 높이 0.30 아래에서 (늘어진 머리카락 밑) 처음 만나는 윗선 y(x)
-  위팔: { kind: 'edge', y: [0.40, 0.45] }, // 바깥선 x(y)
-  아래팔: { kind: 'edge', y: [0.465, 0.505] },
-  손: { kind: 'blob', y: [0.50, 0.58], x: 315 }, // 바깥 x 315 (오른쪽은 685) 밖 덩어리의 긴 축
-  골반: { kind: 'edge', y: [0.49, 0.565], after: true }, // 치마 옆선 (가운데 칸의 끝 — 팔 · 손 칸은 건너뜀)
-  허벅지: { kind: 'edge', y: [0.60, 0.68], after: true },
-  종아리: { kind: 'edge', y: [0.72, 0.85], after: true },
-  발: { kind: 'bottom', L: [365, 495], R: [505, 635] }, // 신발 밑선 y(x)
-};
 const fit = (pts0) => { // 최소제곱 직선 v = a·u + b → a (한 번 맞춘 뒤 4px 넘게 벗어난 점은 빼고 다시 — 머리카락 끝 · 리본 같은 튀는 점)
   let pts = pts0; for (let it = 0; it < 2; it++) { const a = fit1(pts); if (!isFinite(a)) return a; const n = pts.length; let su = 0, sv = 0; for (const [u, v] of pts) { su += u; sv += v; } const b = (sv - a * su) / n; const keep = pts.filter(([u, v]) => Math.abs(v - (a * u + b)) <= 4); if (keep.length < n * 0.6 || keep.length === n) break; pts = keep; }
   return fit1(pts);
@@ -98,27 +88,91 @@ const fit1 = (pts) => {
   return (n * suv - su * sv) / (n * suu - su * su);
 };
 const deg = (r) => (Math.atan(r) * 180) / Math.PI;
-function angles(m) {
-  const row = (y) => { const xs = []; let inn = false; for (let x = 0; x < NW; x++) { const v = m[y * NW + x]; if (v && !inn) xs.push(x); if (!v && inn) xs.push(x - 1); inn = !!v; } return xs; }; // 줄의 칸 경계들
-  const Y = (f) => Math.round(TOP + f * SH), out = {}, lines = [];
-  for (const [name, P] of Object.entries(PARTS)) {
-    for (const side of ['L', 'R']) {
-      let a = NaN, seg = null;
-      if (P.kind === 'top') { const [x0, x1] = side === 'L' ? P.L : P.R, pts = []; for (let x = x0; x <= x1; x++) { let y = Y(P.from); while (y < NH && m[y * NW + x]) y++; while (y < NH && !m[y * NW + x]) y++; if (y < NH) pts.push([x, y]); } a = -deg(fit(pts)) * (side === 'L' ? 1 : -1); seg = pts.length ? [pts[0], pts[pts.length - 1]] : null; } // 바깥이 내려가면 +
-      else if (P.kind === 'edge') {
-        const pts = []; for (let y = Y(P.y[0]); y <= Y(P.y[1]); y++) { const xs = row(y); let x;
-          if (P.after === undefined) x = side === 'L' ? xs[0] : xs[xs.length - 1];
-          else { const st = xs.filter((_, i) => i % 2 === 0), en = xs.filter((_, i) => i % 2 === 1); x = side === 'L' ? Math.max(...st.filter((v) => v < NW / 2)) : Math.min(...en.filter((v) => v > NW / 2)); if (!isFinite(x)) x = undefined; } // 가운데에 가장 가까운 칸의 바깥 끝 (치마 · 다리)
-          if (x !== undefined && x < NW) pts.push([y, x]); }
-        a = deg(fit(pts)) * (side === 'L' ? -1 : 1); seg = pts.length ? [[pts[0][1], pts[0][0]], [pts[pts.length - 1][1], pts[pts.length - 1][0]]] : null; // 아래로 갈수록 바깥이면 +
-      } else if (P.kind === 'blob') { // 손: 가로에서 기운 각 (손끝이 내려가면 +)
-        let sx = 0, sy = 0, n = 0; const ps = []; for (let y = Y(P.y[0]); y <= Y(P.y[1]); y++) for (let x = side === 'L' ? 0 : NW - P.x; x < (side === 'L' ? P.x : NW); x++) if (m[y * NW + x]) { ps.push([x, y]); sx += x; sy += y; n++; }
-        if (n > 50) { const mx = sx / n, my = sy / n; let cxx = 0, cyy = 0, cxy = 0; for (const [x, y] of ps) { cxx += (x - mx) ** 2; cyy += (y - my) ** 2; cxy += (x - mx) * (y - my); } const th = 0.5 * Math.atan2(2 * cxy, cxx - cyy); a = ((th * 180) / Math.PI) * (side === 'L' ? -1 : 1); const L = 60; seg = [[mx - L * Math.cos(th), my - L * Math.sin(th)], [mx + L * Math.cos(th), my + L * Math.sin(th)]]; }
-      } else if (P.kind === 'bottom') { const pts = [], [x0, x1] = side === 'L' ? P.L : P.R; for (let x = x0; x <= x1; x++) { let y = NH - 1; while (y > 0 && !m[y * NW + x]) y--; if (y > NH * 0.8) pts.push([x, y]); } const ys = pts.map((q) => q[1]).sort((u, v) => u - v), lim = ys[Math.floor(ys.length * 0.6)] - 6; const flat = pts.filter((q) => q[1] >= lim); a = -deg(fit(flat)) * (side === 'L' ? 1 : -1); seg = flat.length ? [flat[0], flat[flat.length - 1]] : null; }
-      out[`${name} ${side === 'L' ? '왼' : '오'}`] = a; if (seg) lines.push([name, side, seg]);
+// ── 관절점: 그림마다 따로 찾음 (머리 크기 · 정한 높이와 상관없이) ──────────────────────────────
+// 줄 칸 = 그 줄에서 이어진 실루엣 구간 [시작 x, 끝 x]. 몸통 칸 = 가운데(x 500, 허리로 맞춘 자리)를 지나는 칸
+const segsOf = (m, y) => { const o = []; let s = -1; for (let x = 0; x < NW; x++) { const v = m[y * NW + x]; if (v && s < 0) s = x; if (!v && s >= 0) { o.push([s, x - 1]); s = -1; } } if (s >= 0) o.push([s, NW - 1]); return o; };
+const centreSeg = (m, y, cx = NW / 2) => { let best = null, bd = 1e9; for (const sg of segsOf(m, y)) { const d = cx < sg[0] ? sg[0] - cx : cx > sg[1] ? cx - sg[1] : 0; if (d < bd) { bd = d; best = sg; } } return bd <= 30 ? best : null; };
+const fitXY = (pts) => fit(pts.map(([x, y]) => [y, x])); // x = a·y + b 의 a
+const outDeg = (side, dx, dy) => (Math.atan2(side < 0 ? -dx : dx, dy) * 180) / Math.PI; // 세로에서 바깥으로 기운 각 (+ = 바깥)
+export function marks(m) {
+  let y0 = NH, y1 = 0; for (let j = 0; j < N; j++) if (m[j]) { const y = (j / NW) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const H = y1 - y0, cx = NW / 2, w = (y) => { const s = centreSeg(m, y, cx); return s ? s[1] - s[0] : 0; };
+  let fy = y0, fw = 0; for (let y = y0; y < y0 + 0.4 * H; y++) { const v = w(y); if (v > fw) { fw = v; fy = y; } } // 얼굴 · 머리 가장 넓은 줄
+  let ny = fy, nw = 1e9; for (let y = fy; y < y0 + 0.55 * H; y++) { const v = w(y); if (v > 0 && v < nw) { nw = v; ny = y; } } // 목 = 그 아래 몸통 칸이 가장 가는 줄
+  const P = { top: y0, bottom: y1, neckY: ny, side: {} };
+  const edgeX = (y, side) => { const sg = centreSeg(m, y, cx); return sg ? (side < 0 ? sg[0] : sg[1]) : NaN; };
+  // 허리 · 치마 끝 · 다리 갈라짐 (몸통 칸)
+  let ay0 = NaN; // 양쪽 겨드랑이 중 높은 쪽 (허리 찾는 시작)
+  for (const side of [-1, 1]) {
+    const S = {}; P.side[side] = S;
+    S.neck = [edgeX(ny, side), ny];
+    let ay = NaN; for (let y = ny + Math.round(0.03 * H); y < y0 + 0.62 * H; y++) { const a = edgeX(y - 1, side), b = edgeX(y, side); if ((b - a) * -side > 12) { ay = y; S.armpit = [b, y]; S.armOuter = [a, y - 1]; break; } } // 겨드랑이 = 몸통 칸 끝이 안쪽으로 뚝 들어오는 줄 (팔이 떨어짐)
+    if (isNaN(ay)) continue; ay0 = isNaN(ay0) ? ay : Math.min(ay0, ay);
+    // 어깨 끝 = 목 옆 ~ 겨드랑이 바로 위 팔 바깥까지 몸통 칸 끝선에서, 두 끝을 잇는 줄로부터 가장 바깥으로 튀어나온 점
+    { const p0 = S.neck, p1 = [edgeX(ay - 1, side), ay - 1]; let best = -1; for (let y = ny; y < ay; y++) { const x = edgeX(y, side); if (isNaN(x)) continue; const d = ((p1[0] - p0[0]) * (y - p0[1]) - (p1[1] - p0[1]) * (x - p0[0])) * -side; if (d > best) { best = d; S.shoulder = [x, y]; } } } // 바깥쪽(side 방향)으로 볼록한 쪽만
+    // 팔: 겨드랑이 아래 몸통 칸 바깥의 칸들
+    const arm = []; let miss = 0;
+    for (let y = ay; y < y0 + 0.8 * H && miss < 4; y++) { const t = centreSeg(m, y, cx); if (!t) break; const ss = segsOf(m, y).filter((sg) => (side < 0 ? sg[1] < t[0] - 1 : sg[0] > t[1] + 1)); if (!ss.length) { if (arm.length) miss++; continue; } miss = 0; const a = Math.min(...ss.map((s) => s[0])), b = Math.max(...ss.map((s) => s[1])); arm.push({ y, a, b, w: b - a, mid: (a + b) / 2 }); }
+    if (arm.length > 10) {
+      const n = arm.length; let wmin = 1e9; for (let i = Math.floor(0.35 * n); i < 0.85 * n; i++) wmin = Math.min(wmin, arm[i].w);
+      let wi = Math.floor(0.35 * n); for (let i = Math.floor(0.35 * n); i < 0.85 * n; i++) if (arm[i].w <= wmin * 1.15) wi = i; // 손목 = 팔 줄 중 가장 가는 곳 근처의 가장 아래 (손가락이 퍼지기 직전)
+      S.armTop = [arm[0].mid, arm[0].y]; S.wrist = [arm[wi].mid, arm[wi].y]; S.arm = arm.slice(0, wi + 1).map((r) => [r.mid, r.y]);
+      { const p0 = S.armTop, p1 = S.wrist; let best = -1; S.elbow = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; for (let i = 1; i < wi; i++) { const x = arm[i].mid, y = arm[i].y, d = Math.abs((p1[0] - p0[0]) * (y - p0[1]) - (p1[1] - p0[1]) * (x - p0[0])) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (d > best) { best = d; S.elbow = [x, y]; } } } // 팔꿈치 = 팔 가운데 줄이 가장 꺾인 곳
+      { let bd = -1; for (let i = wi; i < n; i++) for (const x of [arm[i].a, arm[i].b]) { const d = Math.hypot(x - S.wrist[0], arm[i].y - S.wrist[1]); if (d > bd) { bd = d; S.finger = [x, arm[i].y]; } } } // 손끝 = 손목에서 가장 먼 점
     }
   }
+  if (isNaN(ay0)) return P;
+  let wy = ay0 + 5, wmn = 1e9; for (let y = ay0 + 5; y < ay0 + 0.15 * H; y++) { const v = w(y); if (v > 0 && v < wmn) { wmn = v; wy = y; } } P.waistY = wy; // 허리 = 겨드랑이 아래 몸통 칸이 가장 가는 줄
+  let sy = NaN; for (let y = wy; y < y0 + 0.85 * H; y++) if (!m[y * NW + Math.round(cx)]) { sy = y; break; } // 다리 갈라짐 = 가운데가 처음 비는 줄
+  if (isNaN(sy)) { let mx = 0; for (let y = wy; y < y0 + 0.85 * H; y++) { const v = w(y); mx = Math.max(mx, v); if (v < mx * 0.6) { sy = y; break; } } }
+  P.splitY = sy; let hy = wy, hw = 0; for (let y = wy; y < sy; y++) { const v = w(y); if (v > hw) { hw = v; hy = y; } } // 치마 끝 = 그 위 가장 넓은 줄
+  for (const side of [-1, 1]) {
+    const S = P.side[side]; S.waist = [edgeX(wy, side), wy]; S.hem = [edgeX(hy, side), hy];
+    // 다리: 가운데에 가장 가까운 그쪽 칸
+    const leg = []; for (let y = sy; y <= y1; y++) { const ss = segsOf(m, y).filter((sg) => (side < 0 ? sg[0] < cx : sg[1] > cx)); if (!ss.length) continue; const sg = side < 0 ? ss.reduce((a, b) => (b[0] > a[0] ? b : a)) : ss.reduce((a, b) => (b[1] < a[1] ? b : a)); leg.push({ y, a: sg[0], b: sg[1], w: sg[1] - sg[0], mid: (sg[0] + sg[1]) / 2 }); }
+    if (leg.length < 20) continue;
+    let run = 1e9, top = leg.length - 1; for (let i = 0; i < leg.length; i++) { const y = leg[i].y; if (y < sy + 0.02 * H) continue; if (y > sy + 0.05 * H && leg[i].w > run * 1.25) { top = i; break; } run = Math.min(run, leg[i].w); } // 레그워머 · 부츠 윗단 = 다리 폭이 뚝 넓어지는 줄
+    let ki = 0, kw = 1e9; for (let i = 0; i < top; i++) if (leg[i].y >= sy + 0.02 * H && leg[i].w < kw) { kw = leg[i].w; ki = i; } // 무릎 = 그 위 다리가 가장 가는 줄
+    S.knee = [leg[ki].mid, leg[ki].y]; S.kneeEdge = [leg[ki].a, leg[ki].b]; S.cuff = [leg[top].mid, leg[top].y];
+    S.thighPts = leg.filter((r) => r.y >= sy + 0.01 * H && r.y <= leg[ki].y).map((r) => [r.mid, r.y]);
+    const yc = leg[ki].y + 0.55 * (y1 - leg[ki].y); S.calfPts = leg.filter((r) => r.y >= leg[ki].y && r.y <= yc).map((r) => [r.mid, r.y]);
+    S.thighTop = S.thighPts[0]; S.calfEnd = S.calfPts[S.calfPts.length - 1];
+    // 발: 신발 밑선 (그쪽 신발 칸 폭 안에서 가장 아래 점들 중 평평한 부분)
+    const fr = leg.find((r) => r.y >= y1 - 0.06 * H) || leg[leg.length - 1], pts = []; for (let x = fr.a; x <= fr.b; x++) { let y = y1; while (y > fr.y && !m[y * NW + x]) y--; if (y > fr.y) pts.push([x, y]); }
+    if (pts.length > 8) { const ys = pts.map((q) => q[1]).sort((u, v) => u - v), lim = ys[Math.floor(ys.length * 0.6)] - 6; S.solePts = pts.filter((q) => q[1] >= lim); }
+  }
+  return P;
+}
+// 관절점 사이 각도 (세로에서 바깥으로 기운 각, 어깨선 · 발은 가로에서 바깥이 내려간 각)
+export function anglesOf(P) {
+  const out = {}, lines = [];
+  for (const side of [-1, 1]) {
+    const S = P.side[side] || {}, nm = side < 0 ? '왼' : '오', seg = (k, a, b) => { if (a && b) lines.push([k, side, [a, b]]); };
+    const two = (k, a, b, fn) => { out[`${k} ${nm}`] = a && b ? fn(b[0] - a[0], b[1] - a[1]) : NaN; seg(k, a, b); };
+    two('어깨선', S.neck, S.shoulder, (dx, dy) => (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI);
+    // 팔은 두 점이 아니라 그 사이 팔 가운데 줄에 직선을 맞춤 (양 끝 15% 빼고 — 겨드랑이 틈 · 팔꿈치 꺾임에 덜 흔들리게)
+    const armFit = (a, b) => { const pts = (S.arm || []).filter(([, y]) => y >= a[1] + 0.15 * (b[1] - a[1]) && y <= b[1] - 0.15 * (b[1] - a[1])); return pts.length > 5 ? (Math.atan(fitXY(pts) * (side < 0 ? -1 : 1)) * 180) / Math.PI : NaN; };
+    out[`위팔 ${nm}`] = S.armTop && S.elbow ? armFit(S.armTop, S.elbow) : NaN; seg('위팔', S.armTop, S.elbow);
+    out[`아래팔 ${nm}`] = S.elbow && S.wrist ? armFit(S.elbow, S.wrist) : NaN; seg('아래팔', S.elbow, S.wrist);
+    two('손', S.wrist, S.finger, (dx, dy) => outDeg(side, dx, dy));
+    two('골반(치마 옆선)', S.waist, S.hem, (dx, dy) => outDeg(side, dx, dy));
+    out[`허벅지 ${nm}`] = S.thighPts?.length > 5 ? (Math.atan(fitXY(S.thighPts) * (side < 0 ? -1 : 1)) * 180) / Math.PI : NaN; seg('허벅지', S.thighTop, S.knee);
+    out[`종아리 ${nm}`] = S.calfPts?.length > 5 ? (Math.atan(fitXY(S.calfPts) * (side < 0 ? -1 : 1)) * 180) / Math.PI : NaN; seg('종아리', S.knee, S.calfEnd);
+    out[`발 ${nm}`] = S.solePts?.length > 5 ? -deg(fit(S.solePts)) * (side < 0 ? 1 : -1) : NaN; if (S.solePts?.length) seg('발', S.solePts[0], S.solePts[S.solePts.length - 1]);
+  }
   return { out, lines };
+}
+const angles = (m) => anglesOf(marks(m));
+// 머리 · 몸 따로 맞춘 겹침: 목 줄에서 나눠, 구간마다 높이를 맞추고 (머리는 얼굴 가운데, 몸은 허리 가운데로) 겹침
+function partIoU(A, PA, B, PB) {
+  const res = {};
+  const cxOf = (m, y) => { const s = centreSeg(m, y); return s ? (s[0] + s[1]) / 2 : NW / 2; };
+  for (const [name, a0, a1, b0, b1, ya, yb] of [['머리', PA.top, PA.neckY, PB.top, PB.neckY, Math.round((PA.top + PA.neckY) * 0.5), Math.round((PB.top + PB.neckY) * 0.5)], ['몸', PA.neckY, PA.bottom, PB.neckY, PB.bottom, PA.waistY, PB.waistY]]) {
+    const k = (b1 - b0) / (a1 - a0), ca = cxOf(A.m, ya), cb = cxOf(B.m, yb); let inter = 0, uni = 0;
+    for (let y = a0; y <= a1; y++) { const yb2 = Math.round(b0 + (y - a0) * k); if (yb2 < 0 || yb2 >= NH) continue; for (let x = 0; x < NW; x++) { const xb = Math.round(cb + (x - ca) * k); const a = A.m[y * NW + x], b = xb >= 0 && xb < NW ? B.m[yb2 * NW + xb] : 0; if (a && b) inter++; if (a || b) uni++; } }
+    res[name] = { iou: uni ? (inter / uni) * 100 : 0, scale: k };
+  }
+  return res;
 }
 
 // 외곽선 굵기: 실루엣 테두리 점마다 안쪽으로 어두운 점이 몇 px 이어지는지 (틀 1400 높이 기준 px)
@@ -143,34 +197,40 @@ function lineWidth(nm) {
   return { res, perPt };
 }
 
-let REFN = null;
-export async function refNorm() { if (!REFN) REFN = normalize(await silhouette(REF.src, REF)); return REFN; }
+const REFN = {};
+export async function refNorm(which = 'a') { const R = which === 'plan' ? PLAN_REF : REF; if (!REFN[which]) REFN[which] = normalize(await silhouette(R.src, R)); return REFN[which]; }
 
-// 비교 실행. src: 제작본 경로 또는 Image/Canvas. opt: { rect, hide, name, save = true }
+// 비교 실행. src: 제작본 경로 또는 Image/Canvas. opt: { rect, hide, holes, name, save = true, ref: 'a'(01-a, 기본) | 'plan'(1-plan-v1 4번 칸) }
 export async function run(src, opt = {}) {
-  const t0 = performance.now(), A = await refNorm(), B = opt.norm || normalize(await silhouette(src, opt));
+  const t0 = performance.now(), A = await refNorm(opt.ref || 'a'), B = opt.norm || normalize(await silhouette(src, opt));
   let inter = 0, uni = 0; for (let j = 0; j < N; j++) { const a = A.m[j], b = B.m[j]; if (a && b) inter++; if (a || b) uni++; }
   const iou = (inter / uni) * 100;
   const edge = (m) => { const e = new Uint8Array(N); for (let y = 1; y < NH - 1; y++) for (let x = 1; x < NW - 1; x++) { const j = y * NW + x; if (m[j] && (!m[j - 1] || !m[j + 1] || !m[j - NW] || !m[j + NW])) e[j] = 1; } return e; };
-  const eA = edge(A.m), eB = edge(B.m), dA = dist(eA, NW, NH), dB = dist(eB, NW, NH);
+  const eA = edge(A.m);
   // 벗어남 = 어긋난 칸(원본만 · 제작본만)의 가장 두꺼운 폭. 테두리끼리 거리로 재면 붙어 있던 두 신발 사이가 3px 만 벌어져도 틈 깊이가 다 잡혀서 폭으로 잼
   const same = new Uint8Array(N); for (let j = 0; j < N; j++) same[j] = A.m[j] === B.m[j] ? 1 : 0;
   const dX = dist(same, NW, NH); let dev = 0, at = [0, 0]; for (let j = 0; j < N; j++) if (!same[j] && dX[j] > dev) { dev = dX[j]; at = [j % NW, (j / NW) | 0]; }
   dev = dev * 2 - 1; if (dev < 0) dev = 0;
   const devPct = (dev / SH) * 100;
-  const angA = angles(A.m), angB = angles(B.m), lwA = lineWidth(A), lwB = lineWidth(B);
+  const PA = marks(A.m), PB = marks(B.m), angA = anglesOf(PA), angB = anglesOf(PB), lwA = lineWidth(A), lwB = lineWidth(B), parts = partIoU(A, PA, B, PB);
+  const headK = (PA.neckY - PA.top) / (PA.bottom - PA.top), headKB = (PB.neckY - PB.top) / (PB.bottom - PB.top);
   const table = [
     ['전체 윤곽 겹침(IoU)', iou.toFixed(2) + '%', `≥ ${PASS.iou}%`, iou >= PASS.iou],
+    ['머리 구간 겹침 (따로 맞춤)', `${parts.머리.iou.toFixed(2)}% (머리 크기 제작/원본 ${(parts.머리.scale * 100).toFixed(1)}%)`, `≥ ${PASS.iou}%`, parts.머리.iou >= PASS.iou],
+    ['몸 구간 겹침 (따로 맞춤)', `${parts.몸.iou.toFixed(2)}% (몸 길이 제작/원본 ${(parts.몸.scale * 100).toFixed(1)}%)`, `≥ ${PASS.iou}%`, parts.몸.iou >= PASS.iou],
+    ['머리 : 키 (머리 맨 위~목 / 전체)', `원본 1 : ${(1 / headK).toFixed(2)} · 제작 1 : ${(1 / headKB).toFixed(2)}`, '참고', true],
     ['가장 많이 벗어난 곳', `${devPct.toFixed(2)}% (${dev.toFixed(1)}px / 1400, 틀 (${at[0]}, ${at[1]}))`, `≤ ${PASS.maxDev}%`, devPct <= PASS.maxDev],
   ];
   for (const b of Object.keys(BANDS)) { const r = lwA.res[b].med, s = lwB.res[b].med, d = r ? (Math.abs(s - r) / r) * 100 : 0; table.push([`선 굵기 ${b}`, `원본 ${r.toFixed(1)} · 제작 ${s.toFixed(1)}px (${d.toFixed(0)}%), 끊김 ${lwB.res[b].gap.toFixed(1)}% · 들쭉 ${lwB.res[b].jag.toFixed(0)}% (원본 ${lwA.res[b].gap.toFixed(1)}% · ${lwA.res[b].jag.toFixed(0)}%)`, `≤ ${PASS.line}%`, d <= PASS.line && lwB.res[b].gap <= lwA.res[b].gap + 2]); }
-  for (const k of Object.keys(angA.out)) { const r = angA.out[k], s = angB.out[k], d = Math.abs(s - r); table.push([`각도 ${k}`, `원본 ${r.toFixed(1)}° · 제작 ${isNaN(s) ? '—' : s.toFixed(1) + '°'} (차 ${isNaN(d) ? '—' : d.toFixed(1)}°)`, `≤ ${PASS.angle}°`, d <= PASS.angle]); }
+  for (const k of Object.keys(angA.out)) { const r = angA.out[k], s = angB.out[k], d = Math.abs(s - r); table.push([`각도 ${k}`, `원본 ${isNaN(r) ? '—' : r.toFixed(1) + '°'} · 제작 ${isNaN(s) ? '—' : s.toFixed(1) + '°'} (차 ${isNaN(d) ? '—' : d.toFixed(1)}°)`, `≤ ${PASS.angle}°`, d <= PASS.angle]); }
   const pass = table.every((r) => r[3]);
-  // 그림: 회색 = 겹침, 빨강 = 원본만, 파랑 = 제작본만, 선 = 각도 (초록 원본 · 자홍 제작), 원 = 가장 많이 벗어난 곳
+  // 그림: 회색 = 겹침, 빨강 = 원본만, 파랑 = 제작본만, 점 · 선 = 관절점과 각도 (초록 원본 · 자홍 제작), 원 = 가장 많이 벗어난 곳
   const out = cvs(NW * 2 + 20, NH), g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, NH);
   const id = g.createImageData(NW, NH); for (let j = 0; j < N; j++) { const a = A.m[j], b = B.m[j], q = j * 4; const c = a && b ? [205, 205, 210] : a ? [235, 40, 40] : b ? [40, 90, 235] : [255, 255, 255]; id.data[q] = c[0]; id.data[q + 1] = c[1]; id.data[q + 2] = c[2]; id.data[q + 3] = 255; if (eA[j]) { id.data[q] = 120; id.data[q + 1] = 120; id.data[q + 2] = 130; } } g.putImageData(id, 0, 0);
-  const seg = (lines, color) => { g.strokeStyle = color; g.lineWidth = 3; for (const [, , [[x0, y0], [x1, y1]]] of lines) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
-  seg(angA.lines, '#0a0'); seg(angB.lines, '#d0d');
+  const draw = (P, ang, color) => { g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 3; for (const [, , [[x0, y0], [x1, y1]]] of ang.lines) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    for (const S of Object.values(P.side)) for (const k of ['neck', 'shoulder', 'armpit', 'elbow', 'wrist', 'finger', 'waist', 'hem', 'knee']) if (S[k]) { g.beginPath(); g.arc(S[k][0], S[k][1], 6, 0, 7); g.fill(); }
+    g.setLineDash([6, 6]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, P.neckY); g.lineTo(NW, P.neckY); g.stroke(); g.setLineDash([]); };
+  draw(PA, angA, '#0a0'); draw(PB, angB, '#d0d');
   g.strokeStyle = '#f80'; g.lineWidth = 4; g.beginPath(); g.arc(at[0], at[1], Math.max(14, dev * 2), 0, 7); g.stroke();
   // 오른쪽: 제작본 위에 선 굵기 차 (빨강 = 원본보다 굵음, 파랑 = 가늚, 노랑 = 끊김)
   g.globalAlpha = 0.45; g.drawImage(B.col, NW + 20, 0); g.globalAlpha = 1;
@@ -180,31 +240,35 @@ export async function run(src, opt = {}) {
   const cell = new Map(), key = (x, y) => ((x >> 3) << 12) | (y >> 3); for (const q of lwA.perPt) { const k = key(q[0], q[1]); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(q); }
   const near = (x, y) => { let best = null, bd = 64; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const q of cell.get(key(x + dx * 8, y + dy * 8)) || []) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < bd) { bd = d; best = q; } } return best; };
   for (const [x, y, w] of lwB.perPt) { const q = near(x, y), r = q ? q[2] : refW[bandOf(y)] || 1, d = r ? (w - r) / r : w ? 1 : 0; g.fillStyle = w === 0 && r > 0 ? '#fc0' : Math.abs(w - r) <= 1 || Math.abs(d) <= 0.1 ? '#3b3' : d > 0 ? '#e22' : '#26e'; g.fillRect(NW + 20 + x - 2, y - 2, 4, 4); }
-  g.font = 'bold 26px sans-serif'; g.fillStyle = pass ? '#080' : '#c00'; g.fillText(`${opt.name || '제작본'} — ${pass ? '통과' : '미통과'}  IoU ${iou.toFixed(1)}%  벗어남 ${devPct.toFixed(2)}%`, 20, 34);
-  g.font = '18px sans-serif'; g.fillStyle = '#333'; g.fillText('회색 겹침 · 빨강 원본만 · 파랑 제작본만 · 초록/자홍 각도선 · 주황 원 최대 벗어남', 20, 60);
+  g.font = 'bold 26px sans-serif'; g.fillStyle = pass ? '#080' : '#c00'; g.fillText(`${opt.name || '제작본'} — ${pass ? '통과' : '미통과'}  IoU ${iou.toFixed(1)}% (머리 ${parts.머리.iou.toFixed(1)} · 몸 ${parts.몸.iou.toFixed(1)})  벗어남 ${devPct.toFixed(2)}%`, 20, 34);
+  g.font = '18px sans-serif'; g.fillStyle = '#333'; g.fillText('회색 겹침 · 빨강 원본만 · 파랑 제작본만 · 점/선 관절점 · 각도 (초록 원본 · 자홍 제작) · 점선 목 · 주황 원 최대 벗어남', 20, 60);
   g.fillText('선 굵기: 초록 ±10% · 빨강 굵음 · 파랑 가늚 · 노랑 끊김', NW + 40, 60);
   let ty = 90; g.font = '16px sans-serif'; for (const [k, v, , ok] of table) { if (!ok) { g.fillStyle = '#c00'; g.fillText(`✗ ${k}: ${v}`, 20, ty); ty += 20; } }
   if (opt.save !== false) await fetch(`http://127.0.0.1:5199/?p=avatar51/synchro/${opt.name || 'result'}.png&b64=1`, { method: 'POST', body: out.toDataURL('image/png').split(',')[1] }).catch(() => {});
-  return { pass, table, iou, devPct, angles: { ref: angA.out, made: angB.out }, line: { ref: lwA.res, made: lwB.res }, ms: Math.round(performance.now() - t0), canvas: out };
+  return { pass, table, iou, parts, devPct, marks: { ref: PA, made: PB }, angles: { ref: angA.out, made: angB.out }, line: { ref: lwA.res, made: lwB.res }, ms: Math.round(performance.now() - t0), canvas: out };
 }
 
-// 원본 몸 좌표 · 각도 표 (그림 세션용). 게임 틀(1024×1536, 머리 맨 위 90 · 신발 밑 1480, 가운데 512)로도 바꿔 줌
-export async function refTable() {
-  const A = await refNorm(), { out } = angles(A.m), g = (x, y) => [Math.round(512 + (x - NW / 2) * (1390 / SH)), Math.round(90 + (y - TOP) * (1390 / SH))];
-  const rows = {}; const row = (y) => { const xs = []; let inn = false; for (let x = 0; x < NW; x++) { const v = A.m[y * NW + x]; if (v && !inn) xs.push(x); if (!v && inn) xs.push(x - 1); inn = !!v; } return xs; };
-  for (let f = 0; f <= 1.0001; f += 0.02) { const y = Math.round(TOP + f * SH); rows[f.toFixed(2)] = { 틀y: y, 게임y: g(0, y)[1], 칸: row(Math.min(NH - 1, y)).map((x) => g(x, y)[0]) }; }
-  return { angles: out, rows, line: lineWidth(A).res };
+// 원본 관절점 · 각도 표 (그림 세션 · bodytarget 용). 비교 틀 좌표와 원본 그림 픽셀 좌표 둘 다
+export async function refTable(which = 'a') {
+  const A = await refNorm(which), P = marks(A.m), { out } = anglesOf(P), o = (q) => q && [Math.round((q[0] - A.ox) / A.k), Math.round((q[1] - A.oy) / A.k)];
+  const pts = {}; for (const [side, S] of Object.entries(P.side)) for (const [k, v] of Object.entries(S)) if (Array.isArray(v) && typeof v[0] === 'number' && v.length === 2 && k !== 'kneeEdge') pts[`${k}${side < 0 ? 'L' : 'R'}`] = { 틀: v.map(Math.round), 원본: o(v) };
+  for (const k of ['top', 'neckY', 'waistY', 'splitY', 'bottom']) pts[k] = { 틀: Math.round(P[k]), 원본: Math.round((P[k] - A.oy) / A.k) };
+  const rows = {}; for (let y = P.top; y <= P.bottom; y += 10) rows[Math.round((y - A.oy) / A.k)] = segsOf(A.m, y).map(([a, b]) => [Math.round((a - A.ox) / A.k), Math.round((b - A.ox) / A.k)]);
+  return { angles: out, pts, rows, line: lineWidth(A).res, k: A.k, ox: A.ox, oy: A.oy };
 }
 
-// 도구 확인용: 원본을 일부러 틀리게. arm: 왼팔을 어깨 기준 deg 도 내림, leg: 오른다리를 px 만큼 바깥으로, shift: 그림 전체를 px 옮김(통과해야 함)
-export async function tamper({ deg: dg = 0, px = 0, shift = 0 } = {}) {
-  const s = await silhouette(REF.src, REF), W = s.w, H = s.h;
-  const src = cvs(W, H), sg = src.getContext('2d'); sg.drawImage(s.c, 0, 0); { const d = sg.getImageData(0, 0, W, H); for (let j = 0; j < W * H; j++) d.data[j * 4 + 3] = s.m[j] ? 255 : 0; sg.putImageData(d, 0, 0); }
-  const o = cvs(W + 20, H), og = o.getContext('2d'); og.translate(shift, 0);
-  // 원본 좌표 (rect 안): 왼팔 = 아래 다각형 / 오른다리 = 다리 사이(x 131) 오른쪽 · 치마 밑(y 335) 아래
-  const arm = (c) => { c.moveTo(0, 195); c.lineTo(96, 195); c.lineTo(92, 270); c.lineTo(62, 275); c.lineTo(60, 330); c.lineTo(0, 330); c.closePath(); }; // 왼팔 (어깨 관절 ≈ (90, 205), 치마 옆선 x 62 바깥)
-  og.save(); og.beginPath(); og.rect(-50, -50, W + 100, H + 100); arm(og); og.clip('evenodd'); og.drawImage(src, 0, 0); og.restore();
-  og.save(); og.beginPath(); arm(og); og.clip(); og.translate(90, 205); og.rotate((-dg * Math.PI) / 180); og.translate(-90, -205); og.drawImage(src, 0, 0); og.restore();
-  if (px) { const leg = cvs(W + 20, H), lg = leg.getContext('2d'); lg.drawImage(o, 0, 0); og.clearRect(131, 335, W, H); og.drawImage(leg, 131, 335, W - 131, H - 335, 131 + px, 335, W - 131, H - 335); }
+// 도구 확인용: 원본(01-a)을 일부러 틀리게 (비교 틀 안에서). deg: 왼팔(겨드랑이 아래)을 팔 위 끝 기준으로 내림, px: 오른다리(갈라짐 아래)를 바깥으로, shift: 전체를 옮김 (통과해야 함), headK: 머리 구간(목 위)만 배율
+export async function tamper({ deg: dg = 0, px = 0, shift = 0, headK = 1 } = {}) {
+  const A = await refNorm('a'), P = marks(A.m), S = P.side[-1];
+  const src = cvs(NW, NH), sg = src.getContext('2d'); sg.drawImage(A.col, 0, 0); { const d = sg.getImageData(0, 0, NW, NH); for (let j = 0; j < N; j++) d.data[j * 4 + 3] = A.m[j] ? 255 : 0; sg.putImageData(d, 0, 0); }
+  const pick = (fn) => { const c = cvs(NW, NH), g = c.getContext('2d'); g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, NW, NH); for (let j = 0; j < N; j++) if (!fn(j % NW, (j / NW) | 0)) d.data[j * 4 + 3] = 0; g.putImageData(d, 0, 0); return c; };
+  const armPix = (x, y) => y >= S.armpit[1] && y < P.splitY + 200 && x < S.armpit[0] - 1 && x < (centreSeg(A.m, y)?.[0] ?? NW) - 1;
+  const legPix = (x, y) => y >= P.splitY && x > NW / 2;
+  const headPix = (x, y) => y < P.neckY;
+  const o = cvs(NW, NH), g = o.getContext('2d'); g.translate(shift, 0);
+  g.drawImage(pick((x, y) => !armPix(x, y) && !legPix(x, y) && !headPix(x, y)), 0, 0);
+  g.save(); g.translate(S.armTop[0], S.armTop[1]); g.rotate((-dg * Math.PI) / 180); g.translate(-S.armTop[0], -S.armTop[1]); g.drawImage(pick(armPix), 0, 0); g.restore();
+  g.drawImage(pick(legPix), px, 0);
+  g.save(); g.translate(NW / 2, P.neckY); g.scale(headK, headK); g.translate(-NW / 2, -P.neckY); g.drawImage(pick(headPix), 0, 0); g.restore();
   return o;
 }
