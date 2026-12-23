@@ -9,22 +9,23 @@ const fit = async (buf, h, box) => sharp(await sharp(buf).extract(box).png().toB
   const main = await compose();
   const bb = await bbox(main);
   const W = 1800, parts = [], H1 = 980; let y = 20;
-  parts.push({ input: txt('갸루 빌리지 아바타 51 · 따온 한 벌 (기준 그림 4-style-intro 핑크 트윈테일에서 따 와 정면 대칭 · Higgsfield 0 크레딧)', 28), left: 30, top: y }); y += 56;
+  parts.push({ input: txt('갸루 빌리지 아바타 51 · 3차 (기획 51 6절) — 비율 머리 421 : 전체 1390 = 1 : 3.30 (머리카락 맨 위~턱 : ~맨발 바닥) · 새 기본 몸 · 눈 통째로 · 컬 트윈테일 · Higgsfield 0 크레딧', 28), left: 30, top: y }); y += 56;
   // 기준 그림: 같은 캐릭터를 같은 높이로 (리본 위 ~ 통굽 바닥 = ref y 562~1305)
   const refBox = { left: 226, top: 556, width: 404, height: 754 };
   const refImg = await fit(REF, H1, refBox); const rm = await sharp(refImg).metadata();
   parts.push({ input: refImg, left: 30, top: y + 40 }, { input: txt('기준 그림'), left: 30, top: y });
   const me = await fit(main, H1, bb); const mm = await sharp(me).metadata();
   const card = await sharp({ create: { width: mm.width + 40, height: H1 + 20, channels: 4, background: '#fff3f8' } }).composite([{ input: me, left: 20, top: 10 }]).png().toBuffer();
-  const x2 = 30 + rm.width + 30; parts.push({ input: card, left: x2, top: y + 30 }, { input: txt('따온 전신 (최종 좌표 · 머리 k 0.725)'), left: x2, top: y });
+  const x2 = 30 + rm.width + 30; parts.push({ input: card, left: x2, top: y + 30 }, { input: txt('한 벌 (머리 k 0.805)'), left: x2, top: y });
   // 맨몸 (기본 티·쇼츠, 신발은 따 온 통굽 — 맨발은 아직 안 그림)
-  const baseImg = await fit(await compose({ base: true }), H1, bb); const bm = await sharp(baseImg).metadata();
-  const xb = x2 + mm.width + 60; parts.push({ input: await sharp({ create: { width: bm.width + 40, height: H1 + 20, channels: 4, background: '#f3f6ff' } }).composite([{ input: baseImg, left: 20, top: 10 }]).png().toBuffer(), left: xb, top: y + 30 }, { input: txt('맨몸 (기본 티·쇼츠)'), left: xb, top: y });
+  const baseImg = await fit(await compose({ base: true }), H1, bb); const bm = await sharp(baseImg).metadata(); const nudeImg = await fit(await compose({ nude: true }), H1, bb); const nm = await sharp(nudeImg).metadata();
+  const xb = x2 + mm.width + 60; parts.push({ input: await sharp({ create: { width: bm.width + 40, height: H1 + 20, channels: 4, background: '#f3f6ff' } }).composite([{ input: baseImg, left: 20, top: 10 }]).png().toBuffer(), left: xb, top: y + 30 }, { input: txt('맨몸 (기본 티·쇼츠·맨발)'), left: xb, top: y });
+  const xn = xb + bm.width + 60; parts.push({ input: await sharp({ create: { width: nm.width + 40, height: H1 + 20, channels: 4, background: '#f3fff6' } }).composite([{ input: nudeImg, left: 20, top: 10 }]).png().toBuffer(), left: xn, top: y + 30 }, { input: txt('기본 몸 (옷 없음)'), left: xn, top: y });
   // 얼굴 확대: 따온 것 (최종 좌표 눈 가운데 511,349) / 기준 (눈 가운데 421.6,720, 4.87° 기울어짐)
-  const x3 = xb + bm.width + 70, FZ = 440;
-  const face = await sharp(await sharp(main).extract({ left: 401, top: 262, width: 220, height: 180 }).png().toBuffer()).resize(FZ * 220 / 180 | 0, FZ, { kernel: 'lanczos3' }).png().toBuffer();
-  const faceCard = await sharp({ create: { width: (FZ * 220 / 180 | 0), height: FZ, channels: 4, background: '#fff3f8' } }).composite([{ input: face }]).png().toBuffer();
-  const refFace = await sharp(await sharp(REF).rotate(0).extract({ left: 365, top: 676, width: 113, height: 92 }).png().toBuffer()).resize(FZ * 220 / 180 | 0, FZ, { kernel: 'lanczos3' }).png().toBuffer();
+  const x3 = xn + nm.width + 70, FZ = 440, FW = 712;
+  const face = await sharp(await sharp(main).extract({ left: 317, top: 300, width: 388, height: 240 }).png().toBuffer()).resize(FW, FZ, { kernel: 'lanczos3' }).png().toBuffer();
+  const faceCard = await sharp({ create: { width: FW, height: FZ, channels: 4, background: '#fff3f8' } }).composite([{ input: face }]).png().toBuffer();
+  const refFace = await sharp(await sharp(REF).rotate(0).extract({ left: 332, top: 675, width: 179, height: 111 }).png().toBuffer()).resize(FW, FZ, { kernel: 'lanczos3' }).png().toBuffer();
   parts.push({ input: txt('얼굴 확대 · 따온 것'), left: x3, top: y }, { input: faceCard, left: x3, top: y + 40 });
   parts.push({ input: txt('얼굴 확대 · 기준 그림'), left: x3, top: y + 50 + FZ }, { input: refFace, left: x3, top: y + 90 + FZ });
   y += H1 + 70;

@@ -10,7 +10,7 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)); const 
 function irisSvg(lens, I) {
   const c = hex(lens), dark = mix(c, [25, 5, 18], 0.62), light = mix(c, [255, 205, 228], 0.5), pupil = mix(c, [15, 0, 10], 0.78);
   const one = ([x, y], id) => `<linearGradient id="g${id}" x1="0" y1="${y - I.r}" x2="0" y2="${y + I.r}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${rgb(dark)}"/><stop offset=".45" stop-color="${rgb(c)}"/><stop offset="1" stop-color="${rgb(light)}"/></linearGradient>`;
-  const draw = ([x, y], id) => `<circle cx="${x}" cy="${y}" r="${I.r}" fill="url(#g${id})"/><circle cx="${x}" cy="${y}" r="${I.r - 1.2}" fill="none" stroke="${rgb(pupil)}" stroke-width="2.4"/><ellipse cx="${x}" cy="${y + 1}" rx="9" ry="11" fill="${rgb(pupil)}"/><ellipse cx="${x + 10}" cy="${y - 12}" rx="9" ry="7" fill="#fff"/><circle cx="${x - 13}" cy="${y + 13}" r="4" fill="#fff" opacity=".85"/>`;
+  const draw = ([x, y], id) => `<circle cx="${x}" cy="${y}" r="${I.r}" fill="url(#g${id})"/><circle cx="${x}" cy="${y}" r="${I.r - 1.2}" fill="none" stroke="${rgb(pupil)}" stroke-width="2.4"/><ellipse cx="${x}" cy="${y + 1}" rx="9" ry="11" fill="${rgb(pupil)}"/><ellipse cx="${x + 8}" cy="${y - 4}" rx="8" ry="6.5" fill="#fff"/><circle cx="${x - 13}" cy="${y + 13}" r="4" fill="#fff" opacity=".85"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${one(I.L, 'l') + one(I.R, 'r')}</defs>${draw(I.L, 'l') + draw(I.R, 'r')}</svg>`;
 }
 const BODY_PARTS = ['body', 'legwear', 'shoes', 'skirt', 'corset', 'choker', 'hands']; // 아래 → 위
@@ -24,7 +24,7 @@ async function compose(o = {}) {
   const back = []; L.length = 0; await lay('hair-twin_back', c.hair); back.push(...L.splice(0));
   await lay('head', c.skin); add(path.join(D2, 'eyes_white.png'));
   add(await sharp(Buffer.from(irisSvg(c.lens, I))).composite([{ input: path.join(D2, 'eyes_clip.png'), blend: 'dest-in' }]).png().toBuffer());
-  add(path.join(D2, 'eyes_fixed.png')); await lay('lips', c.lips);
+  add(path.join(D2, 'eyes_fixed.png')); await lay('lips', c.lips); await lay('hair-twin_side', c.hair);
   await lay('hair-twin_front', c.hair); add(path.join(D2, 'hair-twin_bow_fixed.png')); add(path.join(D2, 'eyes_lash.png')); add(path.join(D2, 'acc-hoop_fixed.png'));
   const front = L.splice(0);
   const parts0 = o.nude ? ['body', 'hands'] : o.base ? ['body', 'bottom-shorts', 'top-tee', 'hands'] : BODY_PARTS; // base: 맨몸(기본 티·쇼츠)

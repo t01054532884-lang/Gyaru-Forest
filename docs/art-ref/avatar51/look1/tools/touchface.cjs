@@ -11,8 +11,8 @@ async function scaleAround(n) {
   // 입: 좌우 뒤집지 않은 기준 입(head_raw)을 그대로 가져와 가운데(511)로 옮김 — 살짝 벌어진 모양·윤기 그대로
   { const L = require('./seglib.cjs'); const { data: R } = await sharp(path.resolve(__dirname, '../trace/head_raw.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const CX = 517, CY = 601, RX = 36, RY = 26, DX = 511 - CX, N = W * H;
-    const lip = new Uint8Array(N); for (let y = CY - RY; y <= CY + RY; y++) for (let x = CX - RX; x <= CX + RX; x++) { if (((x - CX) / RX) ** 2 + ((y - CY) / RY) ** 2 > 1) continue; const i = y * W + x; const [h, sa, v] = L.hsv(R[i * 4], R[i * 4 + 1], R[i * 4 + 2]); if (((h > 315 || h < 12) && sa > 0.36) || (v > 215 && sa < 0.4 && Math.abs(y - CY) < 6 && Math.abs(x - CX) < 16)) lip[i] = 1; }
-    const lc = L.fillHoles(W, H, L.erode(W, H, L.dilate(W, H, lip, 2), 2));
+    const lip = new Uint8Array(N); for (let y = CY - RY; y <= CY + RY; y++) for (let x = CX - RX; x <= CX + RX; x++) { if (((x - CX) / RX) ** 2 + ((y - CY) / RY) ** 2 > 1) continue; const i = y * W + x; const [h, sa, v] = L.hsv(R[i * 4], R[i * 4 + 1], R[i * 4 + 2]); if (((h > 318 || h < 4) && sa > 0.47) || (v > 215 && sa < 0.4 && Math.abs(y - CY) < 6 && Math.abs(x - CX) < 16)) lip[i] = 1; }
+    const lc = L.fillHoles(W, H, L.largest(W, H, L.erode(W, H, L.dilate(W, H, lip, 2), 2)));
     const vs = []; for (let i = 0; i < N; i++) if (lc[i]) vs.push(L.hsv(R[i * 4], R[i * 4 + 1], R[i * 4 + 2])[2]); vs.sort((p, q) => p - q); const Yl = vs[Math.floor(vs.length * 0.85)];
     const M = Buffer.alloc(N * 4), F = Buffer.alloc(N * 4);
     for (let i = 0; i < N; i++) if (lc[i]) { const x = i % W + DX, y = i / W | 0, o = (y * W + x) * 4; const r = R[i * 4], g = R[i * 4 + 1], b2 = R[i * 4 + 2]; const [, sa, v] = L.hsv(r, g, b2);
@@ -20,7 +20,12 @@ async function scaleAround(n) {
       if (v > 215 && sa < 0.4) { const t = Math.min(1, (v - 215) / 30) * Math.min(1, (0.4 - sa) / 0.15); F[o] = F[o + 1] = F[o + 2] = 255; F[o + 3] = Math.round(255 * t); }
       else if (v < 120) { const t = Math.min(1, (120 - v) / 40); F[o] = Math.round(r * 0.7); F[o + 1] = Math.round(g * 0.5); F[o + 2] = Math.round(b2 * 0.6); F[o + 3] = Math.round(255 * t); } }
     // 가장자리 부드럽게
-    const Mb = await sharp(M, { raw: { width: W, height: H, channels: 4 } }).blur(0.6).png().toBuffer();
+    { const bl = (src) => { const o = new Float32Array(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += src[i + dy * W + dx]; o[i] = s / 9; } return o; };
+      const m0 = new Float32Array(N); for (let i = 0; i < N; i++) m0[i] = lc[i] ? 1 : 0; const sa = bl(bl(m0));
+      for (let i = W; i < N - W; i++) { if (sa[i] <= 0.02) continue; const x = i % W + DX, y = i / W | 0, o = (y * W + x) * 4; const a = Math.max(0, Math.min(1, (sa[i] - 0.15) / 0.6));
+        if (!lc[i]) { let g = 0, c = 0; for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (lc[j]) { const q = (((j / W) | 0) * W + j % W + DX) * 4; g += M[q]; c++; } if (!c) { for (const j of [i - 2, i + 2, i - 2 * W, i + 2 * W]) if (lc[j]) { const q = (((j / W) | 0) * W + j % W + DX) * 4; g += M[q]; c++; } } if (!c) continue; M[o] = M[o + 1] = M[o + 2] = Math.round(g / c); }
+        M[o + 3] = Math.round(255 * a); } }
+    const Mb = await sharp(M, { raw: { width: W, height: H, channels: 4 } }).resize(W * 2, H * 2, { kernel: 'cubic' }).resize(W, H, { kernel: 'lanczos3' }).png().toBuffer();
     await sharp(Mb).toFile(path.join(D, 'lips_mask.png')); await sharp(F, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(D, 'lips_fixed.png')); console.log('lips from raw', Yl); }
   // 얼굴: 눈 둘레 네모 자국 지우기 + 턱선 아래(목) 잘라 내기 — 목은 몸 그림에 있음
   { const fm = path.join(D, 'head_mask.png'), ff = path.join(D, 'head_fixed.png'); const m = await sharp(fm).ensureAlpha().raw().toBuffer(), f = await sharp(ff).ensureAlpha().raw().toBuffer();
@@ -29,13 +34,13 @@ async function scaleAround(n) {
     for (let i = 0; i < W * H; i++) { const x = i % W, y = i / W | 0; const below = y > jaw(x) + 1;
       if (below && x > 250 && x < 774) { m[i * 4 + 3] = 0; f[i * 4 + 3] = 0; continue; }
       if (m[i * 4 + 3] && y > 600 && x > 340 && x < 684) m[i * 4 + 3] = 255; // 예전 목 흐림 되돌림
-      const ex = x <= 511 ? x : 1022 - x; if (m[i * 4 + 3] && ex > 326 && ex < 482 && y > 452 && y < 562) { const g = Math.max(m[i * 4], 244); m[i * 4] = m[i * 4 + 1] = m[i * 4 + 2] = g; } }
+      const ex = x <= 511 ? x : 1022 - x; if (m[i * 4 + 3]) { const dEdge = Math.min(ex - 326, 482 - ex, y - 452, 562 - y); if (dEdge > -16) { const w = Math.max(0, Math.min(1, (dEdge + 16) / 24)); const g = Math.round(m[i * 4] + (Math.max(m[i * 4], 244) - m[i * 4]) * w); m[i * 4] = m[i * 4 + 1] = m[i * 4 + 2] = g; } } }
     // 눈 둘레 이음 부드럽게
     await sharp(m, { raw: { width: W, height: H, channels: 4 } }).png().toFile(fm + '.tmp.png'); fs.renameSync(fm + '.tmp.png', fm);
     await sharp(f, { raw: { width: W, height: H, channels: 4 } }).png().toFile(ff + '.tmp.png'); fs.renameSync(ff + '.tmp.png', ff); }
   // 볼 블러셔
-  const blush = ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="46" ry="25" fill="url(#b${x})"/>`;
-  const grad = ([x, y]) => `<radialGradient id="b${x}" cx="${x}" cy="${y}" r="46" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${y * (1 - 25 / 46)}) scale(1 ${25 / 46})"><stop offset="0" stop-color="#ff5a82" stop-opacity=".72"/><stop offset=".6" stop-color="#ff5a82" stop-opacity=".36"/><stop offset="1" stop-color="#ff5a82" stop-opacity="0"/></radialGradient>`;
+  const blush = ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="62" ry="33" fill="url(#b${x})"/>`;
+  const grad = ([x, y]) => `<radialGradient id="b${x}" cx="${x}" cy="${y}" r="62" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${y * (1 - 33 / 62)}) scale(1 ${33 / 62})"><stop offset="0" stop-color="#ff5a82" stop-opacity=".40"/><stop offset=".6" stop-color="#ff5a82" stop-opacity=".2"/><stop offset="1" stop-color="#ff5a82" stop-opacity="0"/></radialGradient>`;
   const P = [[408, 568], [614, 568]];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${P.map(grad).join('')}</defs>${P.map(blush).join('')}<ellipse cx="513" cy="560" rx="5" ry="3.2" fill="#c0606a" opacity=".38"/><path d="M507,561 Q511,564.5 516,561.5" stroke="#9a3f50" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"/><circle cx="509" cy="553" r="2.2" fill="#fff" opacity=".85"/></svg>`;
   const hf = path.join(D, 'head_fixed.png'); const hb = await sharp(hf).png().toBuffer();

@@ -70,3 +70,11 @@
 - 맨몸: 옷 밑 몸통은 손으로 잡은 맨몸 윤곽(TORSO), 옷 자국 자리는 원통 그늘로 새로 칠함, 몸 외곽선. `basewear.cjs` → `top-tee_*`, `bottom-shorts_*` (기본 티·쇼츠)
 - 새 기본 몸 윤곽: `outline.cjs` → `doll2/body_outline.png`, `doll2/body_coords.json` (줄마다 살 구간, 최종 좌표)
 - 맨발은 아직 없음(발목 1336 까지, 그 아래는 통굽 속)
+
+## 3차 (기획 51 6절 그림체 기준, 12/23)
+- **비율 고정값 1 : 3.30** — 머리카락 맨 위(리본 제외) y 90 · 턱 511 · 맨발 바닥 1480 → 머리 421 : 전체 1390. 머리 묶음은 옛 머리 좌표를 k 0.805, 기준점 (511, −91.8)로 얹음(눈 가운데 511, 397.5). 값은 `doll2/ratio.json`. 통굽(신발 밑 1530)을 신고 재면 1 : 3.42.
+- **새 기본 몸** `tools/newbody.cjs` — 옷 자국에서 따지 않고 새로 그림(어깨·허리·골반, 맨발, 외곽선 3px 같은 굵기, 셀 그늘). 티·쇼츠 `basewear.cjs` 다시 맞춤. 따 온 옷은 `trace/wear`(옛 몸) → `warpwear.cjs`(세로 대응 표·다리 20px 안쪽) → `cleanwear.cjs`(옛 팔 선·구멍·신발 사이 보라·부스러기 정리) → `doll2`.
+- **눈** `tools/eyes3.cjs` — 기준 왼눈을 눈꺼풀·아이라인·속눈썹까지 통째로(살색으로 덮지 않음), 홍채는 눈구멍 모양으로 잘림, 홍채 가운데 (416,512) r 34.
+- **입·볼** `touchface.cjs` — 입술색만 골라 기준 크기(약 57px)·또렷한 경계, 볼터치 연하고 넓게.
+- **머리** `tools/hair3.cjs` — 트윈테일 꼬리를 같은 기준 그림 맨 왼쪽 금발 포니테일의 굵은 컬(4덩어리, 크기 제각각)에서 따 와 회색 mask 로. 옛 S자 꼬리는 지움. 옆머리는 `hair-twin_side` 층으로 분리(얼굴 위·앞머리 밑). 머리 위 삐친 조각 정리.
+- 다시 만들기: `node exphead.cjs; node touchface.cjs; node eyes3.cjs; node hair3.cjs; node expbody.cjs; node newbody.cjs; node basewear.cjs; node warpwear.cjs; node cleanwear.cjs; node cleanwear.cjs; node outline.cjs; node sheet2.cjs`
