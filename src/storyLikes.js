@@ -19,11 +19,12 @@ async function call(fn, body) {
 }
 
 // 서버 대신 쓸 함수 (개발 mock·가짜 응답 시험) — setLikeServer({ like(id,on), likers(id) })
-let server = {
+const realServer = {
   like: (id, on) => call('story_like', { id, on }),
   likers: (id) => call('story_likers', { id }),
 };
-export const setLikeServer = (s) => (server = { ...server, ...s });
+let server = realServer;
+export const setLikeServer = (s) => (server = { ...realServer, ...s }); // 빈 값이면 진짜 서버로 되돌아감
 // 개발 mock(혼자 하기): 이 기기 안에서만 켜고 끔 (서버 없음)
 export function mockLikeServer() {
   return {

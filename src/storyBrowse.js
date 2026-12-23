@@ -47,7 +47,8 @@ const CSS = `
 #story-browse .sb-cnt{position:absolute;top:12px;left:12px;background:rgba(12,4,12,.75);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
 #story-browse .sb-new{position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(-3deg);background:#111;color:#ff2e93;border:1.5px solid #ff2e93;font-size:11px;font-weight:900;letter-spacing:1px;padding:1px 9px;border-radius:3px}
 #story-browse .sb-lk{position:absolute;right:8px;top:38px;z-index:3} /* 💗 기분 스티커 아래 — 글 칸은 그대로 넓게 */
-#story-browse .sb-card.mine-lk .sb-lk{right:auto;left:8px}
+#story-browse .sb-card.mine-lk .sb-lk{right:auto;left:4px;top:4px;min-height:44px;background:none;padding:0 4px} /* 얼굴을 안 가리게 왼쪽 위 */
+#story-browse .sb-card.mine-lk .sb-lk span{padding:3px 9px;border-radius:999px;background:rgba(12,4,12,.78)}
 #story-browse .sb-card:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
 #story-browse .sb-add{background:transparent;box-shadow:none;border:2px dashed #ff7fbf}
 #story-browse .sb-add .sb-ph{background:rgba(255,46,147,.08);display:grid;place-items:center;align-content:center;gap:8px;color:#ffb3d6;font-weight:800;font-size:13px}
@@ -76,7 +77,7 @@ export async function openStoryBrowse(game) {
   const api = game.phone?.api;
   const mock = api?.kind === 'mock';
   likeCss();
-  if (mock || api?.demo) setLikeServer(mockLikeServer()); // 가짜 스토리엔 가짜 좋아요 (서버로 안 감)
+  setLikeServer(mock || api?.demo ? mockLikeServer() : null); // 가짜 스토리엔 가짜 좋아요 · 진짜면 꼭 진짜 서버로 (체험 뒤 로그인해도)
   const el = document.createElement('div');
   el.id = 'story-browse';
   el.innerHTML = '<div class="sb-box"><div class="sb-head"><b>스토리</b><small>24시간 동안만 보여요</small><button class="x" data-a="close" aria-label="닫기">✕</button></div><div class="sb-body"><div class="sb-deck"><div class="sb-empty">불러오는 중…</div></div></div></div>';
