@@ -20,7 +20,7 @@ const crop = async (buf, [x, y, w, h], H) => sharp(await sharp(buf).extract({ le
   const PH = 840, PW = Math.round(PH * 1024 / 1536);
   const parts = [];
   let y = 20; parts.push({ input: txt('갸루 빌리지 51 · 번헤어 기본 캐릭터 정면 1단계 — 확정 원본 gpt/01-a.webp 를 그대로 레이어로 나눔 (크레딧 0)', 34, '#c0186a', 2400), left: 30, top: y }); y += 60;
-  const row1 = [['원본 01-a', orig], ['레이어 다시 쌓은 것', ours], ['반투명 겹침 (원본 + 우리 50%)', ov], ['차이 지도 (회색 같음 · 주황 색 24↑ · 빨강/파랑 윤곽)', diff], ['맨몸 (가려진 살 채움)', nude], ['색 바꿔 보기 (회색 mask)', vari]];
+  const row1 = [['원본 01-a', orig], ['레이어 다시 쌓은 것', ours], ['반투명 겹침 (원본 + 우리 50%)', ov], ['차이 지도 (회색 같음 · 주황 색 24↑ · 빨강/파랑 윤곽)', diff], ['옷 뺀 몸 (가려진 살은 비워 둠)', nude], ['색 바꿔 보기 (회색 mask)', vari]];
   let x = 30; for (const [t, b] of row1) { parts.push({ input: txt(t, 20, '#3a1830', PW + 40), left: x, top: y }); parts.push({ input: await fit(b, PH), left: x, top: y + 34 }); x += PW + 14; }
   y += PH + 50;
   // 확대: 원본 | 우리

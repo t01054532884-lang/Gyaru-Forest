@@ -37,8 +37,8 @@
   },
   {
    "name": "body",
-   "mask": 178518,
-   "fixed": 31275,
+   "mask": 69031,
+   "fixed": 17296,
    "base": "#f99d7c"
   },
   {
@@ -80,19 +80,19 @@
   {
    "name": "tee",
    "mask": 45142,
-   "fixed": 7147,
+   "fixed": 5732,
    "base": "#fde8eb"
   },
   {
    "name": "skirt",
    "mask": 40534,
-   "fixed": 7028,
+   "fixed": 3339,
    "base": "#fde8eb"
   },
   {
    "name": "legwarmer",
    "mask": 66198,
-   "fixed": 16104,
+   "fixed": 15298,
    "base": "#fd89ad"
   },
   {

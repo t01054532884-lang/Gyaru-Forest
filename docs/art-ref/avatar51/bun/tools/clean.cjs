@@ -7,7 +7,14 @@ const ROOT = path.resolve(__dirname, '..'), W = 1024, H = 1536, N = W * H;
 const C = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')), CL = C.clean || {};
 (async () => {
   const p = await sharp(path.join(ROOT, 'work/frame.png')).ensureAlpha().raw().toBuffer();
-  if (CL.skip) { await L.save(path.join(ROOT, 'work/clean.png'), p, W, H); console.log('clean: 투명 원본이라 건너뜀'); return; }
+  // 투명 원본: 배경 지우기는 건너뛰고, 몸에서 떨어진 흐린 점(작은 덩어리)만 지움
+  if (CL.skip) { const lab = new Int32Array(N); let n = 0; const info = [];
+    for (let s = 0; s < N; s++) { if (!p[s * 4 + 3] || lab[s]) continue; n++; const st = [s], mem = []; lab[s] = n; let mx = 0;
+      while (st.length) { const j = st.pop(); mem.push(j); mx = Math.max(mx, p[j * 4 + 3]); const x = j % W; for (const k of [j - 1, j + 1, j - W, j + W, j - W - 1, j - W + 1, j + W - 1, j + W + 1]) if (k >= 0 && k < N && p[k * 4 + 3] && !lab[k] && Math.abs((k % W) - x) <= 1) { lab[k] = n; st.push(k); } }
+      info.push({ mem, mx }); }
+    info.sort((x, y) => y.mem.length - x.mem.length); let gone = 0, groups = 0;
+    for (const g of info.slice(1)) if (g.mem.length < (CL.speckMax ?? 400) || g.mx < 128) { for (const j of g.mem) p[j * 4 + 3] = 0; gone += g.mem.length; groups++; }
+    await L.save(path.join(ROOT, 'work/clean.png'), p, W, H); console.log('clean: 투명 원본 — 흐린 점 지움', { groups, px: gone, kept: info.length - groups }); return; }
   const lumA = (j) => L.lum(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]), satA = (j) => Math.max(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) - Math.min(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]);
   const bgLike = (j) => lumA(j) > (CL.bgLum ?? 178) && satA(j) < (CL.bgSat ?? 72);
   const inS = (j) => p[j * 4 + 3] > 0;
