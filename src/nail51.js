@@ -9,10 +9,12 @@ const BASE = '/doll51/nail/';
 // 손톱 순서 (tips · nailAt51 번호): 그림 왼손 새끼 → 엄지, 오른손 엄지 → 새끼
 export const NAIL51_ORDER = ['L-pinky', 'L-ring', 'L-middle', 'L-index', 'L-thumb', 'R-thumb', 'R-index', 'R-middle', 'R-ring', 'R-pinky'];
 let META = null, IMG = null, P = null;
-const img = (f) => new Promise((ok, no) => { const a = new Image(); a.decoding = 'async'; a.onload = () => ok(a); a.onerror = () => no(new Error('nail51 ' + f)); a.src = BASE + f; });
+// nail51.json 은 no-cache 로, 그림은 json 의 판 번호(v)를 ?v= 로 붙여 부름 (배포 직후 옛 그림 섞임 막기)
+const img = (f, v) => new Promise((ok, no) => { const a = new Image(); a.decoding = 'async'; a.onload = () => ok(a); a.onerror = () => no(new Error('nail51 ' + f)); a.src = BASE + f + (v?.[f] ? '?v=' + v[f] : ''); });
 export function nail51Ready() {
   return (P ||= (async () => {
-    const [m, skin, fixed, bare] = await Promise.all([fetch(BASE + 'nail51.json').then((r) => { if (!r.ok) throw new Error('nail51.json ' + r.status); return r.json(); }), img('hands_skin.webp'), img('hands_fixed.webp'), img('nails_bare.webp')]);
+    const m = await fetch(BASE + 'nail51.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('nail51.json ' + r.status); return r.json(); });
+    const [skin, fixed, bare] = await Promise.all([img('hands_skin.webp', m.v), img('hands_fixed.webp', m.v), img('nails_bare.webp', m.v)]);
     const by = Object.fromEntries(m.nails.map((n) => [n.name, n]));
     META = { ...m, list: NAIL51_ORDER.map((k) => by[k]) };
     IMG = { skin, fixed, bare };
@@ -53,24 +55,23 @@ export function release51() {
 
 // 길이 (뿌리부터, 그림 px): 짧게 = 손끝 윤곽을 살짝 넘게 · 길게 = 맨손톱의 2.1배 (손끝 밖으로) · 보통 = 그 사이
 const tipLen = (n, k) => { const s = n.tip + 2, l = n.len * 2.1; return k === 'short' ? s : k === 'long' ? l : (s + l) / 2; };
-const SLIM = 0.9; // 손톱 폭 = 맨손톱의 90% → 손끝에서 보이는 피부 너비의 약 83% (제작자 12/24: 75~85%)
+const SLIM = 0.95; // 손톱 폭 = 맨손톱의 90% → 손끝에서 보이는 피부 너비의 약 83% (제작자 12/24: 75~85%)
 // ── 손톱 하나 다듬기 (제작자 12/24 "스티커처럼 보여"): 무늬를 곡면으로 휘고 · 옆면 그늘 · 세로 젤 광택 · 둥근 뿌리 · 손과 어울리는 테두리 ──
-const TQ = 3, PADT = 5, SURF = new WeakMap(), TIPS = new WeakMap(), INK = '#3a0c20';
+const TQ = 3, PADT = 5, SURF = new WeakMap(), TIPS = new WeakMap(), INK = '#5a1530';
 const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 const skinShade = (skin, a) => { const k = hex(skin); return `rgba(${Math.round(k[0] * 0.66)},${Math.round(k[1] * 0.42)},${Math.round(k[2] * 0.42)},${a})`; };
 // 뿌리 곡선 (가운데 = 0,0 · 위가 손끝). open = 큐티클 주름만 (아래 곡선 · dy 만큼 아래)
 function rootPath(c, w, L, dy = 0, open = false) {
-  const h = w / 2, r = h * 0.93, d = w * 0.5;
-  if (open) c.moveTo(-r * 0.97, dy - d * 0.72); else { c.moveTo(-h - 2, -L * 0.52); c.quadraticCurveTo(-h, -L * 0.36, -r, dy - d); }
-  if (open) c.bezierCurveTo(-r * 0.86, dy - d * 0.2, -r * 0.5, dy, 0, dy); else c.bezierCurveTo(-r, dy - d * 0.34, -r * 0.56, dy, 0, dy);
-  if (open) c.bezierCurveTo(r * 0.5, dy, r * 0.86, dy - d * 0.2, r * 0.97, dy - d * 0.72); else { c.bezierCurveTo(r * 0.56, dy, r, dy - d * 0.34, r, dy - d); c.quadraticCurveTo(h, -L * 0.36, h + 2, -L * 0.52); }
+  const h = w / 2 + (open ? 0 : 1), T = Math.min(L * 0.8, w * 1.25); // 옆면에서 뿌리까지 한 번에 이어지는 곡선 (짧은 손톱도 잘록해지지 않게)
+  if (open) { c.moveTo(-h * 0.86, dy - w * 0.4); c.bezierCurveTo(-h * 0.72, dy - w * 0.1, -h * 0.42, dy, 0, dy); c.bezierCurveTo(h * 0.42, dy, h * 0.72, dy - w * 0.1, h * 0.86, dy - w * 0.4); return; }
+  c.moveTo(-h - 1, -T); c.bezierCurveTo(-h, -T * 0.42, -h * 0.84, 0, 0, 0); c.bezierCurveTo(h * 0.84, 0, h, -T * 0.42, h + 1, -T);
 }
 function surface(pc, shape) {
   if (SURF.has(pc)) return SURF.get(pc);
   const { one: pic } = pc, W = pic.width, H = pic.height;
   let a = pic;
   if (shape === 'almond') { // 끝이 너무 뾰족하지 않게: 끝 35% 를 위로 당겨 둥글게
-    a = mkc(W, H); const g = a.getContext('2d'), n = 60, q = (v) => (v < 0.35 ? 0.35 * Math.pow(v / 0.35, 0.88) : v);
+    a = mkc(W, H); const g = a.getContext('2d'), n = 60, q = (v) => (v < 0.35 ? 0.35 * Math.pow(v / 0.35, 0.97) : v);
     // 위(손끝) 여백은 남기고
     for (let i = 0; i < n; i++) { const y0 = i / n, y1 = (i + 1) / n, s0 = q(y0) * H, s1 = q(y1) * H; g.drawImage(pic, 0, s0, W, Math.max(0.5, s1 - s0), 0, y0 * H, W, H / n + 0.6); }
   }
@@ -79,10 +80,10 @@ function surface(pc, shape) {
   const lay = (stops, vert) => { const t = mkc(W, H), z = t.getContext('2d'); let l = z.createLinearGradient(0, 0, W, 0); for (const [p, v] of stops) l.addColorStop(p, v); z.fillStyle = l; z.fillRect(0, 0, W, H); if (vert) { z.globalCompositeOperation = 'destination-in'; l = z.createLinearGradient(0, 0, 0, H); for (const [p, v] of vert) l.addColorStop(p, `rgba(0,0,0,${v})`); z.fillStyle = l; z.fillRect(0, 0, W, H); } g.drawImage(t, 0, 0); };
   g.globalCompositeOperation = 'source-atop';
   const D = (v) => `rgba(58,10,36,${v})`, L = (v) => `rgba(255,255,255,${v})`;
-  lay([[0, D(0.5)], [0.12, D(0.3)], [0.32, D(0)], [0.66, D(0)], [0.88, D(0.26)], [1, D(0.48)]]); // 양옆 = 손가락을 감싸는 그늘
+  lay([[0, D(0.34)], [0.14, D(0.16)], [0.34, D(0)], [0.52, D(0)], [0.8, D(0.2)], [1, D(0.42)]]); // 양옆 = 손가락을 감싸는 그늘
   lay([[0, D(0.3)], [1, D(0.3)]], [[0, 0], [0.84, 0], [1, 1]]); // 큐티클 쪽 그늘
-  lay([[0.2, L(0)], [0.31, L(0.5)], [0.37, L(0.5)], [0.5, L(0)]], [[0, 0], [0.1, 0.25], [0.3, 1], [0.58, 0.75], [0.84, 0]]); // 세로 젤 광택
-  lay([[0.74, L(0)], [0.83, L(0.26)], [0.9, L(0)]], [[0, 0], [0.2, 0.6], [0.6, 1], [0.88, 0]]); // 반대쪽 반사광
+  lay([[0.14, L(0)], [0.32, L(0.2)], [0.52, L(0)]], [[0, 0], [0.25, 0.8], [0.55, 1], [0.95, 0]]); // 은은한 바탕 광택 (또렷한 빛 줄기는 tipOf)
+  lay([[0.7, L(0)], [0.84, L(0.16)], [0.94, L(0)]], [[0, 0], [0.3, 0.6], [0.65, 1], [0.95, 0]]); // 반대쪽 반사광
   SURF.set(pc, c);
   return c;
 }
@@ -92,13 +93,19 @@ function tipOf(pc, shape, nw, L, i) {
   g.setTransform(TQ, 0, 0, TQ, n.width / 2, (L + PADT) * TQ);
   g.imageSmoothingQuality = 'high';
   g.beginPath(); rootPath(g, nw, L); g.lineTo(nw / 2 + 5, -L - PADT); g.lineTo(-nw / 2 - 5, -L - PADT); g.closePath(); g.clip();
-  g.drawImage(s, (-W / 2 - o) * fx, (-H - o) * fy, s.width * fx, s.height * fy);
+  // 끝으로 갈수록 살짝 좁게 (스퀘어), 뿌리는 rootPath 가 둥글게
+  for (let q = 0, N = 48; q < N; q++) { const v = (q + 0.5) / N, wf = shape === 'square' ? 1 - 0.13 * Math.pow(1 - Math.min(1, v / 0.6), 1.5) : 1, sh = s.height / N, dh = (s.height * fy) / N; g.drawImage(s, 0, q * sh, s.width, sh, (-W / 2 - o) * fx * wf, (-H - o) * fy + q * dh, s.width * fx * wf, dh + 0.35); }
+  // 젤 광택: 위는 또렷하고 아래로 가늘게 빠지는 빛 줄기 (네모 광택 대신)
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff';
+  const y0 = -L * ({ square: 0.93, round: 0.87, almond: 0.8, stiletto: 0.72 }[shape] || 0.86), y1 = -L * 0.3, gx = -nw * ({ stiletto: 0.13, almond: 0.16 }[shape] || 0.22);
+  for (const [k, a] of [[1.5, 0.1], [1.25, 0.13], [1, 0.2], [0.75, 0.24], [0.5, 0.26]]) { const hw = nw * 0.075 * k, yy = y0 - (k - 1) * nw * 0.05; g.globalAlpha = a; g.beginPath(); g.moveTo(gx - hw, yy + hw); g.quadraticCurveTo(gx - hw, yy, gx, yy); g.quadraticCurveTo(gx + hw, yy, gx + hw, yy + hw); g.quadraticCurveTo(gx + hw * 0.9, (y0 + y1) / 2, gx + nw * 0.02, y1 + (k - 1) * nw * 0.2); g.quadraticCurveTo(gx - hw * 0.7, (y0 + y1) / 2, gx - hw, yy + hw); g.fill(); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   const q = g.getImageData(0, 0, n.width, n.height), qd = q.data; // 모양 마스크 가장자리에 남은 아주 옅은 점 지움 (테두리로 번져 얼룩이 됐음)
   for (let p = 3; p < qd.length; p += 4) qd[p] = qd[p] < 90 ? 0 : Math.min(255, Math.round((qd[p] - 90) * 1.7));
   g.putImageData(q, 0, 0);
   const t = mkc(n.width, n.height), tg = t.getContext('2d');
   tg.drawImage(n, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = INK; tg.fillRect(0, 0, t.width, t.height);
-  const out = mkc(n.width, n.height), og = out.getContext('2d'), r = 1.25 * TQ;
+  const out = mkc(n.width, n.height), og = out.getContext('2d'), r = 1.05 * TQ;
   for (let a = 0; a < 16; a++) og.drawImage(t, Math.cos((a * Math.PI) / 8) * r, Math.sin((a * Math.PI) / 8) * r);
   og.drawImage(n, 0, 0);
   return (by[i] = out);
@@ -118,7 +125,7 @@ function viewBox(zoom) {
     x1 = Math.max(x1, n.root[0], e[0]);
     y1 = Math.max(y1, n.root[1] + 70); // 엄지 손톱 아래까지
   }
-  return [Math.max(0, x0 - 24), 0, Math.min(w, x1 + 24), Math.min(h, y1)];
+  return [Math.max(0, x0 - 24), -8, Math.min(w, x1 + 24), Math.min(h, y1)];
 }
 export const nail51Aspect = (zoom) => { const [x0, y0, x1, y1] = viewBox(zoom); return (x1 - x0) / (y1 - y0); };
 
@@ -154,7 +161,7 @@ export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel 
     ctx.shadowColor = skinShade(skin, 0.7); ctx.shadowBlur = 6 * k; ctx.shadowOffsetX = -m.u[0] * 2.2 * k; ctx.shadowOffsetY = -m.u[1] * 2.2 * k;
     ctx.drawImage(tip, -tip.width / 2 / TQ, -L - PADT, tip.width / TQ, tip.height / TQ);
     ctx.restore();
-    ctx.beginPath(); rootPath(ctx, nw + 6.4, L, 3.4, true); ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.strokeStyle = skinShade(skin, 0.6); ctx.stroke();
+    ctx.lineCap = 'round'; for (const [dy, lw, a] of [[2.4, 9, 0.07], [2.2, 6, 0.1], [2, 3.4, 0.14], [2.6, 1.4, 0.16]]) { ctx.beginPath(); rootPath(ctx, nw + dy * 2, L, dy, true); ctx.lineWidth = lw; ctx.strokeStyle = skinShade(skin, a); ctx.stroke(); } // 큐티클: 선이 아니라 번지는 그늘
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(tip, -tip.width / 2 / TQ, -L - PADT, tip.width / TQ, tip.height / TQ);
     ctx.restore();
