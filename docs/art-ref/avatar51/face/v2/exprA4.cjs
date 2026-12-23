@@ -2,7 +2,7 @@
 // 자리: 당황 칸의 두 홍채 가운데 → 기본 눈(509.5 ± 61.5, y360). 네 칸은 같은 배치라 같은 변환. 눈은 홍채 넓이가 기본 눈과 같게 눈 가운데 기준으로 한 번 더 줄임
 //      눈썹 · 입은 무표정 칸(심쿵 눈썹 · 심쿵 입)의 가운데를 기본 brows · mouth 가운데에 맞춘 만큼 위아래로 옮김
 // 알파: 칸의 피부색과의 색 거리(눈썹 · 눈 [30,70], 입 [14,40]) → 피부를 뺀 색으로 되돌림. 머리 윤곽선(가장 큰 어두운 덩어리) · 코 점 · 작은 조각은 뺌
-// 출력: doll2/expr_<name>_orig.png(눈 · 눈썹 · 입 전부), doll2/expr_<name>_eyes_orig.png(눈만 — eyefmt 로 홍채 나눔)
+// 출력: doll2/expr_<name>_orig.png(눈썹 · 입), doll2/expr_<name>_eyes_orig.png(A4 눈 — expreyes.cjs 가 심쿵 하트만 쓰고 기본 눈으로 덮어씀)
 const path = require('path'), fs = require('fs'); const sharp = require('sharp'); const D2 = path.join(__dirname, '../doll2'), W = 1024, H = 1536, N = W * H;
 const C = JSON.parse(fs.readFileSync(path.join(__dirname, '../config.json'), 'utf8'));
 const V = C.exprA4 || (C.exprA4 = { src: 'gpt/hf/A4-expr4.webp', cellD: [799, 684], cells: { wink: [0, 0], laugh: [1, 0], panic: [0, 1], heart: [1, 1] }, irisA4: [[508, 1078], [741, 1077]], eyeC: [[448, 360], [571, 360]],
@@ -45,7 +45,7 @@ const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
       for (let Y = Math.floor(dy0 + dy) - 8; Y <= Math.ceil(dy1 + dy) + 8; Y++) for (let X = Math.floor(dx0) - 8; X <= Math.ceil(dx1) + 8; X++) { let x = X, y = Y - dy; if (zn === 'eye') { const c = V.eyeC[X < dc[0] ? 0 : 1]; x = c[0] + (X - c[0]) / es; y = c[1] + (Y - c[1]) / es; }
         const sx = (x - dc[0]) / k + ac[0] - P.z[0], sy = (y - dc[1]) / k + ac[1] - P.z[1]; const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0; let a = 0, r = 0, g = 0, b = 0;
         for (const [ox, oy, w] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) { const xx = x0 + ox, yy = y0 + oy; if (xx < 0 || yy < 0 || xx >= P.zw || yy >= P.zh) continue; const i = yy * P.zw + xx, al = P.a[i] * w; a += al; r += P.rgb[i * 3] * al; g += P.rgb[i * 3 + 1] * al; b += P.rgb[i * 3 + 2] * al; }
-        if (a < 0.02) continue; const j = (Y * W + X) * 4; for (const B of zn === 'eye' ? [all, eyes] : [all]) { const ba = B[j + 3] / 255, oa = a + ba * (1 - a); B[j] = Math.round((r + B[j] * ba * (1 - a)) / oa); B[j + 1] = Math.round((g + B[j + 1] * ba * (1 - a)) / oa); B[j + 2] = Math.round((b + B[j + 2] * ba * (1 - a)) / oa); B[j + 3] = Math.round(oa * 255); } } }
+        if (a < 0.02) continue; const j = (Y * W + X) * 4; for (const B of zn === 'eye' ? [eyes] : [all]) { const ba = B[j + 3] / 255, oa = a + ba * (1 - a); B[j] = Math.round((r + B[j] * ba * (1 - a)) / oa); B[j + 1] = Math.round((g + B[j + 1] * ba * (1 - a)) / oa); B[j + 2] = Math.round((b + B[j + 2] * ba * (1 - a)) / oa); B[j + 3] = Math.round(oa * 255); } } }
     // 눈 칸의 외딴 조각(속눈썹 끝이 윤곽선에 붙어 있던 자리 · 귀 선 조각) 지움: 알파 > 0.3 덩어리 중 postMin px 미만, 그 둘레 1px 반투명도 같이
     for (const B of [all, eyes]) { const m = new Uint8Array(N), lb = new Int32Array(N).fill(-1); for (let y = 300; y < 410; y++) for (let x = 340; x < 690; x++) if (eyes[(y * W + x) * 4 + 3] > 76) m[y * W + x] = 1; const kill = new Uint8Array(N);
       for (let j = 0; j < N; j++) { if (!m[j] || lb[j] >= 0) continue; const st = [j], px = []; lb[j] = 1; while (st.length) { const q = st.pop(); px.push(q); for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) { const r = q + dy * W + dx; if (m[r] && lb[r] < 0) { lb[r] = 1; st.push(r); } } } if (px.length < V.postMin) for (const q of px) for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) kill[q + dy * W + dx] = 1; }

@@ -1,0 +1,6 @@
+// 얼굴 바탕 작은 틈 메우기: 귀 · 얼굴선 만나는 곳(y 290~430)에서 알파 < 250 인데 둘레 8점(1 · 2px 십자) 중 6점 이상이 불투명한 점 → 불투명, 색은 불투명한 이웃 평균. earfit 다음에 돌림
+const path = require('path'); const sharp = require('sharp'); const D2 = path.join(__dirname, '../doll2'), W = 1024, H = 1536;
+(async () => { for (const sh of ['default', 'slim', 'square', 'heart', 'baby']) { const f = path.join(D2, `face_base_${sh}_orig.png`); const b = await sharp(f).ensureAlpha().raw().toBuffer(); let n = 0;
+  for (let it = 0; it < 3; it++) { const fix = []; for (let y = 290; y < 430; y++) for (let x = 250; x < 774; x++) { const j = (y * W + x) * 4; if (b[j + 3] >= 250) continue; let k = 0; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]]) if (b[((y + dy) * W + x + dx) * 4 + 3] >= 250) k++; if (k < 6) continue; const c = [0, 0, 0]; let m = 0; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) { const q = ((y + dy) * W + x + dx) * 4; if (b[q + 3] < 250) continue; for (let i = 0; i < 3; i++) c[i] += b[q + i]; m++; } fix.push([j, c.map((v) => Math.round(v / m))]); }
+    for (const [j, c] of fix) { b[j] = c[0]; b[j + 1] = c[1]; b[j + 2] = c[2]; b[j + 3] = 255; } n += fix.length; if (!fix.length) break; }
+  await sharp(b, { raw: { width: W, height: H, channels: 4 } }).png().toFile(f); console.log(sh, 'filled', n); } })();

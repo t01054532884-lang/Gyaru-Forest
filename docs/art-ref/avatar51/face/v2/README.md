@@ -12,6 +12,9 @@
 | `earfit.cjs` | 얼굴형 4종(slim · square · heart · baby)의 귀를 기본 얼굴의 온전한 왼귀로 바꿈(오른귀는 좌우 대칭). 귀가 붙는 자리 기울기를 그 얼굴 윤곽선에 맞춰 돌리고(slim 15° · heart 14° · square −4° · baby 0°), 붙는 자리 전부가 윤곽선 밑으로 4px 들어가게 옮겨 얼굴 뒤에 깜 → 귀와 턱 사이 틈 없음. 원본은 `face_base_<shape>_src_orig.png`. 설정 `earFit`. 검수 시트 `earsheet.cjs` → `sheets/face-v2-ears.png` |
 | `hairback_trim.cjs` · `hairback_clean.cjs` | 좁은 얼굴형(slim · heart)에서 턱 옆에 드러나던 점 정리: 기본 얼굴에선 가려지고 다른 얼굴형에선 보이는 hair_back 을 지우고(원본 `hair_back_src_orig.png`), 턱 옆 칸의 1~2px 실선과 옆 가닥 밖으로 나온 뒷머리, slim · heart 귀 끝이 가닥 옆으로 삐져나온 2~3px 를 지움. hf0 다음에 돌림 |
 | `exprA4.cjs` | 표정 4종(A4: 윙크 · 웃음 · 당황 · 심쿵) → `expr_<name>_orig.png`(눈 · 눈썹 · 입) + `expr_<name>_eyes_orig.png`(눈만). 당황 칸 두 홍채 → 기본 눈 자리(509.5 ± 61.5, y360), 홍채 넓이를 기본 눈에 맞춰 눈만 0.94배. 눈썹 · 입은 심쿵 칸 가운데를 기본 brows · mouth 가운데에 맞춤. 피부색 거리로 알파 · 피부 빼고 색 되돌림, 얼굴 윤곽선은 줄마다 따라가며 뺌. 설정 `exprA4`. 홍채 나누기: `node eyefmt.cjs expr_wink:expr_wink_eyes expr_panic:expr_panic_eyes` → `eyes51/expr_wink · expr_panic`(웃음은 감은 눈, 심쿵 하트 눈은 그대로). 시트 `exprsheet.cjs` → `sheets/face-v2-expr.png` |
+| `expreyes.cjs` | 표정 눈을 확정 기본 눈(E0)으로: 당황 = 기본 눈, 윙크 = 기본 눈 + 오른쪽 감은 눈, 웃음 = 감은 눈 둘, 심쿵 = 기본 눈에서 뜬 칸 안만 흰자로 바꾸고 A4 하트(오른눈 하트, 왼눈은 뒤집음)를 홍채 자리에. 감은 눈 = 기본 눈의 윗눈꺼풀(뜬 칸 위) 그대로라 선 색 · 날개 길이 · 끝 자리가 기본 눈과 같음. exprA4 다음에 돌림(exprA4 는 눈썹 · 입만). 렌즈는 기본 눈 홍채 층을 그대로 씀 |
+| `exprcheck.cjs` | 표정 눈 숫자 검사: 떨어진 조각 · 점, 선 색, 날개 끝 위치를 기본 눈과 비교 |
+| `holefill.cjs` | 얼굴 바탕 귀 · 얼굴선 만나는 곳 작은 틈(알파 구멍) 메우기, 5모양. earfit 다음 |
 | `backhair.cjs` | 뒷모습 번헤어(H0-bun-back 오른쪽) → `doll2/back_hair_orig.png`(01-a 틀, back_full 자리). 머리통 폭(y300)을 옛 뒷머리 341px 에, 가운데 아래 끝을 y435 에 맞춤(배율 0.451), 색은 hairRef. 설정 `backHair` |
 | `backbase.cjs` | 뒷모습 바탕: back_full 에서 옛 번헤어를 지운 몸 · 목 · 귀 → `doll2/back_base_orig.png`. 귀 · 목 위 선 다시 그림, 목은 머리 밑으로 y418 까지 이어 올림(바탕만 볼 때는 목 위 끝이 열려 있음 — 늘 머리 밑) |
 | `edgecheck.cjs` | 층 검사 숫자: 떨어진 조각 수 · 바깥 가장자리 중 3px 안에 선(밝기 < 70)이 있는 비율. `node edgecheck.cjs <png...>` |
@@ -30,4 +33,4 @@
 | `side.cjs` | 빠른 나란히 미리보기(작업용) |
 | `check2.cjs` | 기준 검사 → `../work/v2-check.json` (윤곽 겹침 · 선 굵기 · 떨어진 점) |
 
-설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → earfill_default → earfit → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → exprA4 → eyefmt(expr) (expr2 는 예전 05-06-12 표정, 안 씀) → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
+설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → earfill_default → earfit → holefill → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → exprA4 → expreyes (expr2 는 예전 05-06-12 표정, 안 씀) → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
