@@ -15,10 +15,12 @@
 | `expreyes.cjs` | 표정 눈을 확정 기본 눈(E0)으로: 당황 = 기본 눈, 윙크 = 기본 눈 + 오른쪽 감은 눈, 웃음 = 감은 눈 둘, 심쿵 = 기본 눈에서 뜬 칸 안만 흰자로 바꾸고 A4 하트(오른눈 하트, 왼눈은 뒤집음)를 홍채 자리에. 감은 눈 = 기본 눈의 윗눈꺼풀(뜬 칸 위) 그대로라 선 색 · 날개 길이 · 끝 자리가 기본 눈과 같음. exprA4 다음에 돌림(exprA4 는 눈썹 · 입만). 렌즈는 기본 눈 홍채 층을 그대로 씀 |
 | `exprcheck.cjs` | 표정 눈 숫자 검사: 떨어진 조각 · 점, 선 색, 날개 끝 위치를 기본 눈과 비교 |
 | `holefill.cjs` | 얼굴 바탕 귀 · 얼굴선 만나는 곳 작은 틈(알파 구멍) 메우기, 5모양. earfit 다음 |
-| `backhair.cjs` | 뒷모습 번헤어(H0-bun-back 오른쪽) → `doll2/back_hair_orig.png`(01-a 틀, back_full 자리). 머리통 폭(y300)을 옛 뒷머리 341px 에, 가운데 아래 끝을 y435 에 맞춤(배율 0.451), 색은 hairRef. 설정 `backHair` |
-| `backbase.cjs` | 뒷모습 바탕: back_full 에서 옛 번헤어를 지운 몸 · 목 · 귀 → `doll2/back_base_orig.png`. 귀 · 목 위 선 다시 그림, 목은 머리 밑으로 y418 까지 이어 올림(바탕만 볼 때는 목 위 끝이 열려 있음 — 늘 머리 밑) |
+| `backhair.cjs` | 뒷모습 번헤어(H0-bun-back 오른쪽) → `doll2/back_hair_orig.png`(01-a 틀). 머리통 폭(y300)을 옛 뒷머리 341px 에, 가운데 아래 끝을 y435 에 맞춤(배율 0.451), 색은 hairRef. 번은 돋보기 변형(`backHair.bun`: 가운데 · 배율 sx 1.12 / sy 1.045 · R1 95 / R2 175)으로 앞모습 번과 폭 · 높이 3% 안. 가닥 사이 반투명 구멍 메움 |
+| `backbase.cjs` | 뒷모습 바탕(옷 입은 몸): `gpt/02-back-fit` 에서 옛 번헤어를 지운 몸 · 목 · 귀 → `doll2/back_base_orig.png`. 목 · 어깨 · 목둘레 선은 남김(피부 3px · 흰 티 8px 안 선). 귀는 피부 점에서 새로 그림(머리 쪽으로 16px + 머리 밑 8px 이어 붙임, 4배 표본 매끈한 선 3.6px). 목은 y446 줄을 y416 까지 올림. backhair 다음에 돌림 — 합친 모습의 쐐기 틈을 뒷머리 · 바탕에 나눠 메움 |
+| `backbody.cjs` | 옷 없는 뒷몸: `gpt/04-body-back-fit`(회색 민소매 · 반바지) → `doll2/back_body_orig.png`. 발바닥을 앞 맨몸(03-body-fit) 1425 에 맞춰 y900 아래를 1.042배 |
+| `bunmeasure.cjs` | 번 폭 · 높이 재기(앞 · 뒤 같은 방법): `node bunmeasure.cjs ../doll2/hair_front_orig.png ../doll2/back_hair_orig.png` |
 | `edgecheck.cjs` | 층 검사 숫자: 떨어진 조각 수 · 바깥 가장자리 중 3px 안에 선(밝기 < 70)이 있는 비율. `node edgecheck.cjs <png...>` |
-| `backsheet.cjs` | 뒷모습 시트 → `sheets/back-H0.png` |
+| `backsheet.cjs` | 뒷모습 시트 → `sheets/back-H0.png` (옛 통 그림 · 바탕 · 바탕 + 머리 · 뒷몸 + 머리 · 귀 / 목 4배). 뒷모습 순서: backhair → backbase → backbody → backsheet |
 | `eyes6.cjs` | 눈매 6종(`gpt/hf/A3-eyes6`): 눈마다 따서 폭 · 눈동자 크기를 기본 눈에 가깝게 줄이고 눈동자 가운데를 기본 눈과 같은 자리(448 / 571, y 360)에 → `eyes6_<puppy·cat·dolly·bigglam·sleepy·foxy>`. compose2 에서 `eyes: 'eyes6_<id>'`. 설정 `eyes6` |
 | `from01a.cjs` | **기본 얼굴(12/24 2차 지시)** — ⚠ 0b98d92 이후 눈썹 조각 빼기 · 앞머리 끝 이어 붙이기가 바뀌어 다시 돌리면 208f1e3 층과 달라짐(층은 208f1e3 판을 씀): 01-a 에서 그대로 따기 → `hair_front`(앞머리 + 옆 가닥, 날개 · 속눈썹에 가린 곳은 위아래 결로 메움, 이마 쪽 피부로 잡힌 머리 · 앞머리 끝 이어 붙임, 가닥 안쪽 선 포함) · `hair_behind`(얼굴 다각형에 닿는 가닥에서 이어진 것 말고 귀 쪽 고리, 가로로 자르지 않음) · `hair_back`(01-a 얼굴 선 안 + 3px, 귀 아랫줄 위 + 가닥 가장자리 뒤, 머리색) · `hair_shade`(이마 머리 그늘, 피부색 점의 어두움을 흐려 펼침) · `eyes_default`(날개 · 위아래 속눈썹 · 쌍꺼풀 통째, 피부는 색 차이로 투명) · `eyes_over`(앞머리 · 옆 가닥 위로 나온 속눈썹 · 날개) · `brows`(07 눈썹 모양을 01-a 보이는 눈썹 조각에 좌우 따로 맞추고 01-a 눈썹 색) · `nose` · `mouth` |
 | `features.cjs` | 07 의 `eyes_07`(+눈썹) · `nose_07` · `mouth_07` (다른 눈 고르기용) · `blush`(가중 흐림) |

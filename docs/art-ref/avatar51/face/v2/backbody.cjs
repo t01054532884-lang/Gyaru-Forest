@@ -1,0 +1,7 @@
+// 옷 없는 뒷몸: gpt/04-body-back-fit(맨몸 뒷모습, 회색 민소매 · 반바지, 01-a 틀) → doll2/back_body_orig.png
+// 어깨 · 손 · 머리는 02-back-fit 과 이미 같은 자리. 발바닥만 앞 맨몸(03-body-fit) 1425 에 맞게 허벅지 아래(y0 부터)를 세로로 늘림
+const path = require('path'); const sharp = require('sharp'); const W = 1024, H = 1536; const SRC = path.join(__dirname, '../../gpt/04-body-back-fit.webp'), FRONT = path.join(__dirname, '../../gpt/03-body-fit.webp'); const y0 = 900;
+(async () => { const bot = async (f) => { const b = await sharp(f).ensureAlpha().raw().toBuffer(); let y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b[(y * W + x) * 4 + 3] > 128) { y1 = y; break; } return [b, y1]; };
+  const [b, sb] = await bot(SRC), [, fb] = await bot(FRONT); const k = (fb - y0) / (sb - y0); const out = Buffer.alloc(W * H * 4);
+  for (let y = 0; y < H; y++) { const sy = y < y0 ? y : y0 + (y - y0) / k; const iy = Math.floor(sy), f = sy - iy; if (iy >= H - 1) continue; for (let x = 0; x < W; x++) { const j = (y * W + x) * 4, p = (iy * W + x) * 4, q = p + W * 4; const a0 = b[p + 3] * (1 - f), a1 = b[q + 3] * f, a = a0 + a1; if (a < 0.5) continue; for (let c = 0; c < 3; c++) out[j + c] = Math.round((b[p + c] * a0 + b[q + c] * a1) / a); out[j + 3] = Math.round(a); } }
+  await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(__dirname, '../doll2/back_body_orig.png')); console.log(`sole ${sb} → ${fb} (front), legs ×${k.toFixed(4)} from y${y0}`); })();
