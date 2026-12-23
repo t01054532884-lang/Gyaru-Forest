@@ -8,6 +8,7 @@
 | `hf0.cjs` | **기본 얼굴(12/24 3차, 지금 쓰는 판)**: 새 그림 `gpt/hf/H0-bun-front` 를 1024 폭으로 줄여(위 맞춤) 01-a 머리색으로 맞추고 → `hair_front` · `hair_behind`(귀를 덮는 안쪽 면 + 옆 가닥 바깥 선보다 바깥에서 귀를 덮는 머리, 줄마다 찾은 가닥 선을 중앙값으로 다듬음). `E0-eyes-default` 를 폭 300 으로 (360,313) → `eyes_default`(흰자 보랏빛 덜어 냄), 머리 위 날개 · 속눈썹 → `eyes_over`. 볼터치는 얼굴형마다 그 얼굴 안쪽 피부에만 → `blush_<얼굴형>`(원본 `blush_orig` 그대로). 귀 옆 경계는 옆 가닥 바깥 선을 곡선 하나로 정해 4배로 나누고(hair_behind 는 경계 안쪽으로 4px 겹쳐 이음매가 비치지 않게), 6px 머리 선은 귀가 보이는 높이에서만 그리고 위아래 끝은 가늘게 뺌. `hair_shade` 는 새 앞머리 알파를 3px 내려 흐린 그늘(얼굴 안쪽만). 설정 `hf0` |
 | `browsmooth.cjs` | 눈썹 가장자리 곡선: 세로줄마다 가운데 · 두께를 이동 평균해 4배로 채워 줄임, 끝은 뾰족하게. 원본은 `brows_src_orig.png`(다시 돌려도 겹쳐 깎이지 않음). 설정 `browSmooth` |
 | `eyefmt.cjs` | 눈 7종(기본 + 6종)을 게임 형식으로 → `doll2/eyes51/<set>/` 에 doll51 이름 그대로: `eyes_white_{orig,mask}` · `eyes_iris_{orig,mask,gloss,fixed}` · `eyes_line_orig` + `eyes_clip`. 홍채 = 밝은 아래쪽 덩어리 폭으로 잡은 원 ∩ 눈 뜬 칸. mask 가운데값 200. 쌓기: white → iris(mask × 렌즈색, clip 안) → fixed → gloss → line |
+| `earfill_default.cjs` | 기본 얼굴은 귀 모양 · 자리 그대로, 귀와 턱선 사이 1~2px 틈만 메움: 줄마다 처음 나오는 불투명한 귀 점의 색으로 윤곽선 밑 4px 까지 밑칠을 얼굴 뒤에 깜. 원본 `face_base_default_src_orig.png` |
 | `earfit.cjs` | 얼굴형 4종(slim · square · heart · baby)의 귀를 기본 얼굴의 온전한 왼귀로 바꿈(오른귀는 좌우 대칭). 귀가 붙는 자리 기울기를 그 얼굴 윤곽선에 맞춰 돌리고(slim 15° · heart 14° · square −4° · baby 0°), 붙는 자리 전부가 윤곽선 밑으로 4px 들어가게 옮겨 얼굴 뒤에 깜 → 귀와 턱 사이 틈 없음. 원본은 `face_base_<shape>_src_orig.png`. 설정 `earFit`. 검수 시트 `earsheet.cjs` → `sheets/face-v2-ears.png` |
 | `hairback_trim.cjs` · `hairback_clean.cjs` | 좁은 얼굴형(slim · heart)에서 턱 옆에 드러나던 점 정리: 기본 얼굴에선 가려지고 다른 얼굴형에선 보이는 hair_back 을 지우고(원본 `hair_back_src_orig.png`), 턱 옆 칸의 1~2px 실선과 옆 가닥 밖으로 나온 뒷머리, slim · heart 귀 끝이 가닥 옆으로 삐져나온 2~3px 를 지움. hf0 다음에 돌림 |
 | `eyes6.cjs` | 눈매 6종(`gpt/hf/A3-eyes6`): 눈마다 따서 폭 · 눈동자 크기를 기본 눈에 가깝게 줄이고 눈동자 가운데를 기본 눈과 같은 자리(448 / 571, y 360)에 → `eyes6_<puppy·cat·dolly·bigglam·sleepy·foxy>`. compose2 에서 `eyes: 'eyes6_<id>'`. 설정 `eyes6` |
@@ -24,4 +25,4 @@
 | `side.cjs` | 빠른 나란히 미리보기(작업용) |
 | `check2.cjs` | 기준 검사 → `../work/v2-check.json` (윤곽 겹침 · 선 굵기 · 떨어진 점) |
 
-설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → earfit → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → expr2 → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
+설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → earfill_default → earfit → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → expr2 → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.

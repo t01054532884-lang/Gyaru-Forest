@@ -1,0 +1,11 @@
+// 기본 얼굴: 귀 바깥 모양 · 자리는 그대로, 귀와 턱선 사이 1~2px 틈만 메움
+// 줄마다 윤곽선 바깥 끝에서 바깥으로 가며 처음 나오는 불투명한 귀 점을 찾고, 그 색으로 윤곽선 밑 4px 까지 채운 밑칠을 얼굴 뒤에 깜(왼쪽 · 오른쪽 각각)
+const path = require('path'), fs = require('fs'); const sharp = require('sharp'); const D2 = path.join(__dirname, '../doll2'), W = 1024, H = 1536, N = W * H, M = 4, T = 7;
+const lum = (b, j) => 0.299 * b[j * 4] + 0.587 * b[j * 4 + 1] + 0.114 * b[j * 4 + 2];
+const mirror = (b) => { const o = Buffer.alloc(N * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) b.copy(o, (y * W + (W - 1 - x)) * 4, (y * W + x) * 4, (y * W + x) * 4 + 4); return o; };
+const under = (b) => { const u = Buffer.alloc(N * 4); let rows = 0; for (let y = 320; y < 405; y++) { let st = 0, run = 0, oe = -1; for (let x = 512; x > 300; x--) { const j = y * W + x, a = b[j * 4 + 3]; if (st === 0) { if (a > 128 && lum(b, j) < 90) { st = 1; run = 1; } else if (a < 30) break; } else { if (!(a > 60 && lum(b, j) < 110) || run >= T) { oe = x + 1; break; } run++; } } if (oe < 0) continue;
+    let e = -1; for (let x = oe - 1; x > oe - 6; x--) if (b[(y * W + x) * 4 + 3] > 200) { e = x; break; } if (e < 0 || e === oe - 1) continue; const s = (y * W + e) * 4; for (let x = e; x <= oe + M; x++) { const j = (y * W + x) * 4; u[j] = b[s]; u[j + 1] = b[s + 1]; u[j + 2] = b[s + 2]; u[j + 3] = 255; } rows++; } return { u, rows }; };
+(async () => { const f = path.join(D2, 'face_base_default_orig.png'), src = path.join(D2, 'face_base_default_src_orig.png'); if (!fs.existsSync(src)) fs.copyFileSync(f, src); const b = await sharp(src).ensureAlpha().raw().toBuffer();
+  const L = under(b), R = under(mirror(b)), Ru = mirror(R.u); const out = Buffer.alloc(N * 4);
+  for (let j = 0; j < N; j++) { const a = b[j * 4 + 3] / 255; let ua = 0, ur = 0, ug = 0, ub = 0; for (const U of [L.u, Ru]) if (U[j * 4 + 3]) { ua = 1; ur = U[j * 4]; ug = U[j * 4 + 1]; ub = U[j * 4 + 2]; } const oa = a + ua * (1 - a); if (!oa) continue; out[j * 4] = Math.round((b[j * 4] * a + ur * ua * (1 - a)) / oa); out[j * 4 + 1] = Math.round((b[j * 4 + 1] * a + ug * ua * (1 - a)) / oa); out[j * 4 + 2] = Math.round((b[j * 4 + 2] * a + ub * ua * (1 - a)) / oa); out[j * 4 + 3] = Math.round(oa * 255); }
+  await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(f); console.log('filled rows L', L.rows, 'R', R.rows); })();
