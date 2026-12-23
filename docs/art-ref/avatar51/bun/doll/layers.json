@@ -1,0 +1,122 @@
+{
+ "frame": {
+  "w": 1024,
+  "h": 1536,
+  "top": 90,
+  "sole": 1480,
+  "cx": 512
+ },
+ "order": [
+  "hair_back",
+  "body",
+  "nails",
+  "face",
+  "lips",
+  "eyes_white",
+  "eyes_iris",
+  "eyes_line",
+  "shoes",
+  "shoes_buckle",
+  "legwarmer",
+  "skirt",
+  "tee",
+  "hair_front"
+ ],
+ "layers": [
+  {
+   "name": "hair_back",
+   "mask": 56844,
+   "fixed": 83522,
+   "base": "#b75d74"
+  },
+  {
+   "name": "hair_front",
+   "mask": 27319,
+   "fixed": 32271,
+   "base": "#b75d74"
+  },
+  {
+   "name": "body",
+   "mask": 178518,
+   "fixed": 31275,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "nails",
+   "mask": 8,
+   "fixed": 0,
+   "base": "#faf0f5"
+  },
+  {
+   "name": "face",
+   "mask": 21451,
+   "fixed": 3091,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "lips",
+   "mask": 850,
+   "fixed": 67,
+   "base": "#f56580"
+  },
+  {
+   "name": "eyes_white",
+   "mask": 632,
+   "fixed": 0,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eyes_iris",
+   "mask": 2226,
+   "fixed": 1621,
+   "base": "#ad7284"
+  },
+  {
+   "name": "eyes_line",
+   "mask": 0,
+   "fixed": 4575,
+   "base": null
+  },
+  {
+   "name": "tee",
+   "mask": 45142,
+   "fixed": 7147,
+   "base": "#fde8eb"
+  },
+  {
+   "name": "skirt",
+   "mask": 40534,
+   "fixed": 7028,
+   "base": "#fde8eb"
+  },
+  {
+   "name": "legwarmer",
+   "mask": 66198,
+   "fixed": 16104,
+   "base": "#fd89ad"
+  },
+  {
+   "name": "shoes",
+   "mask": 41282,
+   "fixed": 11634,
+   "base": "#fd80a6"
+  },
+  {
+   "name": "shoes_buckle",
+   "mask": 0,
+   "fixed": 458,
+   "base": null
+  }
+ ],
+ "skinBase": [
+  248,
+  156,
+  122
+ ],
+ "line": [
+  46,
+  8,
+  19
+ ],
+ "note": "mask = 회색(흰색=바탕색 base). 게임은 고른 색 × 회색 후 fixed 를 위에 얹음"
+}
