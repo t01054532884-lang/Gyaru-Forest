@@ -1,0 +1,65 @@
+{
+ "rs": [
+  0.9960159362549801,
+  1,
+  0.9615384615384616
+ ],
+ "BRC": [
+  78,
+  20,
+  30
+ ],
+ "ntail": 1763,
+ "rep": [
+  {
+   "name": "face_base",
+   "orig": 50208,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "brows_full",
+   "orig": 1117,
+   "base": null
+  },
+  {
+   "name": "face_fill",
+   "orig": 28045,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "face_soft",
+   "orig": 7029,
+   "base": "#f99d7c"
+  },
+  {
+   "name": "nose_default",
+   "orig": 311,
+   "base": null
+  },
+  {
+   "name": "bangs_edge",
+   "orig": 1969,
+   "base": null
+  },
+  {
+   "name": "bangs_eye",
+   "orig": 3770,
+   "base": null
+  },
+  {
+   "name": "eyes_tail",
+   "orig": 1763,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_around",
+   "orig": 3444,
+   "base": null
+  },
+  {
+   "name": "lip_default_around",
+   "orig": 426,
+   "base": null
+  }
+ ]
+}

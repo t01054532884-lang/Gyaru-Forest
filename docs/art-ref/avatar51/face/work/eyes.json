@@ -1,0 +1,254 @@
+{
+ "w01": 93,
+ "scale": 0.6596,
+ "types": {
+  "puppy09": {
+   "cells": [
+    0,
+    1
+   ],
+   "iris": [
+    20.8,
+    21.1
+   ]
+  },
+  "cats": {
+   "cells": [
+    2,
+    3
+   ],
+   "iris": [
+    17.1,
+    23.1
+   ]
+  },
+  "dolly": {
+   "cells": [
+    4,
+    5
+   ],
+   "iris": [
+    20.1,
+    21.1
+   ]
+  },
+  "bigglam": {
+   "cells": [
+    6,
+    7
+   ],
+   "iris": [
+    20.4,
+    21.4
+   ]
+  },
+  "sleepy": {
+   "cells": [
+    8,
+    9
+   ],
+   "iris": [
+    19.1,
+    17.5
+   ]
+  },
+  "foxy": {
+   "cells": [
+    10,
+    11
+   ],
+   "iris": [
+    22.4,
+    16.5
+   ]
+  }
+ },
+ "movedToBangsEdge": 1115,
+ "rep": [
+  {
+   "name": "eye_puppy09_white",
+   "orig": 537,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_puppy09_iris",
+   "orig": 1111,
+   "base": "#d67593"
+  },
+  {
+   "name": "eye_puppy09_lash",
+   "orig": 417,
+   "base": null
+  },
+  {
+   "name": "eye_puppy09_liner",
+   "orig": 3599,
+   "base": null
+  },
+  {
+   "name": "eye_puppy09_lid",
+   "orig": 1247,
+   "base": null
+  },
+  {
+   "name": "eye_cats_white",
+   "orig": 515,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_cats_iris",
+   "orig": 787,
+   "base": "#d0708d"
+  },
+  {
+   "name": "eye_cats_lash",
+   "orig": 390,
+   "base": null
+  },
+  {
+   "name": "eye_cats_liner",
+   "orig": 3404,
+   "base": null
+  },
+  {
+   "name": "eye_cats_lid",
+   "orig": 1283,
+   "base": null
+  },
+  {
+   "name": "eye_dolly_white",
+   "orig": 619,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_dolly_iris",
+   "orig": 1250,
+   "base": "#d67997"
+  },
+  {
+   "name": "eye_dolly_lash",
+   "orig": 519,
+   "base": null
+  },
+  {
+   "name": "eye_dolly_liner",
+   "orig": 4089,
+   "base": null
+  },
+  {
+   "name": "eye_dolly_lid",
+   "orig": 1495,
+   "base": null
+  },
+  {
+   "name": "eye_bigglam_white",
+   "orig": 622,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_bigglam_iris",
+   "orig": 1132,
+   "base": "#d46e90"
+  },
+  {
+   "name": "eye_bigglam_lash",
+   "orig": 424,
+   "base": null
+  },
+  {
+   "name": "eye_bigglam_liner",
+   "orig": 5060,
+   "base": null
+  },
+  {
+   "name": "eye_bigglam_lid",
+   "orig": 2243,
+   "base": null
+  },
+  {
+   "name": "eye_sleepy_white",
+   "orig": 609,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_sleepy_iris",
+   "orig": 662,
+   "base": "#c45b7f"
+  },
+  {
+   "name": "eye_sleepy_lash",
+   "orig": 325,
+   "base": null
+  },
+  {
+   "name": "eye_sleepy_liner",
+   "orig": 3236,
+   "base": null
+  },
+  {
+   "name": "eye_sleepy_lid",
+   "orig": 1767,
+   "base": null
+  },
+  {
+   "name": "eye_foxy_white",
+   "orig": 520,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_foxy_iris",
+   "orig": 539,
+   "base": "#bc5777"
+  },
+  {
+   "name": "eye_foxy_lash",
+   "orig": 335,
+   "base": null
+  },
+  {
+   "name": "eye_foxy_liner",
+   "orig": 2905,
+   "base": null
+  },
+  {
+   "name": "eye_foxy_lid",
+   "orig": 1454,
+   "base": null
+  },
+  {
+   "name": "bangs_eye",
+   "orig": 4885,
+   "base": null
+  },
+  {
+   "name": "bangs_eye_clean",
+   "orig": 4885,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_white",
+   "orig": 632,
+   "base": "#ffffff"
+  },
+  {
+   "name": "eye_puppy_iris",
+   "orig": 1535,
+   "base": "#a14d67"
+  },
+  {
+   "name": "eye_puppy_lash",
+   "orig": 1088,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_liner",
+   "orig": 4228,
+   "base": null
+  },
+  {
+   "name": "eye_puppy_lid",
+   "orig": 792,
+   "base": null
+  }
+ ]
+}

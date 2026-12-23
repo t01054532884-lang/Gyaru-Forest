@@ -1,0 +1,65 @@
+{
+ "lip01": {
+  "width": 47,
+  "center": [
+   511.9,
+   411.3
+  ]
+ },
+ "lipScale": 0.3672,
+ "nose01": {
+  "width": 20,
+  "tip": [
+   512.5,
+   394
+  ]
+ },
+ "noseScale": 0.339,
+ "rep": [
+  {
+   "name": "lip_glossy",
+   "orig": 1056,
+   "base": "#fc6490"
+  },
+  {
+   "name": "lip_heart",
+   "orig": 821,
+   "base": "#fc6291"
+  },
+  {
+   "name": "lip_cherry",
+   "orig": 690,
+   "base": "#fc6390"
+  },
+  {
+   "name": "lip_sexy",
+   "orig": 884,
+   "base": "#fd6692"
+  },
+  {
+   "name": "lip_lovely",
+   "orig": 844,
+   "base": "#fc6596"
+  },
+  {
+   "name": "nose_button",
+   "orig": 261,
+   "base": null
+  },
+  {
+   "name": "nose_upturn",
+   "orig": 257,
+   "base": null
+  },
+  {
+   "name": "nose_highbridge",
+   "orig": 429,
+   "base": null
+  },
+  {
+   "name": "nose_dot",
+   "orig": 169,
+   "base": null
+  }
+ ]
+}

@@ -1,0 +1,132 @@
+{
+ "yref": 365,
+ "chin01": 448,
+ "th01": 0,
+ "L01": 84,
+ "hw0": 114,
+ "m08": [
+  {
+   "yE": 392,
+   "chin": 517,
+   "th": 9,
+   "len": 0.758
+  },
+  {
+   "yE": 396,
+   "chin": 517,
+   "th": 9,
+   "len": 0.759
+  },
+  {
+   "yE": 389,
+   "chin": 527,
+   "th": 11,
+   "len": 0.911
+  },
+  {
+   "yE": 395,
+   "chin": 520,
+   "th": 10,
+   "len": 0.762
+  },
+  {
+   "yE": 390,
+   "chin": 534,
+   "th": 10,
+   "len": 0.986
+  }
+ ],
+ "shapes": {
+  "baby": {
+   "len": 75.7,
+   "chinY": 440.7,
+   "hwAt": [
+    109.2,
+    95.3,
+    65.1,
+    30.7
+   ]
+  },
+  "heart": {
+   "len": 92.5,
+   "chinY": 457.5,
+   "hwAt": [
+    98.8,
+    77.7,
+    47.6,
+    22.7
+   ]
+  },
+  "square": {
+   "len": 84.3,
+   "chinY": 449.3,
+   "hwAt": [
+    104.3,
+    92.9,
+    63.1,
+    28.3
+   ]
+  },
+  "slim": {
+   "len": 96.7,
+   "chinY": 461.7,
+   "hwAt": [
+    99.9,
+    80.4,
+    51.8,
+    24.4
+   ]
+  }
+ },
+ "puppy": {
+  "len": 84,
+  "hwAt": [
+   104,
+   89,
+   60.5,
+   28.7
+  ]
+ },
+ "rep": [
+  {
+   "name": "face_baby",
+   "orig": 27404,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_baby_blush",
+   "orig": 5821,
+   "base": null
+  },
+  {
+   "name": "face_heart",
+   "orig": 27391,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_heart_blush",
+   "orig": 6282,
+   "base": null
+  },
+  {
+   "name": "face_square",
+   "orig": 27861,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_square_blush",
+   "orig": 6204,
+   "base": null
+  },
+  {
+   "name": "face_slim",
+   "orig": 27855,
+   "base": "#f89c7a"
+  },
+  {
+   "name": "face_slim_blush",
+   "orig": 6696,
+   "base": null
+  }
+ ]
+}
