@@ -37,3 +37,32 @@
 | `check2.cjs` | 기준 검사 → `../work/v2-check.json` (윤곽 겹침 · 선 굵기 · 떨어진 점) |
 
 설정은 `../config.json` 의 `v2*`, `fit07`, `expr` 키. 실행 순서: faces → features → hf0 → earfill_default → earfit → holefill → hairback_trim → hairback_clean → browsmooth → eyes6 → eyefmt → exprA4 → exprmouth → expreyes (expr2 는 예전 05-06-12 표정, 안 씀) → neck → sheet4 (· sheet2 · sheet3 · check2). from01a 설정은 `v2From01a`.
+
+## 새 머리 H1~H6 (12/24, 묶음 1) — `hairfit.cjs` · `hairqa.cjs` · `hairsheet.cjs`
+
+| 파일 | 하는 일 |
+|---|---|
+| `hairfit.cjs` | `gpt/hf/H*.webp`(왼쪽 앞 · 오른쪽 뒤)를 01-a 틀로: 눈 줄(원본 r → 틀 345)의 얼굴 구멍 폭이 240 이 되게 가로 배율, 세로는 정수리가 틀 y20 밑에 오게(가로/세로 1.08 배까지), 01-a 머리색(hf0.hairRef)으로 채널 곱, 바깥 선 6px 로 깎음(가는 가닥은 그대로 · 잘려 떨어진 가닥 끝은 되살림), 100px 밑 부스러기 지움 → 아래 4 층. 뒤 그림은 같은 배율 · 같은 정수리 높이 · 가운데 512. 숫자 → `hairfit-report.json` |
+| `hairqa.cjs` | 바깥 선 굵기(옆 가장자리, 알파 가중 · 기울기 보정) · 얼굴형 9종마다 귀 쪽(x<380 · x>644) 맨얼굴이 머리 밖으로 보이는 점 수 → `hairqa-report.json` |
+| `hairsheet.cjs` | `sheets/hair-H1-H6.png`: 앞(몸 + 기본 옷 A) · 얼굴 확대 · 뒤(뒷몸) · 머리색 바꿈(금발 · 검정) |
+
+### 저장 id ↔ 새 그림 파일 (3팀 연결용, 모두 `face/doll2/`, 01-a 틀 1024×1536)
+
+| 그림 | 게임 hairStyle id | 앞머리 · 늘어진 머리 (옷 위) | 뒷머리 안쪽 면 (몸 뒤) | 이마 그늘 | 뒷모습 |
+|---|---|---|---|---|---|
+| H1-hime | `hime` | `hair_front_hime_orig.png` | `hair_back_hime_orig.png` | `hair_shade_hime_orig.png` | `back_hair_hime_orig.png` |
+| H2-highpony | `high_pony` | `hair_front_high_pony_orig.png` | `hair_back_high_pony_orig.png` | `hair_shade_high_pony_orig.png` | `back_hair_high_pony_orig.png` |
+| H3-sidewave | `side_wave` | `hair_front_side_wave_orig.png` | `hair_back_side_wave_orig.png` | `hair_shade_side_wave_orig.png` | `back_hair_side_wave_orig.png` |
+| H4-twosideup | `two_side_up` | `hair_front_two_side_up_orig.png` | `hair_back_two_side_up_orig.png` | `hair_shade_two_side_up_orig.png` | `back_hair_two_side_up_orig.png` |
+| H5-wolfcut | `wolf` | `hair_front_wolf_orig.png` | `hair_back_wolf_orig.png` | `hair_shade_wolf_orig.png` | `back_hair_wolf_orig.png` |
+| H6-bigcurl | `mori_curl` | `hair_front_mori_curl_orig.png` | `hair_back_mori_curl_orig.png` | `hair_shade_mori_curl_orig.png` | `back_hair_mori_curl_orig.png` |
+
+- 쌓는 자리: `hair_back_<id>` = 기본 `hair_back` 자리(몸 밑), `hair_shade_<id>` = 기본 `hair_shade` 자리, `hair_front_<id>` = 기본 `hair_front` 자리. 이 머리들은 귀를 다 덮어서 **`hair_behind` 가 없음** → 이 머리를 고르면 기본 `hair_behind` · `hair_back` 은 그리지 않음.
+- 머리색 바꾸기 바탕색 = 기본 머리와 같은 01-a 머리색(hairRef 124,56,77) → doll51-build 의 HAIR0 그대로 써도 됨. 선 = 밝기가 바탕의 45% 밑(히메만 그림 선이 밝아 62%).
+- ⚠ `tools/doll51-build.cjs` 의 뒷머리 파일 정규식이 `back_hair(?:_([a-z0-9]+))?` 라 `_` 가 든 id(high_pony · side_wave · two_side_up · mori_curl)는 안 잡힘 → `[a-z0-9_]+` 로 바꿔야 함.
+
+### 검사 숫자 (12/24)
+- 조각: 24 층 모두 1개(떨어진 조각 0), 바깥 가장자리 선 100%
+- 바깥 선 굵기 중앙값(앞 / 뒤): 히메 5.7/5.7 · 하이포니 5.7/5.8 · 사이드웨이브 5.8/5.8 · 투사이드업 5.8/5.8 · 울프 5.7/5.8 · 모리컬 5.7/5.7
+- 얼굴형 9종 귀 쪽 맨얼굴 보임: 하이포니만 1168px(묶은 머리라 귀가 보임, 의도), 나머지 0
+- 배율(가로 × 세로) · 정수리 y: 히메 0.778×0.72 · 75, 하이포니 0.482×0.48 · 20, 사이드웨이브 0.72 · 73, 투사이드업 0.683 · 20, 울프 0.645 · 20, 모리컬 0.678 · 20

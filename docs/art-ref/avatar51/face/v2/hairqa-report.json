@@ -1,0 +1,140 @@
+{
+ "hime": {
+  "line_front": {
+   "median": 5.69,
+   "mean": 5.75,
+   "samples": 1209
+  },
+  "line_back": {
+   "median": 5.7,
+   "mean": 5.8,
+   "samples": 1208
+  },
+  "peek": {
+   "baby": 0,
+   "catwalk": 0,
+   "default": 0,
+   "diva": 0,
+   "heart": 0,
+   "idol": 0,
+   "runway": 0,
+   "slim": 0,
+   "square": 0
+  }
+ },
+ "high_pony": {
+  "line_front": {
+   "median": 5.69,
+   "mean": 5.59,
+   "samples": 1047
+  },
+  "line_back": {
+   "median": 5.81,
+   "mean": 5.88,
+   "samples": 980
+  },
+  "peek": {
+   "baby": 1168,
+   "catwalk": 1168,
+   "default": 1168,
+   "diva": 1168,
+   "heart": 1168,
+   "idol": 1168,
+   "runway": 1168,
+   "slim": 1168,
+   "square": 1168
+  }
+ },
+ "side_wave": {
+  "line_front": {
+   "median": 5.81,
+   "mean": 5.96,
+   "samples": 1106
+  },
+  "line_back": {
+   "median": 5.81,
+   "mean": 5.94,
+   "samples": 1041
+  },
+  "peek": {
+   "baby": 0,
+   "catwalk": 0,
+   "default": 0,
+   "diva": 0,
+   "heart": 0,
+   "idol": 0,
+   "runway": 0,
+   "slim": 0,
+   "square": 0
+  }
+ },
+ "two_side_up": {
+  "line_front": {
+   "median": 5.81,
+   "mean": 5.94,
+   "samples": 1096
+  },
+  "line_back": {
+   "median": 5.81,
+   "mean": 6.1,
+   "samples": 1099
+  },
+  "peek": {
+   "baby": 0,
+   "catwalk": 0,
+   "default": 0,
+   "diva": 0,
+   "heart": 0,
+   "idol": 0,
+   "runway": 0,
+   "slim": 0,
+   "square": 0
+  }
+ },
+ "wolf": {
+  "line_front": {
+   "median": 5.69,
+   "mean": 5.91,
+   "samples": 1063
+  },
+  "line_back": {
+   "median": 5.81,
+   "mean": 6.08,
+   "samples": 1069
+  },
+  "peek": {
+   "baby": 0,
+   "catwalk": 0,
+   "default": 0,
+   "diva": 0,
+   "heart": 0,
+   "idol": 0,
+   "runway": 0,
+   "slim": 0,
+   "square": 0
+  }
+ },
+ "mori_curl": {
+  "line_front": {
+   "median": 5.69,
+   "mean": 5.7,
+   "samples": 1170
+  },
+  "line_back": {
+   "median": 5.69,
+   "mean": 5.76,
+   "samples": 1183
+  },
+  "peek": {
+   "baby": 0,
+   "catwalk": 0,
+   "default": 0,
+   "diva": 0,
+   "heart": 0,
+   "idol": 0,
+   "runway": 0,
+   "slim": 0,
+   "square": 0
+  }
+ }
+}

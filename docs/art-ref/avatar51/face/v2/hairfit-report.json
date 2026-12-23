@@ -1,0 +1,176 @@
+{
+ "H1": {
+  "id": "hime",
+  "line_lum": 48.8,
+  "kx": 0.778,
+  "ky": 0.72,
+  "hole_src": 292,
+  "hole_frame": 227,
+  "crown_frame": 75,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   6452,
+   5880
+  ],
+  "small_removed": [
+   59,
+   67
+  ],
+  "back_inner_px": 209159,
+  "inner": [
+   92,
+   35,
+   53
+  ],
+  "line": [
+   67,
+   19,
+   32
+  ]
+ },
+ "H2": {
+  "id": "high_pony",
+  "line_lum": 35.4,
+  "kx": 0.482,
+  "ky": 0.48,
+  "hole_src": 498,
+  "hole_frame": 240,
+  "crown_frame": 20,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   3556,
+   3846
+  ],
+  "small_removed": [
+   5,
+   14
+  ],
+  "back_inner_px": 124540,
+  "inner": [
+   69,
+   23,
+   41
+  ],
+  "line": [
+   42,
+   11,
+   23
+  ]
+ },
+ "H3": {
+  "id": "side_wave",
+  "line_lum": 35.4,
+  "kx": 0.72,
+  "ky": 0.72,
+  "hole_src": 334,
+  "hole_frame": 240,
+  "crown_frame": 73,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   6249,
+   5597
+  ],
+  "small_removed": [
+   29,
+   31
+  ],
+  "back_inner_px": 173466,
+  "inner": [
+   71,
+   25,
+   41
+  ],
+  "line": [
+   53,
+   15,
+   27
+  ]
+ },
+ "H4": {
+  "id": "two_side_up",
+  "line_lum": 35.4,
+  "kx": 0.683,
+  "ky": 0.683,
+  "hole_src": 383,
+  "hole_frame": 262,
+  "crown_frame": 20,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   7541,
+   6857
+  ],
+  "small_removed": [
+   21,
+   39
+  ],
+  "back_inner_px": 303746,
+  "inner": [
+   74,
+   27,
+   46
+  ],
+  "line": [
+   53,
+   13,
+   27
+  ]
+ },
+ "H5": {
+  "id": "wolf",
+  "line_lum": 35.4,
+  "kx": 0.645,
+  "ky": 0.645,
+  "hole_src": 412,
+  "hole_frame": 266,
+  "crown_frame": 20,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   5631,
+   5678
+  ],
+  "small_removed": [
+   10,
+   27
+  ],
+  "back_inner_px": 245859,
+  "inner": [
+   79,
+   27,
+   47
+  ],
+  "line": [
+   47,
+   12,
+   24
+  ]
+ },
+ "H6": {
+  "id": "mori_curl",
+  "line_lum": 35.4,
+  "kx": 0.678,
+  "ky": 0.678,
+  "hole_src": 376,
+  "hole_frame": 255,
+  "crown_frame": 20,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   3132,
+   3490
+  ],
+  "small_removed": [
+   8,
+   22
+  ],
+  "back_inner_px": 308166,
+  "inner": [
+   78,
+   29,
+   46
+  ],
+  "line": [
+   54,
+   15,
+   28
+  ]
+ }
+}
