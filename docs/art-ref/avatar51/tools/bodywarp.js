@@ -64,9 +64,10 @@ export function buildMap(t = 1, mode = 'leg') { // mode: leg = 다리 따로 (�
     for (let x = 0; x < W; x++) {
       const side = x < CX ? -1 : 1, mx = side < 0 ? x : 2 * CX - x; // 왼쪽 기준으로 접어서 계산
       const tx = CX + (mx - CX) * (owT / nwT), ty = oyT;
-      const lx = mode === 'skirt' ? CX + (mx - CX) * crR : lcO + (mx - lcN) * (owL / nwL), ly = oyL;
+      let lx = mode === 'skirt' ? CX + (mx - CX) * crR : lcO + (mx - lcN) * (owL / nwL); const ly = oyL;
+      if (mode !== 'skirt' && lx > CX - 1 && ly <= CROTCH[0] + 45) lx = CX - 1; // 가랑이 바로 밑: 새 다리 사이가 넓어진 만큼 옛 가운데 천을 늘려 씀 (바지 밑위)
       let ox = lerp(tx, lx, legW), oy = lerp(ty, ly, legW);
-      if (mode !== 'skirt' && legW > 0.5 && lx > CX - 14) ox = NaN; // 다리 사이: 반대쪽 다리를 끌어오지 않게 (옛 오른다리는 거울보다 3px 안쪽)
+      if (mode !== 'skirt' && legW > 0.5 && (lx > CX - 8 && ly > CROTCH[0] + 45)) ox = NaN; // 가랑이 바로 밑(옛 +45)은 가운데까지 — 바지 밑위(가운데 천)가 끊기지 않게 // 다리 사이: 반대쪽 다리를 끌어오지 않게 (옛 오른다리는 거울보다 3px 안쪽, 옛 종아리 안쪽 선이 498 이라 CX − 14 에서 잘리면 안쪽 선이 들쭉날쭉)
       // 팔
       const nb = nearestOnChain(mx, y, armN);
       const rN = lerp(radN[nb.i], radN[nb.i + 1], nb.u), rO = lerp(radO[nb.i], radO[nb.i + 1], nb.u);
@@ -77,7 +78,7 @@ export function buildMap(t = 1, mode = 'leg') { // mode: leg = 다리 따로 (�
       let trunkOK = !Number.isNaN(ox);
       if (trunkOK) { // 몸통 지도가 옛 팔 자리를 가져오면 못 씀 (어깨 관절 둘레 — 소매 위 · 퍼프 어깨 — 는 몸통 것)
         const ob = nearestOnChain(ox, oy, armO), rr = lerp(radO[ob.i], radO[ob.i + 1], ob.u);
-        if (ob.d < rr * 3.2 && ox < CX - owT * 0.85 && oy < CROTCH[0] + 30 && (ob.i > 0 || ob.u > 0.45)) trunkOK = false;
+        if (ob.d < rr * (ob.i >= 2 ? 1.6 : 3.2) && ox < CX - owT * 0.85 && oy < CROTCH[0] + 30 && (ob.i > 0 || ob.u > 0.45)) trunkOK = false;
       }
       const armSrc = () => {
         const [ax, ay] = armO[nb.i], [bx, by] = armO[nb.i + 1], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy);
@@ -259,11 +260,20 @@ export function blobsOf(cv, { r = 7, maxW = 220, maxH = 220, minA = 120, aspect 
     for (let y = Y0; y <= Y1; y++) for (const x of [X0, X1]) if (lab[y * W + x] !== b.id && !outside[at(x, y)]) { outside[at(x, y)] = 1; st.push([x, y]); }
     while (st.length) { const [x, y] = st.pop(); for (const [xx, yy] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) if (xx >= X0 && xx <= X1 && yy >= Y0 && yy <= Y1 && !outside[at(xx, yy)] && lab[yy * W + xx] !== b.id) { outside[at(xx, yy)] = 1; st.push([xx, yy]); } }
     const inB = (x, y) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1 && !outside[at(x, y)];
-    // 끈이 붙는 고리 자리: 덩어리 밖 2px 안의 끈 점들 평균 (옮긴 가방을 이 점에 맞춰 끈 끝과 이음)
+    // 끈이 붙는 고리 자리: 덩어리 밖 가장 큰 조각(= 끈)의 점 중 덩어리 2px 안 점들 평균 (퍼 털 · 토끼 귀 가장자리 같은 잔털은 빼야 고리 자리가 가방 가운데로 끌려가지 않음)
+    const inBg = (x, y) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1 && !outside[at(x, y)];
+    const sl = new Int32Array(W * H); let sn = 0, best = 0, bestN = 0;
+    for (let s0 = 0; s0 < W * H; s0++) {
+      if (sl[s0] || p[s0 * 4 + 3] < 40 || inBg(s0 % W, (s0 / W) | 0)) continue;
+      sn++; let cnt = 0; const st = [s0]; sl[s0] = sn;
+      while (st.length) { const i = st.pop(); cnt++; const x = i % W, y = (i / W) | 0;
+        for (const [xx, yy] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1], [x - 1, y - 1], [x + 1, y - 1], [x - 1, y + 1], [x + 1, y + 1]]) { if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue; const j = yy * W + xx; if (!sl[j] && p[j * 4 + 3] >= 40 && !inBg(xx, yy)) { sl[j] = sn; st.push(j); } } }
+      if (cnt > bestN) { bestN = cnt; best = sn; }
+    }
     let ax = 0, ay = 0, an = 0;
     for (let y = Y0 - 2; y <= Y1 + 2; y++) for (let x = X0 - 2; x <= X1 + 2; x++) {
-      if (x < 0 || x >= W || y < 0 || y >= H || inB(x, y) || p[(y * W + x) * 4 + 3] < 40) continue;
-      let near = false; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (inB(x + dx, y + dy)) { near = true; break; }
+      if (x < 0 || x >= W || y < 0 || y >= H || sl[y * W + x] !== best) continue;
+      let near = false; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (inBg(x + dx, y + dy)) { near = true; break; }
       if (near) { ax += x; ay += y; an++; }
     }
     if (an > 6) { b.ax = ax / an; b.ay = ay / an; }
@@ -276,11 +286,114 @@ export function blobsOf(cv, { r = 7, maxW = 220, maxH = 220, minA = 120, aspect 
 }
 // 메는 가방: 끈 28px 까지 깎아 몸통 하나 (체인 · 스터드 끈) — 몸통이 안 잡히면(리본 끈처럼 더 굵은 끈) 40px 까지 깎아 다시. 몸통 둘레 60px(아랫단 · 고리 · 끈 끝)도 몸통으로
 function bagBlobs(c) {
-  for (const r of [14, 20]) { const res = blobsOf(c, { r, maxW: 300, maxH: 440, aspect: 3.5, single: true, grow: 60 }); if (res.blobs.length) return res; }
-  // 그래도 없으면(뒷모습 토트처럼 몸 옆으로 얇게 보이는 가방) 그림 전체를 한 덩어리로
-  const whole = blobsOf(c, { r: 3, maxW: 300, maxH: 460, aspect: 6, single: true, grow: 400 }); if (whole.blobs.length) return whole;
-  return { blobs: [], rest: c };
+  // 3차: 가방 몸통 상자 방식 — 끈(28px 이하)을 깎고 남는 굵은 덩어리들(몸통 · 토끼 머리 · 몸 · 퍼)을 묶은 상자를 PAD 만큼 넓혀
+  //   상자 안 그림 전부 = 가방(통째로), 상자 밖 = 끈(지도). 끈이 상자 테두리를 지나는 점 = 고리 자리 → 옮긴 가방의 그 점을 끈 끝이 간 곳에 맞춤
+  //   (2차의 '가장 큰 덩어리 + 둘레 60px' 은 토끼 다리 · 퍼 아래가 끈 쪽으로 빠지고 고리 자리가 엉뚱한 데 잡혔음)
+  const p = c.getContext('2d').getImageData(0, 0, W, H).data, na = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) na[i] = p[i * 4 + 3] > 100 ? 0 : 1;
+  const dE = distTo(na), PAD = 30;
+  let box = null;
+  for (const r of [14, 20, 9]) { // 9: 뒷모습 토트처럼 무늬 구멍이 많아 굵은 곳이 안 잡힐 때 마지막으로
+    const lab = new Int32Array(W * H), comps = []; let n = 0;
+    for (let s0 = 0; s0 < W * H; s0++) {
+      if (lab[s0] || dE[s0] <= r) continue;
+      n++; const st = [s0]; lab[s0] = n; let A = 0, x0 = W, x1 = 0, y0 = H, y1 = 0;
+      while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; A++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < W * H && !lab[j] && dE[j] > r) { lab[j] = n; st.push(j); } }
+      if (A >= 150) comps.push({ A, x0, x1, y0, y1 });
+    }
+    if (!comps.length) continue;
+    comps.sort((u, v) => v.A - u.A);
+    const B = { ...comps[0] };
+    for (let k = 1; k < comps.length; k++) { const q = comps[k]; if (q.x0 <= B.x1 + 60 && q.x1 >= B.x0 - 60 && q.y0 <= B.y1 + 60 && q.y1 >= B.y0 - 60) { B.x0 = Math.min(B.x0, q.x0); B.x1 = Math.max(B.x1, q.x1); B.y0 = Math.min(B.y0, q.y0); B.y1 = Math.max(B.y1, q.y1); } }
+    const bx = { x0: Math.max(0, B.x0 - r - PAD), x1: Math.min(W - 1, B.x1 + r + PAD), y0: Math.max(0, B.y0 - r - PAD), y1: Math.min(H - 1, B.y1 + r + PAD) };
+    if (bx.x1 - bx.x0 <= 340 && bx.y1 - bx.y0 <= 560) { box = bx; break; } // 560: 긴 토트(뒷모습)도 통째로
+  }
+  if (!box) { // 굵은 덩어리가 없으면(뒷모습 토트처럼 몸 옆으로 얇게 보이는 가방) 그림 전체를 한 덩어리로
+    let x0 = W, x1 = -1, y0 = H, y1 = 0; for (let i = 0; i < W * H; i++) if (p[i * 4 + 3] > 0) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0 || x1 - x0 > 340 || y1 - y0 > 480) return { blobs: [], rest: c };
+    box = { x0, x1, y0, y1 };
+  }
+  // 상자 밖에 떨어진 가방 조각(토끼 발 · 가방 아랫단 · 퍼 끝)도 상자에: 상자 밖 그림을 조각으로 나눠, 상자 둘레 100px 안에 다 들어오는 조각이면 상자를 넓힘 (멀리 뻗는 끈은 그대로)
+  for (let it = 0; it < 3; it++) {
+    const seen = new Uint8Array(W * H); let grew = false;
+    const inBox = (x, y) => x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
+    const X0 = Math.max(0, box.x0 - 100), X1 = Math.min(W - 1, box.x1 + 100), Y0 = Math.max(0, box.y0 - 100), Y1 = Math.min(H - 1, box.y1 + 100);
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+      const s0 = y * W + x; if (seen[s0] || !p[s0 * 4 + 3] || inBox(x, y)) continue;
+      const st = [s0]; seen[s0] = 1; let far = false, q0 = W, q1 = 0, r0 = H, r1 = 0;
+      while (st.length) { const i = st.pop(), xx = i % W, yy = (i / W) | 0; if (xx < q0) q0 = xx; if (xx > q1) q1 = xx; if (yy < r0) r0 = yy; if (yy > r1) r1 = yy;
+        if (xx <= X0 || xx >= X1 || yy <= Y0 || yy >= Y1) far = true;
+        for (const [u, v] of [[xx - 1, yy], [xx + 1, yy], [xx, yy - 1], [xx, yy + 1], [xx - 1, yy - 1], [xx + 1, yy + 1], [xx - 1, yy + 1], [xx + 1, yy - 1]]) { if (u < 0 || u >= W || v < 0 || v >= H) continue; const j = v * W + u; if (!seen[j] && p[j * 4 + 3] && !inBox(u, v)) { seen[j] = 1; st.push(j); } } }
+      if (!far) { box.x0 = Math.min(box.x0, q0); box.x1 = Math.max(box.x1, q1); box.y0 = Math.min(box.y0, r0); box.y1 = Math.max(box.y1, r1); grew = true; }
+    }
+    if (!grew) break;
+  }
+  const piece = mk(), pc = piece.getContext('2d'); pc.drawImage(c, box.x0, box.y0, box.x1 - box.x0 + 1, box.y1 - box.y0 + 1, box.x0, box.y0, box.x1 - box.x0 + 1, box.y1 - box.y0 + 1);
+  const rest = mk(), rc = rest.getContext('2d'); rc.drawImage(c, 0, 0); rc.clearRect(box.x0, box.y0, box.x1 - box.x0 + 1, box.y1 - box.y0 + 1);
+  let ax = 0, ay = 0, an = 0, cx = 0, cy = 0, cn = 0;
+  for (let y = box.y0; y <= box.y1; y++) for (let x = box.x0; x <= box.x1; x++) {
+    const al = p[(y * W + x) * 4 + 3]; if (!al) continue; cx += x; cy += y; cn++;
+    if (al >= 40 && (x === box.x0 || x === box.x1 || y === box.y0 || y === box.y1)) { ax += x; ay += y; an++; }
+  }
+  const b = { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1, cx: cx / (cn || 1), cy: cy / (cn || 1), cv: piece };
+  if (an >= 4) { b.ax = ax / an; b.ay = ay / an; }
+  return { blobs: [b], rest };
 }
+// 팔 위 작은 얼룩 지우기: 새 팔(어깨 관절 ~ 손목) 안쪽에서 가장 흔한 색(= 맨살)과 다른 작은 조각(400px 미만)을 둘레 색으로 메움
+//   (반소매 · 퍼프 소매 끝이 잘려 위팔에 점처럼 남던 것. 긴소매처럼 팔 전체가 옷이면 조각이 커서 그대로)
+function cleanArmSpecks(cv, t) {
+  const g = cv.getContext('2d'), img = g.getImageData(0, 0, W, H), p = img.data;
+  const pts = T.ARM.slice(0, 3).map((a) => [lerp(a[0], a[2], t), lerp(a[1], a[3], t), lerp(a[4], a[5], t)]);
+  const Z = new Uint8Array(W * H), y0 = Math.floor(Math.min(...pts.map((q) => q[1])) - 40), y1 = Math.ceil(Math.max(...pts.map((q) => q[1])) + 40);
+  for (const side of [-1, 1]) for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) {
+    const mx = side < 0 ? x : W - 1 - x; if (side < 0 ? x >= CX : x < CX) continue;
+    const nb = nearestOnChain(mx, y, pts); const r = lerp(pts[nb.i][2], pts[nb.i + 1][2], nb.u);
+    if (nb.d <= r * 0.85 && !(nb.i === 0 && nb.along < -r)) Z[y * W + x] = nb.d <= r * 0.6 ? 2 : 1; // 2 = 팔 가운데 (조각은 여기서 찾고, 지울 때는 4px 둘레까지)
+  }
+  const hist = new Map();
+  for (let i = 0; i < W * H; i++) if (Z[i] && p[i * 4 + 3] > 200) { const k = (p[i * 4] >> 4) * 256 + (p[i * 4 + 1] >> 4) * 16 + (p[i * 4 + 2] >> 4); hist.set(k, (hist.get(k) || 0) + 1); }
+  let best = -1, bn = 0; for (const [k, n] of hist) if (n > bn) { bn = n; best = k; }
+  if (best < 0) return;
+  const ref = [((best >> 8) & 15) * 16 + 8, ((best >> 4) & 15) * 16 + 8, (best & 15) * 16 + 8];
+  if (!(ref[0] > ref[2] + 30 && ref[0] > 150)) return; // 가장 흔한 색이 맨살이 아니면 (긴소매 · 장갑) 손대지 않음
+  const bad = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) if (Z[i] && p[i * 4 + 3] > 0 && Math.hypot(p[i * 4] - ref[0], p[i * 4 + 1] - ref[1], p[i * 4 + 2] - ref[2]) > 70) bad[i] = Z[i] === 2 && p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] > 270 ? 2 : 1; // 조각 찾기는 선 색(어두운 점)을 빼고 — 점의 테두리 선이 소매 선과 이어져 하나로 커지지 않게
+  const seen = new Uint8Array(W * H);
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (bad[s0] !== 2 || seen[s0]) continue;
+    const st = [s0], mem = []; seen[s0] = 1;
+    while (st.length) { const i = st.pop(); mem.push(i); for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (j >= 0 && j < W * H && bad[j] === 2 && !seen[j]) { seen[j] = 1; st.push(j); } }
+    if (mem.length >= 400) continue;
+    { const add = []; const inC = new Set(mem); for (const i of mem) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const j = i + dy * W + dx; if (j >= 0 && j < W * H && bad[j] && !inC.has(j)) { inC.add(j); add.push(j); } } mem.push(...add); }
+    const inM = new Set(mem); let sr = 0, sg = 0, sb = 0, sn = 0, rn = 0;
+    for (const i of mem) for (const j of [i - 3, i + 3, i - 3 * W, i + 3 * W]) if (j >= 0 && j < W * H && !inM.has(j)) { rn++; if (!bad[j] && p[j * 4 + 3] > 200) { sr += p[j * 4]; sg += p[j * 4 + 1]; sb += p[j * 4 + 2]; sn++; } }
+    if (sn < rn * 0.3) continue; // 둘레가 맨살이 아니면 (옷 위 밝은 점 · 무늬) 그대로
+    const c = [sr / sn, sg / sn, sb / sn];
+    for (const i of mem) { p[i * 4] = c[0]; p[i * 4 + 1] = c[1]; p[i * 4 + 2] = c[2]; p[i * 4 + 3] = 255; }
+  }
+  g.putImageData(img, 0, 0);
+}
+// 다리 사이 가는 세로줄 지우기: 가랑이 아래 두 다리 사이에서, 좌우 5px 안이 모두 빈 곳인 어두운 점(= 옛 다리 안쪽 선이 치마 밑단에서 흘러내린 줄)
+function cleanLegGap(cv, t) {
+  const g = cv.getContext('2d'), img = g.getImageData(0, 0, W, H), p = img.data, crN = lerp(T.CROTCH[0], T.CROTCH[1], t), lcN = lerp(T.LEG_C[0], T.LEG_C[1], t);
+  const clr = [];
+  for (let y = Math.ceil(crN) + 4; y < H; y++) {
+    const [, , nw] = level(T.LEG, y, t), x0 = Math.ceil(lcN + nw + 6), x1 = Math.floor(W - lcN - nw - 6);
+    for (let x = x0; x <= x1; x++) { const i = (y * W + x) * 4; if (!p[i + 3] || p[i] + p[i + 1] + p[i + 2] > 420) continue;
+      let eL = false, eR = false; for (let d = 1; d <= 5; d++) { if (p[i - d * 4 + 3] < 30) eL = true; if (p[i + d * 4 + 3] < 30) eR = true; }
+      if (eL && eR) clr.push(i); }
+  }
+  for (const i of clr) p[i + 3] = 0;
+  g.putImageData(img, 0, 0);
+}
+// 가방 그림에 남은 자국 (옛 좌표 다각형, 앞 기준) — leopard_tote: 손잡이 오른쪽의 흰 소매 · 팔 살 · 삼각 선 조각 (지금 게임에도 보임)
+const ITEM_ERASE = {
+  leopard_tote: [[601, 688], [790, 688], [790, 910], [728, 910], [662, 863], [626, 859], [610, 842], [603, 790]],
+};
+const ITEM_ERASE_BACK = { // 뒷모습은 자리가 달라 따로 (손잡이 왼쪽 흰 소매 조각 · 팔에서 내려오는 선)
+  leopard_tote: [[290, 690], [412, 688], [418, 770], [395, 840], [350, 880], [290, 880]],
+};
 // 옛 점 (ox, oy) 가 새 그림 어디로 가는지 (지도를 거꾸로 찾기)
 function forward(map, ox, oy) {
   let best = 1e9, bx = ox, by = oy;
@@ -319,9 +432,9 @@ function groupOf(l, outfit) {
 
 // 새 체형 전신 (t = 변형 세기 0~1, k = 머리 배율, chin = 머리 그림의 턱 끝 y — 지금 667, look1 새 얼굴 684)
 // old: true 면 2차 처리(신발 · 덩어리 · 외곽선) 끔 — 비교용
-export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr, chin = 667, old = false } = {}) {
+export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr, chin = 667, old = false, drop = null } = {}) {
   const map = buildMap(t, 'leg'), mapS = buildMap(t, 'skirt');
-  const L = layersOf(outfit, { dir, expr });
+  const L = layersOf(outfit, { dir, expr }).filter((l) => !drop || !drop.has(l.name)); // drop: 빼고 그릴 칸 (옷만 그려 doll2 몸에 입힐 때)
   const runs = [];
   for (const l of L) { const g = groupOf(l, outfit); if (runs.length && runs[runs.length - 1].g === g) runs[runs.length - 1].names.add(l.name); else runs.push({ g, names: new Set([l.name]) }); }
   const R = async (names, of = outfit) => { const c = mk(); await renderDoll(c, of, { size: 'big', dir, expr, only: [...names] }); return c; };
@@ -334,7 +447,13 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr
     const sc = await R([sk.name], { ...outfit, skin: '#00ff00' }), sx = sc.getContext('2d');
     if ((skirt = isSkirt(sx))) {
       const a = sx.getImageData(0, 0, W, H).data;
-      for (let i = 0; i < a.length; i += 4) if (a[i + 1] > a[i] + 50 && a[i + 1] > a[i + 2] + 50) a[i + 3] = 0;
+      const green = (i) => a[i + 1] > a[i] + 50 && a[i + 1] > a[i + 2] + 50;
+      // 다리 선(한쪽은 맨살, 다른 쪽은 빈 곳인 어두운 세로선)도 천이 아님 — 치마 지도로 가면 밑단 가운데에 검은 줄이 흘러내림
+      const legLine = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 6; x < W - 6; x++) { const i = (y * W + x) * 4; if (!a[i + 3] || green(i) || a[i] + a[i + 1] + a[i + 2] > 360) continue;
+        let gL = false, gR = false, eL = false, eR = false; for (let d = 1; d <= 6; d++) { const l = i - d * 4, r = i + d * 4; if (green(l)) gL = true; if (green(r)) gR = true; if (a[l + 3] < 20) eL = true; if (a[r + 3] < 20) eR = true; }
+        if ((gL && eR) || (gR && eL)) legLine[y * W + x] = 1; }
+      for (let i = 0; i < a.length; i += 4) if (green(i) || legLine[i / 4]) a[i + 3] = 0;
       bodyMap = mixMap(map, mapS, a);
     }
   }
@@ -356,6 +475,8 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr
     } else if (r.g === 'hand') {
       // 가방 · 손에 든 것: 끈은 지도로, 덩어리는 통째로 (눌리지 않게)
       const c = await R(r.names);
+      const fix = (dir === 'back' ? ITEM_ERASE_BACK : ITEM_ERASE)[outfit.hand?.id]; // 지금 게임 그림에 남은 자국 지우기 (옛 좌표 · 앞만 — 뒤 그림은 자리가 달라 대칭으로 지우면 토트 몸통이 잘림)
+      if (fix) { const cc = c.getContext('2d'); cc.save(); cc.beginPath(); fix.forEach(([x, y], i) => { if (i) cc.lineTo(x, y); else cc.moveTo(x, y); }); cc.closePath(); cc.clip(); cc.clearRect(0, 0, W, H); cc.restore(); }
       if (!old) { // 손에 쥔 것(폰 · 클러치 · 핫팩 — 주먹 그림 포함): 옛 손바닥 둘레 60px 에 닿는 덩어리(이어진 것 전부)를 통째로 새 손바닥으로, HELD_S 배
         const pal = T.ARM[3], cc = c.getContext('2d'), img = cc.getImageData(0, 0, W, H), p = img.data;
         for (const side of [-1, 1]) {
@@ -389,7 +510,8 @@ export async function newBody(outfit, { dir = 'front', t = 1, k = T.HEAD_K, expr
       o.translate(px, py + lift); o.scale(k, k); o.translate(-px, -py); o.drawImage(main, 0, 0, W, CUT, 0, 0, W, CUT); o.restore();
       main.getContext('2d').clearRect(0, 0, W, CUT);
       const wm = warpCanvas(main, bodyMap);
-      if (!old) redrawOutline(wm, { y0: Math.floor(chinN) + 6, skip: handSkip });
+      if (shoes) wm.getContext('2d').clearRect(0, Math.round(lerp(1395, T.LEG[3][1], t)) + 22, W, H); // 신발 속 발(옛 발 선이 신발 옆으로 삐져나와 검은 조각이 됨)
+      if (!old) { cleanArmSpecks(wm, t); redrawOutline(wm, { y0: Math.floor(chinN) + 6, skip: handSkip }); cleanLegGap(wm, t); }
       o.drawImage(wm, 0, 0);
       if (shoes) {
         // 신발: 발마다 한 덩어리로, 발바닥 가운데 기준 SHOE_S 배 (굽은 곧게 · 넓게)
