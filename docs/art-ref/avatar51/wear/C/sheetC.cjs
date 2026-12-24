@@ -4,7 +4,7 @@
 //   밑에 까는 것: 윗옷 → 기본 치마(wear/A), 치마 → 기본 티, 원피스 · 신발 · 양말 → 몸만. 금속 · 보석 층(<id>_<부분>_orig)은 맨 위
 //   node sheetC.cjs → ../../sheets/wear-C1-C8.png
 const path = require('path'), fs = require('fs'), sharp = require('sharp');
-const C = path.join(__dirname, 'doll'), A = path.join(__dirname, '../A/doll'), BUN = path.join(__dirname, '../../bun/doll'), D2 = path.join(__dirname, '../../face/doll2'), OUT = path.join(__dirname, '../../sheets/' + (process.argv[2] === 'C9' ? 'wear-C9-C16.png' : process.argv[2] === 'X' ? 'wear-needart-1.png' : process.argv[2] === 'X2' ? 'wear-needart-2.png' : 'wear-C1-C8.png'));
+const C = path.join(__dirname, 'doll'), A = path.join(__dirname, '../A/doll'), BUN = path.join(__dirname, '../../bun/doll'), D2 = path.join(__dirname, '../../face/doll2'), OUT = path.join(__dirname, '../../sheets/' + (process.argv[2] === 'C9' ? 'wear-C9-C16.png' : process.argv[2] === 'X' ? 'wear-needart-1.png' : process.argv[2] === 'X2' ? 'wear-needart-2.png' : process.argv[2] === 'S' ? 'wear-needart-shoes.png' : 'wear-C1-C8.png'));
 const W = 1024, H = 1536, N = W * H; const rep = JSON.parse(fs.readFileSync(path.join(C, 'fit-report.json'), 'utf8'));
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -54,6 +54,11 @@ const ITEMS4 = [['short_padding', 'C20', ['#ff7fbf', '#ffffff', '#2b2230'], 'ski
   ['cable_knit', 'C21', ['#ffb3d9', '#f7efe0', '#2b2230'], 'skirt', TOP], ['fur_coat', 'C21', ['#ffffff', '#2b2230', '#ff3d9a'], 'skirt', TOP], ['check_mini_winter', 'C23', [null, null, null], 'tee', BOT],
   ['fishnet', 'C19b', [null, null, null], null, LEGT], ['knee_socks', 'C19a', ['#2b2230', '#ffffff', '#ff3d9a'], null, LEG], ['snow_tights', 'C26', ['#ffffff', '#2b2230', null], null, LEGT]];
 if (process.argv[2] === 'X2') { ITEMS.length = 0; ITEMS.push(...ITEMS4); }
+// need-art 신발 8개 — node sheetC.cjs S (색: src/clothColors.js 앞 3색, 레그워머는 표에 없어 원래 색만)
+const FOOT = { left: 330, top: 1000, width: 364, height: 536 };
+const ITEMS5 = [['boots', 'C31', ['#2b2230', '#ffffff', '#8a5533'], null, FOOT], ['buckle_boots', 'C25', ['#2b2230', '#8a5533', null], null, FOOT], ['fur_ugg', 'C25', ['#e8d5b5', '#ffffff', '#8a5533'], null, FOOT], ['clear_heels', 'C18a', ['#cfd3dc', '#ff3d9a', null], null, FOOT],
+  ['platform', 'C17', ['#2b2230', '#ffffff', '#ff3d9a'], null, FOOT], ['ribbon_loafer', 'C17', ['#2b2230', '#8a5533', null], null, FOOT], ['ugg_mini', 'C18b', ['#e8d5b5', '#8a5533', '#2b2230'], null, FOOT], ['legwarmer', 'C31', [null, null, null], null, FOOT]];
+if (process.argv[2] === 'S') { ITEMS.length = 0; ITEMS.push(...ITEMS5); }
 const subs = (n) => fs.readdirSync(C).filter((f) => f.startsWith(n + '_') && f.endsWith('_orig.png') && !/_(mask|gloss|fixed)/.test(f) && f !== n + '_orig.png').map((f) => path.join(C, f));
 (async () => { const CW = 200, GAP = 6, LW = 150; const cells = [], labels = []; let y = 44;
   for (const [id, grp, cols, under, cr] of ITEMS) { const ch = Math.round((CW * cr.height) / cr.width);

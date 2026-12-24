@@ -13,6 +13,7 @@ const C9 = process.argv[2] === 'C9'; if (C9) { IDS.length = 0; IDS.push('leopard
 // need-art(12/24): node onbody.cjs X → 같은 폴더에 시트
 if (process.argv[2] === 'X') { IDS.length = 0; IDS.push('fur_warmer_lux', 'xmas_fur_warmer', 'xmas_pink_coat', 'xmas_silver_crop', 'xmas_black_santa'); TOPS.push('xmas_pink_coat', 'xmas_silver_crop'); SUB.fur_warmer_lux = ['charm']; SUB.xmas_fur_warmer = ['ribbon']; }
 if (process.argv[2] === 'X2') { IDS.length = 0; IDS.push('short_padding', 'ski_jacket', 'cable_knit', 'fur_coat', 'check_mini_winter', 'fishnet', 'knee_socks', 'snow_tights'); TOPS.push('short_padding', 'ski_jacket', 'cable_knit', 'fur_coat'); SKIRTS.push('check_mini_winter'); }
+if (process.argv[2] === 'S') { IDS.length = 0; IDS.push('boots', 'buckle_boots', 'fur_ugg', 'clear_heels', 'platform', 'ribbon_loafer', 'ugg_mini', 'legwarmer'); }
 async function bbox(f) { const d = await sharp(f).ensureAlpha().raw().toBuffer(); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let k = 0; k < W * H; k++) if (d[k * 4 + 3] > 20) { const x = k % W, y = (k / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; }
 (async () => { fs.mkdirSync(OUT, { recursive: true }); const list = [];
   for (const id of IDS) { const bb = [await bbox(path.join(D, id + '_orig.png')), await bbox(path.join(D, 'back_' + id + '_orig.png'))]; const m = 24;
@@ -24,7 +25,7 @@ async function bbox(f) { const d = await sharp(f).ensureAlpha().raw().toBuffer()
       tiles.push(await sharp(im).extract({ left: box[0], top: box[1], width: bw, height: bh }).resize({ width: bw * 3, kernel: 'nearest' }).png().toBuffer()); }
     const f = path.join(OUT, id + '.webp'); await sharp({ create: { width: bw * 6 + 30, height: bh * 3, channels: 3, background: '#ffffff' } }).composite([{ input: tiles[0], left: 0, top: 0 }, { input: tiles[1], left: bw * 3 + 30, top: 0 }]).webp({ quality: 92 }).toFile(f);
     list.push([id, (bw * 6 + 30) + '×' + bh * 3, Math.round(fs.statSync(f).size / 1024) + 'KB']); console.log(id, box.join(','), list[list.length - 1].slice(1).join(' ')); }
-  if (process.argv[2] === 'X' || process.argv[2] === 'X2') return;
+  if (['X', 'X2', 'S'].includes(process.argv[2])) return;
   // 기본 티 A(12/24 2차: 어깨 덮기) — 기본 치마와 같이
   { const box = [340, 440, 684, 760], bw = box[2] - box[0] + 1, bh = box[3] - box[1] + 1; const tiles = []; for (const p of ['', 'back_']) { const im = await sharp({ create: { width: W, height: H, channels: 4, background: '#f6f2f6' } }).composite([BODY[p], path.join(A, p + 'skirt_orig.png'), path.join(A, p + 'tee_orig.png')].map((f) => ({ input: f }))).png().toBuffer(); tiles.push(await sharp(im).extract({ left: box[0], top: box[1], width: bw, height: bh }).resize({ width: bw * 3, kernel: 'nearest' }).png().toBuffer()); }
     await sharp({ create: { width: bw * 6 + 30, height: bh * 3, channels: 3, background: '#ffffff' } }).composite([{ input: tiles[0], left: 0, top: 0 }, { input: tiles[1], left: bw * 3 + 30, top: 0 }]).webp({ quality: 92 }).toFile(path.join(OUT, 'tee_A.webp')); console.log('tee_A.webp'); }
