@@ -108,3 +108,11 @@
 - `fur_boots`: 금속 구역 [384, 1236, 640, 1310](체인 · 하트 참 전부) → 갈색 · 검정에서도 은색
 - `qa.cjs` 에 두 검사 추가: `feet_out_px`(신발 옆으로 나온 발 — 1325 줄부터, 신발 줄 폭이 가장 넓은 줄의 60% 이상인 줄. 끈 둥근 윗끝 · 뒤 끈 밑 틈은 다리가 보이는 디자인이라 뺌), `skirt_wider_than_tee_px`(기본 티와 같은 줄 640 ~ 티 가장 넓은 줄에서 티 밖 치마 점)
 - 결과: feet_out 신발 8층 모두 0. skirt_wider: 새 3벌 · frill_tiered · pleats · fur_mini(앞) · denim_mini · low_jeans(앞) 0, 남음 leather_pleats 230/273 · cargo_mini 6/11 · back_low_jeans 1 · back_fur_mini 3(이번 지적 밖이라 손대지 않음)
+
+## 12/24 묶음 2 검수 반영(4차)
+- cardigan_ribbon: 가슴 아래 y 566~630 띠를 위·아래 줄 색 사이로 이어 칠함(`evenBand`, 회색 리본 칸 제외). y 575 가로 색 갈림이 없어짐.
+- heart_heels: 바깥 선을 4배로 매끈하게 다시 긋고(`cleanLine`, 두 짝은 512에서 따로), 선 옆 얼룩을 천 색으로 바꿈. 입구는 줄마다 안감 칸 왼끝~오른끝을 비우고, 발 위의 입구 테 면도 신발 바깥 선 앞까지 비움. 버클은 분홍빛 테까지 은색 층으로(`splitMetal` loose).
+  - 뒤: 두 짝이 붙던 틈을 벌림(bx 5→2, 짝 2조각).
+- lace_blouse: 어깨 틈 메움을 평균색 대신 아래 레이스 결로 바꿈(네모 칸 없어짐). 분홍 점 6개는 둘레 회색 레이스 색으로(`speck`).
+- leather_pleats: 허리 옆 틀 점을 안쪽으로 옮김(424→430, 397→409). skirt_wider_than_tee 230/273 → 0/0.
+- cargo_mini, back_low_jeans, back_fur_mini는 그대로 둠.

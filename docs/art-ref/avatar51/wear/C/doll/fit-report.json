@@ -183,8 +183,8 @@
  "leather_pleats": {
   "faint": 0,
   "small": 0,
-  "thinned": 573,
-  "thickened": 2839,
+  "thinned": 474,
+  "thickened": 2836,
   "line_rgb": "75,12,35",
   "small2": 0,
   "base": "#f49cb4",
@@ -193,12 +193,12 @@
  "back_leather_pleats": {
   "faint": 0,
   "small": 0,
-  "thinned": 552,
-  "thickened": 2838,
+  "thinned": 481,
+  "thickened": 2810,
   "line_rgb": "75,12,35",
   "small2": 0,
   "base": "#f49cb4",
-  "mid": 0.97
+  "mid": 0.965
  },
  "slip_dress": {
   "faint": 6,
@@ -664,6 +664,7 @@
    175,
    568
   ],
+  "speck": 6,
   "metal": 202,
   "base": "#f49cb4",
   "mid": 0.86
@@ -706,10 +707,11 @@
    "thinned": 303,
    "faint": 0
   },
+  "band": 5802,
   "metal": 78,
   "faint_end": 0,
   "base": "#f49cb4",
-  "mid": 0.855
+  "mid": 0.87
  },
  "back_cardigan_ribbon": {
   "faint": 17,
@@ -963,20 +965,23 @@
   "mid": 0.845
  },
  "heart_heels": {
-  "thickened": 7498,
-  "thinned": 1650,
-  "small": 2,
+  "thickened": 6478,
+  "thinned": 1138,
+  "small": 0,
   "faint": 0,
   "mouth_src": 80003,
-  "mouth_px": 9928,
+  "mouth_px": 13850,
   "line_rgb": "52,6,23",
-  "grow": 9222,
-  "faint2": 54,
-  "small2": 1,
-  "metal": 1073,
-  "faint_end": 2,
+  "grow": 4386,
+  "faint2": 0,
+  "small2": 0,
+  "clean": 34749,
+  "faint_c": 0,
+  "small_c": 0,
+  "metal": 1060,
+  "faint_end": 0,
   "base": "#fc84a4",
-  "mid": 0.935
+  "mid": 0.95
  },
  "back_heart_heels": {
   "thickened": 5082,
@@ -984,10 +989,14 @@
   "small": 0,
   "faint": 0,
   "line_rgb": "52,6,23",
-  "grow": 13843,
+  "grow": 12995,
   "faint2": 0,
   "small2": 0,
-  "metal": 217,
+  "clean": 50695,
+  "faint_c": 0,
+  "small_c": 0,
+  "metal": 519,
+  "faint_end": 0,
   "base": "#fc84a4",
   "mid": 0.92
  }

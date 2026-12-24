@@ -87,24 +87,24 @@
   "skirt_wider_than_tee_px": 0
  },
  "leather_pleats": {
-  "line_px_median": 6.23,
-  "p10": 5.82,
-  "p90": 7.14,
-  "samples": 80,
+  "line_px_median": 6.34,
+  "p10": 5.98,
+  "p90": 7.15,
+  "samples": 61,
   "skin_px": 0,
   "skin_px_edge": 0,
   "waist_exposed_with_tee": "0/0",
-  "skirt_wider_than_tee_px": 230
+  "skirt_wider_than_tee_px": 0
  },
  "back_leather_pleats": {
-  "line_px_median": 6.25,
+  "line_px_median": 6.33,
   "p10": 6,
-  "p90": 7.09,
-  "samples": 75,
+  "p90": 7.01,
+  "samples": 51,
   "skin_px": 0,
   "skin_px_edge": 0,
   "waist_exposed_with_tee": "0/0",
-  "skirt_wider_than_tee_px": 273
+  "skirt_wider_than_tee_px": 0
  },
  "slip_dress": {
   "line_px_median": 5.93,
@@ -590,19 +590,19 @@
   "feet_out_px": 0
  },
  "heart_heels": {
-  "line_px_median": 5.82,
-  "p10": 5.49,
-  "p90": 12.55,
-  "samples": 398,
+  "line_px_median": 6.37,
+  "p10": 5.34,
+  "p90": 7.13,
+  "samples": 386,
   "skin_px": 0,
   "skin_px_edge": 0,
   "feet_out_px": 0
  },
  "back_heart_heels": {
-  "line_px_median": 5.94,
-  "p10": 5.47,
-  "p90": 6.79,
-  "samples": 394,
+  "line_px_median": 5.75,
+  "p10": 5,
+  "p90": 6.26,
+  "samples": 391,
   "skin_px": 0,
   "skin_px_edge": 0,
   "feet_out_px": 0
@@ -806,12 +806,12 @@
   },
   "leather_pleats_orig.png": {
    "contours": 1,
-   "d2_max": 2.15,
+   "d2_max": 2.17,
    "d2_max_at": [
-    388,
-    865
+    628,
+    728
    ],
-   "d2_p999": 2.12,
+   "d2_p999": 2.17,
    "zigzag": 0,
    "spike": 0,
    "where": [],
@@ -820,12 +820,12 @@
   },
   "back_leather_pleats_orig.png": {
    "contours": 1,
-   "d2_max": 2.22,
+   "d2_max": 2.28,
    "d2_max_at": [
-    386,
+    637,
     864
    ],
-   "d2_p999": 2.22,
+   "d2_p999": 2.28,
    "zigzag": 0,
    "spike": 0,
    "where": [],
@@ -1928,8 +1928,8 @@
     1293
    ],
    "d2_p999": 3.16,
-   "zigzag": 2,
-   "spike": 6,
+   "zigzag": 0,
+   "spike": 3,
    "where": [
     [
      436,
@@ -1942,56 +1942,28 @@
     [
      593,
      1293
-    ],
-    [
-     482,
-     1370
-    ],
-    [
-     436,
-     1347
-    ],
-    [
-     411,
-     1367
-    ],
-    [
-     543,
-     1367
-    ],
-    [
-     589,
-     1348
     ]
    ],
    "faint": 0,
    "faint_at": []
   },
   "back_heart_heels_orig.png": {
-   "contours": 4,
-   "d2_max": 3.56,
+   "contours": 6,
+   "d2_max": 3.34,
    "d2_max_at": [
-    473,
+    601,
     1292
    ],
-   "d2_p999": 3.39,
+   "d2_p999": 3.19,
    "zigzag": 0,
-   "spike": 4,
+   "spike": 2,
    "where": [
     [
-     472,
-     1291
-    ],
-    [
-     425,
+     422,
      1292
     ],
     [
-     598,
-     1292
-    ],
-    [
-     550,
+     601,
      1292
     ]
    ],
