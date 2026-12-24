@@ -2222,7 +2222,7 @@
  "back_fur_muffler": {
   "tool": "scarf2.cjs",
   "base": "#fc9cbc",
-  "mid": 0.91,
+  "mid": 0.9,
   "line_rgb": "65,18,38",
   "width": 140,
   "patch": [
@@ -2245,7 +2245,7 @@
  "back_fur_scarf": {
   "tool": "scarf2.cjs",
   "base": "#fc94b4",
-  "mid": 0.95,
+  "mid": 0.955,
   "line_rgb": "66,18,39",
   "width": 149,
   "patch": [
