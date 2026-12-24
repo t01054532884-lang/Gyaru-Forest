@@ -1,4 +1,5 @@
 // 머리 크기 맞추기(12/24 제작자: updo 기준) — node hairfit.cjs <style,...>  → face/hairfit/doll2/<층>_orig.png (원본 face/doll2 는 그대로)
+//   뒤 층 손질은 이 다음 backfix.cjs (updo · twin 쐐기 지우기, high_pony 귀 아래 틈 메우기)
 //   한 머리의 모든 층(hair_front · hair_back · hair_shade · back_hair, 번은 hair_behind 까지)을 같은 워프로 옮김
 //   세로: 맨 위 T0 → T1(updo 두피 ≈ 97), y ≤ YA 는 일정 배율, YA~YB 에서 부드럽게 1로(YB 아래 = 앞머리 끝 · 눈 · 얼굴 그대로)
 //   가로: 정수리 줄(y < 230)은 512 기준 SC 배율, 얼굴 줄(y > 300)은 |x−512| ≤ H 그대로 + 바깥(옆머리)만 SB 배율, 어깨 아래(Y0~Y1)에서 다시 1
