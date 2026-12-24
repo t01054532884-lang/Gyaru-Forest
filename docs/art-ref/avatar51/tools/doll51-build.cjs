@@ -249,7 +249,7 @@ async function crop(file, outName, enc) {
     'fur_coat', 'check_mini_winter', 'fishnet', 'snow_tights', // 95f0819 합격
     'short_padding', 'ski_jacket', 'cable_knit', // a7850aa 합격
     'boots', 'buckle_boots', 'fur_ugg', 'platform', 'ugg_mini', 'knee_socks', // 신발 묶음
-    'ribbon_loafer', 'legwarmer', 'xmas_fur_warmer', 'clear_heels']; // clear_heels = ecda91e0 합격 (발가락 아래 틈 메움, 관리자팀 12/24) // 7d9bcc7 합격 (나나 털 레그워머 = 신발 칸, 리본은 워머 색 따라감 · 하트만 고정 / 호피 퍼 워머 = 색 고정 · 신발 위) // 신발 묶음 합격 (_metal · _stripe = 고정 층) // a7850aa 합격 (안감 · 지퍼 · 퍼 깃 · 흰 줄 · 버클 · 고리 = metal 고정 층, 두 재킷 깃 = 목 폭 안에서 목이 위) // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
+    'ribbon_loafer', 'legwarmer', 'xmas_fur_warmer', 'santa_crop', 'rudolph_knit']; // santa_crop · rudolph_knit = 129298c9 합격 (관리자팀 12/24) · clear_heels 는 검정 분홍 조각 고치는 중이라 뺌 // 7d9bcc7 합격 (나나 털 레그워머 = 신발 칸, 리본은 워머 색 따라감 · 하트만 고정 / 호피 퍼 워머 = 색 고정 · 신발 위) // 신발 묶음 합격 (_metal · _stripe = 고정 층) // a7850aa 합격 (안감 · 지퍼 · 퍼 깃 · 흰 줄 · 버클 · 고리 = metal 고정 층, 두 재킷 깃 = 목 폭 안에서 목이 위) // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
