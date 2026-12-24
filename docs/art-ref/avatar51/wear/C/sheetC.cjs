@@ -4,7 +4,7 @@
 //   밑에 까는 것: 윗옷 → 기본 치마(wear/A), 치마 → 기본 티, 원피스 · 신발 · 양말 → 몸만. 금속 · 보석 층(<id>_<부분>_orig)은 맨 위
 //   node sheetC.cjs → ../../sheets/wear-C1-C8.png
 const path = require('path'), fs = require('fs'), sharp = require('sharp');
-const C = path.join(__dirname, 'doll'), A = path.join(__dirname, '../A/doll'), BUN = path.join(__dirname, '../../bun/doll'), D2 = path.join(__dirname, '../../face/doll2'), OUT = path.join(__dirname, '../../sheets/wear-C1-C8.png');
+const C = path.join(__dirname, 'doll'), A = path.join(__dirname, '../A/doll'), BUN = path.join(__dirname, '../../bun/doll'), D2 = path.join(__dirname, '../../face/doll2'), OUT = path.join(__dirname, '../../sheets/' + (process.argv[2] === 'C9' ? 'wear-C9-C16.png' : 'wear-C1-C8.png'));
 const W = 1024, H = 1536, N = W * H; const rep = JSON.parse(fs.readFileSync(path.join(C, 'fit-report.json'), 'utf8'));
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -33,6 +33,17 @@ const ITEMS = [ // [id, 묶음, 색 3가지(표), 밑, 자르기]
   ['loose_socks', 'C6', ['#ffffff', '#f7efe0', null], null, LEG], ['fur_warmer', 'C6', ['#8a5533', '#e8d5b5', '#2b2230'], null, LEG],
   ['zip_hoodie', 'C7', ['#ff3d9a', '#2b2230', '#cfd3dc'], 'skirt', TOP], ['knit_crop', 'C7', ['#ffb3d9', '#f7efe0', '#2b2230'], 'skirt', TOP],
   ['corset_top', 'C8', ['#2b2230', '#ffffff', '#ff4d6d'], 'skirt', TOP], ['off_shoulder', 'C8', ['#2b2230', '#ffffff', '#ff4d6d'], 'skirt', TOP]];
+// C9~C16(12/24) — node sheetC.cjs C9 → ../../sheets/wear-C9-C16.png. 호피 티 · 체크 미니는 색 표에 없어 원래 색만(무늬 옷)
+const PANTS = { left: 262, top: 640, width: 500, height: 800 }, DR = { left: 262, top: 410, width: 500, height: 540 };
+const ITEMS2 = [['leopard_tee', 'C9', [null, null, null], 'skirt', TOP], ['sailor_top', 'C9', ['#ffffff', '#2b2230', null], 'skirt', TOP],
+  ['lace_blouse', 'C10', ['#ffffff', '#2b2230', null], 'skirt', TOP], ['cardigan_ribbon', 'C10', ['#ffb3d9', '#f7efe0', '#2b2230'], 'skirt', TOP],
+  ['cargo_mini', 'C11', ['#2b2230', '#e8d5b5', '#cfd3dc'], 'tee', BOT], ['low_jeans', 'C11', ['#9ad8ff', '#2b2230', '#ffffff'], 'tee', PANTS],
+  ['tennis_skirt', 'C12', ['#ffffff', '#2b2230', '#ff3d9a'], 'tee', BOT], ['frill_tiered', 'C12', ['#ffffff', '#2b2230', null], 'tee', BOT],
+  ['tutu', 'C13', ['#2b2230', '#ffffff', '#ff3d9a'], 'tee', BOT], ['fur_mini', 'C13', ['#ffffff', '#2b2230', '#8a5533'], 'tee', BOT],
+  ['checker_mini', 'C14', [null, null, null], 'tee', BOT], ['pleats', 'C14', ['#2b2230', '#ffffff', '#ff3d9a'], 'tee', BOT],
+  ['lace_babydoll', 'C15', ['#ffffff', '#2b2230', '#ffb3d9'], null, DR], ['velvet_party', 'C15', ['#2b2230', '#ff4d6d', '#ff3d9a'], null, DR],
+  ['fur_boots', 'C16', ['#ffffff', '#8a5533', '#2b2230'], null, LEG], ['heart_heels', 'C16', ['#ff3d9a', '#2b2230', '#cfd3dc'], null, LEG]];
+const B2 = process.argv[2] === 'C9'; if (B2) { ITEMS.length = 0; ITEMS.push(...ITEMS2); }
 const subs = (n) => fs.readdirSync(C).filter((f) => f.startsWith(n + '_') && f.endsWith('_orig.png') && !/_(mask|gloss|fixed)/.test(f) && f !== n + '_orig.png').map((f) => path.join(C, f));
 (async () => { const CW = 200, GAP = 6, LW = 150; const cells = [], labels = []; let y = 44;
   for (const [id, grp, cols, under, cr] of ITEMS) { const ch = Math.round((CW * cr.height) / cr.width);

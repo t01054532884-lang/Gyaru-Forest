@@ -114,3 +114,12 @@ async function shoulderCover(o, body, y0 = 455, y1 = 545, M = 2, K = 30, noThin 
       const end = ge[i] + K; for (let u = Math.floor(ts) - 2; u <= end; u++) { const su = g0 + (u + 0.5 - ts) * (end - g0) / (end - ts) - 0.5; const v = at(su); const jj = (y * W + X(u)) * 4; for (let c = 0; c < 3; c++) o[jj + c] = Math.round(v[c]); o[jj + 3] = Math.round(v[3]); n++; } } }
   let thin = 0; if (n && !noThin) { const keep = Buffer.from(o); thin = await thinInner(o); /* 선 정리는 어깨 줄(±12)에만 */ for (let y = 0; y < H; y++) { if (y >= y0 - 12 && y < y1 + 12) continue; keep.copy(o, y * W * 4, y * W * 4, (y + 1) * W * 4); } } const faint = n ? clearFaint(o) : 0; /* 늘린 가장자리 흐린 점 */ /* (noThin = 천이 검정인 옷: 선 정리가 옆 무늬 색을 끌어오므로 늘리기만) 늘린 선을 다시 6px 한 줄로(안쪽 가장자리도 매끈하게) */ return { px: n, max_px: +maxw.toFixed(1), thinned: thin, faint }; }
 module.exports.shoulderCover = shoulderCover;
+// 겨드랑이 가시 깎기(12/24 C9~: 소매와 몸 사이 틈이 눌려 선 두 줄이 가는 가시로 남음) — despur(o, zones, r)
+//   칸 안에서 알파 ≥ 128 모양을 원판(반지름 r) 으로 열기(깎고 다시 불림): r·2 px 보다 가는 돌출만 없어지고 6px 선은 남음. 없어진 점은 투명, 가장자리 한 줄은 이웃 평균 알파
+function despur(o, zones, r = 2) { const inZ = (x, y) => zones.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1); const D = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + 0.5) D.push([dx, dy]);
+  let n = 0; for (const [x0, y0, x1, y1] of zones) { const w = x1 - x0 + 1 + 2 * r, h = y1 - y0 + 1 + 2 * r, m = new Uint8Array(w * h), e = new Uint8Array(w * h); const id = (x, y) => (y - y0 + r) * w + (x - x0 + r);
+    for (let y = y0 - r; y <= y1 + r; y++) for (let x = x0 - r; x <= x1 + r; x++) m[id(x, y)] = o[(y * W + x) * 4 + 3] >= 128 ? 1 : 0;
+    for (let y = y0 - r; y <= y1 + r; y++) for (let x = x0 - r; x <= x1 + r; x++) { let all = 1; for (const [dx, dy] of D) { const xx = x + dx, yy = y + dy; if (xx < x0 - r || xx > x1 + r || yy < y0 - r || yy > y1 + r) continue; if (!m[id(xx, yy)]) { all = 0; break; } } e[id(x, y)] = all; }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (!m[id(x, y)]) continue; let keep = 0; for (const [dx, dy] of D) { const xx = x + dx, yy = y + dy; if (xx < x0 - r || xx > x1 + r || yy < y0 - r || yy > y1 + r) { keep = 1; break; } if (e[id(xx, yy)]) { keep = 1; break; } } if (!keep) { o[(y * W + x) * 4 + 3] = 0; n++; } } }
+  return n; }
+module.exports.despur = despur;

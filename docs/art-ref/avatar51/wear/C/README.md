@@ -71,3 +71,31 @@
 | 앞 · 뒤 발 바깥선 | 앞 3c · 뒤(`backbody.cjs` 6c): 발마다 옆선 가우스(σ 9줄), 앞 발은 모양을 더 흐림 | 뒷몸은 발 줄(y 1243~1406)만 바뀜 |
 | 어깨 위 검은 쐐기(knit_crop · 기본 티 A) | `line.cjs shoulderCover`: 어깨 줄(455~545)마다 가장자리 띠 30px(선 + 천)를 몸 끝 2px 바깥까지 늘려 옮기고, 어깨 줄만 선을 6px 로 다시(블랙 원피스는 천이 검정이라 늘리기만). 어깨를 덮는 7벌 모두에 적용, 티 A 는 `../A/shoulderA.cjs` | 어깨 몸 비침(qa shoulder_exposed) 7벌 앞뒤 + 티 A 모두 0/0 |
 | 몸 고친 뒤 다시 잰 것 | 긴 소매 arm_exposed · 치마+티 허리 옆 · 원피스 혼자 허리 옆 | 모두 0/0 |
+
+## 12/24 C9~C16 (16벌, 앞 · 뒤 32층)
+
+점 짝은 손으로 찍지 않고 `marks.cjs`(원본 기준점 자동 찾기) → `auto.cjs`(틀 자리, `pairs-auto.json`)로 만듦. 상의 목 옆 · 어깨 · 소매 · 겨드랑이는 하트 티(HTEE) 원본→틀 TPS 로 옮기고, 옆선은 몸 옆선 4~5px 바깥(좌우 중 넓은 쪽), 허리 밑은 틀 20px 마다 점. 신발은 `legs()`. 금속 · 진주 · 큐빅은 `<id>_metal_orig.png`(색 고정). 반소매 상의 · 퍼프 원피스는 겨드랑이 가시 깎기(`line.cjs despur`) · 어깨 덮기.
+시트: `sheets/wear-C9-C16.png`(3색 + 어두운 피부, 앞 · 뒤), `sheets/wear-C-onbody/<id>.webp`(3배)
+
+| 묶음 | 게임 id | 옷 | 파일(앞 / 뒤) | 색 고정 | 선 px 앞/뒤 | 꺾임 앞/뒤 | 톱니 앞/뒤 |
+|---|---|---|---|---|---|---|---|
+| C9 | `leopard_tee` | 호피 티 | `leopard_tee_orig` / `back_leopard_tee_orig` (+ _mask · _gloss · _fixed) | - | 6.1/6.09 | 2.77/3.05 | 1/0 |
+| C9 | `sailor_top` | 세일러 | `sailor_top_orig` / `back_sailor_top_orig` (+ _mask · _gloss · _fixed) | metal | 5.98/5.95 | 2.88/3.69 | 0/0 |
+| C10 | `lace_blouse` | 레이스 블라우스 | `lace_blouse_orig` / `back_lace_blouse_orig` (+ _mask · _gloss · _fixed) | metal | 6.01/5.97 | 3.48/3.68 | 0/0 |
+| C10 | `cardigan_ribbon` | 리본 가디건 | `cardigan_ribbon_orig` / `back_cardigan_ribbon_orig` (+ _mask · _gloss · _fixed) | metal | 6.05/6.06 | 3.19/2.7 | 0/0 |
+| C11 | `cargo_mini` | 카고 스커트 | `cargo_mini_orig` / `back_cargo_mini_orig` (+ _mask · _gloss · _fixed) | metal | 6.12/7.04 | 2.61/2.69 | 0/0 |
+| C11 | `low_jeans` | 로우라이즈 플레어 팬츠 | `low_jeans_orig` / `back_low_jeans_orig` (+ _mask · _gloss · _fixed) | metal | 5.9/5.91 | 2.37/2.41 | 3/0 |
+| C12 | `tennis_skirt` | 테니스 스커트 | `tennis_skirt_orig` / `back_tennis_skirt_orig` (+ _mask · _gloss · _fixed) | metal | 6.11/6.09 | 2.13/1.84 | 0/0 |
+| C12 | `frill_tiered` | 2단 프릴 | `frill_tiered_orig` / `back_frill_tiered_orig` (+ _mask · _gloss · _fixed) | - | 6.17/6.17 | 2.38/2.26 | 0/0 |
+| C13 | `tutu` | 4단 프릴 | `tutu_orig` / `back_tutu_orig` (+ _mask · _gloss · _fixed) | metal | 6.21/6.23 | 2.36/2.27 | 0/0 |
+| C13 | `fur_mini` | 퍼 스커트 | `fur_mini_orig` / `back_fur_mini_orig` (+ _mask · _gloss · _fixed) | metal | 6.1/6.09 | 2.89/2.97 | 8/6 |
+| C14 | `checker_mini` | 체크 스커트 | `checker_mini_orig` / `back_checker_mini_orig` (+ _mask · _gloss · _fixed) | metal | 6.15/6.13 | 1.93/2.02 | 0/0 |
+| C14 | `pleats` | 흰 줄 주름 스커트 | `pleats_orig` / `back_pleats_orig` (+ _mask · _gloss · _fixed) | metal | 6.2/6.2 | 2.28/2.21 | 0/0 |
+| C15 | `lace_babydoll` | 퍼프 원피스 | `lace_babydoll_orig` / `back_lace_babydoll_orig` (+ _mask · _gloss · _fixed) | metal | 6.15/6.11 | 3.66/3.14 | 1/4 |
+| C15 | `velvet_party` | 파티 원피스(끈 없음) | `velvet_party_orig` / `back_velvet_party_orig` (+ _mask · _gloss · _fixed) | metal | 5.98/6.03 | 1.2/1.11 | 0/0 |
+| C16 | `fur_boots` | 퍼 부츠 | `fur_boots_orig` / `back_fur_boots_orig` (+ _mask · _gloss · _fixed) | metal | 5.94/5.92 | 2.4/2.4 | 0/0 |
+| C16 | `heart_heels` | 통굽 힐(하트 끈) | `heart_heels_orig` / `back_heart_heels_orig` (+ _mask · _gloss · _fixed) | metal | 5.86/5.97 | 3.56/3.45 | 0/0 |
+
+- 검사: 64층(C1~C16) 바깥 선 100%, 흐린 점 0, 가장자리 피부색 0, 어깨 몸 비침 · 허리 옆 몸 비침(치마 · 바지 + 티, 원피스 혼자 · + 티) 모두 0/0. `waist.cjs` 는 옷 밑단 아래로 보이는 다리는 안 세게 바꿈(같은 칸 40px 아래에 옷이 있는 몸 점만)
+- 남은 톱니: 퍼 스커트(털 가장자리), 와이드 바지 밑단 안쪽 끝 맞닿음(3), 퍼프 원피스 소매 끝 레이스 꼬리(1/4), 호피 티 소매 끝(1) — 그림 모양
+- id 는 이름으로 맞춤(관리자 확인 필요): 4단 프릴 → `tutu`, 2단 프릴 → `frill_tiered`, 흰 줄 주름 → `pleats`, 퍼프 원피스 → `lace_babydoll`, 파티 원피스 → `velvet_party`, 통굽 힐 → `heart_heels`, 플레어 팬츠 → `low_jeans`

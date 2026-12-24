@@ -549,5 +549,423 @@
   "small2": 0,
   "base": "#f49cb4",
   "mid": 0.94
+ },
+ "velvet_party": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 320,
+  "thickened": 2471,
+  "line_rgb": "49,18,29",
+  "small2": 0,
+  "metal": 3562,
+  "base": "#f494ac",
+  "mid": 0.965
+ },
+ "back_velvet_party": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 238,
+  "thickened": 2504,
+  "line_rgb": "50,17,29",
+  "small2": 0,
+  "metal": 789,
+  "base": "#f494ac",
+  "mid": 0.935
+ },
+ "leopard_tee": {
+  "faint": 6,
+  "small": 0,
+  "thinned": 1140,
+  "thickened": 2210,
+  "line_rgb": "54,17,27",
+  "despur": 0,
+  "faint3": 0,
+  "small2": 0,
+  "shoulder": {
+   "px": 5022,
+   "max_px": 14.3,
+   "thinned": 725,
+   "faint": 0
+  },
+  "base": "#e4c49c",
+  "mid": 0.745
+ },
+ "back_leopard_tee": {
+  "faint": 6,
+  "small": 0,
+  "thinned": 1361,
+  "thickened": 2186,
+  "line_rgb": "54,15,27",
+  "despur": 1,
+  "faint3": 0,
+  "small2": 0,
+  "shoulder": {
+   "px": 5020,
+   "max_px": 13.5,
+   "thinned": 616,
+   "faint": 0
+  },
+  "base": "#e4c49c",
+  "mid": 0.78
+ },
+ "sailor_top": {
+  "faint": 4,
+  "small": 0,
+  "thinned": 5,
+  "thickened": 3046,
+  "line_rgb": "65,13,31",
+  "despur": 17,
+  "faint3": 19,
+  "small2": 0,
+  "shoulder": {
+   "px": 5014,
+   "max_px": 11.6,
+   "thinned": 356,
+   "faint": 0
+  },
+  "metal": 664,
+  "base": "#f49cb4",
+  "mid": 0.95
+ },
+ "back_sailor_top": {
+  "faint": 7,
+  "small": 0,
+  "thinned": 13,
+  "thickened": 2919,
+  "line_rgb": "65,13,31",
+  "despur": 1,
+  "faint3": 0,
+  "small2": 0,
+  "shoulder": {
+   "px": 5048,
+   "max_px": 11.9,
+   "thinned": 351,
+   "faint": 0
+  },
+  "base": "#f494b4",
+  "mid": 1.005
+ },
+ "lace_blouse": {
+  "faint": 3,
+  "small": 0,
+  "thinned": 535,
+  "thickened": 3078,
+  "line_rgb": "62,19,33",
+  "despur": 12,
+  "faint3": 9,
+  "small2": 0,
+  "shoulder": {
+   "px": 5343,
+   "max_px": 19,
+   "thinned": 498,
+   "faint": 0
+  },
+  "metal": 202,
+  "base": "#f49cb4",
+  "mid": 0.865
+ },
+ "back_lace_blouse": {
+  "faint": 4,
+  "small": 0,
+  "thinned": 611,
+  "thickened": 3112,
+  "line_rgb": "67,13,33",
+  "despur": 13,
+  "faint3": 11,
+  "small2": 2,
+  "shoulder": {
+   "px": 5339,
+   "max_px": 18.5,
+   "thinned": 404,
+   "faint": 0
+  },
+  "base": "#f49cb4",
+  "mid": 0.985
+ },
+ "cardigan_ribbon": {
+  "faint": 13,
+  "small": 0,
+  "thinned": 131,
+  "thickened": 2775,
+  "line_rgb": "71,13,34",
+  "despur": 10,
+  "faint3": 4,
+  "small2": 0,
+  "shoulder": {
+   "px": 4564,
+   "max_px": 14.1,
+   "thinned": 289,
+   "faint": 0
+  },
+  "metal": 78,
+  "base": "#f49cb4",
+  "mid": 0.855
+ },
+ "back_cardigan_ribbon": {
+  "faint": 17,
+  "small": 0,
+  "thinned": 91,
+  "thickened": 2691,
+  "line_rgb": "71,12,34",
+  "despur": 10,
+  "faint3": 9,
+  "small2": 1,
+  "shoulder": {
+   "px": 4532,
+   "max_px": 14.4,
+   "thinned": 288,
+   "faint": 0
+  },
+  "base": "#f49cb4",
+  "mid": 0.89
+ },
+ "cargo_mini": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 79,
+  "thickened": 2496,
+  "line_rgb": "66,21,36",
+  "small2": 0,
+  "metal": 2159,
+  "base": "#f49cb4",
+  "mid": 0.985
+ },
+ "back_cargo_mini": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 366,
+  "thickened": 2112,
+  "line_rgb": "67,14,34",
+  "small2": 0,
+  "metal": 836,
+  "base": "#f49cb4",
+  "mid": 0.975
+ },
+ "low_jeans": {
+  "faint": 13,
+  "small": 0,
+  "thinned": 3558,
+  "thickened": 7857,
+  "line_rgb": "70,14,34",
+  "small2": 0,
+  "metal": 10758,
+  "base": "#f49cb4",
+  "mid": 0.97
+ },
+ "back_low_jeans": {
+  "faint": 18,
+  "small": 0,
+  "thinned": 3932,
+  "thickened": 7218,
+  "line_rgb": "70,14,34",
+  "small2": 0,
+  "metal": 9222,
+  "base": "#f49cb4",
+  "mid": 0.985
+ },
+ "tennis_skirt": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 1838,
+  "thickened": 3064,
+  "line_rgb": "71,10,32",
+  "small2": 0,
+  "metal": 1592,
+  "base": "#f49cb4",
+  "mid": 0.99
+ },
+ "back_tennis_skirt": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 2161,
+  "thickened": 2514,
+  "line_rgb": "71,9,32",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.985
+ },
+ "frill_tiered": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 2317,
+  "thickened": 2691,
+  "line_rgb": "61,30,36",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.915
+ },
+ "back_frill_tiered": {
+  "faint": 6,
+  "small": 0,
+  "thinned": 2375,
+  "thickened": 2698,
+  "line_rgb": "66,26,35",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.93
+ },
+ "tutu": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 782,
+  "thickened": 3476,
+  "line_rgb": "61,21,34",
+  "small2": 0,
+  "metal": 2036,
+  "base": "#f49cb4",
+  "mid": 0.92
+ },
+ "back_tutu": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 708,
+  "thickened": 3174,
+  "line_rgb": "62,21,34",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.94
+ },
+ "fur_mini": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 473,
+  "thickened": 3991,
+  "line_rgb": "67,17,36",
+  "small2": 0,
+  "metal": 1695,
+  "base": "#f4a4b4",
+  "mid": 0.925
+ },
+ "back_fur_mini": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 531,
+  "thickened": 3845,
+  "line_rgb": "68,16,36",
+  "small2": 0,
+  "base": "#f4a4b4",
+  "mid": 0.925
+ },
+ "checker_mini": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 1659,
+  "thickened": 2316,
+  "line_rgb": "70,10,32",
+  "small2": 0,
+  "metal": 3680,
+  "base": "#a46c74",
+  "mid": 1.01
+ },
+ "back_checker_mini": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 1899,
+  "thickened": 2222,
+  "line_rgb": "70,10,31",
+  "small2": 0,
+  "base": "#a46c74",
+  "mid": 1.025
+ },
+ "pleats": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 204,
+  "thickened": 2098,
+  "line_rgb": "71,8,30",
+  "small2": 0,
+  "metal": 459,
+  "base": "#f49cb4",
+  "mid": 0.99
+ },
+ "back_pleats": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 189,
+  "thickened": 1971,
+  "line_rgb": "71,7,30",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.99
+ },
+ "lace_babydoll": {
+  "faint": 17,
+  "small": 0,
+  "thinned": 2648,
+  "thickened": 3830,
+  "line_rgb": "53,20,30",
+  "despur": 71,
+  "faint3": 66,
+  "small2": 2,
+  "shoulder": {
+   "px": 4333,
+   "max_px": 23.6,
+   "thinned": 713,
+   "faint": 0
+  },
+  "metal": 649,
+  "base": "#fc9cb4",
+  "mid": 0.95
+ },
+ "back_lace_babydoll": {
+  "faint": 20,
+  "small": 0,
+  "thinned": 2724,
+  "thickened": 3733,
+  "line_rgb": "52,13,28",
+  "despur": 64,
+  "faint3": 48,
+  "small2": 3,
+  "shoulder": {
+   "px": 4249,
+   "max_px": 9.4,
+   "thinned": 663,
+   "faint": 1
+  },
+  "base": "#fc9cb4",
+  "mid": 0.98
+ },
+ "fur_boots": {
+  "thickened": 4161,
+  "thinned": 835,
+  "small": 0,
+  "faint": 4,
+  "line_rgb": "58,9,26",
+  "small2": 0,
+  "metal": 2498,
+  "base": "#fc9cb4",
+  "mid": 0.87
+ },
+ "back_fur_boots": {
+  "thickened": 4036,
+  "thinned": 990,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "57,7,26",
+  "small2": 0,
+  "base": "#fc9cb4",
+  "mid": 0.845
+ },
+ "heart_heels": {
+  "thickened": 4373,
+  "thinned": 1100,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "53,6,23",
+  "small2": 0,
+  "metal": 852,
+  "base": "#fc84a4",
+  "mid": 0.84
+ },
+ "back_heart_heels": {
+  "thickened": 4895,
+  "thinned": 1140,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "52,6,23",
+  "small2": 0,
+  "metal": 244,
+  "base": "#fc84a4",
+  "mid": 0.92
  }
 }

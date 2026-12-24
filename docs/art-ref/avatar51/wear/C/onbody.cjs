@@ -7,6 +7,9 @@ const BODY = { '': path.join(R, 'bun/doll/body_orig.png'), back_: path.join(R, '
 const TOPS = ['jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'corset_top', 'off_shoulder'], SKIRTS = ['denim_mini', 'leather_pleats'];
 const IDS = ['jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'denim_mini', 'leather_pleats', 'slip_dress', 'black_onepiece', 'long_boots', 'chunky_sneakers', 'loose_socks', 'fur_warmer', 'zip_hoodie', 'knit_crop', 'corset_top', 'off_shoulder'];
 const SUB = { heart_tee: ['print'], black_onepiece: ['chain'], fur_warmer: ['charm'], zip_hoodie: ['zip'], knit_crop: ['eyelet'], corset_top: ['hook'], off_shoulder: ['buckle'] };
+// C9~C16(12/24): node onbody.cjs C9 → 같은 폴더에 16벌 시트(앞 몸 · 기본 옷 시트는 안 만듦)
+const C9 = process.argv[2] === 'C9'; if (C9) { IDS.length = 0; IDS.push('leopard_tee', 'sailor_top', 'lace_blouse', 'cardigan_ribbon', 'cargo_mini', 'low_jeans', 'tennis_skirt', 'frill_tiered', 'tutu', 'fur_mini', 'checker_mini', 'pleats', 'lace_babydoll', 'velvet_party', 'fur_boots', 'heart_heels');
+  TOPS.push('leopard_tee', 'sailor_top', 'lace_blouse', 'cardigan_ribbon'); SKIRTS.push('cargo_mini', 'low_jeans', 'tennis_skirt', 'frill_tiered', 'tutu', 'fur_mini', 'checker_mini', 'pleats'); for (const k of IDS) if (fs.existsSync(path.join(D, k + '_metal_orig.png'))) SUB[k] = ['metal']; }
 async function bbox(f) { const d = await sharp(f).ensureAlpha().raw().toBuffer(); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let k = 0; k < W * H; k++) if (d[k * 4 + 3] > 20) { const x = k % W, y = (k / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; }
 (async () => { fs.mkdirSync(OUT, { recursive: true }); const list = [];
   for (const id of IDS) { const bb = [await bbox(path.join(D, id + '_orig.png')), await bbox(path.join(D, 'back_' + id + '_orig.png'))]; const m = 24;
