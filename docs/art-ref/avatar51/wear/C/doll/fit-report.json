@@ -1073,12 +1073,14 @@
   "mid": 1.075
  },
  "xmas_fur_warmer": {
-  "thickened": 4181,
-  "thinned": 902,
-  "small": 0,
-  "faint": 0,
-  "line_rgb": "55,11,25",
+  "thickened": 3131,
+  "thinned": 581,
+  "small": 3,
+  "faint": 73,
+  "line_rgb": "54,11,25",
   "small2": 0,
+  "smooth": 2894,
+  "ribbon": 4834,
   "base": "#f4d4a4",
   "mid": 0.74
  },
