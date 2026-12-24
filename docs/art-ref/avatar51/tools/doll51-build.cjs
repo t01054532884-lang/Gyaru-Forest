@@ -92,7 +92,7 @@ async function crop(file, outName, enc) {
   for (const n of ['hair_back', 'hair_behind', 'hair_front']) await addTone(n, HAIR0, false);
   // 새 머리 (H1~H6 …, face/v2/README 짝 표): hair_front_<id> · hair_back_<id> (톤, 바탕 HAIR0) · hair_shade_<id> (그대로) + 뒷모습 back_hair_<id>
   //  검수 통과한 id 만 묶음: HAIR51_READY (기본 = 없음). 시험할 때만 HAIR51=all 또는 HAIR51=hime,wolf 로 실행
-  const HAIR51_READY = ['hime', 'high_pony', 'side_wave', 'two_side_up', 'wolf', 'mori_curl'], HAIR_K = { hime: 0.62 }; // 히메는 그림 선이 밝아 선 기준 62%
+  const HAIR51_READY = ['hime', 'high_pony', 'side_wave', 'two_side_up', 'wolf', 'mori_curl', 'side_pony', 'long', 'bob'], HAIR_K = { hime: 0.62 }; // 히메는 그림 선이 밝아 선 기준 62%
   const hairOk = (id) => process.env.HAIR51 === 'all' || HAIR51_READY.includes(id) || (process.env.HAIR51 || '').split(',').includes(id);
   const hairs = [];
   for (const fn of fs.readdirSync(D2).sort()) { const m = /^hair_front_([a-z0-9_]+)_orig\.png$/.exec(fn); if (!m || !hairOk(m[1])) continue;
@@ -158,7 +158,8 @@ async function crop(file, outName, enc) {
   //  파일은 w_<그림 이름>_{orig,mask,gloss,fixed}.webp (bun 의 tee_* 와 안 겹치게 w_), 뒤 = wb_<그림 이름>_*, 색 고정 층(<그림>_<부분>_orig) = w_<그림>_<부분>_orig
   //  검수 통과한 것만 묶음: WEAR51_READY (기본 = 없음). 시험할 때만 WEAR51=all 또는 WEAR51=jersey,tee 로 실행 (게임 id)
   //  over = 신발 위에 덧신음(퍼 워머), accent = 마스크 회색이 이 값 이상인 점(저지 흰 줄)은 밝은 옷색일 때 핫핑크로 (게임 paperdoll51)
-  const WEAR51_READY = ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform', 'jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'corset_top', 'off_shoulder', 'denim_mini', 'leather_pleats', 'slip_dress', 'black_onepiece', 'long_boots', 'chunky_sneakers', 'loose_socks', 'fur_warmer']; // 관리자팀 12/24 합격(21edd7b)
+  const WEAR51_READY = ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform', 'jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'corset_top', 'off_shoulder', 'denim_mini', 'leather_pleats', 'slip_dress', 'black_onepiece', 'long_boots', 'chunky_sneakers', 'loose_socks', 'fur_warmer', // 관리자팀 12/24 합격(21edd7b)
+    'leopard_tee', 'sailor_top', 'cargo_mini', 'low_jeans', 'frill_tiered', 'fur_mini', 'pleats', 'velvet_party', 'fur_boots']; // 묶음 2 합격(a1b0f6d)
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
