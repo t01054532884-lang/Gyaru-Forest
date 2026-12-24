@@ -3,6 +3,7 @@
 //   피부색 점: 알파 ≥ 128 인데 피부 색 범위(r > 150, r > g > b, r − b > 70, g − b > 15, (g − b)/(r − b) > 0.25) — 가장자리 2px 안 · 전체 따로
 //   몸 비침(12/24): 긴 소매 = 소매 끝(손목) 위에서 몸 점이 소매 밖(arm.cjs exposed) · 치마 = 기본 티와 같이 입었을 때 허리 옆(waist.cjs) — 왼/오른, 0 이어야 함
 //   어깨 몸 비침(12/24 2차): 어깨를 덮는 옷 · 기본 티 A — 줄 455~545 에서 옷 가장 바깥 점보다 바깥인 몸 점(arm.cjs shoulderExposed)
+//   신발 옆 발(12/24 3차): feet_out_px · 치마 허리 > 티 밑단: skirt_wider_than_tee_px — 둘 다 0 이어야 함
 //   조각 · 바깥 선 · 꺾임 · 톱니 · 흐린 점은 ../../face/v2/edgecheck.cjs · outlinecheck.cjs 로(같이 돌려 합침)
 const path = require('path'), fs = require('fs'), sharp = require('sharp'), { execFileSync } = require('child_process'); const D = path.join(__dirname, 'doll'); const { PIECES } = require('./fitC.cjs');
 const skinC = (r, g, b) => r > 150 && r > g && g > b && r - b > 70 && g - b > 15 && (g - b) / (r - b) > 0.25;
@@ -19,7 +20,12 @@ const skinC = (r, g, b) => r > 150 && r > g && g > b && r - b > 70 && g - b > 15
     rep._tee_A_shoulder_exposed = []; for (const p of ['', 'back_']) rep._tee_A_shoulder_exposed.push(A.shoulderExposed(p ? bb : bf, await rd(path.join(__dirname, '../A/doll/' + p + 'tee_orig.png'))).map((r) => r.n).join('/'));
     for (const k of Object.keys(ARM)) for (const p of ['', 'back_']) rep[p + k].arm_exposed = A.exposed(p ? bb : bf, await rd(path.join(D, p + k + '_orig.png'))).map((r) => r.n).join('/');
     for (const k of DRESSES) for (const p of ['', 'back_']) rep[p + k].waist_exposed_alone = (await WS.waistExposed(p ? BODY.back : BODY.front, [path.join(D, p + k + '_orig.png')], 620, 860)).map((r) => r.n).join('/');
-    for (const k of [...BOTTOMS, ...DRESSES]) for (const p of ['', 'back_']) rep[p + k].waist_exposed_with_tee = (await WS.waistExposed(p ? BODY.back : BODY.front, [path.join(__dirname, '../A/doll/' + p + 'tee_orig.png'), path.join(D, p + k + '_orig.png')])).map((r) => r.n).join('/'); }
+    for (const k of [...BOTTOMS, ...DRESSES]) for (const p of ['', 'back_']) rep[p + k].waist_exposed_with_tee = (await WS.waistExposed(p ? BODY.back : BODY.front, [path.join(__dirname, '../A/doll/' + p + 'tee_orig.png'), path.join(D, p + k + '_orig.png')])).map((r) => r.n).join('/');
+    // 신발 옆으로 나온 발(12/24): 밑 1515 줄까지 내려오는 층 — 1325 줄부터, 그 쪽 신발 줄 폭이 가장 넓은 줄의 60% 이상인 줄에서 신발 줄 밖 몸 점(끈 둥근 윗끝 · 뒤 끈 밑 틈은 다리가 보이는 디자인이라 뺌)
+    const run = (d, y, a, z) => { let l = -1, r = -1; for (let x = a; x < z; x++) if (d[(y * 1024 + x) * 4 + 3] >= 128) { if (l < 0) l = x; r = x; } return [l, r]; };
+    for (const n of names) { const s = await rd(path.join(D, n + '_orig.png')); if (run(s, 1515, 0, 1024)[0] < 0) continue; const b = n.startsWith('back_') ? bb : bf; let out = 0; for (const [a, z] of [[0, 512], [512, 1024]]) { const R = {}; let mx = 0; for (let y = 1325; y < 1536; y++) { const q = run(s, y, a, z); if (q[0] >= 0) { R[y] = q; mx = Math.max(mx, q[1] - q[0]); } } for (const y in R) { const [l, r] = R[y]; if (r - l < 0.6 * mx) continue; for (let x = a; x < z; x++) if (b[(y * 1024 + x) * 4 + 3] >= 128 && (x < l || x > r)) out++; } } rep[n].feet_out_px = out; }
+    // 치마 허리가 티 밑단보다 넓은 점(12/24): 기본 티 A 와 같은 줄(640 ~ 티 가장 넓은 줄, 쪽마다)에서 티 줄 밖 치마 점
+    for (const k of BOTTOMS) for (const p of ['', 'back_']) { const t = await rd(path.join(__dirname, '../A/doll/' + p + 'tee_orig.png')), s = await rd(path.join(D, p + k + '_orig.png')); let out = 0; for (const [a, z, side] of [[0, 512, 0], [512, 1024, 1]]) { let wy = -1, best = side ? -1 : 9999; for (let y = 640; y < 800; y++) { const q = run(t, y, a, z); if (q[0] < 0) continue; const e = side ? q[1] : q[0]; if (side ? e >= best : e <= best) { best = e; wy = y; } } for (let y = 640; y <= wy; y++) { const q = run(t, y, a, z); if (q[0] < 0) continue; for (let x = a; x < z; x++) if (s[(y * 1024 + x) * 4 + 3] >= 128 && (x < q[0] || x > q[1])) out++; } } rep[p + k].skirt_wider_than_tee_px = out; } }
   const files = names.map((n) => path.join(D, n + '_orig.png')); const ec = execFileSync(process.execPath, [path.join(__dirname, '../../face/v2/edgecheck.cjs'), ...files], { encoding: 'utf8' });
   const oc = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, '../../face/v2/outlinecheck.cjs'), ...files], { encoding: 'utf8', maxBuffer: 1 << 26 }).trim().split('\n').pop());
   fs.writeFileSync(path.join(D, 'edgecheck.txt'), ec); rep._edgecheck = 'edgecheck.txt'; rep._outline = oc;

@@ -123,3 +123,4 @@ function despur(o, zones, r = 2) { const inZ = (x, y) => zones.some(([x0, y0, x1
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (!m[id(x, y)]) continue; let keep = 0; for (const [dx, dy] of D) { const xx = x + dx, yy = y + dy; if (xx < x0 - r || xx > x1 + r || yy < y0 - r || yy > y1 + r) { keep = 1; break; } if (e[id(xx, yy)]) { keep = 1; break; } } if (!keep) { o[(y * W + x) * 4 + 3] = 0; n++; } } }
   return n; }
 module.exports.despur = despur;
+module.exports.edt2 = edt2;
