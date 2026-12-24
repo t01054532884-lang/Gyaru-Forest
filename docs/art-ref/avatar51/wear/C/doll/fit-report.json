@@ -1210,21 +1210,16 @@
    "2점 1.5px",
    "0점 0.0px"
   ],
-  "faint": 3,
+  "faint": 1,
   "small": 0,
-  "thinned": 610,
-  "thickened": 5028,
+  "thinned": 577,
+  "thickened": 5032,
   "line_rgb": "61,13,31",
   "small2": 0,
-  "shoulder": {
-   "px": 4438,
-   "max_px": 29.2,
-   "thinned": 464,
-   "faint": 0
-  },
-  "rim": 453,
+  "rim": 432,
   "arm_covered": 10,
   "arm_exposed": "0/0",
+  "smooth": 3198,
   "base": "#f49cb4",
   "mid": 0.94
  },
@@ -1234,23 +1229,19 @@
    "2점 1.0px",
    "0점 0.0px"
   ],
-  "faint": 2,
+  "faint": 4,
   "small": 0,
-  "thinned": 690,
-  "thickened": 5102,
-  "line_rgb": "62,13,31",
+  "thinned": 684,
+  "thickened": 5092,
+  "line_rgb": "61,13,31",
   "small2": 0,
-  "shoulder": {
-   "px": 3679,
-   "max_px": 45.3,
-   "thinned": 595,
-   "faint": 2
-  },
-  "rim": 485,
+  "rim": 383,
   "arm_covered": 3,
   "arm_exposed": "0/0",
+  "whiten": 0,
+  "smooth": 3215,
   "base": "#f49cb4",
-  "mid": 0.975
+  "mid": 0.98
  },
  "ski_jacket": {
   "arm_moved": 18,
@@ -1258,23 +1249,19 @@
    "1점 1.0px",
    "0점 0.0px"
   ],
-  "faint": 3,
+  "faint": 1,
   "small": 0,
-  "thinned": 3654,
-  "thickened": 4189,
+  "thinned": 3700,
+  "thickened": 4352,
   "line_rgb": "58,15,31",
   "small2": 0,
-  "shoulder": {
-   "px": 5125,
-   "max_px": 35.3,
-   "thinned": 535,
-   "faint": 0
-  },
-  "rim": 1067,
-  "arm_covered": 8,
+  "rim": 959,
+  "arm_covered": 6,
   "arm_exposed": "0/0",
+  "whiten": 3929,
+  "smooth": 3609,
   "base": "#f49cb4",
-  "mid": 0.97
+  "mid": 0.975
  },
  "back_ski_jacket": {
   "arm_moved": 18,
@@ -1284,21 +1271,17 @@
   ],
   "faint": 6,
   "small": 0,
-  "thinned": 3691,
-  "thickened": 4293,
+  "thinned": 3707,
+  "thickened": 4479,
   "line_rgb": "58,14,30",
   "small2": 0,
-  "shoulder": {
-   "px": 5193,
-   "max_px": 44.2,
-   "thinned": 457,
-   "faint": 0
-  },
-  "rim": 1065,
+  "rim": 1020,
   "arm_covered": 8,
   "arm_exposed": "0/0",
+  "whiten": 3826,
+  "smooth": 3647,
   "base": "#f49cb4",
-  "mid": 0.975
+  "mid": 0.98
  },
  "cable_knit": {
   "arm_moved": 22,
@@ -1321,8 +1304,11 @@
   "rim": 748,
   "arm_covered": 2,
   "arm_exposed": "0/0",
+  "dash": 141,
+  "round": 1211,
+  "smooth": 3622,
   "base": "#f49cb4",
-  "mid": 0.88
+  "mid": 0.885
  },
  "back_cable_knit": {
   "arm_moved": 22,
@@ -1345,8 +1331,10 @@
   "rim": 676,
   "arm_covered": 6,
   "arm_exposed": "0/0",
+  "round": 1212,
+  "smooth": 3223,
   "base": "#f49cb4",
-  "mid": 0.905
+  "mid": 0.91
  },
  "fur_coat": {
   "arm_moved": 20,
@@ -1444,8 +1432,12 @@
   "faint": 1,
   "line_rgb": "56,5,25",
   "small2": 0,
-  "base": "#fc8cac",
-  "mid": 0.945
+  "topcut": 4478,
+  "sock": 34062,
+  "round": 1014,
+  "smooth": 3954,
+  "base": "#fc84a4",
+  "mid": 0.95
  },
  "back_knee_socks": {
   "thickened": 3531,
@@ -1454,8 +1446,12 @@
   "faint": 0,
   "line_rgb": "57,5,26",
   "small2": 0,
-  "base": "#fc8cac",
-  "mid": 0.92
+  "topcut": 4511,
+  "sock": 33084,
+  "round": 1014,
+  "smooth": 3931,
+  "base": "#f47c9c",
+  "mid": 0.965
  },
  "check_mini_winter": {
   "faint": 0,
