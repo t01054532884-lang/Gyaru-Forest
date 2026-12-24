@@ -45,17 +45,22 @@ const ENC = { lossy: { quality: 88, alphaQuality: 100, smartSubsample: true, eff
 const SLIM = process.env.SLIM51 !== '0';
 // 머리 층(앞 · 뒤 · 뒷모습)은 마스크 · 선 모두 거의 무손실 (관리자팀 12/24 (a), 금발 · 검정 · 핫핑크 3배에서 색 경계 확인)
 const HAIRNEAR = (name, k) => (/^(hair_(front|back)|back_hair)/.test(name) && (k === 'mask' || k === 'fixed') ? 'near' : undefined); // SLIM51=0 = 용량 줄이기 끔 (비교용 · 모두 무손실 · _orig · bun 옷 층 남김)
+// 틀 위로 나가는 머리 소품(비니 · 고양이 귀 · 루돌프 뿔, 12/24 관리자팀): 1024×1686 그림, 위 150px = 01-a 틀 위 → box y 는 음수(oy = -150)
+//  그림은 y -45(1686 그림의 105줄)부터 아래만: 인형 틀 위 여백이 51px(신발을 신으면 어떤 신발이든 같음, 맨발 149px) — 선이 잘리지 않게 5px 여유 (관리자팀 12/24 1번안)
+const TALL_H = 1686, TALL_OY = -150;
 async function crop(file, outName, enc) {
-  const data = Buffer.isBuffer(file) ? file : await raw(file);
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  let data, Hh = H, oy = 0;
+  if (Buffer.isBuffer(file)) data = file;
+  else { const { data: d, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); if (info.width !== W || (info.height !== H && info.height !== TALL_H)) throw new Error(`${file}: ${info.width}×${info.height}`); data = d; if (info.height === TALL_H) { Hh = TALL_H; oy = TALL_OY; } }
+  let x0 = W, y0 = Hh, x1 = -1, y1 = -1;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return null;
   const w = x1 - x0 + 1, h = y1 - y0 + 1;
-  await sharp(data, { raw: { width: W, height: H, channels: 4 } }).extract({ left: x0, top: y0, width: w, height: h }).webp((SLIM && ENC[enc]) || { lossless: true }).toFile(path.join(OUT, outName));
+  await sharp(data, { raw: { width: W, height: Hh, channels: 4 } }).extract({ left: x0, top: y0, width: w, height: h }).webp((SLIM && ENC[enc]) || { lossless: true }).toFile(path.join(OUT, outName));
   // 가운데 톤 (mask 만): 알파 200 넘는 점의 회색 가운데값 / 200 (compose.cjs 와 같음)
   let mid = null;
-  if (outName.includes('_mask')) { const v = []; for (let j = 0; j < W * H; j++) if (data[j * 4 + 3] > 200) v.push(data[j * 4]); v.sort((a, b) => a - b); mid = Math.max(0.3, (v[v.length >> 1] || 200) / 200); }
-  return { box: [x0, y0, w, h], mid };
+  if (outName.includes('_mask')) { const v = []; for (let j = 0; j < W * Hh; j++) if (data[j * 4 + 3] > 200) v.push(data[j * 4]); v.sort((a, b) => a - b); mid = Math.max(0.3, (v[v.length >> 1] || 200) / 200); }
+  return { box: [x0, y0 + oy, w, h], mid };
 }
 
 (async () => {
@@ -272,6 +277,19 @@ async function crop(file, outName, enc) {
     const G = new Uint8Array(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (F[k] || F[k - 1] || F[k + 1] || F[k - W] || F[k + W]) G[k] = 1; }
     const out = Buffer.alloc(N * 4); let px = 0; for (let k = 0; k < N; k++) if (G[k] && o[k * 4 + 3]) { o.copy(out, k * 4, k * 4, k * 4 + 4); px++; }
     if (!px) return null; fs.mkdirSync(METAL_TMP, { recursive: true }); await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(METAL_TMP, src + '_fixauto_orig.png')); return px; };
+  // TONE51: 마스크 명암 늘리기 (나나 털 레그워머 — 털결이 매끈한 천처럼 보였음, 관리자팀 12/24). 가운데값 기준 (g - mid) × k → 임시 폴더에 orig · gloss · fixed 와 같이 씀
+  //  SHADE51: 그림 부품(_ribbon 등)을 회색 마스크로 바꿔 옷색보다 한 단계 진한 색(검정은 밝은 색)으로 칠함 → w.shade 목록 (paperdoll51 put)
+  const TONE51 = { legwarmer: 2.2 }, SHADE51 = { legwarmer: ['ribbon'] }, TONE_TMP = path.join(require('os').tmpdir(), 'doll51-tone');
+  const midOf = (d, f) => { const v = []; for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 200) v.push(f(d, j)); v.sort((x, y) => x - y); return v[v.length >> 1] || 200; };
+  const toneDir = async (dir, src, k) => { fs.mkdirSync(TONE_TMP, { recursive: true });
+    for (const t of ['orig', 'gloss', 'fixed']) { const p = path.join(dir, `${src}_${t}.png`); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(TONE_TMP, `${src}_${t}.png`)); }
+    const pm = path.join(dir, src + '_mask.png'); if (fs.existsSync(pm)) { const d = await raw(pm), m = midOf(d, (a, j) => a[j]); for (let j = 0; j < d.length; j += 4) if (d[j + 3]) { const g = Math.max(0, Math.min(255, Math.round(m + (d[j] - m) * k))); d[j] = d[j + 1] = d[j + 2] = g; }
+      await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + '_mask.png')); }
+    return TONE_TMP; };
+  const shadeOf = async (dir, src) => { const po = path.join(dir, src + '_orig.png'); if (!fs.existsSync(po)) return null; fs.mkdirSync(TONE_TMP, { recursive: true });
+    const d = await raw(po), L = (a, j) => 0.299 * a[j] + 0.587 * a[j + 1] + 0.114 * a[j + 2], m = midOf(d, L);
+    for (let j = 0; j < d.length; j += 4) if (d[j + 3]) { const g = Math.max(0, Math.min(255, Math.round(L(d, j) * 200 / m))); d[j] = d[j + 1] = d[j + 2] = g; }
+    await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + 'm_mask.png')); return TONE_TMP; };
   const wearLayer = async (dir, src, name, keepOrig = true) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
     const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
     if (fitRep[src]?.base) e.base = fitRep[src].base;
@@ -285,12 +303,13 @@ async function crop(file, outName, enc) {
     if (!wearOk(id)) continue;
     const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'); if (!fs.existsSync(path.join(dir, art + '_orig.png'))) continue;
     const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p)).sort();
-    const w = { kind, layer: await wearLayer(dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
+    const w = { kind, layer: await wearLayer(TONE51[id] ? await toneDir(dir, art, TONE51[id]) : dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
+    for (const p of SHADE51[id] || []) { const td = await shadeOf(dir, `${art}_${p}`); const n = td && await wearLayer(td, `${art}_${p}m`, `w_${art}_${p}m`); if (n) { w.parts.push(n); (w.shade ||= []).push(n); } }
     // PART_SKIP: 그림 부품 층을 쓰지 않음 — 나나 털 레그워머 리본은 지금 상품 규칙(워머 하나 = 한 색)대로 워머 색을 따라감 (마스크에 리본이 들어 있음)
     const PART_SKIP = new Set(['legwarmer_ribbon']);
     for (const p of parts('')) { if (PART_SKIP.has(`${art}_${p}`)) continue; const n = await wearLayer(dir, `${art}_${p}`, `w_${art}_${p}`); if (n) w.parts.push(n); }
     if (METAL_AUTO.has(id) && await metalOf(dir, art)) { const n = await wearLayer(METAL_TMP, `${art}_fixauto`, `w_${art}_fixauto`); if (n) w.parts.push(n); }
-    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); }
+    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(TONE51[id] ? await toneDir(dir, 'back_' + art, TONE51[id]) : dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); }
       if (METAL_AUTO.has(id) && await metalOf(dir, 'back_' + art)) { const n = await wearLayer(METAL_TMP, `back_${art}_fixauto`, `wb_${art}_fixauto`); if (n) w.backParts.push(n); } }
     if (WEAR_OVER.has(id)) w.over = true;
     if (WEAR_ACCENT[id]) w.accent = WEAR_ACCENT[id];
@@ -298,6 +317,12 @@ async function crop(file, outName, enc) {
     if (WEAR_OVERNECK.has(id)) w.overNeck = NECK_COL.has(id) ? 'col' : true;
     wear[id] = w;
   }
+  // 새 머리 · 몸 소품 (01-a, 틀 위로 나가는 것은 1024×1686 · oy -150): wear/<묶음>/doll/<id>_orig.png 등 → acc[id] = { layer, back, fixedColor }
+  //  paperdoll51 acc51 이 M.acc 를 보면 옛 소품(oldLayer) 대신 이 그림을 01-a 그대로 그림 (최종 캔버스에 바로 → 틀 위 여백까지)
+  const ACC51_READY = []; // 합격한 소품 id (관리자팀 검수 후 넣음)
+  const acc = {};
+  for (const id of ACC51_READY) { const grp = ['A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll');
+    const e = { layer: await wearLayer(dir, id, 'a_' + id) }; if (fs.existsSync(path.join(dir, `back_${id}_orig.png`))) e.back = await wearLayer(dir, 'back_' + id, 'ab_' + id); if (e.layer) acc[id] = e; }
   // 기본 옷 A 4개가 다 묶이면 bun 옛 옷 층(tee · skirt · legwarmer · shoes …)은 게임이 안 씀(bodySteps51 이 A 로 대신) → 빼서 용량 줄임
   if (SLIM && ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform'].every((id) => wear[id])) for (const n of ['tee', 'skirt', 'legwarmer', 'legwarmer_pearl', 'shoes', 'shoes_buckle']) {
     for (const k of Object.keys(layers[n]?.files || {})) fs.rmSync(path.join(OUT, `${n}_${k}.webp`), { force: true });
@@ -307,7 +332,7 @@ async function crop(file, outName, enc) {
     frame: { w: W, h: H }, ground: 1523, barefoot: 1425,
     order: meta.order.filter((n) => !FACEPARTS.has(n)), layers, line: meta.line,
     face, eyes, lash, hairs, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
-    back, wear, wl,
+    back, wear, wl, acc,
   };
   out.v = verOf(OUT);
   fs.writeFileSync(path.join(OUT, 'layers51.json'), JSON.stringify(out));

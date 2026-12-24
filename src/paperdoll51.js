@@ -218,6 +218,8 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
 // 있으면 겹치는 순서: 몸 · 발톱 · 속옷 · 손톱 → 양말 · 워머(over 아님) → 신발 → 덧신는 워머(over) → 하의 → 상의 (원피스는 하의 · 상의 대신)
 //  그림 없는 옷은 같은 칸의 기본 옷 A(tee · skirt · leg_warmer_knit · maryjane_platform)로, A 도 안 묶였으면 bun 층으로 대신 그림
 //  색 고정 층(parts: 하트 프린트 · 지퍼 · 체인 …)은 그 옷 바로 위에 원래 색. 하트 프린트는 옷색이 밝으면 핫핑크 (흰 티에 흰 하트가 안 보임)
+// 한 단계 진한 색: HSV 명도 × 0.78 · 채도 조금 더. 아주 어두운 색(명도 < 0.3)은 흰색 쪽으로 40% (검정 리본이 안 보이지 않게)
+export const shade51 = (h) => { const [hh, sa, v] = toHsv(hex(h)); const c = v < 0.3 * 255 ? mix(hex(h), [255, 255, 255], 0.4) : toRgb([hh, Math.min(1, sa * 1.12 + 0.04), v * 0.78]); return '#' + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join(''); };
 export const HOT51 = '#ff3d9a', WAIST51 = 728; // 속옷 나누는 줄 (01-a y): 반바지 허리띠 선(732~752) 바로 위
 const lumHex = (c) => { const [r, g, b] = hex(c); return 0.299 * r + 0.587 * g + 0.114 * b; };
 export const brightCloth = (c) => okHex(c) && lumHex(c) > 200;
@@ -236,10 +238,12 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
     const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
     const on = w.overNeck ? { overNeck: w.overNeck, wearId: artId } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
-    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
+    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, ...(kind === 'shoes' ? { shoe: true } : {}), ...(kind === 'legs' && w.over ? { cover: true } : {}), accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
     // 부품 앞 · 뒤는 이름으로 짝지음 (w_X ↔ wb_X). 번호로 짝지으면 앞 · 뒤 부품 수가 다를 때(어그 미니: 뒤에만 큐빅) 엉뚱한 뒷그림이 붙거나 빠졌음
     const bOf = (p) => w.backParts?.find((b) => b.slice(3) === p.slice(2)) || null;
-    w.parts.forEach((p) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: bOf(p), ...on }));
+    // w.shade: 옷색보다 한 단계 진한 색으로 칠하는 부품 (레그워머 리본 — 검정 · 아주 어두운 색은 한 단계 밝게)
+    const sh = (p) => (w.shade?.includes(p) ? shade51(c || L?.base || W51[artId].def || '#fff3c4') : null);
+    w.parts.forEach((p) => out.push({ k: 'body', name: p, color: sh(p), tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: bOf(p), ...(kind === 'shoes' ? { shoe: true } : {}), ...on }));
     for (const b of w.backParts || []) if (!w.parts.some((p) => p.slice(2) === b.slice(3))) out.push({ k: 'body', name: b, color: null, leg: leg(kind), part: true, backOnly: true, back: b, ...on }); // 뒤에만 있는 부품 (앞에서는 안 그림)
   };
   const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
@@ -429,6 +433,16 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   // 걷는 장: 다리 레이어는 따로 그린 뒤 legWarp 로 (서 있는 장은 바로 g 에)
   const legDraw = (fn, bottom, w = WALK.front) => { if (!offs) return fn(g); const t = mk(art.width, art.height); fn(t.getContext('2d')); legWarp(g, t, a, w, bottom, offs); t.width = t.height = 0; };
   const drawR = (r, box, to) => (r.cv ? to.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a) : put(r, box, to));
+  // 신발 위 워머(cover): 신발 그림을 워머 밑단 안쪽 10px 위로는 지움 (부츠 목 · 털 깃이 워머 옆 · 위로 비치지 않게, 관리자팀 12/24)
+  //  세로 줄마다 워머 맨 아래 점 → 그 위 10px 부터 위쪽을 지움. 워머가 없는 줄(옆으로 튀어나온 곳)은 같은 다리 쪽 가장 가까운 줄 값
+  const cutOf = (r, box) => { if (!r) return null; const c = mk(art.width, art.height), cg = c.getContext('2d', { willReadFrequently: true }); drawR(r, box, cg);
+    const w = c.width, h = c.height, d = cg.getImageData(0, 0, w, h).data, yb = new Int32Array(w).fill(-1), mid = Math.round(512 * a);
+    for (let x = 0; x < w; x++) for (let y = h - 1; y >= 0; y--) if (d[(y * w + x) * 4 + 3] > 60) { yb[x] = y; break; }
+    cg.clearRect(0, 0, w, h); cg.fillStyle = '#000';
+    for (const [x0, x1] of [[0, mid], [mid, w]]) { const xs = []; for (let x = x0; x < x1; x++) if (yb[x] >= 0) xs.push(x); if (!xs.length) continue;
+      for (let x = x0, k = 0; x < x1; x++) { while (k < xs.length - 1 && Math.abs(xs[k + 1] - x) <= Math.abs(xs[k] - x)) k++; const y = yb[xs[k]] - Math.round(10 * a); if (y > 0) cg.fillRect(x, 0, 1, y); } }
+    return c; };
+  const cutDraw = (fn, cut) => (to) => { const t = mk(art.width, art.height), tg = t.getContext('2d'); fn(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(cut, 0, 0); to.drawImage(t, 0, 0); t.width = t.height = 0; };
   if (back && M.back.file) { // 옛 layers51.json (통 그림 한 장)
     const im = await img(M.back.file); if (im) legDraw((to) => put(im, M.back.box, to), M.back.sole, WALK.back);
   } else if (back) {
@@ -443,7 +457,8 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       HE ? recolored(HE, hn, P.hair) : null,
       ...wear.map(wearLoad),
     ]);
-    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => wr[i] && drawR(wr[i], st.back ? M.wl[st.back].files.orig : B.wear[st.name], to)); }, GROUND - lift, WALK.back);
+    const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]), wci = wear.findIndex((st) => st.cover), wcut = wci >= 0 ? cutOf(wr[wci], wbox(wear[wci])) : null;
+    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => { if (!wr[i]) return; const one = (t2) => drawR(wr[i], wbox(st), t2); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
     if (hairR) drawR(hairR, null, g);
   } else {
     // 그림 미리 불러오기 (나란히): 층마다 { cv, x, y } (색 바꾼 것) 또는 Image (원본) 또는 null
@@ -477,6 +492,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     };
     const res = await Promise.all(jobs);
     let faceClip = null, neckC = null, neckCol = null;
+    const cci = P.steps.findIndex((st) => st.cover), ccut = cci >= 0 ? cutOf(res[cci], layerOf(P.steps[cci]).files.orig) : null;
     // 목 폭 기둥 (overNeck 'col'): 목 그림 줄마다 왼 · 오른 끝을 위에서 아래로 좁아지기만 하게 → 아래쪽 어깨로 퍼지는 부분은 빠짐. 그 안의 목 피부 = 옷깃을 지우는 자리
     const neckColOf = () => {
       if (neckCol || !neckC) return neckCol;
@@ -518,7 +534,8 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       }
       const box = layerOf(st).files.orig;
       const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
-      const draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
+      let draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
+      if (st.shoe && ccut) draw = cutDraw(draw, ccut);
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
       // 부품 층(st.part: 쇠 장식 등)은 V 손질(vTicks · vJoin) 안 함 — 가운데 버클을 V 구멍으로 보고 지웠음
       if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); if (!st.part && !NOV51.has(st.wearId)) vTicks(tg, neckCol, a); tg.globalCompositeOperation = 'destination-out'; { const yE = NECKTRIM51.has(st.wearId) ? neckEnd51(neckC, a) : -1; if (yE > 0) { tg.save(); tg.beginPath(); tg.rect(0, 0, art.width, yE + 1); tg.clip(); tg.drawImage(neckCol, 0, 0); tg.restore(); } else tg.drawImage(neckCol, 0, 0); } tg.globalCompositeOperation = 'source-over'; if (!st.part && VJOIN51.has(st.wearId)) vJoin(tg, neckC, a); g.drawImage(t, 0, 0); t.width = t.height = 0; }
