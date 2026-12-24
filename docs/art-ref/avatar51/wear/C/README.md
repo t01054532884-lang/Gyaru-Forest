@@ -256,4 +256,4 @@
 - `waistopen.cjs`: 앞 그림만. 열마다 앞 허리 단 윗선(안감 아래 두 번째 진한 선)을 찾아 2차 곡선으로 맞추고, 그 위(안감 · 뒤 허리 단)를 모두 투명으로. 앞 허리 단 윗선은 외곽선으로 남고, 곡선이 양 끝에서 올라가 허리 단 끝이 몸 옆선 가까이에서 닫힘. 뒤 그림은 그대로.
 - 다시 만들 때 순서: pocketfix → edgesmooth → waistopen → trimsplit shorts → shadefix shorts,back_shorts → printgrow shorts → printgrow back_shorts.
 - 확인: `sheets/wear-C-shorts-waistopen-knit_crop.png`(knit_crop 과 입힌 허리 3배, 원래색 · 검정 · 하늘).
-- 2판: 윗선을 소수 곡선으로 지우고 그 아래 4.5px 를 선 색으로 새로 그음(가운데 · 양 끝 같은 굵기, 양 끝 톱니 없앰). 허리 끝 모으기는 벨트 · 주머니가 일그러져서 안 함.
+- 2판: 윗선을 소수 곡선으로 지우고 그 아래 4.5px 를 선 색으로 새로 그음(가운데 · 양 끝 같은 굵기, 양 끝 톱니 없앰). 허리 끝 모으기는 벨트 · 주머니를 휘게 해야 해서 이번엔 안 함.
