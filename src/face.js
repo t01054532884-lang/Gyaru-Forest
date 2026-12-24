@@ -1468,12 +1468,12 @@ export function drawHand(canvas, nail, box = null) {
 // 손톱 한 개 그림 (마스크 모양·길이 + 색 + 아트 + 광택 + 테두리) — 손 미리보기와 인형 손(paperdoll)이 같이 씀. 먼저 await nailArtReady()
 // → { one: 캔버스(테두리 여백 o 포함), W, H: 손톱 본체 크기, o } 또는 null. 손톱 끝 = 위, 뿌리 = 아래 가운데
 const PIECE = new Map();
-export function nailPiece(nail, plain = false) { // plain = 광택 없이 (51 손: nail51.js 가 젤 광택을 따로 그림)
+export function nailPiece(nail, plain = false, gem = null) { // plain = 광택 없이 (51 손: nail51.js 가 젤 광택을 따로 그림) · gem = 큐빅 얹기 그림(51 전용, 마스크 4배 틀 512 — 없으면 지금 그대로)
   if (typeof document === 'undefined') return null;
   const n = { ...BARE_MAKEUP.nail, ...(nail || {}) };
   const mask = n.shape !== 'none' && artImg(nailMaskKey(NAIL_LEN[n.len] ? n.len : 'mid', n.shape));
   if (!mask) return null;
-  const pkey = JSON.stringify([n.shape, n.len, n.color, n.art, n.artc, plain ? 1 : 0]);
+  const pkey = JSON.stringify([n.shape, n.len, n.color, n.art, n.artc, plain ? 1 : 0, gem ? gem.src || 1 : 0]);
   if (PIECE.has(pkey)) return PIECE.get(pkey);
   const art = n.art && n.art !== 'noart' ? artImg(nailArtKey(n.art)) : null;
   // 손톱 하나 그림 (한 번 만들어 5개에 씀): 마스크에 바탕색 → 양옆 그늘 → 아트 → 광택 → 테두리
@@ -1508,6 +1508,8 @@ export function nailPiece(nail, plain = false) { // plain = 광택 없이 (51 �
     g.drawImage(pat, 0, 0);
     g.globalAlpha = 1;
   }
+  // 💎 큐빅 얹기 (51 · 관리자팀 12/24): 바탕색 · 그늘 · 아트 다음, 광택 · 테두리 전 — 마스크와 같은 칸(4배 틀)을 손톱 크기로
+  if (gem) { const z = gem.naturalWidth ? gem.naturalWidth / mask.naturalWidth : gem.width / mask.naturalWidth; g.globalCompositeOperation = 'source-over'; g.drawImage(gem, bx * z, by * z, bw * z, bh * z, 0, 0, W, H); }
   // 반짝 (젤 광택) — 스티커처럼 납작해 보이지 않게
   g.globalCompositeOperation = 'source-atop';
   const gl = g.createLinearGradient(0, 0, W, 0);

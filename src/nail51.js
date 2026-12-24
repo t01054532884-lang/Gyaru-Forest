@@ -129,9 +129,13 @@ function viewBox(zoom) {
 }
 export const nail51Aspect = (zoom) => { const [x0, y0, x1, y1] = viewBox(zoom); return (x1 - x0) / (y1 - y0); };
 
+// 💎 큐빅 네일(gem_nail, 관리자팀 12/24): opts.gem = true 면 고른 손톱 위에 큐빅(손가락 엄지 t · 검지 a · 중지 b · 약지 c · 새끼 a), 손톱 none 이면 기본 모양. 그리기 전에 nail51GemReady(nail) 를 기다림
+let PD51 = null;
+export async function nail51GemReady(nail) { PD51 ||= await import('./paperdoll51.js'); const n = { ...BARE_MAKEUP.nail, ...(nail || {}) }; return PD51.nailGem51Ready(n.shape === 'none' ? PD51.GEM51_BASE : n); }
+const gemOf = (m, one) => { if (!PD51) return null; const f = m.name.split('-')[1]; return PD51.nailGem51(one, PD51.GEM51_FINGER[f] || 'a'); };
 const LAST = new WeakMap(); // 캔버스 → 마지막 그린 변환 · 손톱 자리 (누르는 자리)
 // nail = 저장 값 { shape, color, art, len, artc }, opts = { zoom, skin: '#rrggbb', tips: [10개 { color?, art?, artc? } | null], sel: 고른 손톱 번호 }
-export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel = -1 } = {}) {
+export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel = -1, gem = false } = {}) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -143,11 +147,12 @@ export function drawHand51(canvas, nail, { zoom = false, skin, tips = null, sel 
   const leftOnly = (draw) => { if (!zoom) return draw(); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, META.size[0] / 2, META.size[1]); ctx.clip(); draw(); ctx.restore(); };
   const shown = (m) => !zoom || m.name.startsWith('L-');
   leftOnly(() => { ctx.drawImage(skinHand(skin), 0, 0); ctx.drawImage(IMG.fixed, 0, 0); });
-  const n0 = { ...BARE_MAKEUP.nail, ...(nail || {}) }, spots = [];
+  let n0 = { ...BARE_MAKEUP.nail, ...(nail || {}) }; const spots = [];
+  if (gem && n0.shape === 'none' && PD51) n0 = { ...n0, ...PD51.GEM51_BASE };
   META.list.forEach((m, i) => {
     if (!shown(m)) return;
     const one = tips?.[i] ? { ...n0, ...tips[i] } : n0;
-    const pc = one.shape !== 'none' ? nailPiece(one, true) : null;
+    const pc = one.shape !== 'none' ? nailPiece(one, true, gem ? gemOf(m, one) : null) : null;
     const L = pc ? tipLen(m, one.len) + ROOT_BACK : m.tip;
     spots.push({ i, root: m.root, u: m.u, len: L, w: m.width + 6 });
     if (!pc) return;

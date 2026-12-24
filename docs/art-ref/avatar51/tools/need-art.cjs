@@ -26,7 +26,7 @@ const ROOT = path.resolve(__dirname, '../../../..');
   const KORDER = Object.keys(SLOT);
   const out = [];
   for (const [id, c] of Object.entries(A.CLOTHES)) {
-    if (M.wear[id]) continue;
+    if (M.wear[id] || M.acc?.[id]?.layer || (id === 'gem_nail' && M.nailgem)) continue; // 소품 칸(acc · hand · neck · belt)은 M.acc 새 그림, 큐빅 네일은 손톱 위 큐빅(ng_*)
     const name = oldName(id);
     let old = null;
     if (name) for (const suf of ['_mask.png', '_fixed.png', '_skin.png']) { const f = path.join(ROOT, 'public/doll', name + suf); if (fs.existsSync(f)) { const b = await box(f); if (b) { old = { file: `public/doll/${name}${suf}`, ...b }; break; } } }
@@ -38,12 +38,12 @@ const ROOT = path.resolve(__dirname, '../../../..');
       old, _g: group });
   }
   out.sort((a, b) => a._g - b._g || KORDER.indexOf(a.kind) - KORDER.indexOf(b.kind) || a.id.localeCompare(b.id));
-  const hairs = Object.entries(A.HAIR_STYLES).filter(([id]) => !M.hairs.includes(id)).map(([id, h]) => ({ id, name: h.name, kind: 'hair', slot: '머리 모양', status: 'need', price: h.price ?? null, flags: h.retired ? ['retired'] : [] }));
+  const hairs = Object.entries(A.HAIR_STYLES).filter(([id]) => !M.hairs.includes(id) && id !== 'bun') /* bun = 01-a 기본 머리(따로 안 묶음) */.map(([id, h]) => ({ id, name: h.name, kind: 'hair', slot: '머리 모양', status: 'need', price: h.price ?? null, flags: h.retired ? ['retired'] : [] }));
   const GROUP = ['루비 상품', '상점 옷 · 소품', '재료 · 퀘스트 · 이벤트', '숨김(갸루 크리스마스 등)', '시즌'];
   const doc = {
     made: new Date().toISOString().slice(0, 10), by: 'docs/art-ref/avatar51/tools/need-art.cjs',
     note: '51 에 아직 안 묶인 id. status art-waiting = 그림은 와 있고 검수 중(빌드 표에 있음), need = 새 그림 필요. old.box = 지금 인형 그림의 투명 아닌 부분(큰 그림 1024×1536 좌표, 51 은 01-a 좌표라 K 0.94 로 옮겨 봄). 소품 칸(acc · hand · neck · belt)은 51 에서 옛 그림을 자리 확인용으로만 씀 — 최종판은 새 그림',
-    bundled: { wear: Object.keys(M.wear).length, hairs: M.hairs.length },
+    bundled: { wear: Object.keys(M.wear).length, acc: Object.values(M.acc || {}).filter((e) => e.layer).length, hairs: M.hairs.length + 1, nailgem: !!M.nailgem },
     count: Object.fromEntries(GROUP.map((g, i) => [g, out.filter((o) => o._g === i).length])),
     bySlot: Object.fromEntries(KORDER.map((k) => [SLOT[k], out.filter((o) => o.kind === k).length])),
     items: out.map(({ _g, ...o }) => ({ group: GROUP[_g], ...o })),

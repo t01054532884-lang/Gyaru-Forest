@@ -194,8 +194,10 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   // 👜 몸 아래 손 칸 (가방 4종 3cb6951e, 관리자팀 12/24): under_<id> 는 몸(손)보다 아래 — 손잡이가 손가락 뒤. 앞 층(<id>)은 맨 끝 acc51 이라 손 · 옷 위
   //  장갑 지우기 층(<id>_erase, 손목까지)이 있으면 몸 · 속옷 · 손톱 층 바로 뒤(옷보다 먼저)에 그 자리를 지움 — 옷(소매)은 그대로 덮임. 핸드폰 · 클러치 · 장갑도 같은 자리
   const hw = o.hand?.id && M?.acc?.[o.hand.id]?.layer ? M.acc[o.hand.id] : null, body = bodySteps51(o, M, { top, bottom, C, show, T0, B0 });
-  if (handErase51(M, o.hand)) { let k = -1; body.forEach((st, j) => { if (BACK_IN_BODY.has(st.name)) k = j; }); body.splice(k + 1, 0, { k: 'erase', it: o.hand }); }
-  steps.push(...(hw?.under ? [{ k: 'acc51', it: o.hand, under: true }] : []), ...body);
+  const auw = o.acc?.id && M?.acc?.[o.acc.id]?.layer && M.acc[o.acc.id].under ? o.acc : null; // acc 칸 손에 쥐는 소품(gem_strap 폰 스트랩)도 엄지 아래 층
+  const gl51 = !!handErase51(M, o.hand);
+  if (gl51) { let k = -1; body.forEach((st, j) => { if (BACK_IN_BODY.has(st.name)) k = j; }); body.splice(k + 1, 0, { k: 'erase', it: o.hand }, ...(auw ? [{ k: 'acc51', it: auw, under: true }] : [])); } // 장갑: 손 지운 뒤에 폰 아래 층 (먼저 그리면 엄지 자리와 같이 지워져 구멍)
+  steps.push(...(hw?.under ? [{ k: 'acc51', it: o.hand, under: true }] : []), ...(auw && !gl51 ? [{ k: 'acc51', it: auw, under: true }] : []), ...body);
   // 깃 있는 옷(퍼 재킷 · 후디 · 니트 크롭, overNeck): 목 그림 바로 위에 다시 놓음 — 목 아래 끝이 깃 옆으로 올라오지 않게. 티처럼 목이 보이는 옷은 그대로 목 밑
   const onk = steps.filter((st) => st.overNeck); if (onk.length) steps.splice(0, steps.length, ...steps.filter((st) => !st.overNeck));
   // 📿 목걸이 · 귀걸이 새 그림 (B, 관리자팀 12/24): 목걸이는 앞머리 아래 — 깃 열린 겉옷(overNeck 'col')이면 옷 아래(목 그림 바로 위 → 열린 목 안에서만 보임), 그 밖(티 · 오프숄더 · 원피스 등)은 옷 위
@@ -449,7 +451,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   const dx = ox + s * BIG.foot[0] * (1 - K), dy = oy + s * (BIG.foot[1] - (GROUND - lift) * K);
   const art = mk(Math.ceil(1024 * a), Math.ceil(1536 * a)), g = art.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  const twMask = TWI ? maskOf51(await eraseLoad51(M, TWI, back), a, art.width, art.height) : null; // 수건 전에 지울 머리 칸 (머리 층에만)
+  const twMask = TWI ? maskOf51(await eraseLoad51(M, TWI, back, outfit.hairStyle || 'default'), a, art.width, art.height) : null; // 수건 전에 지울 머리 칸 (머리 층에만)
   const put = (im, [x, y, w, h], to = g) => to.drawImage(im, x * a, y * a, w * a, h * a);
   const offs = legOff51(frame);
   // 걷는 장: 다리 레이어는 따로 그린 뒤 legWarp 로 (서 있는 장은 바로 g 에)
@@ -488,6 +490,8 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     const [huB, heB, gwB] = await Promise.all([hwB?.backUnder ? accLoad51(M, outfit.hand, true, true) : null, heW?.backErase ? eraseLoad51(M, outfit.hand, true) : null, hwB && heW?.backErase ? accLoad51(M, outfit.hand, true) : null]);
     const gMaskB = heB ? gloveCut51(gwB, heB, a, art.width, art.height) : null;
     if (huB) accPut51(g, huB, a);
+    const awB = outfit?.acc?.id && M.acc?.[outfit.acc.id]?.layer && M.acc[outfit.acc.id].backUnder ? await accLoad51(M, outfit.acc, true, true) : null; // acc 칸 쥐는 소품(폰 스트랩) 뒤 아래 층
+    if (awB && !heB) accPut51(g, awB, a);
     const wear = useBody ? P.steps.filter((st) => st.k === 'body' && (st.back || B.wear[st.name])) : [];
     const wearLoad = (st) => { if (!st.back) return img(`back_${st.name}_orig.webp`); const L = M.wl[st.back]; if (!L) return null; if (st.pattern && L.files.mask) return patterned(L, st.back, st.pattern, big ? 1 : 1.8); if (st.color && L.files.mask) return recolored(L, st.back, st.color, st.accent); if (st.tint && L.files.orig) return tinted(L, st.back, st.tint); return L.files.orig ? img(`${st.back}_orig.webp`) : null; };
     const [rest, skin, hairR, ...wr] = await Promise.all([
@@ -498,6 +502,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     ]);
     const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]), wci = wear.findIndex((st) => st.cover), wcut = wci >= 0 ? cutOf(wr[wci], wbox(wear[wci])) : null;
     legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); if (heB) erasePut51(to, heB, a); wear.forEach((st, i) => { if (!wr[i]) return; let one = (t2) => drawR(wr[i], wbox(st), t2); if (st.sleeve && gMaskB) one = sleeveCut51(one, gMaskB, art.width, art.height); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
+    if (awB && heB) accPut51(g, awB, a); // 장갑: 손 지운 뒤에 (먼저 그리면 엄지 자리와 같이 지워져 구멍)
     const shR = hwB && SHOULDER51.has(outfit.hand.id) ? await accLoad51(M, outfit.hand, true) : null; // 뒤 어깨 가방: 끈 · 몸통 모두 뒷머리 아래 (관리자팀 12/24 — 긴 머리면 뒤에서 가려지는 게 자연스러움, 머플러와 같은 기준)
     if (shR) accPut51(g, shR, a);
     if (nkB) accPut51(g, await accLoad51(M, outfit.neck, true), a); // 뒤 목걸이 · 귀걸이: 뒷머리 아래
@@ -707,7 +712,7 @@ const SHOULDER51 = new Map([['enamel_mini_shoulder', 706], ['fur_bag', 706], ['c
 const handErase51 = (M, it) => { const nw = M?.acc?.[it?.id]; return nw?.erase && (nw.layer || it.test51) ? nw : null; };
 const HANDACC51 = new Set(['gem_nail']); // 장갑을 끼면 안 보이는 손 소품 (acc 칸)
 // 장갑 손 지우기 층 (<id>_erase · back_<id>_erase): 모양(알파)만 씀 → [{ r, box }]
-async function eraseLoad51(M, it, back) { const nw = M.acc?.[it?.id], name = nw && (back ? nw.backErase : nw.erase), L = name && M.wl?.[name]; if (!L?.files.orig) return []; const r = await img(name + '_orig.webp'); return r ? [{ r, box: L.files.orig }] : []; }
+async function eraseLoad51(M, it, back, style) { const nw = M.acc?.[it?.id], by = style && nw?.eraseBy && (nw.eraseBy[style] || nw.eraseBy.default), name = nw && ((by && (back ? by.b : by.f)) || (back ? nw.backErase : nw.erase)), /* 수건: 머리별 지우기 층(eraseBy)이 있으면 그 머리 것 */ L = name && M.wl?.[name]; if (!L?.files.orig) return []; const r = await img(name + '_orig.webp'); return r ? [{ r, box: L.files.orig }] : []; }
 // 지우기: 지우는 층 가장자리가 반투명이라 손 외곽선 · 손끝 조각이 옅게 남았음(장갑 df617e05) → 2px(01-a) 넓혀 두 번 지움
 const ERASE_OFF51 = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]];
 const erasePut51 = (to, pieces, a) => { const op = to.globalCompositeOperation; to.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 2; k++) for (const [x, y] of ERASE_OFF51) accPut51(to, pieces, a, x * a, y * a); to.globalCompositeOperation = op; };
@@ -774,40 +779,41 @@ async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
 
 // 💅 손톱 (관리자팀 12/24): 51 몸 손은 손톱이 안 그려진 손 · 보이는 손끝 3개(왼손 위 두 손가락 · 아래 한 손가락) — 01-a [x, y, 기울기(0 = 위, 손끝 쪽)], 오른손 = 512 거울
 //  네일 안 고른 사람(shape none)은 그대로. 젬 네일(소품)은 지금 인형처럼 라인스톤 네일로. 큰 그림 = face.js nailPiece(모양 · 색 · 아트), 작은 그림 = 색 점
-const NAIL51_AT = [[185.4, 810.9, -1.72], [186.7, 836.3, -1.81], [242.1, 855.3, -2.74]], NAIL51_W = 6.4;
-// 큐빅 네일(gem_nail, 관리자팀 12/24): 고른 손톱 모양 · 색은 그대로 두고 그 위 손톱 뿌리 쪽에 은색 큐빅을 얹음. 손톱 none 이면 기본 모양(라운드 짧게)에 얹음
-//   큐빅 그림이 빌드에 오면(M.acc.gem_nail.stone) 모양 · 길이 12가지 마스크마다 gemRoot51 자리에 그림. 그 전에는 고른 모양 · 색 + 은 라인스톤 아트로 대신함
-const GEM51_BASE = { shape: 'round', color: '#8fe8ff', len: 'short', art: 'noart' }, GEM51_UP = 0.2, GEM51_K = 0.75, GEM51_ROOT = new WeakMap();
-export function gemRoot51(pc) { // nailPiece 조각 → 큐빅 자리 { x, y, w } (조각 단위, (0,0) = 손톱 뿌리 가운데 · y 음수 = 손끝 쪽): 뿌리에서 손톱 길이 GEM51_UP 만큼(큐빅이 뿌리 밖으로 안 나가게 큐빅 반지름 이상) 올라간 줄의 가운데 · 폭. 큐빅 지름 = 폭 × GEM51_K
-  if (GEM51_ROOT.has(pc)) return GEM51_ROOT.get(pc);
-  const c = pc.one, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, row = (y) => { let l = -1, rr = -1; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 128) { if (l < 0) l = x; rr = x; } return [l, rr]; };
-  let yb = c.height - 1; while (yb > 0 && row(yb)[0] < 0) yb--;
-  const w0 = (([l0, r0]) => r0 - l0 + 1)(row(Math.max(0, Math.round(yb - pc.H * GEM51_UP)))), yr = Math.max(0, Math.round(yb - Math.max(pc.H * GEM51_UP, w0 * GEM51_K * 0.56))), [l, rr] = row(yr), out = { x: (l + rr) / 2 - pc.W / 2 - pc.o, y: yr - pc.H - pc.o, w: Math.max(1, rr - l + 1) };
-  GEM51_ROOT.set(pc, out); return out;
+const NAIL51_AT = [[185.4, 810.9, -1.72], [186.7, 836.3, -1.81], [242.1, 855.3, -2.74]], NAIL51_W = 6.4, NAIL51_GEM = ['a', 'b', 'c']; // 큐빅 배치: 보이는 손끝 3개(검지 · 중지 · 약지 쪽)
+// 💎 큐빅 네일(gem_nail, 관리자팀 12/24 · nailgem/README.md): 고른 손톱 모양 · 길이 · 색 · 아트는 그대로, 그 위 뿌리 쪽에 큐빅(큰 알 + 작은 알). 손톱 none 이면 기본 모양(라운드 짧게 #8fe8ff)
+//   그림: 빌드 ng_{len}_{shape}_{v}.webp (M.nailgem) → face.js nailPiece(nail, plain, gem) 이 바탕 · 그늘 · 아트 다음, 광택 전에 마스크와 같은 칸으로 얹음. v = 손가락 배치: 엄지 t · 검지 a · 중지 b · 약지 c · 새끼 a
+export const GEM51_BASE = { shape: 'round', color: '#8fe8ff', len: 'short', art: 'noart' };
+export const GEM51_FINGER = { thumb: 't', index: 'a', middle: 'b', ring: 'c', pinky: 'a' };
+const GEM51 = new Map();
+const gemKey51 = (nail, v) => 'ng_' + (['short', 'mid', 'long'].includes(nail.len) ? nail.len : 'mid') + '_' + nail.shape + '_' + v + '.webp';
+export async function nailGem51Ready(nail, vs = ['a', 'b', 'c', 't']) { // 그 손톱 모양 · 길이의 큐빅 그림을 불러 둠 → nailGem51 로 바로 꺼냄
+  const M = await meta(); if (!M.nailgem || !nail || nail.shape === 'none') return false;
+  await Promise.all(vs.map((v) => { const k = gemKey51(nail, v); if (!GEM51.has(k)) { const p = img(k).then((im) => (p.done = im), () => null); GEM51.set(k, p); } return GEM51.get(k); }));
+  return true;
 }
+export const nailGem51 = (nail, v) => { const p = GEM51.get(gemKey51(nail, v)); return p && p.done ? p.done : null; };
 async function nails51(ctx, outfit, big, dx, dy, a) {
   let nail = withDefault(outfit?.makeup).nail;
   const gem = outfit?.acc?.id === 'gem_nail';
   if (gem && (!nail?.shape || nail.shape === 'none')) nail = { ...GEM51_BASE };
   if (!nail || nail.shape === 'none') return;
-  const M = META_NOW, stoneL = gem && big && M?.acc?.gem_nail?.stone && M.wl?.[M.acc.gem_nail.stone], stone = stoneL?.files?.orig ? await img(M.acc.gem_nail.stone + '_orig.webp') : null;
-  if (gem && !stone) nail = { ...nail, art: 'rhinestone', artc: 'silver' }; // 큐빅 그림 오기 전 대신
+  const gemOn = gem && big && (await nailGem51Ready(nail, NAIL51_GEM));
   if (big) await nailArtReady();
-  const pc = big && nailPiece(nail), gr = stone && pc ? gemRoot51(pc) : null;
   ctx.save();
-  for (const side of [1, -1]) for (const [x0, y, r0] of NAIL51_AT) {
+  for (const side of [1, -1]) NAIL51_AT.forEach(([x0, y, r0], fi) => {
+    const pc = big && nailPiece(nail, false, gemOn ? nailGem51(nail, NAIL51_GEM[fi]) : null);
     const px = dx + (side === 1 ? x0 : 1024 - x0) * a, py = dy + y * a, r = side * r0;
     if (pc) {
       const w = NAIL51_W * 1.25 * a, f = w / pc.W, back = NAIL51_W * 0.75 * a;
       ctx.save(); ctx.translate(px - Math.sin(r) * back, py + Math.cos(r) * back); ctx.rotate(r);
       ctx.drawImage(pc.one, (-pc.W / 2 - pc.o) * f, (-pc.H - pc.o) * f, pc.one.width * f, pc.one.height * f);
-      if (gr) { const sw = gr.w * GEM51_K * f, sh = sw * (stone.height / stone.width); ctx.drawImage(stone, gr.x * f - sw / 2, gr.y * f - sh / 2, sw, sh); } // 큐빅: 손톱 뿌리 쪽 가운데
-      ctx.restore(); continue;
+      ctx.restore(); return;
     }
     const rr = Math.max(1.6, 5.5 * a), dark = lumHex(okHex(nail.color) ? nail.color : '#ff9ec4') < 110;
     ctx.beginPath(); ctx.ellipse(px, py, rr, rr * 0.72, r, 0, Math.PI * 2);
     ctx.fillStyle = nail.color; ctx.fill(); ctx.lineWidth = Math.max(0.8, 1.4 * a); ctx.strokeStyle = dark ? 'rgba(255,255,255,0.9)' : '#3a2a33'; ctx.stroke();
-  }
+    if (gem) { ctx.beginPath(); ctx.arc(px - Math.sin(r) * rr * 0.25, py + Math.cos(r) * rr * 0.25, Math.max(0.7, rr * 0.38), 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); } // 작은 손: 반짝임 한 점
+  });
   ctx.restore();
 }
 

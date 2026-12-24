@@ -363,7 +363,7 @@ async function crop(file, outName, enc) {
   //  paperdoll51 acc51 이 M.acc 를 보면 옛 소품(oldLayer) 대신 이 그림을 01-a 그대로 그림 (최종 캔버스에 바로 → 틀 위 여백까지)
   // 12/24 관리자팀: B 머리 · 귀 소품 21종 (그림 8c5535b6) + 모자 4종 (그림 d2136c6f), 두피 97 맞춤 · 1024×1686
   // + 목걸이 4 · 귀걸이 3 (그림 409788f9, 관리자팀 12/24): 머플러 3종은 그림 d836b3e2
-  const ACC51_READY = ['leopard_tote', 'stud_box', 'zebra_bowling', 'gift_box_bag', 'enamel_mini_shoulder', 'fur_bag', 'hotpack', 'phone_pouch', 'phone_deco', 'chain_bag', 'mini_bag_heart', 'plush_bag_bunny', 'bear_bag', 'fur_clutch', 'mittens', 'onsen_towel', 'check_scarf', 'fur_muffler', 'fur_scarf', 'choker_heart', 'cross_chain', 'cross_layer', 'pearl_necklace', 'hoop_big', 'star_drop', 'star_hoop', 'knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
+  const ACC51_READY = ['leopard_tote', 'stud_box', 'zebra_bowling', 'gift_box_bag', 'enamel_mini_shoulder', 'fur_bag', 'hotpack', 'phone_pouch', 'phone_deco', 'chain_bag', 'mini_bag_heart', 'plush_bag_bunny', 'bear_bag', 'fur_clutch', 'mittens', 'onsen_towel', 'gem_strap', 'check_scarf', 'fur_muffler', 'fur_scarf', 'choker_heart', 'cross_chain', 'cross_layer', 'pearl_necklace', 'hoop_big', 'star_drop', 'star_hoop', 'knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
     'tiara', 'tiara_heart', 'ruby_tiara', 'flower', 'headband_pearl', 'cat_ears', 'xmas_star_band', 'rudolph_band', 'fur_earmuff', 'gem_earring', 'xmas_ornament_ear'];
   const acc = {}, ACC_PARTS = ['metal', 'lens']; // 색 고정 층: _metal(은 · 진주 · 큐빅) · _lens(선글라스 반투명 렌즈) → 색 바꾼 몸 위에 원본 그대로
   // 층 한 벌(그림 + 색 고정 부품): src 앞이름(dir 안) → 출력 앞이름. 작은 색 고정 층은 경고 (자투리일 수 있음 — 12/24 머플러 분홍 점)
@@ -380,6 +380,9 @@ async function crop(file, outName, enc) {
     const BU = await accSet(dir, 'back_under_' + id, 'abu_' + id); if (BU) { e.backUnder = BU.layer; e.backUnderParts = BU.parts; }
     for (const [src, out, k] of [[id + '_erase', 'ae_' + id, 'erase'], ['back_' + id + '_erase', 'abe_' + id, 'backErase']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; }
     acc[id] = e; }
+  // 🧖 온천 수건 머리별 지우기 층 (그림 2판 57471f98 · towelerase.cjs): 합격한 머리만 TOWEL_ERASE51 에 넣음 → acc.onsen_towel.eraseBy[머리] = { f, b } (없는 머리는 기본 erase)
+  const TOWEL_ERASE51 = []; // 검수 전 (관리자팀 합격 뒤: 'default', 'bob', 'high_pony', 'hime', 'long', 'mori_curl', 'side_pony', 'side_wave', 'twin', 'two_side_up', 'updo', 'wolf')
+  if (acc.onsen_towel && TOWEL_ERASE51.length) { const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear/B/doll'), by = {}; for (const st of TOWEL_ERASE51) { const e = {}; for (const [src, out, k] of [['onsen_towel_erase_' + st, 'ae_onsen_towel_' + st, 'f'], ['back_onsen_towel_erase_' + st, 'abe_onsen_towel_' + st, 'b']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; } if (e.f || e.b) by[st] = e; } acc.onsen_towel.eraseBy = by; }
   // 지우는 층만 먼저 (그림은 다시 그리는 중, 관리자팀 12/24): mittens — acc[id] = { erase, backErase } (layer 없음 → 게임은 옛 그림 그대로 · 지우기는 새 그림이 올 때 켜짐)
   for (const id of ['mittens']) { if (acc[id]) continue; const grp = ['B', 'A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_erase_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'), e = {};
     for (const [src, out, k] of [[id + '_erase', 'ae_' + id, 'erase'], ['back_' + id + '_erase', 'abe_' + id, 'backErase']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; }
@@ -395,6 +398,8 @@ async function crop(file, outName, enc) {
     face, eyes, lash, hairs, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
     back, wear, wl, acc,
   };
+  // 💎 큐빅 얹기 네일(관리자팀 12/24, nailgem/README.md): nailgem/out/nail-gem-{len}-{shape}-{v}.png 48장(손톱 마스크 128 의 4배 틀 512) → ng_{len}_{shape}_{v}.webp (무손실, 화질 그대로). 손가락: 엄지 t · 검지 a · 중지 b · 약지 c · 새끼 a
+  { const GD = path.join(ROOT, 'docs/art-ref/avatar51/nailgem/out'); let ng = 0; if (fs.existsSync(GD)) for (const f of fs.readdirSync(GD)) { const m = /^nail-gem-(short|mid|long)-(round|almond|square|stiletto)-([abct])\.png$/.exec(f); if (!m) continue; await sharp(path.join(GD, f)).webp({ lossless: true, effort: 6 }).toFile(path.join(OUT, `ng_${m[1]}_${m[2]}_${m[3]}.webp`)); ng++; } out.nailgem = ng === 48; }
   out.v = verOf(OUT);
   fs.writeFileSync(path.join(OUT, 'layers51.json'), JSON.stringify(out));
   const size = fs.readdirSync(OUT).reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0);
