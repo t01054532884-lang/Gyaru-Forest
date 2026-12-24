@@ -163,7 +163,8 @@ async function crop(file, outName, enc) {
   const WEAR51_READY = ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform', 'jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'corset_top', 'off_shoulder', 'denim_mini', 'leather_pleats', 'slip_dress', 'black_onepiece', 'long_boots', 'chunky_sneakers', 'loose_socks', 'fur_warmer', // 관리자팀 12/24 합격(21edd7b)
     'leopard_tee', 'sailor_top', 'cargo_mini', 'low_jeans', 'frill_tiered', 'fur_mini', 'pleats', 'velvet_party', 'fur_boots', // 묶음 2 합격(a1b0f6d)
     'tennis_skirt', 'tutu', 'checker_mini', 'lace_babydoll', // 485c151 합격
-    'cardigan_ribbon', 'lace_blouse']; // f48f8db 합격
+    'cardigan_ribbon', 'lace_blouse', // f48f8db 합격
+    'heart_heels']; // 45ff5d2 합격 (버클 = metal 층, 신발 색 바꿔도 은색)
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',

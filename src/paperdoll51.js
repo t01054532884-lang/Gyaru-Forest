@@ -287,6 +287,30 @@ function legWarp(g, t, a, { split, mid }, bottom, offs) {
   }
 }
 
+// 퍼 재킷 V 맨 위 양옆 가로 눈금 (관리자팀 12/24 3차): V 구멍 윗선이 목 기둥 밖으로 조금 삐져나와 짧은 가로선으로 보임
+//  옷 그림 가운데 세로줄에서 V 구멍이 시작하는 줄(holeTop)을 찾고, 그 바로 위 띠(선 두께)에서 목 기둥 가장자리 ~ V 구멍 가장자리 사이만 지움 → 밑의 몸 피부가 보여 목이 V 로 매끈하게 이어짐
+function vTicks(tg, neckCol, a) {
+  const W = tg.canvas.width, H = tg.canvas.height, cx = Math.round(512 * a);
+  const d = tg.getImageData(0, 0, W, H).data, n = neckCol.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const al = (x, y) => d[(y * W + x) * 4 + 3], nk = (x, y) => n[(y * W + x) * 4 + 3];
+  let y0 = -1; for (let y = 0; y < H; y++) if (nk(cx, y) > 8) { y0 = y; break; }
+  if (y0 < 0) return;
+  let seen = false, top = -1;
+  for (let y = y0; y < Math.min(H, y0 + Math.round(320 * a)); y++) { const v = al(cx, y); if (v > 40) seen = true; else if (seen && v < 10) { top = y; break; } }
+  if (top < 0) return;
+  const band = Math.max(2, Math.round(8 * a)), yr = Math.min(H - 1, top + Math.max(2, Math.round(4 * a)));
+  // 목 그림 아래 끝 ~ V 구멍 사이 (목 기둥 폭): 깃 뒷띠 아랫선이 살색 사이 가로선으로 남음 → 이 틈도 지움 (밑은 몸 피부)
+  let yB = y0; while (yB < H - 1 && nk(cx, yB + 1) > 8) yB++;
+  if (top > yB) { const ey = Math.max(y0, yB - 2); let l = cx, r = cx; while (l > 0 && nk(l - 1, ey) > 8) l--; while (r < W - 1 && nk(r + 1, ey) > 8) r++; tg.clearRect(l, ey, r - l + 1, top - ey + 1); }
+  for (const dir of [-1, 1]) {
+    let hx = cx; while (hx > 0 && hx < W - 1 && al(hx, yr) < 10) hx += dir; // V 구멍 가장자리 (선 안쪽)
+    let kx = cx; const ky = Math.max(0, top - band); while (kx > 0 && kx < W - 1 && nk(kx, ky) > 8) kx += dir; // 목 기둥 가장자리
+    if ((hx - kx) * dir <= 0) continue;
+    const x0 = Math.min(hx, kx), x1 = Math.max(hx, kx);
+    tg.clearRect(x0, top - band, x1 - x0 + 1, band + 1);
+  }
+}
+
 // ── 그리기 ───────────────────────────────────────────
 // renderDoll 과 같은 틀: size big = 1024×1536 인형 틀, small = 발 (128, 240) 기준 1/6
 export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front', frame = 'stand', bare = false, expr } = {}) {
@@ -391,7 +415,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
       const draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
-      if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(neckCol, 0, 0); g.drawImage(t, 0, 0); t.width = t.height = 0; }
+      if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); vTicks(tg, neckCol, a); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(neckCol, 0, 0); g.drawImage(t, 0, 0); t.width = t.height = 0; }
       else if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
       if (st.k === 'face' && st.name.startsWith('neck_')) { neckC = mk(art.width, art.height); draw(neckC.getContext('2d')); }
       g.globalAlpha = 1;
