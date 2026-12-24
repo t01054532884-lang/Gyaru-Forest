@@ -15,6 +15,26 @@ import { addShibuya, signpostArt } from './shibuya.js';
 import { gi } from './icons.js';
 import { natureProp, isCityVillage } from './world.js'; // 🌲 14번 ⑥ 소나무 그림 // 🖼️ 캠프 장소 아이콘 (14번 08) — 행동 버튼(innerHTML)에 나옴
 
+// ✨ 둥근 빛 그림 (가운데 하얗고 바깥으로 부드럽게 번짐) — 반딧불·불티·별이 각진 도형·네모로 보이지 않게. 색은 재질 color 로
+let _glowTex = null;
+function glowTexture() {
+  if (_glowTex) return _glowTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.28)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  _glowTex = new THREE.CanvasTexture(c);
+  _glowTex.colorSpace = THREE.SRGBColorSpace;
+  return _glowTex;
+}
+// 카메라와 거리 d: 1.2 안은 0 → 3.0 부터 1 (가까이 온 빛이 화면을 크게 덮지 않게)
+const nearFade = (d) => Math.min(1, Math.max(0, (d - 1.2) / 1.8));
+
 export const MAP_INFO = {
   // art = 그림 C-6 맵 카드 (12/13)
   room: { name: '내 방', emoji: '🏠', desc: '내가 꾸민 룸', art: '/camp/map-card-room.webp' },
@@ -432,7 +452,7 @@ export function campMap(state) {
   }
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  const starMat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.9, fog: false, transparent: true });
+  const starMat = new THREE.PointsMaterial({ color: '#ffffff', size: 1.3, map: glowTexture(), fog: false, transparent: true, depthWrite: false }); // 네모 점 대신 둥근 빛
   const stars = new THREE.Points(sg, starMat);
   R.add(stars);
   const moon = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff6d0', fog: false }));
@@ -455,7 +475,9 @@ export function campMap(state) {
   for (let i = 0; i < EN; i++) ev.push({ life: rand() * 2, sp: 0.6 + rand() * 0.8, ox: (rand() - 0.5) * 0.6, oz: (rand() - 0.5) * 0.6, ph: rand() * 6 });
   const eg = new THREE.BufferGeometry();
   eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
-  const embers = new THREE.Points(eg, new THREE.PointsMaterial({ color: '#ffb347', size: 0.11, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  // 불티: 네모 점 대신 둥근 빛 그림 · 카메라가 아주 가까우면 흐려짐
+  const embers = new THREE.Points(eg, new THREE.PointsMaterial({ color: '#ffb347', size: 0.16, map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  embers.onBeforeRender = (_r, _s, cam) => { embers.material.opacity = nearFade(cam.position.distanceTo(fire.position) - 1.2); };
   fire.add(embers);
   R.add(fire);
   const fireLight = new THREE.PointLight('#ff9a4a', 11, 16, 1.2);
@@ -750,10 +772,14 @@ export function campMap(state) {
       (m.fadeTrees ||= []).push({ obj: t, h: 1.6 * t.scale.x, r: 1.0 * t.scale.x, op: 1 });
     }
   }
+  // 반딧불: 각진 공(6각 구) 대신 부드럽게 번지는 둥근 빛 그림 · 카메라 가까이 오면 흐려져 사라짐 (관리자 12/24 온천 하늘에 연두 다각형)
   const flies = [];
-  const flyMat = new THREE.MeshBasicMaterial({ color: '#e6ff8a', transparent: true });
+  const flyMat = new THREE.SpriteMaterial({ map: glowTexture(), color: '#e6ff8a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  let flyBase = 1;
   for (let i = 0; i < 16; i++) {
-    const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), flyMat);
+    const f = new THREE.Sprite(flyMat.clone());
+    f.scale.setScalar(0.34);
+    f.onBeforeRender = (_r, _s, cam) => { f.material.opacity = flyBase * nearFade(cam.position.distanceTo(f.position)); };
     f.userData = { a: rand() * 6, r: 4 + rand() * 9, h: 0.6 + rand() * 1.6, s: 0.1 + rand() * 0.2 };
     R.add(f);
     flies.push(f);
@@ -763,7 +789,7 @@ export function campMap(state) {
       const u = f.userData, a = u.a + t * u.s;
       f.position.set(Math.cos(a) * u.r, u.h + Math.sin(t * 1.5 + u.a) * 0.3, Math.sin(a * 1.3) * u.r * 0.8);
     }
-    flyMat.opacity = 0.6 + Math.sin(t * 4) * 0.35;
+    flyBase = 0.6 + Math.sin(t * 4) * 0.35;
     bulbs.forEach((b, k) => b.scale.setScalar(1 + Math.sin(t * 2 + k) * 0.2));
   });
 
