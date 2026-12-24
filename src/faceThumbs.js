@@ -21,6 +21,8 @@ const PART = {
 };
 // 51 새 아바타(test): 얼굴형 · 눈은 새 그림으로 (옛 그림은 새 얼굴형이 구분 안 됨, 관리자팀 12/24)
 if (A51) { PART.faceShape = { crop: [400, 384, 224, 224], k: 0.8, n51: true }; PART.eyes = { crop: [402, 386, 220, 136], k: 0.8, n51: true }; }
+// 51 헤어도 새 인형으로 (관리자팀 12/24 — 옛 인형 머리가 남고 정수리가 잘렸음) · 칸은 3팀 face51/hair51-shop-thumb.png 아랫줄 제안 · 입은 상의 그대로
+if (A51) PART.hairStyle = { crop: [202, 125, 620, 825], k: 0.4, n51: true, top: true };
 const OUT = 140; // 결과 그림 긴 변 (60px 버튼 × 2배 화면)
 const CLOTH = ['top', 'bottom', 'shoes', 'acc', 'hand', 'legs', 'bag', 'belt', 'outer', 'head', 'neck', 'onepiece', 'socks'];
 const LAYERS = ['hairBack', 'body', 'face', 'eyeWhite', 'eyes', 'eyeShape', 'nose', 'lips', 'hairFront'];
@@ -60,7 +62,7 @@ async function pump() {
       const c = (cv[K] ||= Object.assign(document.createElement('canvas'), { width: Math.round(BIG.w * K), height: Math.round(BIG.h * K) }));
       const o = { ...base, [part]: id, expr: 'basic' };
       for (const k of CLOTH) if (!(P.top && k === 'top')) o[k] = null; // 헤어는 지금 입은 상의까지 (회색 속옷 대신)
-      if (P.n51) await renderDoll(c, { ...o, top: { id: 'tee', color: '#ffffff' } }, { size: 'big', expr: 'basic' });
+      if (P.n51) await renderDoll(c, { ...o, top: P.top && o.top ? o.top : { id: 'tee', color: '#ffffff' } }, { size: 'big', expr: 'basic' });
       else await renderDoll(c, o, { size: 'big', expr: 'basic', only: P.top ? [...LAYERS, 'topSkin', 'top'] : P.hair ? LAYERS : NO_FRONT });
       const sc = OUT / Math.max(w, h);
       out.width = Math.round(w * sc);

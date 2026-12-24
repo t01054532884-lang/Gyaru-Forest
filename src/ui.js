@@ -328,6 +328,7 @@ export class UI {
         const im = b.querySelector('img');
         const url = lock ? null : faceThumb(thumbBase, key, id, (u) => { if (u && im.isConnected) im.src = u; }); // 그림 없는 헤어(준비 중)는 안 그림
         if (url) im.src = url;
+        else if (!lock && key === 'hairStyle' && A51) { const pic = b.querySelector('.fc-pic'); pic.classList.add('ld'); im.onload = () => pic.classList.remove('ld'); } // 51: 미리 구운 그림은 옛 인형 머리라 안 씀 → 그려질 때까지 은은한 로딩 모양
         else if (!lock && key === 'hairStyle') { const st = hairStandIn(id, thumbBase.hair); if (st) im.src = st; } // ⚡ 내 얼굴 그림 오기 전 미리 구운 헤어
         if (lock) { b.disabled = true; b.title = '준비 중이에요'; }
         else b.onclick = () => { L[key] = id; this.closetFace = zoom; rerender(); };
