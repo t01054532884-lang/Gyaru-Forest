@@ -73,6 +73,7 @@
 - enamel_mini_shoulder · fur_bag: 끈이 `_metal_orig`(색 고정)에 있어 색을 바꿔도 분홍/보라로 남음 → `strapmask.cjs`가 끈 픽셀을 metal 에서 빼고 mask(면) · gloss · fixed(선)로. 은 고리 · 하트 · 흰 바늘땀은 metal 에 남김. 확인 `sheets/wear-B-strap-recolor.png`(검정 · 파랑 · 베이지, 위 앞 · 아래 뒤). 순서: pad.cjs → strapmask.cjs.
 
 ## 온천 수건 머리(12/24)
+- 옛 그림은 양 옆 아래가 세로로 잘려 있었음(옛 칸이 원본을 자름) → 잘린 면을 둘레와 같은 굵기(4px) 선으로 닫고 아래 모서리를 둥글게(R 16).
 - `towel.cjs`: 옛 그림 C-3(`public/doll/onsen-towel.webp`)을 그대로 옮김(새로 생성 없음). 가로 0.88 · 세로 0.93배, 가운데 x 512, 수건 아래 가운데 끝 = 틀 y 262(눈썹 278 바로 위 → 앞머리 끝이 수건 밑으로 보임), 선 갈색 → 51 선 색(56,16,32), 가장자리 1.5px 는 선 색 fixed(검정 · 하늘에서 흰 테 없게).
 - 층(1686 틀): `onsen_towel_{orig,mask,gloss,fixed}` · `onsen_towel_erase_orig`, 뒤 `back_` 같은 그림. erase = 머리 층(hair_*)만 지울 칸: 수건 있는 열은 수건 위 끝 + 3 위, 수건 밖 열은 수건 끝 위 끝 + 6 에서 바깥으로 0.7 기울기로 내려가는 선 위(10px 부드럽게 — 번 · 올림머리 · 묶음 위쪽, 트윈 꼬리는 수건 끝 옆에서 나옴). 수건 밑 머리는 지우지 않음(아래 끝 살 비침 없게). 얼굴 · 귀 · 귀걸이는 안 지움.
 - 시트 `towelsheet.cjs` → `sheets/wear-B-onsen-towel-1~4.webp`(머리 12종 앞 · 뒤 4종, 어두운 피부 #8a5533, 큰 링 귀걸이, 원래색 · 검정 · 하늘, 3배). `head.cjs` 에 `eraseHair` 옵션 더함.
