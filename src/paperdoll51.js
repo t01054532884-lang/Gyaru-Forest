@@ -194,7 +194,11 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   steps.push(...bodySteps51(o, M, { top, bottom, C, show, T0, B0 }));
   // 깃 있는 옷(퍼 재킷 · 후디 · 니트 크롭, overNeck): 목 그림 바로 위에 다시 놓음 — 목 아래 끝이 깃 옆으로 올라오지 않게. 티처럼 목이 보이는 옷은 그대로 목 밑
   const onk = steps.filter((st) => st.overNeck); if (onk.length) steps.splice(0, steps.length, ...steps.filter((st) => !st.overNeck));
-  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...onk, ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
+  // 📿 목걸이 · 귀걸이 새 그림 (B, 관리자팀 12/24): 앞머리 아래. 목걸이는 깃 열린 겉옷(overNeck 'col')이면 옷 아래(목 그림 바로 위 → 열린 목 안에서만 보임), 그 밖(티 · 오프숄더 · 원피스 등)은 옷 위
+  //  귀걸이(ear)는 앞머리 바로 아래 (아래 hair_front 앞) · 뒷모습은 뒷머리 아래 (renderDoll51 뒷모습 쪽)
+  const nkId = o.neck?.id && M?.acc?.[o.neck.id] ? o.neck.id : null, nkEar = !!(nkId && CL51?.[nkId]?.ear), nkStep = nkId ? [{ k: 'acc51', it: o.neck }] : [];
+  const nkUnder = !nkEar && neckUnder51(onk);
+  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nkUnder ? nkStep : []), ...onk, ...(nkId && !nkEar && !nkUnder ? nkStep : []), ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
   steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
   steps.push({ k: 'face', name: HN('hair_shade'), color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: lip } : { k: 'face', name: 'mouth', color: lip });
@@ -209,7 +213,7 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   const codeLash = wantLash && !(LU && (LL || !lowId));
   const over = laugh ? ['point'] : [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(codeLash ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
   steps.push({ k: 'mk', stages: over, clip: false, eye: true, half: wink ? 'L' : null, lashArt: { up: !!LU, low: !!LL } }, ...(LU || LL ? [{ k: 'lash', up: LU, low: LL, set, half: wink ? 'L' : null }] : []), { k: 'mk', stages: ['mole', 'sticker'], clip: false, up: () => FACE_UP.nose }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
-  steps.push({ k: 'face', name: HN('hair_front'), color: hair });
+  steps.push(...(nkEar ? nkStep : []), { k: 'face', name: HN('hair_front'), color: hair });
   // 바깥 속눈썹 끝을 앞머리 위로 (관리자팀 12/24 — 머리가 볼에 붙으면서 바깥 속눈썹이 40px 가려짐): 머리 12종 · 눈 6종 모두.
   //  그리는 동안 눈선 · 속눈썹 그림 · 눈 화장(라인 · 코드 속눈썹)과 감은 눈 그림(expr_*_eyes: 웃음 둘 · 윙크 오른쪽)을 따로 모아 두었다가(eyeTop), 앞머리 뒤에 눈마다 바깥 1/4 칸만 다시 그림
   //  새 표정 눈(심쿵 · 메롱 등)도 expr_<이름>_eyes 면 같은 규칙. 하트 눈처럼 통째로 머리 위에 둘 것은 eyeAll: true 단계로 앞머리 뒤에 넣음
@@ -420,6 +424,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   let ox = big ? 0 : SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s;
   let oy = big ? 0 : SMALL.foot[1] * (W / SMALL.w) - BIG.foot[1] * s;
   let a = s * K; // 01-a 1px → 캔버스
+  CL51 ||= (await import('./avatar.js')).CLOTHES; // 귀걸이(ear) · 색 고정 표시
   const P = plan51(outfit, { bare, expr: expr || outfit?.expr }, M);
   const back = dir === 'back';
   // 뒷모습: 옷 없는 뒷몸(back_body)은 보이는 옷 · 신발 층이 모두 뒷그림(back_<층>)을 가졌을 때만 씀 — 하나라도 없으면 옷까지 그려진 back_base (벗은 뒷모습이 나오지 않게)
@@ -467,6 +472,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     // 뒷모습 3층: 바탕(머리 없는 몸, 피부만 색) → 옷 뒷그림(옷 없는 뒷몸 back_body 가 있을 때만) → 뒷머리(머리 기준색). 머리 id 별 back_hair_<id> 가 있으면 그것, 없으면 번헤어 뒤
     const B = BK, bn = useBody ? 'back_body' : 'back_base', BE = useBody ? B.body : B.base;
     const hid = B.hair[outfit?.hairStyle] ? outfit.hairStyle : 'default', HE = B.hair[hid], hn = hid === 'default' ? 'back_hair' : 'back_hair_' + hid;
+    const nkB = outfit?.neck?.id && M.acc?.[outfit.neck.id];
     const wear = useBody ? P.steps.filter((st) => st.k === 'body' && (st.back || B.wear[st.name])) : [];
     const wearLoad = (st) => { if (!st.back) return img(`back_${st.name}_orig.webp`); const L = M.wl[st.back]; if (!L) return null; if (st.pattern && L.files.mask) return patterned(L, st.back, st.pattern, big ? 1 : 1.8); if (st.color && L.files.mask) return recolored(L, st.back, st.color, st.accent); if (st.tint && L.files.orig) return tinted(L, st.back, st.tint); return L.files.orig ? img(`${st.back}_orig.webp`) : null; };
     const [rest, skin, hairR, ...wr] = await Promise.all([
@@ -477,6 +483,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     ]);
     const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]), wci = wear.findIndex((st) => st.cover), wcut = wci >= 0 ? cutOf(wr[wci], wbox(wear[wci])) : null;
     legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => { if (!wr[i]) return; const one = (t2) => drawR(wr[i], wbox(st), t2); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
+    if (nkB) accPut51(g, await accLoad51(M, outfit.neck, true), a); // 뒤 목걸이 · 귀걸이: 뒷머리 아래
     if (hairR) drawR(hairR, null, g);
   } else {
     // 그림 미리 불러오기 (나란히): 층마다 { cv, x, y } (색 바꾼 것) 또는 Image (원본) 또는 null
@@ -494,7 +501,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       return Promise.all([e.white && img(p + '_white_orig.webp'), iris, e.line && img(p + '_line_orig.webp'), e.clip && img(p + '_clip_orig.webp')]).then(([white, ir, line, clip]) => ({ e, white, iris: ir, line, clip }));
     };
     const lashLoad = (st) => Promise.all(['L', 'R'].map((sd) => Promise.all([st.up ? img(`lash51_${st.up}_${sd}_orig.webp`) : null, st.low ? img(`lashlow51_${st.low}_${sd}_orig.webp`) : null])));
-    const jobs = P.steps.map((st) => (st.k === 'eyes' ? eyeLoad(st) : st.k === 'lash' ? lashLoad(st) : st.k === 'mk' ? Promise.resolve(null) : load(st)));
+    const jobs = P.steps.map((st) => (st.k === 'acc51' ? accLoad51(M, st.it, false) : st.k === 'eyes' ? eyeLoad(st) : st.k === 'lash' ? lashLoad(st) : st.k === 'mk' ? Promise.resolve(null) : load(st)));
     await faceArtReady(outfit?.makeup);
     const fb = faceBox();
     // 눈 줄이기: 왼눈 · 오른눈 칸을 나눠 각자 기준점에서 EYE_SCALE 배
@@ -547,6 +554,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       }
       if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? lashGeo(eyeGeo51(M, P.set), st.lashArt) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); if (st.lashArt && st.stages.length) putFace(makeupCanvas(outfit?.makeup, st.stages, lashGeo(eyeGeo51(M, P.set), st.lashArt)), null, true, st.half, false, undefined, topG()); continue; }
       if (st.k === 'eyeTop') { drawEyeTop(); continue; }
+      if (st.k === 'acc51') { accPut51(g, r, a); continue; }
       if (!r) continue;
       if (st.k === 'eyes') { // 흰자 → 눈동자(눈 뜬 칸 안) → 눈 선
         const { e, white, iris, line, clip } = r;
@@ -661,6 +669,20 @@ async function oldLayer(outfit, names, dir) {
   }
   return p;
 }
+// 새 소품 그림 한 벌: 몸(고른 색 · 무늬, 색 고정이면 원본) + 색 고정 층(_metal 은 · 진주 · 큐빅, _lens 선글라스 렌즈) → [{ r, box }] (01-a 좌표, 이동 0 · 크기 1)
+async function accLoad51(M, it, back) {
+  const nw = M.acc?.[it?.id]; if (!nw) return [];
+  const name = back ? nw.back : nw.layer, L = name && M.wl?.[name]; if (!L) return [];
+  const fixedC = CL51?.[it.id]?.fixedColor || nw.fixedColor;
+  const r = !fixedC && okHex(it.color) && L.files.mask ? await (PATTERNS.includes(it.pattern) ? patterned(L, name, it.pattern) : recolored(L, name, it.color)) : await img(name + '_orig.webp');
+  const out = r ? [{ r, box: L.files.orig || L.files.mask }] : [];
+  for (const pn of (back ? nw.backParts : nw.parts) || []) { const pb = M.wl?.[pn]?.files.orig; if (!pb) continue; const pi = await img(pn + '_orig.webp'); if (pi) out.push({ r: pi, box: pb }); }
+  return out;
+}
+const accPut51 = (to, pieces, a, ox = 0, oy = 0) => { for (const { r, box } of pieces || []) r.cv ? to.drawImage(r.cv, ox + r.x * a, oy + r.y * a, r.cv.width * a, r.cv.height * a) : to.drawImage(r, ox + box[0] * a, oy + box[1] * a, box[2] * a, box[3] * a); };
+// 목걸이를 옷 아래에 둘 상의: 깃이 열린 겉옷(overNeck 'col' — 퍼 깃 재킷 · 후디 · 핑크 코트 · 퍼 코트). 목까지 닫혀 옷 아래면 안 보이는 옷(패딩 · 스키 재킷)은 NECK_TOP51 로 위에
+const NECK_TOP51 = new Set(['short_padding', 'ski_jacket']);
+const neckUnder51 = (onk) => onk.some((st) => st.overNeck === 'col' && !st.part && !NECK_TOP51.has(st.wearId));
 async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
   const o = outfit || {};
   if (!(o.acc?.id || o.hand?.id || o.neck?.id || o.belt?.id)) return;
@@ -670,13 +692,7 @@ async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
   for (const [slot, it] of slots) {
     if (!it?.id) continue;
     const nw = M.acc?.[it.id];
-    if (nw) { // 새 그림 (01-a)
-      const L = M.wl?.[back ? nw.back : nw.layer]; if (!L) continue;
-      const name = back ? nw.back : nw.layer, fixedC = CL51[it.id]?.fixedColor || nw.fixedColor;
-      const r = !fixedC && okHex(it.color) && L.files.mask ? await (PATTERNS.includes(it.pattern) ? patterned(L, name, it.pattern) : recolored(L, name, it.color)) : await img(name + '_orig.webp');
-      if (r) { const box = L.files.orig || L.files.mask; r.cv ? ctx.drawImage(r.cv, dx + r.x * a, dy + r.y * a, r.cv.width * a, r.cv.height * a) : ctx.drawImage(r, dx + box[0] * a, dy + box[1] * a, box[2] * a, box[3] * a); }
-      // 색 고정 층(_metal 은 · 진주 · 큐빅, _lens 선글라스 렌즈): 고른 색과 상관없이 원본 그대로 위에 (두피 97 맞춤 그림이라 이동 0 · 크기 1)
-      for (const pn of (back ? nw.backParts : nw.parts) || []) { const PL = M.wl?.[pn], pb = PL?.files.orig; if (!pb) continue; const pi = await img(pn + '_orig.webp'); if (pi) ctx.drawImage(pi, dx + pb[0] * a, dy + pb[1] * a, pb[2] * a, pb[3] * a); }
+    if (nw) { if (slot !== 'neck') accPut51(ctx, await accLoad51(M, it, back), a, dx, dy); // 새 그림 (01-a) · 목 칸은 그리는 순서 안에서 (plan51 acc51 단계 · 뒷모습은 뒷머리 아래)
       continue;
     }
     const ear = slot === 'neck' && CL51[it.id]?.ear;

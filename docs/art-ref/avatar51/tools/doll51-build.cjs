@@ -354,7 +354,8 @@ async function crop(file, outName, enc) {
   // 새 머리 · 몸 소품 (01-a, 틀 위로 나가는 것은 1024×1686 · oy -150): wear/<묶음>/doll/<id>_orig.png 등 → acc[id] = { layer, back, fixedColor }
   //  paperdoll51 acc51 이 M.acc 를 보면 옛 소품(oldLayer) 대신 이 그림을 01-a 그대로 그림 (최종 캔버스에 바로 → 틀 위 여백까지)
   // 12/24 관리자팀: B 머리 · 귀 소품 21종 (그림 8c5535b6) + 모자 4종 (그림 d2136c6f), 두피 97 맞춤 · 1024×1686
-  const ACC51_READY = ['knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
+  // + 목걸이 4 · 귀걸이 3 (그림 409788f9, 관리자팀 12/24): 머플러 3종(check_scarf · fur_muffler · fur_scarf)은 다시 그리는 중이라 옛 그림
+  const ACC51_READY = ['choker_heart', 'cross_chain', 'cross_layer', 'pearl_necklace', 'hoop_big', 'star_drop', 'star_hoop', 'knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
     'tiara', 'tiara_heart', 'ruby_tiara', 'flower', 'headband_pearl', 'cat_ears', 'xmas_star_band', 'rudolph_band', 'fur_earmuff', 'gem_earring', 'xmas_ornament_ear'];
   const acc = {}, ACC_PARTS = ['metal', 'lens']; // 색 고정 층: _metal(은 · 진주 · 큐빅) · _lens(선글라스 반투명 렌즈) → 색 바꾼 몸 위에 원본 그대로
   for (const id of ACC51_READY) { const grp = ['B', 'A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll');
