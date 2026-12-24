@@ -879,7 +879,7 @@ export function campMap(state) {
     if (r < 17.5) m.colliders.push({ x: t.position.x, z: t.position.z, r: 0.5 });
     // 🌲 카메라와 캐릭터 사이에 오면 반투명 (세로 폰에서 앞쪽 소나무가 캐릭터를 가리던 것, 12/13) — main.js 가 m.fadeTrees 를 처리
     if (Math.sin(a) > 0) { // 카메라 쪽(남쪽, +z) 나무만
-      t.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); if (o.material.alphaTest) o.material.alphaTest = 0.08; } }); // 반투명일 때 그림이 통째로 안 잘리게
+      t.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); const M = o.material; o.userData.fade0 = { alphaTest: M.alphaTest, opacity: M.opacity, transparent: M.transparent, depthWrite: M.depthWrite }; } }); // 자르기 값: 불투명일 땐 원래 값(0.4), 반투명일 때만 0.08 (main.js) — 늘 0.08 이면 가장자리 흰 반투명 점이 불투명으로 보였음(12/24)
       (m.fadeTrees ||= []).push({ obj: t, h: 1.6 * t.scale.x, r: 1.0 * t.scale.x, op: 1 });
     }
   }

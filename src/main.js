@@ -2795,9 +2795,14 @@ function tick() {
       ft.op += (want - ft.op) * Math.min(1, dt * 6);
       ft.obj.traverse((o) => {
         if (!o.isMesh) return;
-        o.material.transparent = ft.op < 0.99;
-        o.material.opacity = ft.op;
-        o.material.depthWrite = ft.op > 0.99;
+        // 원래 값(maps.js fade0) 기준으로: 발밑 그림자(원래 반투명 0.28)는 그대로 옅게, 그림은 불투명으로 돌아오면 원래 자르기 값 0.4
+        //   (예전엔 자르기 값이 늘 0.08 → 외곽선 밖 흰 반투명 점이 1px 테두리로 보였고, 그림자도 불투명이 됐음 — 관리자 12/24)
+        const f0 = o.userData.fade0, solid = ft.op > 0.99;
+        if (!f0) return;
+        o.material.transparent = f0.transparent || !solid;
+        o.material.opacity = f0.opacity * (solid ? 1 : ft.op);
+        o.material.depthWrite = f0.depthWrite && solid;
+        if (f0.alphaTest) o.material.alphaTest = solid ? f0.alphaTest : 0.08; // 반투명일 때만 낮춤 (그림이 통째로 안 잘리게)
       });
     }
   }
