@@ -235,7 +235,7 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     const color = okHex(it?.color) ? it.color : null;
     if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
     const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
-    const on = w.overNeck ? { overNeck: w.overNeck } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
+    const on = w.overNeck ? { overNeck: w.overNeck, wearId: artId } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
     out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
     w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null, ...on }));
   };
@@ -347,6 +347,41 @@ function vTicks(tg, neckCol, a) {
     const x0 = Math.min(hx, kx), x1 = Math.max(hx, kx);
     tg.clearRect(x0, top - band, x1 - x0 + 1, band + 1);
   }
+}
+
+// 퍼 코트 V 위 끝 (관리자팀 12/24 ec1b5bb 검수): 목 옆선은 목 아래 끝(yE)에서 끝나고 V선은 그보다 16px 아래서 시작 →
+//  그 사이로 목 그림의 퍼지는 피부가 옆으로 볼록 보이고, V선 맨 위 끝은 안쪽 갈고리로 꺾임
+//  목 옆선 끝(목 그림의 어두운 선, 안쪽 가장자리 · 두께) → V선 안쪽 가장자리(yV)까지 같은 두께 곧은 선으로 잇고,
+//  선 안쪽(갈고리)은 비우고(밑 = 목 · 몸 피부), 선 바깥에 비거나 어두운 칸(볼록 피부 · 갈고리 끝)은 그 줄의 가장 가까운 옷 칸으로 채움
+//  목 기둥 지우기(destination-out) 뒤에 그림 — 그 앞에 그리면 목 기둥 자리에서 지워져 목 그림 피부가 다시 보임
+const VJOIN51 = new Set(['fur_coat']);
+function vJoin(tg, neckC, a) {
+  const W = tg.canvas.width, H = tg.canvas.height, cx = Math.round(512 * a);
+  const img = tg.getImageData(0, 0, W, H), d = img.data, n = neckC.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  // 선 = 어두운 자주(r 이 g 보다 확실히 큼) — 검정 · 회색 천, 검은 머리는 선이 아님
+  const dk = (A, x, y) => { const k = (y * W + x) * 4; return A[k + 3] > 160 && 0.299 * A[k] + 0.587 * A[k + 1] + 0.114 * A[k + 2] < 80 && A[k] - A[k + 1] > 22 && A[k + 2] >= A[k + 1]; }; // 자주 선은 파랑 ≥ 초록, 갈색 피부(#8a5533 · #5a3420)는 파랑 < 초록
+  // 목 옆선 (줄마다 가운데에서 바깥으로 첫 어두운 칸 = 안쪽 가장자리, 이어지는 어두운 칸 수 = 두께)
+  const nLine = (y, dir) => { let x = cx; const lim = Math.round(70 * a); for (let i = 0; i < lim; i++, x += dir) if (dk(n, x, y)) { let t = 0; while (t < lim && dk(n, x + dir * t, y)) t++; return [x, t]; } return null; };
+  let yT = -1; for (let y = 0; y < H; y++) { const k = (y * W + cx) * 4; if (n[k + 3] > 8) { yT = y; break; } }
+  if (yT < 0) return;
+  const out = { L: null, R: null };
+  for (const [side, dir] of [['L', -1], ['R', 1]]) {
+    let yE = -1, last = null; const ts = []; for (let y = yT + Math.round(20 * a); y < H; y++) { const r = nLine(y, dir); if (!r) { if (last) { yE = y - 1; break; } continue; } last = r; ts.push(r[1]); }
+    if (yE < 0 || !last) continue;
+    // V선: yE 아래에서 옷 그림의 어두운 칸이 가운데 가까이 나오고 그 아래 6줄 연속 이어지는 첫 줄 — 갈고리 줄은 건너뛰도록 yE+ (갈고리 깊이)
+    const vIn = (y) => { let x = cx; const lim = Math.round(70 * a); for (let i = 0; i < lim; i++, x += dir) if (dk(d, x, y)) return x; return null; };
+    let yV = -1; for (let y = yE + 1; y < Math.min(H - 16, yE + Math.round(60 * a)); y++) { const xs = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => vIn(y + j)); if (xs.every((x) => x != null) && Math.max(...xs) - Math.min(...xs) <= Math.max(2, 2 * a) && Math.abs(xs[0] - last[0]) <= 12 * a) { yV = y + Math.round(6 * a); break; } }
+    if (yV < 0) continue;
+    const tt = ts.slice(-8).sort((p, q) => p - q); out[side] = { dir, yE, yV, x0: last[0], x1: vIn(yV), t: Math.max(2, tt[tt.length >> 1]) };
+  }
+  for (const o of Object.values(out)) { if (!o) continue;
+    const { dir, yE, yV, x0, x1, t } = o, lc = (() => { const k = (yV * W + x1 + dir * (t >> 1)) * 4; return d[k + 3] > 200 ? [d[k], d[k + 1], d[k + 2]] : [74, 20, 38]; })(); // V선 색
+    for (let y = yE - 1; y <= yV; y++) { const u = (y - (yE - 1)) / (yV - (yE - 1)), xin = Math.round(x0 + (x1 - x0) * u), xo = xin + dir * t;
+      for (let xx = xin - dir; dir < 0 ? xx < cx : xx > cx; xx -= dir) d[(y * W + xx) * 4 + 3] = 0; // 안쪽 = 갈고리 지움
+      for (let xx = xin; xx !== xo; xx += dir) { const k = (y * W + xx) * 4; d[k] = lc[0]; d[k + 1] = lc[1]; d[k + 2] = lc[2]; d[k + 3] = 255; }
+      let x = xo, src = -1; for (let i = 0; i < Math.round(40 * a); i++, x += dir) { const k = (y * W + x) * 4; if (d[k + 3] > 200 && !dk(d, x, y)) { src = k; break; } }
+      if (src >= 0) for (let xx = xo; xx !== x; xx += dir) { const k = (y * W + xx) * 4; d[k] = d[src]; d[k + 1] = d[src + 1]; d[k + 2] = d[src + 2]; d[k + 3] = 255; } } }
+  tg.putImageData(img, 0, 0);
 }
 
 // ── 그리기 ───────────────────────────────────────────
@@ -466,7 +501,8 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
       const draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
-      if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); vTicks(tg, neckCol, a); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(neckCol, 0, 0); g.drawImage(t, 0, 0); t.width = t.height = 0; }
+      // 부품 층(st.part: 쇠 장식 등)은 V 손질(vTicks · vJoin) 안 함 — 가운데 버클을 V 구멍으로 보고 지웠음
+      if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); if (!st.part) vTicks(tg, neckCol, a); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(neckCol, 0, 0); tg.globalCompositeOperation = 'source-over'; if (!st.part && VJOIN51.has(st.wearId)) vJoin(tg, neckC, a); g.drawImage(t, 0, 0); t.width = t.height = 0; }
       else if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
       if (st.k === 'face' && st.name.startsWith('neck_')) { neckC = mk(art.width, art.height); draw(neckC.getContext('2d')); }
       g.globalAlpha = 1;
