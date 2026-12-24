@@ -250,3 +250,9 @@
 ## 12/24 7차(관리자: shorts 벨트 면 전체 고정 · 왼쪽 밑단 모서리)
 - `printgrow.cjs` 다시 씀: 색이 아니라 모양으로. 무늬 층 열마다 위 · 아래 끝 → 둘레 25열 중간값으로 고른 벨트 위 · 아래 선 사이를 색 구분 없이 전부 무늬 층(고리 열 = 무늬 8점 이하 열만 빠짐, 3열 이하 틈은 이어 채움). 앞 오른쪽 벨트 끝 · 뒤 오른쪽 두 칸은 외곽선 안 채우기(FLOOD) + 갇힌 점, 뒤 오른쪽 고리 옆 아래 모서리는 PATCH. 순서: trimsplit shorts → shadefix shorts,back_shorts → printgrow shorts → printgrow back_shorts(printgrow 는 한 번만, 겹쳐 돌리면 번짐).
 - `edgesmooth.cjs shorts 1 900 928 360`: 왼쪽 밑단 아래 모서리(hemcorner 곡선 끝 395,913 이 튀어나온 점)를 가우스로 고른 가장자리로. pocketfix 뒤, trimsplit 전.
+
+## 12/24 8차 — shorts 앞 허리 안쪽 비우기
+- 짧은 상의(knit_crop · zip_hoodie)와 입으면 벌어진 허리 안쪽 갈색 안감 · 뒤 허리 단이 배 앞을 덮어 몸이 바지 뒤에 있는 것처럼 보였음(목 트임 때와 같은 문제).
+- `waistopen.cjs`: 앞 그림만. 열마다 앞 허리 단 윗선(안감 아래 두 번째 진한 선)을 찾아 2차 곡선으로 맞추고, 그 위(안감 · 뒤 허리 단)를 모두 투명으로. 앞 허리 단 윗선은 외곽선으로 남고, 곡선이 양 끝에서 올라가 허리 단 끝이 몸 옆선 가까이에서 닫힘. 뒤 그림은 그대로.
+- 다시 만들 때 순서: pocketfix → edgesmooth → waistopen → trimsplit shorts → shadefix shorts,back_shorts → printgrow shorts → printgrow back_shorts.
+- 확인: `sheets/wear-C-shorts-waistopen-knit_crop.png`(knit_crop 과 입힌 허리 3배, 원래색 · 검정 · 하늘).
