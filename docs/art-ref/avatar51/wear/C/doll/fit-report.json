@@ -2289,8 +2289,8 @@
   ],
   "under_px": 0,
   "base": "#f484a4",
-  "mid": 0.83,
-  "metal": 5377,
+  "mid": 0.835,
+  "metal": 3902,
   "line_rgb": "62,17,36"
  },
  "under_chain_bag": {
@@ -2315,8 +2315,8 @@
   ],
   "under_px": 0,
   "base": "#f484a4",
-  "mid": 0.83,
-  "metal": 5377,
+  "mid": 0.835,
+  "metal": 3902,
   "line_rgb": "62,17,36"
  },
  "back_under_chain_bag": {
@@ -2479,8 +2479,8 @@
   ],
   "under_px": 0,
   "base": "#fcc4cc",
-  "mid": 0.77,
-  "metal": 3928,
+  "mid": 0.79,
+  "metal": 3469,
   "line_rgb": "62,17,36"
  },
  "under_plush_bag_bunny": {
@@ -2505,8 +2505,8 @@
   ],
   "under_px": 0,
   "base": "#fcc4cc",
-  "mid": 0.77,
-  "metal": 3928,
+  "mid": 0.79,
+  "metal": 3469,
   "line_rgb": "62,17,36"
  },
  "back_under_plush_bag_bunny": {
@@ -2531,8 +2531,8 @@
   ],
   "under_px": 0,
   "base": "#fcb4bc",
-  "mid": 0.78,
-  "metal": 3786,
+  "mid": 0.79,
+  "metal": 3325,
   "line_rgb": "62,17,36"
  },
  "under_bear_bag": {
@@ -2557,8 +2557,8 @@
   ],
   "under_px": 0,
   "base": "#fcb4bc",
-  "mid": 0.78,
-  "metal": 3786,
+  "mid": 0.79,
+  "metal": 3325,
   "line_rgb": "62,17,36"
  },
  "back_under_bear_bag": {
@@ -2656,7 +2656,7 @@
   "under_px": 0,
   "base": "#f46c94",
   "mid": 0.925,
-  "metal": 6355,
+  "metal": 5061,
   "line_rgb": "62,17,36"
  },
  "under_mini_bag_heart": {
@@ -2682,7 +2682,7 @@
   "under_px": 0,
   "base": "#f46c94",
   "mid": 0.925,
-  "metal": 6355,
+  "metal": 5061,
   "line_rgb": "62,17,36"
  },
  "back_under_mini_bag_heart": {
@@ -2726,38 +2726,54 @@
  },
  "fur_clutch": {
   "tool": "bags.cjs",
-  "kind": "wrist",
-  "under_px": 373,
+  "kind": "hang",
+  "per": [
+   52,
+   52
+  ],
+  "under_px": 13,
   "base": "#fc94b4",
   "mid": 0.935,
-  "metal": 184,
+  "metal": 516,
   "line_rgb": "62,17,36"
  },
  "under_fur_clutch": {
   "tool": "bags.cjs",
-  "kind": "wrist",
-  "under_px": 373,
+  "kind": "hang",
+  "per": [
+   52,
+   52
+  ],
+  "under_px": 13,
   "base": "#fc94b4",
-  "mid": 0.45,
-  "metal": 0,
+  "mid": 0.585,
+  "metal": 13,
   "line_rgb": "62,17,36"
  },
  "back_fur_clutch": {
   "tool": "bags.cjs",
-  "kind": "wrist",
-  "under_px": 373,
+  "kind": "hang",
+  "per": [
+   52,
+   52
+  ],
+  "under_px": 13,
   "base": "#fc94b4",
   "mid": 0.935,
-  "metal": 184,
+  "metal": 516,
   "line_rgb": "62,17,36"
  },
  "back_under_fur_clutch": {
   "tool": "bags.cjs",
-  "kind": "wrist",
-  "under_px": 373,
+  "kind": "hang",
+  "per": [
+   52,
+   52
+  ],
+  "under_px": 13,
   "base": "#fc94b4",
-  "mid": 0.45,
-  "metal": 0,
+  "mid": 0.585,
+  "metal": 13,
   "line_rgb": "62,17,36"
  },
  "phone_pouch": {

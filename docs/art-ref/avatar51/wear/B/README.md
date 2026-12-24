@@ -56,3 +56,9 @@
 - hotpack · phone_pouch · phone_deco: 물건은 손가락 앞(맨 위), 엄지(THUMB 다각형)와 겹친 칸만 under → 엄지만 물건 위.
 - mittens: 손끝 둥글게(원본 위 잘림 없음), 손 전체를 덮게 키움, 끈 · 하트 조각은 가장 큰 덩어리만 남겨 지움. `mittens_erase_orig` · `back_mittens_erase_orig` = 손목부터 손끝까지 몸을 지울 칸(양손, 흰색 알파).
 - 시트: `node bagsheet.cjs id,… out.png` = 어깨~무릎, 티+치마 / +퍼 코트 × 앞 · 뒤(ZOOM · BOX 로 확대). sheets/wear-B-bags-{shoulder,hand,hand-zoom}.png
+
+### 손 · 가방 3차(12/24)
+- 사슬 4종도 apex(좁은 ∧): 어깨 위 한 점(434,495)에서 양 고리까지 곧은 두 줄. 가방은 치마 허리선 바로 아래로 25px 올림. chain_bag · mini_bag_heart 사슬은 sk(끈 비) = k × 0.7.
+- fur_clutch: kind 'hang' — 엄지 · 검지 사이(222,834)에서 곧게 40px 늘어진 고리 두 줄 끝에 클러치, 손가락과 겹친 칸은 under.
+- mittens: 82%(ka 0.262 · kp 0.213), 엄지 점을 닮은꼴 위치로 둬서 손끝 찌그러짐 없음, 원본 아래 636에서 잘라 끈 조각 없음. erase 는 앞 · 뒤 몸 알파 각각으로.
+- 시트: sheets/wear-B-bags-r3.png · wear-B-bags-r3-zoom.png
