@@ -1,0 +1,14 @@
+// 속눈썹 11장 검수 시트: 종류마다 한 줄 — 밝은 피부 2배 · 어두운 피부(#8a5533) 2배 · 머리 60px 크기(보기 쉽게 4배 확대)
+//   node lashsheet.cjs → sheets/lash51-11.png
+const path = require('path'), sharp = require('sharp'); const W = 1024, H = 1536;
+const EYE = path.join(__dirname, '../doll2/eyes51/default'), LASH = path.join(__dirname, '../doll2/eyes51/lash'), OUT = path.join(__dirname, '../../sheets/lash51-11.png');
+const ROWS = [['없음', null], ...['basic', 'volume', 'doll', 'fox', 'cluster', 'zigzag', 'gyarufull', 'colortip'].map((i) => ['위 ' + i, 'lash_' + i]), ...['natural', 'dolllow', 'drawn'].map((i) => ['아래 ' + i, 'lashlow_' + i])];
+const CROP = { left: 340, top: 284, width: 344, height: 116 }, HEAD = 424, SM = 60 / HEAD;
+(async () => { const tiles = [], RH = 250;
+  for (const [r, [label, id]] of ROWS.entries()) { for (const [ci, skin] of ['#f6c8a8', '#8a5533'].entries()) { const ls = id ? ['L', 'R'].map((s) => ({ input: path.join(LASH, id + '_' + s + '_orig.png') })) : [];
+      const full = await sharp({ create: { width: W, height: H, channels: 4, background: skin } }).composite([{ input: path.join(EYE, 'eyes_white_orig.png') }, { input: path.join(EYE, 'eyes_iris_orig.png') }, { input: path.join(EYE, 'eyes_line_orig.png') }, ...ls]).png().toBuffer();
+      const crop = await sharp(full).extract(CROP).png().toBuffer(); tiles.push({ input: await sharp(crop).resize(CROP.width * 2, CROP.height * 2).png().toBuffer(), left: 150 + ci * 700, top: 40 + r * RH });
+      if (!ci) { const sw = Math.round(W * SM), sh = Math.round(H * SM); const small = await sharp(full).resize(sw, sh, { kernel: 'lanczos3' }).png().toBuffer(); const sc = await sharp(small).extract({ left: Math.floor(CROP.left * SM), top: Math.floor(CROP.top * SM), width: Math.ceil(CROP.width * SM), height: Math.ceil(CROP.height * SM) }).png().toBuffer(); const m = await sharp(sc).metadata(); tiles.push({ input: await sharp(sc).resize(m.width * 4, m.height * 4, { kernel: 'nearest' }).png().toBuffer(), left: 1560, top: 40 + r * RH + 60 }); } }
+    tiles.push({ input: Buffer.from(`<svg width="140" height="40" xmlns="http://www.w3.org/2000/svg"><text x="4" y="28" font-size="22" font-family="sans-serif" fill="#333">${label}</text></svg>`), left: 4, top: 40 + r * RH + 100 }); }
+  tiles.push({ input: Buffer.from(`<svg width="1800" height="36" xmlns="http://www.w3.org/2000/svg"><text x="150" y="26" font-size="22" font-family="sans-serif" fill="#333">밝은 피부 · 2배</text><text x="850" y="26" font-size="22" font-family="sans-serif" fill="#333">#8a5533 · 2배</text><text x="1560" y="26" font-size="22" font-family="sans-serif" fill="#333">머리 60px (4배 확대)</text></svg>`), left: 0, top: 0 });
+  await sharp({ create: { width: 1800, height: 40 + ROWS.length * RH, channels: 4, background: '#fff' } }).composite(tiles).png().toFile(OUT); console.log(OUT); })();

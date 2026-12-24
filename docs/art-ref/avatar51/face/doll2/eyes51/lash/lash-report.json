@@ -1,0 +1,153 @@
+{
+ "line_color": [
+  34,
+  4,
+  17
+ ],
+ "eyes": [
+  {
+   "side": "L",
+   "inner": 488,
+   "outer": 404
+  },
+  {
+   "side": "R",
+   "inner": 531,
+   "outer": 615
+  }
+ ],
+ "layers": {
+  "lash_basic_L_orig.png": {
+   "strands": 9,
+   "px": 621,
+   "on_eye_px": 0,
+   "cut_from_eye": 2
+  },
+  "lash_basic_R_orig.png": {
+   "strands": 9,
+   "px": 621,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_volume_L_orig.png": {
+   "strands": 12,
+   "px": 1335,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_volume_R_orig.png": {
+   "strands": 12,
+   "px": 1327,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_doll_L_orig.png": {
+   "strands": 9,
+   "px": 1031,
+   "on_eye_px": 0,
+   "cut_from_eye": 3
+  },
+  "lash_doll_R_orig.png": {
+   "strands": 9,
+   "px": 1037,
+   "on_eye_px": 0,
+   "cut_from_eye": 1
+  },
+  "lash_fox_L_orig.png": {
+   "strands": 8,
+   "px": 1089,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_fox_R_orig.png": {
+   "strands": 8,
+   "px": 1094,
+   "on_eye_px": 0,
+   "cut_from_eye": 1
+  },
+  "lash_cluster_L_orig.png": {
+   "strands": 18,
+   "px": 983,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_cluster_R_orig.png": {
+   "strands": 18,
+   "px": 981,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_zigzag_L_orig.png": {
+   "strands": 12,
+   "px": 1089,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_zigzag_R_orig.png": {
+   "strands": 12,
+   "px": 1087,
+   "on_eye_px": 0,
+   "cut_from_eye": 1
+  },
+  "lash_gyarufull_L_orig.png": {
+   "strands": 13,
+   "px": 2361,
+   "on_eye_px": 0,
+   "cut_from_eye": 8
+  },
+  "lash_gyarufull_R_orig.png": {
+   "strands": 13,
+   "px": 2374,
+   "on_eye_px": 0,
+   "cut_from_eye": 5
+  },
+  "lash_colortip_L_orig.png": {
+   "strands": 9,
+   "px": 1031,
+   "on_eye_px": 0,
+   "cut_from_eye": 0
+  },
+  "lash_colortip_R_orig.png": {
+   "strands": 9,
+   "px": 1029,
+   "on_eye_px": 0,
+   "cut_from_eye": 1
+  },
+  "lashlow_natural_L_orig.png": {
+   "strands": 7,
+   "px": 219,
+   "on_eye_px": 0,
+   "cut_from_eye": 39
+  },
+  "lashlow_natural_R_orig.png": {
+   "strands": 7,
+   "px": 217,
+   "on_eye_px": 0,
+   "cut_from_eye": 40
+  },
+  "lashlow_dolllow_L_orig.png": {
+   "strands": 5,
+   "px": 201,
+   "on_eye_px": 0,
+   "cut_from_eye": 59
+  },
+  "lashlow_dolllow_R_orig.png": {
+   "strands": 5,
+   "px": 191,
+   "on_eye_px": 0,
+   "cut_from_eye": 67
+  },
+  "lashlow_drawn_L_orig.png": {
+   "strands": 7,
+   "px": 287,
+   "on_eye_px": 0,
+   "cut_from_eye": 35
+  },
+  "lashlow_drawn_R_orig.png": {
+   "strands": 7,
+   "px": 283,
+   "on_eye_px": 0,
+   "cut_from_eye": 41
+  }
+ }
+}
