@@ -227,7 +227,7 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     const color = okHex(it?.color) ? it.color : null;
     if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
     const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
-    const on = w.overNeck ? { overNeck: true } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
+    const on = w.overNeck ? { overNeck: w.overNeck } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
     out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
     w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null, ...on }));
   };
@@ -360,7 +360,17 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       g.drawImage(t, 0, 0);
     };
     const res = await Promise.all(jobs);
-    let faceClip = null;
+    let faceClip = null, neckC = null, neckCol = null;
+    // 목 폭 기둥 (overNeck 'col'): 목 그림 줄마다 왼 · 오른 끝을 위에서 아래로 좁아지기만 하게 → 아래쪽 어깨로 퍼지는 부분은 빠짐. 그 안의 목 피부 = 옷깃을 지우는 자리
+    const neckColOf = () => {
+      if (neckCol || !neckC) return neckCol;
+      const w = neckC.width, h = neckC.height, d = neckC.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+      const col = mk(w, h), cg = col.getContext('2d'); let L = -1, R = w;
+      cg.fillStyle = '#000'; cg.beginPath();
+      for (let y = 0; y < h; y++) { let l = -1, rr = -1; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (l < 0) l = x; rr = x; } if (l < 0) continue; if (L < 0) { L = l; R = rr; } else { L = Math.max(L, l); R = Math.min(R, rr); } if (R > L) cg.rect(L, y, R - L + 1, 1); }
+      cg.fill(); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(neckC, 0, 0);
+      return (neckCol = col);
+    };
     for (const [i, st] of P.steps.entries()) {
       const r = res[i];
       if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? eyeGeo51(M, P.set) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); continue; }
@@ -381,7 +391,9 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
       const draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
-      if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
+      if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(neckCol, 0, 0); g.drawImage(t, 0, 0); t.width = t.height = 0; }
+      else if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
+      if (st.k === 'face' && st.name.startsWith('neck_')) { neckC = mk(art.width, art.height); draw(neckC.getContext('2d')); }
       g.globalAlpha = 1;
       if (st.clip) { faceClip = mk(art.width, art.height); draw(faceClip.getContext('2d')); }
     }

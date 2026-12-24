@@ -170,6 +170,7 @@ async function crop(file, outName, enc) {
       // C9~C16 (12/24 a1b0f6d)
       leopard_tee: 'top', sailor_top: 'top', lace_blouse: 'top', cardigan_ribbon: 'top', cargo_mini: 'bottom', low_jeans: 'bottom', tennis_skirt: 'bottom', frill_tiered: 'bottom', tutu: 'bottom', fur_mini: 'bottom', checker_mini: 'bottom', pleats: 'bottom', lace_babydoll: 'dress', velvet_party: 'dress', fur_boots: 'shoes', heart_heels: 'shoes' }).map(([id, kind]) => ['C', id, id, kind]),
   ];
+  const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
   const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
   const WEAR_OVER = new Set(['fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece', 'leopard_tee', 'checker_mini']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
   const wearOk = (id) => process.env.WEAR51 === 'all' || WEAR51_READY.includes(id) || (process.env.WEAR51 || '').split(',').includes(id);
@@ -193,7 +194,7 @@ async function crop(file, outName, enc) {
     if (WEAR_OVER.has(id)) w.over = true;
     if (WEAR_ACCENT[id]) w.accent = WEAR_ACCENT[id];
     if (WEAR_FIXED.has(id)) w.fixedColor = true;
-    if (WEAR_OVERNECK.has(id)) w.overNeck = true;
+    if (WEAR_OVERNECK.has(id)) w.overNeck = NECK_COL.has(id) ? 'col' : true;
     wear[id] = w;
   }
   // 기본 옷 A 4개가 다 묶이면 bun 옛 옷 층(tee · skirt · legwarmer · shoes …)은 게임이 안 씀(bodySteps51 이 A 로 대신) → 빼서 용량 줄임
