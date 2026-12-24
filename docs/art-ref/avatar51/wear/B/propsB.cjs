@@ -20,8 +20,8 @@ const P = {
   star_clip: prop('B8-pins4.png', [344, 904, 1052, 1584], 628, 205, 0.18),
   heart: prop('B8-pins4.png', [1348, 944, 2208, 1512], 402, 222, 0.18),
   // 선글라스 2(B9 위, 머리 위): 테 + 렌즈 층(_lens, 반투명 · 다리 지움 · 색 고정, glasses.cjs)
-  sunglasses: prop('B9-glasses-frame.png', [112, 296, 1140, 700], 512, 128, 0.29, { layer: { src: 'B9-glasses-lens.png', name: 'lens' } }),
-  sunglasses_pink: prop('B9-glasses-frame.png', [1356, 300, 2388, 696], 512, 128, 0.29, { layer: { src: 'B9-glasses-lens.png', name: 'lens' } }),
+  sunglasses: prop('B9-glasses-frame.png', [112, 296, 1140, 700], 512, 166, /* 12/24 검수: 38px 내려 앞머리 위에 얹힘 */ 0.29, { layer: { src: 'B9-glasses-lens.png', name: 'lens' } }),
+  sunglasses_pink: prop('B9-glasses-frame.png', [1356, 300, 2388, 696], 512, 166, 0.29, { layer: { src: 'B9-glasses-lens.png', name: 'lens' } }),
   // 티아라 3 · 꽃왕관: 앞머리 위
   tiara: prop('B9-glasses-tiaras-filled.png', [184, 944, 1068, 1392], 512, 118, 0.26),
   tiara_heart: prop('B9-glasses-tiaras-filled.png', [1416, 984, 2328, 1392], 512, 120, 0.26),

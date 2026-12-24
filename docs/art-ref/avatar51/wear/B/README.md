@@ -4,6 +4,7 @@
 - 만들기: `node ../C/fitC.cjs <id,...>` → `node pad.cjs <id,...>` (propsB 가 틀 y 를 +150 내려 맞추고 pad 가 아래 150 줄을 붙임)
 - `arc.cjs`: 머리띠 4종 · 고양이 귀(앞 · 뒤)를 헤어 5종 평균 윤곽에 휘어 붙이는 점 짝 → `pairs-band.json`(propsB 가 덮어씀). 루돌프는 뿔 · 하트 · 방울 · 귀 묶음을 휘지 않고 통째로(rig), 뒤 그림은 12° 바깥으로 눕힘. 맨 위: 별 −22 · 루돌프 앞 −15 / 뒤 −31
 - 귀마개 띠는 꼭대기 104 · 옆 (333, 280)/(691, 280)
+- 띠 끝(고양이 귀 · 별 · 루돌프, 앞 · 뒤): 묶은 머리에서 머리 밖으로 떠서 틀 y 228~255 에서 알파 0 으로(pad.cjs FADE). 선글라스는 38px 내려 앞머리 위(맨 위 y 106)
 - 시트: `node sheetB.cjs front|back [all]` → 12 머리(맞춘 판) × 대표 소품, 빨간 줄 = y −45, 파란 점선 = 두피 97
 
 `wear/C/fitC.cjs` 가 `propsB.cjs` 를 같이 읽어 `wear/B/doll/<id>_{orig,mask,gloss,fixed}.png` 로 저장 (`node ../C/fitC.cjs <id,...>`). 틀 1024×1536 · 01-a 좌표.
