@@ -46,4 +46,7 @@ function refineArm(pairs, spec, body, g) { const out = pairs.map((p) => p.slice(
       const nn = nv(kind === 'o' ? NO : [-NO[0], -NO[1]]); const p = out[k]; const ge = edgeAlong(g, p[0], p[1], nn), be = edgeAlong(body, p[0], p[1], nn); if (!ge || !be) continue;
       const gd = (ge[0] - be[0]) * nn[0] + (ge[1] - be[1]) * nn[1]; const def = (spec.m || M) - gd; if (def > 0.5) { p[0] += nn[0] * (def + 0.5); p[1] += nn[1] * (def + 0.5); n++; worst = Math.max(worst, def); } } }
   return { pairs: out, worst, n }; }
-module.exports = { snapArm, refineArm, exposed };
+// 어깨 몸 비침(12/24 2차 검수: 어깨 바깥에 몸 선이 옷 선 밖으로 나와 검은 쐐기) — 줄 y0~y1(기본 455~545 = 어깨, 그 밑 팔은 exposed)에서 그 줄 옷 가장 바깥 점보다 더 바깥(왼쪽은 x 가 작은 쪽)인 몸 점(알파 ≥ 128) 수. 목(가운데 ±42px)은 뺌
+function shoulderExposed(body, g, y0 = 455, y1 = 545) { const res = []; for (const side of [0, 1]) { let n = 0; const pts = []; for (let y = y0; y < y1; y++) { let ge = -1; if (!side) { for (let x = 0; x < 470; x++) if (g[(y * W + x) * 4 + 3] >= 128) { ge = x; break; } } else { for (let x = W - 1; x > W - 471; x--) if (g[(y * W + x) * 4 + 3] >= 128) { ge = x; break; } } if (ge < 0) continue;
+      if (!side) { for (let x = 0; x < ge; x++) if (body[(y * W + x) * 4 + 3] >= 128) { n++; if (pts.length < 300) pts.push([x, y]); } } else { for (let x = W - 1; x > ge; x--) if (body[(y * W + x) * 4 + 3] >= 128) { n++; if (pts.length < 300) pts.push([x, y]); } } } res.push({ n, pts }); } return res; }
+module.exports = { snapArm, refineArm, exposed, shoulderExposed };

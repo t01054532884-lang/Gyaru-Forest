@@ -18,10 +18,13 @@ async function bbox(f) { const d = await sharp(f).ensureAlpha().raw().toBuffer()
       tiles.push(await sharp(im).extract({ left: box[0], top: box[1], width: bw, height: bh }).resize({ width: bw * 3, kernel: 'nearest' }).png().toBuffer()); }
     const f = path.join(OUT, id + '.webp'); await sharp({ create: { width: bw * 6 + 30, height: bh * 3, channels: 3, background: '#ffffff' } }).composite([{ input: tiles[0], left: 0, top: 0 }, { input: tiles[1], left: bw * 3 + 30, top: 0 }]).webp({ quality: 92 }).toFile(f);
     list.push([id, (bw * 6 + 30) + '×' + bh * 3, Math.round(fs.statSync(f).size / 1024) + 'KB']); console.log(id, box.join(','), list[list.length - 1].slice(1).join(' ')); }
+  // 기본 티 A(12/24 2차: 어깨 덮기) — 기본 치마와 같이
+  { const box = [340, 440, 684, 760], bw = box[2] - box[0] + 1, bh = box[3] - box[1] + 1; const tiles = []; for (const p of ['', 'back_']) { const im = await sharp({ create: { width: W, height: H, channels: 4, background: '#f6f2f6' } }).composite([BODY[p], path.join(A, p + 'skirt_orig.png'), path.join(A, p + 'tee_orig.png')].map((f) => ({ input: f }))).png().toBuffer(); tiles.push(await sharp(im).extract({ left: box[0], top: box[1], width: bw, height: bh }).resize({ width: bw * 3, kernel: 'nearest' }).png().toBuffer()); }
+    await sharp({ create: { width: bw * 6 + 30, height: bh * 3, channels: 3, background: '#ffffff' } }).composite([{ input: tiles[0], left: 0, top: 0 }, { input: tiles[1], left: bw * 3 + 30, top: 0 }]).webp({ quality: 92 }).toFile(path.join(OUT, 'tee_A.webp')); console.log('tee_A.webp'); }
   // 앞 몸: 고치기 전 · 후 (가슴 · 어깨 3배, 발 3배, 발톱 층 얹은 발 3배)
   const crop = async (L, l, t, w, h) => { const im = await sharp({ create: { width: W, height: H, channels: 4, background: '#f6f2f6' } }).composite(L.map((f) => ({ input: f }))).png().toBuffer(); return sharp(im).extract({ left: l, top: t, width: w, height: h }).resize({ width: w * 3, kernel: 'nearest' }).png().toBuffer(); };
   const B0 = path.join(R, 'bun/doll/body_orig_pre1224.png'), B1 = BODY[''], T0 = path.join(R, 'bun/doll/toenail_orig_pre1224.png'), T1 = path.join(R, 'bun/doll/toenail_orig.png');
-  const rows = [[[B0], [B1], 380, 440, 264, 200], [[B0], [B1], 380, 1320, 264, 116], [[B0, T0], [B1, T1], 380, 1320, 264, 116]]; const comp = []; let y = 0, wmax = 0;
+  const rows = [[[B0], [B1], 380, 440, 264, 290], [[B0], [B1], 380, 1250, 264, 186], [[B0, T0], [B1, T1], 380, 1250, 264, 186]]; /* 가슴 · 어깨 · 허리 옆선 / 발 / 발톱 층 얹은 발 */ const comp = []; let y = 0, wmax = 0;
   for (const [a, b, l, t, w, h] of rows) { comp.push({ input: await crop(a, l, t, w, h), left: 0, top: y }, { input: await crop(b, l, t, w, h), left: w * 3 + 30, top: y }); y += h * 3 + 30; wmax = Math.max(wmax, w * 6 + 30); }
   await sharp({ create: { width: wmax, height: y, channels: 3, background: '#ffffff' } }).composite(comp).webp({ quality: 92 }).toFile(path.join(OUT, 'body-front.webp'));
-  console.log('body-front.webp (왼쪽 고치기 전 · 오른쪽 후: 가슴 · 어깨 / 발 / 발톱 층 얹은 발)'); })();
+  console.log('body-front.webp (왼쪽 고치기 전 · 오른쪽 후: 가슴 · 어깨 · 허리 옆선 / 발 / 발톱 층 얹은 발)'); })();

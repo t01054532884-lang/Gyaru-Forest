@@ -2,6 +2,7 @@
 //   선 굵기: 수직에 가까운 옆 가장자리에서 가로로 잰 선(최대 채널 < 100) 길이, 알파 가중 · 기울기 보정(wear/A/qa.cjs 와 같음) — 중앙값 · p10 · p90
 //   피부색 점: 알파 ≥ 128 인데 피부 색 범위(r > 150, r > g > b, r − b > 70, g − b > 15, (g − b)/(r − b) > 0.25) — 가장자리 2px 안 · 전체 따로
 //   몸 비침(12/24): 긴 소매 = 소매 끝(손목) 위에서 몸 점이 소매 밖(arm.cjs exposed) · 치마 = 기본 티와 같이 입었을 때 허리 옆(waist.cjs) — 왼/오른, 0 이어야 함
+//   어깨 몸 비침(12/24 2차): 어깨를 덮는 옷 · 기본 티 A — 줄 455~545 에서 옷 가장 바깥 점보다 바깥인 몸 점(arm.cjs shoulderExposed)
 //   조각 · 바깥 선 · 꺾임 · 톱니 · 흐린 점은 ../../face/v2/edgecheck.cjs · outlinecheck.cjs 로(같이 돌려 합침)
 const path = require('path'), fs = require('fs'), sharp = require('sharp'), { execFileSync } = require('child_process'); const D = path.join(__dirname, 'doll'); const { PIECES } = require('./fitC.cjs');
 const skinC = (r, g, b) => r > 150 && r > g && g > b && r - b > 70 && g - b > 15 && (g - b) / (r - b) > 0.25;
@@ -13,7 +14,9 @@ const skinC = (r, g, b) => r > 150 && r > g && g > b && r - b > 70 && g - b > 15
     runs.sort((a, b) => a - b); const q = (p) => (runs.length ? +runs[Math.min(runs.length - 1, Math.floor(runs.length * p))].toFixed(2) : 0);
     let skin = 0, skinEdge = 0; for (let k = 0; k < W * H; k++) { const j = k * 4; if (d[j + 3] < 128 || !skinC(d[j], d[j + 1], d[j + 2])) continue; skin++; const x = k % W, y = (k / W) | 0; let e = false; for (let dy = -2; dy <= 2 && !e; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H || d[(yy * W + xx) * 4 + 3] < 128) { e = true; break; } } if (e) skinEdge++; }
     rep[n] = { line_px_median: q(0.5), p10: q(0.1), p90: q(0.9), samples: runs.length, skin_px: skin, skin_px_edge: skinEdge }; }
-  { const A = require('./arm.cjs'), WS = require('./waist.cjs'); const { ARM, BODY } = require('./fitC.cjs'); const rd = async (f) => sharp(f).ensureAlpha().raw().toBuffer(); const bf = await rd(BODY.front), bb = await rd(BODY.back);
+  { const A = require('./arm.cjs'), WS = require('./waist.cjs'); const { ARM, BODY, SHOULDER } = require('./fitC.cjs'); const rd = async (f) => sharp(f).ensureAlpha().raw().toBuffer(); const bf = await rd(BODY.front), bb = await rd(BODY.back);
+    for (const k of SHOULDER) for (const p of ['', 'back_']) rep[p + k].shoulder_exposed = A.shoulderExposed(p ? bb : bf, await rd(path.join(D, p + k + '_orig.png'))).map((r) => r.n).join('/');
+    rep._tee_A_shoulder_exposed = []; for (const p of ['', 'back_']) rep._tee_A_shoulder_exposed.push(A.shoulderExposed(p ? bb : bf, await rd(path.join(__dirname, '../A/doll/' + p + 'tee_orig.png'))).map((r) => r.n).join('/'));
     for (const k of Object.keys(ARM)) for (const p of ['', 'back_']) rep[p + k].arm_exposed = A.exposed(p ? bb : bf, await rd(path.join(D, p + k + '_orig.png'))).map((r) => r.n).join('/');
     for (const k of ['slip_dress', 'black_onepiece']) for (const p of ['', 'back_']) rep[p + k].waist_exposed_alone = (await WS.waistExposed(p ? BODY.back : BODY.front, [path.join(D, p + k + '_orig.png')], 620, 860)).map((r) => r.n).join('/');
     for (const k of ['denim_mini', 'leather_pleats', 'slip_dress', 'black_onepiece']) for (const p of ['', 'back_']) rep[p + k].waist_exposed_with_tee = (await WS.waistExposed(p ? BODY.back : BODY.front, [path.join(__dirname, '../A/doll/' + p + 'tee_orig.png'), path.join(D, p + k + '_orig.png')])).map((r) => r.n).join('/'); }

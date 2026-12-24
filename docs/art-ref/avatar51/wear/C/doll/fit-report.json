@@ -12,7 +12,13 @@
   "thickened": 5457,
   "line_rgb": "56,6,28",
   "small2": 0,
-  "rim": 272,
+  "shoulder": {
+   "px": 4436,
+   "max_px": 23,
+   "thinned": 401,
+   "faint": 0
+  },
+  "rim": 321,
   "arm_covered": 3,
   "arm_exposed": "0/0",
   "base": "#fc84ac",
@@ -31,7 +37,13 @@
   "thickened": 5458,
   "line_rgb": "56,6,28",
   "small2": 0,
-  "rim": 276,
+  "shoulder": {
+   "px": 4182,
+   "max_px": 23.6,
+   "thinned": 408,
+   "faint": 1
+  },
+  "rim": 338,
   "arm_covered": 1,
   "arm_exposed": "0/0",
   "base": "#fc84ac",
@@ -44,6 +56,12 @@
   "thickened": 2927,
   "line_rgb": "54,6,26",
   "small2": 0,
+  "shoulder": {
+   "px": 4882,
+   "max_px": 19.6,
+   "thinned": 364,
+   "faint": 0
+  },
   "print": 6851,
   "base": "#fc84ac",
   "mid": 1
@@ -55,6 +73,12 @@
   "thickened": 2997,
   "line_rgb": "54,6,26",
   "small2": 0,
+  "shoulder": {
+   "px": 4899,
+   "max_px": 20.7,
+   "thinned": 351,
+   "faint": 0
+  },
   "base": "#fc84ac",
   "mid": 0.995
  },
@@ -69,7 +93,13 @@
   "thickened": 9652,
   "line_rgb": "71,15,36",
   "small2": 0,
-  "rim": 465,
+  "shoulder": {
+   "px": 3879,
+   "max_px": 19.3,
+   "thinned": 292,
+   "faint": 0
+  },
+  "rim": 499,
   "arm_covered": 3,
   "arm_exposed": "0/0",
   "base": "#f494ac",
@@ -86,7 +116,13 @@
   "thickened": 8045,
   "line_rgb": "71,15,35",
   "small2": 0,
-  "rim": 305,
+  "shoulder": {
+   "px": 3959,
+   "max_px": 23.2,
+   "thinned": 294,
+   "faint": 0
+  },
+  "rim": 347,
   "arm_covered": 5,
   "arm_exposed": "0/0",
   "base": "#f494ac",
@@ -99,6 +135,12 @@
   "thickened": 4780,
   "line_rgb": "70,16,36",
   "small2": 0,
+  "shoulder": {
+   "px": 3759,
+   "max_px": 25,
+   "thinned": 459,
+   "faint": 0
+  },
   "base": "#fcb4c4",
   "mid": 0.84
  },
@@ -109,6 +151,12 @@
   "thickened": 4431,
   "line_rgb": "68,15,35",
   "small2": 0,
+  "shoulder": {
+   "px": 3762,
+   "max_px": 25,
+   "thinned": 466,
+   "faint": 0
+  },
   "base": "#fcbcc4",
   "mid": 0.915
  },
@@ -215,6 +263,12 @@
   "thickened": 1882,
   "line_rgb": "36,35,35",
   "small2": 0,
+  "shoulder": {
+   "px": 5527,
+   "max_px": 15.4,
+   "thinned": 0,
+   "faint": 0
+  },
   "chain": 3121,
   "base": "#444444",
   "mid": 1.275
@@ -226,6 +280,12 @@
   "thickened": 1859,
   "line_rgb": "36,35,35",
   "small2": 0,
+  "shoulder": {
+   "px": 5582,
+   "max_px": 15.9,
+   "thinned": 0,
+   "faint": 1
+  },
   "chain": 2429,
   "base": "#444444",
   "mid": 1.275
@@ -324,10 +384,16 @@
   "thickened": 7261,
   "line_rgb": "67,14,33",
   "small2": 0,
-  "rim": 436,
+  "shoulder": {
+   "px": 4314,
+   "max_px": 11.9,
+   "thinned": 373,
+   "faint": 0
+  },
+  "rim": 447,
   "arm_covered": 0,
   "arm_exposed": "0/0",
-  "zip": 1171,
+  "zip": 1167,
   "base": "#f49cb4",
   "mid": 0.96
  },
@@ -343,7 +409,13 @@
   "thickened": 5834,
   "line_rgb": "66,14,33",
   "small2": 0,
-  "rim": 268,
+  "shoulder": {
+   "px": 4427,
+   "max_px": 19.5,
+   "thinned": 360,
+   "faint": 0
+  },
+  "rim": 297,
   "arm_covered": 0,
   "arm_exposed": "0/0",
   "base": "#f49cb4",
@@ -362,7 +434,13 @@
   "thickened": 5258,
   "line_rgb": "65,13,33",
   "small2": 0,
-  "rim": 763,
+  "shoulder": {
+   "px": 4324,
+   "max_px": 13.4,
+   "thinned": 582,
+   "faint": 0
+  },
+  "rim": 872,
   "arm_covered": 0,
   "arm_exposed": "0/0",
   "eyelet": 133,
@@ -382,7 +460,13 @@
   "thickened": 5261,
   "line_rgb": "65,13,32",
   "small2": 0,
-  "rim": 697,
+  "shoulder": {
+   "px": 4360,
+   "max_px": 13.5,
+   "thinned": 323,
+   "faint": 0
+  },
+  "rim": 775,
   "arm_covered": 0,
   "arm_exposed": "0/0",
   "base": "#f49cb4",

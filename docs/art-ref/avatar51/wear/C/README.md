@@ -6,20 +6,20 @@
 ## 파일 ↔ 게임 id
 | 묶음 | 게임 id(src/avatar.js) | 옷 | 원본 | 앞 층 | 뒤 층 | 색 고정 층 | 조각 앞/뒤 | 선 굵기 중앙값 앞/뒤 | 꺾임 최대 앞/뒤 | 톱니 앞/뒤 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| C1 | `jersey` | 라인 저지(크롭 · 긴 소매) | `gpt/hf/C1-jersey-hearttee.webp` | `doll/jersey_{orig,mask,gloss,fixed}.png` | `doll/back_jersey_{orig,mask,gloss,fixed}.png` | — | 1/1 | 5.83/5.8 | 3.48/3.31 | 0/0 |
-| C1 | `heart_tee` | 하트 티 | `gpt/hf/C1-jersey-hearttee.webp` | `doll/heart_tee_{orig,mask,gloss,fixed}.png` | `doll/back_heart_tee_{orig,mask,gloss,fixed}.png` | `heart_tee_print_orig` | 1/1 | 5.91/5.91 | 1.56/1.93 | 0/0 |
-| C2 | `fur_collar_jacket` | 퍼 카라 재킷 | `gpt/hf/C2-furjacket-bolero.webp` | `doll/fur_collar_jacket_{orig,mask,gloss,fixed}.png` | `doll/back_fur_collar_jacket_{orig,mask,gloss,fixed}.png` | — | 1/1 | 5.82/5.82 | 3.41/3.74 | 6/5 |
-| C2 | `fur_bolero` | 퍼 볼레로 | `gpt/hf/C2-furjacket-bolero.webp` | `doll/fur_bolero_{orig,mask,gloss,fixed}.png` | `doll/back_fur_bolero_{orig,mask,gloss,fixed}.png` | — | 1/1 | 6.06/6.06 | 2.86/3.01 | 6/4 |
+| C1 | `jersey` | 라인 저지(크롭 · 긴 소매) | `gpt/hf/C1-jersey-hearttee.webp` | `doll/jersey_{orig,mask,gloss,fixed}.png` | `doll/back_jersey_{orig,mask,gloss,fixed}.png` | — | 1/1 | 5.91/5.92 | 3.58/3.6 | 0/0 |
+| C1 | `heart_tee` | 하트 티 | `gpt/hf/C1-jersey-hearttee.webp` | `doll/heart_tee_{orig,mask,gloss,fixed}.png` | `doll/back_heart_tee_{orig,mask,gloss,fixed}.png` | `heart_tee_print_orig` | 1/1 | 5.92/5.92 | 1.51/1.71 | 0/0 |
+| C2 | `fur_collar_jacket` | 퍼 카라 재킷 | `gpt/hf/C2-furjacket-bolero.webp` | `doll/fur_collar_jacket_{orig,mask,gloss,fixed}.png` | `doll/back_fur_collar_jacket_{orig,mask,gloss,fixed}.png` | — | 1/1 | 6/5.99 | 3.24/3.76 | 1/0 |
+| C2 | `fur_bolero` | 퍼 볼레로 | `gpt/hf/C2-furjacket-bolero.webp` | `doll/fur_bolero_{orig,mask,gloss,fixed}.png` | `doll/back_fur_bolero_{orig,mask,gloss,fixed}.png` | — | 1/1 | 6.18/6.18 | 2.83/2.85 | 6/4 |
 | C3 | `denim_mini` | 데님 미니 | `gpt/hf/C3-denim-leather.webp` | `doll/denim_mini_{orig,mask,gloss,fixed}.png` | `doll/back_denim_mini_{orig,mask,gloss,fixed}.png` | — | 1/1 | 5.85/5.82 | 1.12/0.87 | 0/0 |
 | C3 | `leather_pleats` | 레더 플리츠 | `gpt/hf/C3-denim-leather.webp` | `doll/leather_pleats_{orig,mask,gloss,fixed}.png` | `doll/back_leather_pleats_{orig,mask,gloss,fixed}.png` | — | 1/1 | 6.23/6.25 | 2.15/2.22 | 0/0 |
 | C4 | `slip_dress` | 슬립 원피스 | `gpt/hf/C4-slip-blackmini.webp` | `doll/slip_dress_{orig,mask,gloss,fixed}.png` | `doll/back_slip_dress_{orig,mask,gloss,fixed}.png` | — | 1/1 | 5.93/5.93 | 2.43/2.49 | 0/0 |
-| C4 | `black_onepiece` | 블랙 미니 원피스 | `gpt/hf/C4-slip-blackmini.webp` | `doll/black_onepiece_{orig,mask,gloss,fixed}.png` | `doll/back_black_onepiece_{orig,mask,gloss,fixed}.png` | `black_onepiece_chain_orig` · `back_black_onepiece_chain_orig` | 1/1 | 7.12/6.95 | 2.45/2.85 | 0/0 |
+| C4 | `black_onepiece` | 블랙 미니 원피스 | `gpt/hf/C4-slip-blackmini.webp` | `doll/black_onepiece_{orig,mask,gloss,fixed}.png` | `doll/back_black_onepiece_{orig,mask,gloss,fixed}.png` | `black_onepiece_chain_orig` · `back_black_onepiece_chain_orig` | 1/1 | 7.46/7.64 | 2.6/2.89 | 0/0 |
 | C5 | `long_boots` | 롱부츠 | `gpt/hf/C5-boots-sneakers.webp` | `doll/long_boots_{orig,mask,gloss,fixed}.png` | `doll/back_long_boots_{orig,mask,gloss,fixed}.png` | — | 1/1 | 5.89/5.89 | 3.56/3.12 | 0/0 |
 | C5 | `chunky_sneakers` | 청키 스니커즈 | `gpt/hf/C5-boots-sneakers.webp` | `doll/chunky_sneakers_{orig,mask,gloss,fixed}.png` | `doll/back_chunky_sneakers_{orig,mask,gloss,fixed}.png` | — | 1/1 | 5.9/5.95 | 3.01/3.32 | 0/0 |
 | C6 | `loose_socks` | 루즈삭스 | `gpt/hf/C6-loosesocks-furwarmer.webp` | `doll/loose_socks_{orig,mask,gloss,fixed}.png` | `doll/back_loose_socks_{orig,mask,gloss,fixed}.png` | — | 2/2 | 5.98/5.98 | 2.65/2.07 | 4/1 |
 | C6 | `fur_warmer` | 퍼 워머 | `gpt/hf/C6-loosesocks-furwarmer.webp` | `doll/fur_warmer_{orig,mask,gloss,fixed}.png` | `doll/back_fur_warmer_{orig,mask,gloss,fixed}.png` | `fur_warmer_charm_orig` | 1/1 | 5.9/5.91 | 3.87/3.35 | 2/6 |
-| C7 | `zip_hoodie` | 집업 후디 | `gpt/hf/C7-hoodie-ribknit.webp` | `doll/zip_hoodie_{orig,mask,gloss,fixed}.png` | `doll/back_zip_hoodie_{orig,mask,gloss,fixed}.png` | `zip_hoodie_zip_orig` | 1/1 | 5.9/5.99 | 3.07/3.19 | 0/0 |
-| C7 | `knit_crop` | 립 니트 | `gpt/hf/C7-hoodie-ribknit.webp` | `doll/knit_crop_{orig,mask,gloss,fixed}.png` | `doll/back_knit_crop_{orig,mask,gloss,fixed}.png` | `knit_crop_eyelet_orig` | 1/1 | 6.12/6.12 | 3.32/3.03 | 0/0 |
+| C7 | `zip_hoodie` | 집업 후디 | `gpt/hf/C7-hoodie-ribknit.webp` | `doll/zip_hoodie_{orig,mask,gloss,fixed}.png` | `doll/back_zip_hoodie_{orig,mask,gloss,fixed}.png` | `zip_hoodie_zip_orig` | 1/1 | 6.03/6.07 | 2.95/3.14 | 0/0 |
+| C7 | `knit_crop` | 립 니트 | `gpt/hf/C7-hoodie-ribknit.webp` | `doll/knit_crop_{orig,mask,gloss,fixed}.png` | `doll/back_knit_crop_{orig,mask,gloss,fixed}.png` | `knit_crop_eyelet_orig` | 1/1 | 6.14/6.15 | 3.47/3.07 | 0/0 |
 | C8 | `corset_top` | 코르셋 톱 | `gpt/hf/C8-corset-offshoulder.webp` | `doll/corset_top_{orig,mask,gloss,fixed}.png` | `doll/back_corset_top_{orig,mask,gloss,fixed}.png` | `corset_top_hook_orig` | 1/1 | 5.95/5.99 | 2.85/3.35 | 2/2 |
 | C8 | `off_shoulder` | 오프숄더 | `gpt/hf/C8-corset-offshoulder.webp` | `doll/off_shoulder_{orig,mask,gloss,fixed}.png` | `doll/back_off_shoulder_{orig,mask,gloss,fixed}.png` | `off_shoulder_buckle_orig` | 1/1 | 5.9/5.89 | 2.64/2.45 | 0/0 |
 - 색 고정 층(`<id>_<부분>_orig`)은 옷 층 위에 그대로 올림(색 안 바뀜): 하트 프린트 · 체인 벨트 · 퍼 워머 하트 참 · 지퍼(+하트 풀러) · 니트 아일릿 · 코르셋 훅 · 오프숄더 하트 버클.
@@ -61,3 +61,13 @@
 | 뒷몸 | `backbody.cjs` 가 고치기 전 앞 몸(`body_orig_pre1224`)을 읽게 바꿈 → 합격한 뒷몸은 그대로 | — |
 
 몸 위 3배 시트: `../../sheets/wear-C-onbody/<id>.webp`(왼쪽 앞 · 오른쪽 뒤, 위옷은 기본 치마 · 치마는 기본 티와 같이), `body-front.webp`(앞 몸 고치기 전 · 후). 만들기 `node onbody.cjs`.
+
+## 12/24 2차 검수 뒤 고침
+
+| 고친 것 | 어떻게 | 검사 숫자 |
+|---|---|---|
+| 앞 몸 허리 옆선(겨드랑이 밑 ~ 허리) 완만한 물결 | `frontbody.cjs` 3b: 줄 602~716 의 몸통 왼 · 오른 끝을 가우스(σ 14줄)로 고름 | 옆선 302px 옮김 |
+| 앞 몸 발가락 사이 옅은 점선 | 5b: 원래 옅은 선 자리(발마다 4곳)에 바깥선 색 짧은 선(20px, 굵기 2.6 → 0.5)을 새로 그림, 옛 옅은 선은 둘레 피부색으로 | 8줄 |
+| 앞 · 뒤 발 바깥선 | 앞 3c · 뒤(`backbody.cjs` 6c): 발마다 옆선 가우스(σ 9줄), 앞 발은 모양을 더 흐림 | 뒷몸은 발 줄(y 1243~1406)만 바뀜 |
+| 어깨 위 검은 쐐기(knit_crop · 기본 티 A) | `line.cjs shoulderCover`: 어깨 줄(455~545)마다 가장자리 띠 30px(선 + 천)를 몸 끝 2px 바깥까지 늘려 옮기고, 어깨 줄만 선을 6px 로 다시(블랙 원피스는 천이 검정이라 늘리기만). 어깨를 덮는 7벌 모두에 적용, 티 A 는 `../A/shoulderA.cjs` | 어깨 몸 비침(qa shoulder_exposed) 7벌 앞뒤 + 티 A 모두 0/0 |
+| 몸 고친 뒤 다시 잰 것 | 긴 소매 arm_exposed · 치마+티 허리 옆 · 원피스 혼자 허리 옆 | 모두 0/0 |
