@@ -211,8 +211,9 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   steps.push({ k: 'mk', stages: over, clip: false, eye: true, half: wink ? 'L' : null, lashArt: { up: !!LU, low: !!LL } }, ...(LU || LL ? [{ k: 'lash', up: LU, low: LL, set, half: wink ? 'L' : null }] : []), { k: 'mk', stages: ['mole', 'sticker'], clip: false, up: () => FACE_UP.nose }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
   steps.push({ k: 'face', name: HN('hair_front'), color: hair });
   // 바깥 속눈썹 끝을 앞머리 위로 (관리자팀 12/24 — 머리가 볼에 붙으면서 바깥 속눈썹이 40px 가려짐): 머리 12종 · 눈 6종 모두.
-  //  그리는 동안 눈선 · 속눈썹 그림 · 눈 화장(라인 · 코드 속눈썹)을 따로 모아 두었다가(eyeTop), 앞머리 뒤에 눈마다 바깥 1/4 칸만 다시 그림. 웃음(감은 눈)은 안 함, 윙크는 뜬 눈(그림 왼쪽)만 모임
-  if (!laugh) steps.push({ k: 'eyeTop' });
+  //  그리는 동안 눈선 · 속눈썹 그림 · 눈 화장(라인 · 코드 속눈썹)과 감은 눈 그림(expr_*_eyes: 웃음 둘 · 윙크 오른쪽)을 따로 모아 두었다가(eyeTop), 앞머리 뒤에 눈마다 바깥 1/4 칸만 다시 그림
+  //  새 표정 눈(심쿵 · 메롱 등)도 expr_<이름>_eyes 면 같은 규칙. 하트 눈처럼 통째로 머리 위에 둘 것은 eyeAll: true 단계로 앞머리 뒤에 넣음
+  steps.push({ k: 'eyeTop' });
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 // ── 몸 · 옷 층 (12/24 옷 C1~C8 · 기본 옷 A 연결) ─────────────────────────
@@ -564,7 +565,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
       // 부품 층(st.part: 쇠 장식 등)은 V 손질(vTicks · vJoin) 안 함 — 가운데 버클을 V 구멍으로 보고 지웠음
       if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); if (!st.part && !NOV51.has(st.wearId)) vTicks(tg, neckCol, a); tg.globalCompositeOperation = 'destination-out'; { const yE = NECKTRIM51.has(st.wearId) ? neckEnd51(neckC, a) : -1; if (yE > 0) { tg.save(); tg.beginPath(); tg.rect(0, 0, art.width, yE + 1); tg.clip(); tg.drawImage(neckCol, 0, 0); tg.restore(); } else tg.drawImage(neckCol, 0, 0); } tg.globalCompositeOperation = 'source-over'; if (!st.part && VJOIN51.has(st.wearId)) vJoin(tg, neckC, a); g.drawImage(t, 0, 0); t.width = t.height = 0; }
-      else if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
+      else if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) { eyeFit(g, draw, st.half); if (/^expr_[a-z]+_eyes$/.test(st.name)) eyeFit(topG(), draw, st.half); } else draw(g);
       if (st.k === 'face' && st.name.startsWith('neck_')) { neckC = mk(art.width, art.height); draw(neckC.getContext('2d')); }
       g.globalAlpha = 1;
       if (st.clip) { faceClip = mk(art.width, art.height); draw(faceClip.getContext('2d')); }
