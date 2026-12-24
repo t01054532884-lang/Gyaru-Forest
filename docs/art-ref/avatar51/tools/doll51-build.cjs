@@ -272,6 +272,19 @@ async function crop(file, outName, enc) {
     const G = new Uint8Array(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (F[k] || F[k - 1] || F[k + 1] || F[k - W] || F[k + W]) G[k] = 1; }
     const out = Buffer.alloc(N * 4); let px = 0; for (let k = 0; k < N; k++) if (G[k] && o[k * 4 + 3]) { o.copy(out, k * 4, k * 4, k * 4 + 4); px++; }
     if (!px) return null; fs.mkdirSync(METAL_TMP, { recursive: true }); await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(METAL_TMP, src + '_fixauto_orig.png')); return px; };
+  // TONE51: 마스크 명암 늘리기 (나나 털 레그워머 — 털결이 매끈한 천처럼 보였음, 관리자팀 12/24). 가운데값 기준 (g - mid) × k → 임시 폴더에 orig · gloss · fixed 와 같이 씀
+  //  SHADE51: 그림 부품(_ribbon 등)을 회색 마스크로 바꿔 옷색보다 한 단계 진한 색(검정은 밝은 색)으로 칠함 → w.shade 목록 (paperdoll51 put)
+  const TONE51 = { legwarmer: 2.2 }, SHADE51 = { legwarmer: ['ribbon'] }, TONE_TMP = path.join(require('os').tmpdir(), 'doll51-tone');
+  const midOf = (d, f) => { const v = []; for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 200) v.push(f(d, j)); v.sort((x, y) => x - y); return v[v.length >> 1] || 200; };
+  const toneDir = async (dir, src, k) => { fs.mkdirSync(TONE_TMP, { recursive: true });
+    for (const t of ['orig', 'gloss', 'fixed']) { const p = path.join(dir, `${src}_${t}.png`); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(TONE_TMP, `${src}_${t}.png`)); }
+    const pm = path.join(dir, src + '_mask.png'); if (fs.existsSync(pm)) { const d = await raw(pm), m = midOf(d, (a, j) => a[j]); for (let j = 0; j < d.length; j += 4) if (d[j + 3]) { const g = Math.max(0, Math.min(255, Math.round(m + (d[j] - m) * k))); d[j] = d[j + 1] = d[j + 2] = g; }
+      await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + '_mask.png')); }
+    return TONE_TMP; };
+  const shadeOf = async (dir, src) => { const po = path.join(dir, src + '_orig.png'); if (!fs.existsSync(po)) return null; fs.mkdirSync(TONE_TMP, { recursive: true });
+    const d = await raw(po), L = (a, j) => 0.299 * a[j] + 0.587 * a[j + 1] + 0.114 * a[j + 2], m = midOf(d, L);
+    for (let j = 0; j < d.length; j += 4) if (d[j + 3]) { const g = Math.max(0, Math.min(255, Math.round(L(d, j) * 200 / m))); d[j] = d[j + 1] = d[j + 2] = g; }
+    await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + 'm_mask.png')); return TONE_TMP; };
   const wearLayer = async (dir, src, name, keepOrig = true) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
     const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
     if (fitRep[src]?.base) e.base = fitRep[src].base;
@@ -285,12 +298,13 @@ async function crop(file, outName, enc) {
     if (!wearOk(id)) continue;
     const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'); if (!fs.existsSync(path.join(dir, art + '_orig.png'))) continue;
     const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p)).sort();
-    const w = { kind, layer: await wearLayer(dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
+    const w = { kind, layer: await wearLayer(TONE51[id] ? await toneDir(dir, art, TONE51[id]) : dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
+    for (const p of SHADE51[id] || []) { const td = await shadeOf(dir, `${art}_${p}`); const n = td && await wearLayer(td, `${art}_${p}m`, `w_${art}_${p}m`); if (n) { w.parts.push(n); (w.shade ||= []).push(n); } }
     // PART_SKIP: 그림 부품 층을 쓰지 않음 — 나나 털 레그워머 리본은 지금 상품 규칙(워머 하나 = 한 색)대로 워머 색을 따라감 (마스크에 리본이 들어 있음)
     const PART_SKIP = new Set(['legwarmer_ribbon']);
     for (const p of parts('')) { if (PART_SKIP.has(`${art}_${p}`)) continue; const n = await wearLayer(dir, `${art}_${p}`, `w_${art}_${p}`); if (n) w.parts.push(n); }
     if (METAL_AUTO.has(id) && await metalOf(dir, art)) { const n = await wearLayer(METAL_TMP, `${art}_fixauto`, `w_${art}_fixauto`); if (n) w.parts.push(n); }
-    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); }
+    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(TONE51[id] ? await toneDir(dir, 'back_' + art, TONE51[id]) : dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); }
       if (METAL_AUTO.has(id) && await metalOf(dir, 'back_' + art)) { const n = await wearLayer(METAL_TMP, `back_${art}_fixauto`, `wb_${art}_fixauto`); if (n) w.backParts.push(n); } }
     if (WEAR_OVER.has(id)) w.over = true;
     if (WEAR_ACCENT[id]) w.accent = WEAR_ACCENT[id];
