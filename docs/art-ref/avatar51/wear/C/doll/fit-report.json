@@ -2287,10 +2287,10 @@
    35,
    35
   ],
-  "under_px": 1799,
+  "under_px": 0,
   "base": "#f484a4",
-  "mid": 0.855,
-  "metal": 3761,
+  "mid": 0.83,
+  "metal": 5377,
   "line_rgb": "62,17,36"
  },
  "under_chain_bag": {
@@ -2313,10 +2313,10 @@
    35,
    35
   ],
-  "under_px": 1799,
+  "under_px": 0,
   "base": "#f484a4",
-  "mid": 0.855,
-  "metal": 3761,
+  "mid": 0.83,
+  "metal": 5377,
   "line_rgb": "62,17,36"
  },
  "back_under_chain_bag": {
@@ -2334,11 +2334,15 @@
  },
  "enamel_mini_shoulder": {
   "tool": "bags.cjs",
-  "kind": "warp",
-  "under_px": 1749,
+  "kind": "shoulder",
+  "per": [
+   20,
+   20
+  ],
+  "under_px": 0,
   "base": "#ec6c94",
-  "mid": 0.875,
-  "metal": 157,
+  "mid": 0.855,
+  "metal": 2897,
   "line_rgb": "62,17,36"
  },
  "under_enamel_mini_shoulder": {
@@ -2352,11 +2356,15 @@
  },
  "back_enamel_mini_shoulder": {
   "tool": "bags.cjs",
-  "kind": "warp",
-  "under_px": 1749,
+  "kind": "shoulder",
+  "per": [
+   20,
+   20
+  ],
+  "under_px": 0,
   "base": "#ec6c94",
-  "mid": 0.875,
-  "metal": 157,
+  "mid": 0.855,
+  "metal": 2897,
   "line_rgb": "62,17,36"
  },
  "back_under_enamel_mini_shoulder": {
@@ -2449,7 +2457,7 @@
   "kind": "mitten",
   "under_px": 0,
   "base": "#fcc4cc",
-  "mid": 0.76,
+  "mid": 0.78,
   "metal": 0,
   "line_rgb": "62,17,36"
  },
@@ -2458,7 +2466,7 @@
   "kind": "mitten",
   "under_px": 0,
   "base": "#fcc4cc",
-  "mid": 0.76,
+  "mid": 0.78,
   "metal": 0,
   "line_rgb": "62,17,36"
  },
@@ -2466,13 +2474,13 @@
   "tool": "bags.cjs",
   "kind": "shoulder",
   "per": [
-   21,
-   21
+   33,
+   33
   ],
-  "under_px": 361,
+  "under_px": 0,
   "base": "#fcc4cc",
-  "mid": 0.845,
-  "metal": 1052,
+  "mid": 0.77,
+  "metal": 3928,
   "line_rgb": "62,17,36"
  },
  "under_plush_bag_bunny": {
@@ -2492,13 +2500,13 @@
   "tool": "bags.cjs",
   "kind": "shoulder",
   "per": [
-   21,
-   21
+   33,
+   33
   ],
-  "under_px": 361,
+  "under_px": 0,
   "base": "#fcc4cc",
-  "mid": 0.845,
-  "metal": 1052,
+  "mid": 0.77,
+  "metal": 3928,
   "line_rgb": "62,17,36"
  },
  "back_under_plush_bag_bunny": {
@@ -2518,13 +2526,13 @@
   "tool": "bags.cjs",
   "kind": "shoulder",
   "per": [
-   25,
-   25
+   26,
+   26
   ],
-  "under_px": 1042,
+  "under_px": 0,
   "base": "#fcb4bc",
-  "mid": 0.83,
-  "metal": 2185,
+  "mid": 0.78,
+  "metal": 3786,
   "line_rgb": "62,17,36"
  },
  "under_bear_bag": {
@@ -2544,13 +2552,13 @@
   "tool": "bags.cjs",
   "kind": "shoulder",
   "per": [
-   25,
-   25
+   26,
+   26
   ],
-  "under_px": 1042,
+  "under_px": 0,
   "base": "#fcb4bc",
-  "mid": 0.83,
-  "metal": 2185,
+  "mid": 0.78,
+  "metal": 3786,
   "line_rgb": "62,17,36"
  },
  "back_under_bear_bag": {
@@ -2569,73 +2577,73 @@
  "hotpack": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 2367,
+  "under_px": 449,
   "base": "#f45c94",
-  "mid": 0.81,
-  "metal": 135,
+  "mid": 0.78,
+  "metal": 587,
   "line_rgb": "62,17,36"
  },
  "under_hotpack": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 2367,
+  "under_px": 449,
   "base": "#f45c94",
-  "mid": 0.81,
-  "metal": 574,
+  "mid": 0.71,
+  "metal": 140,
   "line_rgb": "62,17,36"
  },
  "back_hotpack": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 2367,
+  "under_px": 449,
   "base": "#f45c94",
-  "mid": 0.81,
-  "metal": 135,
+  "mid": 0.78,
+  "metal": 587,
   "line_rgb": "62,17,36"
  },
  "back_under_hotpack": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 2367,
+  "under_px": 449,
   "base": "#f45c94",
-  "mid": 0.81,
-  "metal": 574,
+  "mid": 0.71,
+  "metal": 140,
   "line_rgb": "62,17,36"
  },
  "phone_deco": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 1635,
+  "under_px": 732,
   "base": "#ec7c9c",
   "mid": 1.025,
-  "metal": 63,
+  "metal": 91,
   "line_rgb": "62,17,36"
  },
  "under_phone_deco": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 1635,
+  "under_px": 732,
   "base": "#ec7c9c",
-  "mid": 1.07,
-  "metal": 58,
+  "mid": 1.015,
+  "metal": 13,
   "line_rgb": "62,17,36"
  },
  "back_phone_deco": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 1635,
+  "under_px": 732,
   "base": "#ec7c9c",
   "mid": 1.025,
-  "metal": 63,
+  "metal": 91,
   "line_rgb": "62,17,36"
  },
  "back_under_phone_deco": {
   "tool": "bags.cjs",
   "kind": "sim",
-  "under_px": 1635,
+  "under_px": 732,
   "base": "#ec7c9c",
-  "mid": 1.07,
-  "metal": 58,
+  "mid": 1.015,
+  "metal": 13,
   "line_rgb": "62,17,36"
  },
  "mini_bag_heart": {
@@ -2645,10 +2653,10 @@
    69,
    69
   ],
-  "under_px": 969,
+  "under_px": 0,
   "base": "#f46c94",
-  "mid": 0.94,
-  "metal": 3588,
+  "mid": 0.925,
+  "metal": 6355,
   "line_rgb": "62,17,36"
  },
  "under_mini_bag_heart": {
@@ -2671,10 +2679,10 @@
    69,
    69
   ],
-  "under_px": 969,
+  "under_px": 0,
   "base": "#f46c94",
-  "mid": 0.94,
-  "metal": 3588,
+  "mid": 0.925,
+  "metal": 6355,
   "line_rgb": "62,17,36"
  },
  "back_under_mini_bag_heart": {
@@ -2688,6 +2696,104 @@
   "base": "#f46c94",
   "mid": 0.78,
   "metal": 938,
+  "line_rgb": "62,17,36"
+ },
+ "fur_bag": {
+  "tool": "bags.cjs",
+  "kind": "shoulder",
+  "per": [
+   20,
+   20
+  ],
+  "under_px": 0,
+  "base": "#fc9cb4",
+  "mid": 0.745,
+  "metal": 3663,
+  "line_rgb": "62,17,36"
+ },
+ "back_fur_bag": {
+  "tool": "bags.cjs",
+  "kind": "shoulder",
+  "per": [
+   20,
+   20
+  ],
+  "under_px": 0,
+  "base": "#fc9cb4",
+  "mid": 0.745,
+  "metal": 3663,
+  "line_rgb": "62,17,36"
+ },
+ "fur_clutch": {
+  "tool": "bags.cjs",
+  "kind": "wrist",
+  "under_px": 373,
+  "base": "#fc94b4",
+  "mid": 0.935,
+  "metal": 184,
+  "line_rgb": "62,17,36"
+ },
+ "under_fur_clutch": {
+  "tool": "bags.cjs",
+  "kind": "wrist",
+  "under_px": 373,
+  "base": "#fc94b4",
+  "mid": 0.45,
+  "metal": 0,
+  "line_rgb": "62,17,36"
+ },
+ "back_fur_clutch": {
+  "tool": "bags.cjs",
+  "kind": "wrist",
+  "under_px": 373,
+  "base": "#fc94b4",
+  "mid": 0.935,
+  "metal": 184,
+  "line_rgb": "62,17,36"
+ },
+ "back_under_fur_clutch": {
+  "tool": "bags.cjs",
+  "kind": "wrist",
+  "under_px": 373,
+  "base": "#fc94b4",
+  "mid": 0.45,
+  "metal": 0,
+  "line_rgb": "62,17,36"
+ },
+ "phone_pouch": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 1278,
+  "base": "#f48ca4",
+  "mid": 0.955,
+  "metal": 277,
+  "line_rgb": "62,17,36"
+ },
+ "under_phone_pouch": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 1278,
+  "base": "#f48ca4",
+  "mid": 0.92,
+  "metal": 0,
+  "line_rgb": "62,17,36"
+ },
+ "back_phone_pouch": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 1278,
+  "base": "#f48ca4",
+  "mid": 0.955,
+  "metal": 277,
+  "line_rgb": "62,17,36"
+ },
+ "back_under_phone_pouch": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 1278,
+  "base": "#f48ca4",
+  "mid": 0.92,
+  "metal": 0,
   "line_rgb": "62,17,36"
  }
 }

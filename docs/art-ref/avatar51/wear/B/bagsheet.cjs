@@ -1,0 +1,18 @@
+// 가방 온몸 시트(12/24): node bagsheet.cjs id,… out.png — 어깨~무릎, 옷 2벌(티+치마 / +퍼 코트) × 앞 · 뒤
+//   쌓기: under_ → 몸(장갑이면 _erase 칸 지움) → 옷 → 앞 층. 뒤: back_under_ → 뒤 몸 → back_ 옷 → back_
+const sharp = require('sharp'), path = require('path'), fs = require('fs'); const D = path.join(__dirname, 'doll'), C = path.join(__dirname, '../C/doll'), R = path.join(__dirname, '../..');
+const W = 1024, H = 1536, N = W * H; const OUTFIT = [['heart_tee', 'tennis_skirt'], ['heart_tee', 'tennis_skirt', 'fur_coat']];
+const rd = async (f) => { if (!fs.existsSync(f)) return null; const m = await sharp(f).metadata(); let s = sharp(f).ensureAlpha(); if (m.height === 1686) s = s.extract({ left: 0, top: 150, width: W, height: H }); return s.raw().toBuffer(); };
+const over = (o, q) => { for (let i = 0; i < N; i++) { const a = q[i * 4 + 3] / 255; if (!a) continue; const b0 = o[i * 4 + 3] / 255, oa = a + b0 * (1 - a); for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.round((q[i * 4 + c] * a + o[i * 4 + c] * b0 * (1 - a)) / oa); o[i * 4 + 3] = Math.round(oa * 255); } };
+const lay = async (dir, nm) => { const L = []; for (const f of fs.readdirSync(dir)) if (f.startsWith(nm + '_') && f.endsWith('_orig.png') && !/_erase_/.test(f) && (f === nm + '_orig.png' || /^(metal|print|zip|buckle|lens)_orig/.test(f.slice(nm.length + 1)))) L.push(f); L.sort((a, b) => (a === nm + '_orig.png' ? -1 : b === nm + '_orig.png' ? 1 : 0)); const out = []; for (const f of L) out.push(await rd(path.join(dir, f))); return out; };
+(async () => { const ids = process.argv[2].split(','), out = process.argv[3]; const box = +process.env.ZOOM ? (process.env.BOX || '300,470,220,440').split(',').map(Number) : [130, 430, 764, 680], sc = +process.env.ZOOM || 0.36; const cw = Math.round(box[2] * sc), ch = Math.round(box[3] * sc);
+  const blocks = []; for (const id of ids) { const cells = []; for (const back of [false, true]) for (const fit of OUTFIT) { const o = Buffer.alloc(N * 4); for (let i = 0; i < N; i++) { o[i * 4] = 246; o[i * 4 + 1] = 242; o[i * 4 + 2] = 246; o[i * 4 + 3] = 255; }
+        const P = back ? 'back_' : ''; for (const b of await lay(D, P + 'under_' + id)) if (b) over(o, b);
+        const body = await rd(back ? path.join(R, 'face/doll2/back_body_orig.png') : path.join(R, 'bun/doll/body_orig.png')); const er = await rd(path.join(D, P + id + '_erase_orig.png')); if (er) for (let i = 0; i < N; i++) if (er[i * 4 + 3]) body[i * 4 + 3] = Math.round(body[i * 4 + 3] * (1 - er[i * 4 + 3] / 255)); over(o, body);
+        for (const t of fit) for (const b of await lay(C, P + t)) if (b) over(o, b);
+        for (const b of await lay(D, P + id)) if (b) over(o, b);
+        const bx = back && +process.env.ZOOM ? [W - box[0] - box[2], box[1], box[2], box[3]] : box; cells.push(await sharp(o, { raw: { width: W, height: H, channels: 4 } }).extract({ left: bx[0], top: bx[1], width: bx[2], height: bx[3] }).resize(cw, ch).png().toBuffer()); }
+    const lbl = Buffer.from(`<svg width="${cw * 4 + 12}" height="22"><text x="4" y="16" font-size="15" font-family="sans-serif" fill="#333">${id} — 앞(티+치마 · +퍼 코트) | 뒤</text></svg>`);
+    blocks.push(await sharp({ create: { width: cw * 4 + 12, height: ch + 22, channels: 3, background: '#fff' } }).composite([{ input: lbl, left: 0, top: 0 }, ...cells.map((input, i) => ({ input, left: i * (cw + 4), top: 22 }))]).png().toBuffer()); }
+  const bw = cw * 4 + 12, bh = ch + 22, cols = 2, rows = Math.ceil(blocks.length / cols);
+  await sharp({ create: { width: cols * (bw + 16), height: rows * (bh + 10), channels: 3, background: '#ddd' } }).composite(blocks.map((input, i) => ({ input, left: (i % cols) * (bw + 16), top: ((i / cols) | 0) * (bh + 10) }))).png().toFile(out); console.log(out); })();

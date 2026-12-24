@@ -48,3 +48,11 @@
 - mittens: 손 방향으로 돌려 양손(오른손 = 거울), 맨 위 한 층.
 - zebra_bowling 금속 층에 지브라 흑백 무늬가 같이 잡힘(색 바꿔도 지브라 무늬 유지 — 의도).
 - 시트: sheets/wear-B-bags-shoulder.png · wear-B-bags-hand.png (under → 몸 → 앞 순서로 쌓은 앞 · 뒤).
+
+### 손 · 가방 2차(12/24, 관리자 검토 반영)
+- 어깨 가방 6종은 under 층 없이 전부 맨 위. 사슬 4종: 어깨선 위(434,495) → 몸 앞 가슴 옆(449,560 · 457,640 · 450,705) → 골반 옆 가방 고리, 두 줄 간격 위 1.6px → 7px(Catmull-Rom). 가죽 2종(enamel_mini_shoulder · fur_bag): 어깨에서 좁은 ∧ 로 양 고리까지, 가방은 허리 옆.
+- 토끼 · 곰: 머리 위 잘림 없게 몸통 칸을 머리 위(300 · 1078)부터, 토끼 끈 굵기 = 곰.
+- fur_clutch: 고리 가운데 = 손목(305,772), 팔과 겹친 칸 중 팔꿈치 쪽 줄만 under.
+- hotpack · phone_pouch · phone_deco: 물건은 손가락 앞(맨 위), 엄지(THUMB 다각형)와 겹친 칸만 under → 엄지만 물건 위.
+- mittens: 손끝 둥글게(원본 위 잘림 없음), 손 전체를 덮게 키움, 끈 · 하트 조각은 가장 큰 덩어리만 남겨 지움. `mittens_erase_orig` · `back_mittens_erase_orig` = 손목부터 손끝까지 몸을 지울 칸(양손, 흰색 알파).
+- 시트: `node bagsheet.cjs id,… out.png` = 어깨~무릎, 티+치마 / +퍼 코트 × 앞 · 뒤(ZOOM · BOX 로 확대). sheets/wear-B-bags-{shoulder,hand,hand-zoom}.png
