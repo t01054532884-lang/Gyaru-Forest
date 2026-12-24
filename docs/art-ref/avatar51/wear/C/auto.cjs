@@ -28,6 +28,8 @@ const SPEC = {
   check_mini_winter: { kind: 'skirt', hemY: 905, src: 'C23-winterplaid-shorts', f: [166, 85, 1227, 800], b: [1268, 84, 2328, 796] }, /* 겨울 체크 미니(고정색, 하트 벨트) */
   // 남은 옷 9(12/24 관리자 3단계)
   crop: { kind: 'top', src: 'C29-reindeerknit-browntop', f: [240, 1004, 1011, 1611], b: [1488, 1008, 2259, 1607] }, /* 나나 크롭탑(브라운, 호피 테) */
+  shorts: { kind: 'pants', wy: 692, uni: 1, src: 'C23-winterplaid-shorts', f: [236, 892, 1167, 1579], b: [1332, 892, 2263, 1579] }, /* 나나 반바지(호피 벨트) */
+  santa_dress: { kind: 'puffdress', src: 'C30-santadress', f: [140, 144, 1231, 1559], b: [1268, 144, 2359, 1559] },
   santa_crop: { kind: 'top', src: 'C28-santatop-cape', f: [228, 92, 1023, 683], b: [1476, 88, 2271, 687] },
   velvet_party: { kind: 'tube', src: 'C15-puffdress-partydress', f: [324, 916, 1039, 1623], b: [1460, 916, 2175, 1619] },
 };
@@ -60,11 +62,11 @@ function skirtPairs(m, cx, wy = 690, hemY) { const k = hemY ? (hemY - wy) / (m.h
   out.push(P(512, yF(m.waist_c[1]), cx, m.waist_c[1]), P(512, yF(m.hem_c[1]), cx, m.hem_c[1]), P(512, yF((m.waist_c[1] + m.hem_c[1]) / 2), cx, (m.waist_c[1] + m.hem_c[1]) / 2));
   return { pairs: out, k: +k.toFixed(4) }; }
 // 바지: 원본 왼쪽 다리 칸(가운데 왼쪽 첫 덩어리)의 바깥 · 안쪽 가장자리
-function pantsPairs(g, box, cx) { const { d, w } = g, op = (x, y) => d[(y * w + x) * 4 + 3] >= 128; let yT = -1, yB = -1; for (let y = box[1]; y <= box[3]; y++) for (let x = box[0]; x <= cx; x++) if (op(x, y)) { if (yT < 0) yT = y; yB = y; break; }
+function pantsPairs(g, box, cx, S = {}) { const { d, w } = g, op = (x, y) => d[(y * w + x) * 4 + 3] >= 128; let yT = -1, yB = -1; for (let y = box[1]; y <= box[3]; y++) for (let x = box[0]; x <= cx; x++) if (op(x, y)) { if (yT < 0) yT = y; yB = y; break; }
   const wl = (() => { const y = yT + 6; for (let x = box[0]; x <= cx; x++) if (op(x, y)) return [x, y]; })(); let crotch = -1; for (let y = yT; y <= yB; y++) if (!op(Math.round(cx), y)) { crotch = y; break; }
-  const kx = 88 / (cx - wl[0]), WY = 705, HEM = 1398, ky = (HEM - WY) / (yB - wl[1]); const yF = (y) => WY + (y - wl[1]) * ky, xF = (x) => 512 - (cx - x) * kx; const out = [P(424, WY, ...wl)];
+  const kx = 88 / (cx - wl[0]), WY = S.wy || 705, HEM = 1398, ky = S.uni ? kx * S.uni : (HEM - WY) / (yB - wl[1]); /* 반바지: uni = 세로 배율 ÷ 가로 배율 */ const yF = (y) => WY + (y - wl[1]) * ky, xF = (x) => 512 - (cx - x) * kx; const out = [P(424, WY, ...wl)];
   const legOuter = (fy) => { const r = legRun(Math.round(fy), 450); return r ? r[0] : 440; }, legInner = (fy) => { const r = legRun(Math.round(fy), 450); return r ? r[1] : 500; };
-  for (const t of [0.08, 0.18, 0.3, 0.42, 0.54, 0.66, 0.78, 0.9, 1]) { const sy = Math.min(yB - 2, Math.round(wl[1] + (yB - wl[1]) * t)); let lo = -1; for (let x = box[0]; x <= cx; x++) if (op(x, sy)) { lo = x; break; } const fy = yF(sy); out.push(P(Math.min(xF(lo), legOuter(fy) - 5), fy, lo, sy));
+  for (const t of [0.08, 0.18, 0.3, 0.42, 0.54, 0.66, 0.78, 0.9, 1]) { const sy = Math.min(yB - 2, Math.round(wl[1] + (yB - wl[1]) * t)); let lo = -1; for (let x = box[0]; x <= cx; x++) if (op(x, sy)) { lo = x; break; } const fy = yF(sy); out.push(P(S.uni ? Math.min(xF(lo), legOuter(fy) + 6) : Math.min(xF(lo), legOuter(fy) - 5), fy, lo, sy)); /* 반바지는 그림 폭 그대로(다리보다 6px 안까지만 허용) */
     if (sy > crotch + 8) { let li = lo; while (li < cx && op(li + 1, sy)) li++; out.push(P(Math.max(Math.min(xF(li), 511), legInner(fy) + 5), fy, li, sy)); } }
   out.push(P(512, WY + 4, cx, wl[1] + 4), P(512, Math.max(818, yF(crotch)), cx, crotch)); return { pairs: out, kx: +kx.toFixed(4), ky: +ky.toFixed(4), crotch }; }
 // 끈 없는 원피스: 윗선 끝 · 가장 좁은 줄(허리) · 옆선 · 밑단
@@ -79,7 +81,7 @@ function tubePairs(g, box, cx) { const m = M.skirt(g, box, cx); m.L = profL(g, b
   for (const [id, S] of Object.entries(SPEC)) { if (only && !only.includes(id)) continue; const file = path.join(HF, S.src + '.webp'); const g = await M.load(file); const cf = midOf(g, S.f), cb = midOf(g, S.b); let r, marks;
     if (S.kind === 'top' || S.kind === 'puffdress') { marks = M.top(g, S.f, cf, S.kind === 'puffdress' ? { sleeveMaxFrac: 0.42 } : {}); if (S.mk) Object.assign(marks, S.mk); marks.L = profL(g, S.f, cf); r = topPairs(marks, cf, S.kind === 'puffdress'); }
     else if (S.kind === 'skirt') { marks = M.skirt(g, S.f, cf); marks.L = profL(g, S.f, cf, cf - 0.6 * (cf - marks.waist_side[0])); for (const k of ['side1', 'side2']) marks[k] = [marks.L[marks[k][1]], marks[k][1]]; r = skirtPairs(marks, cf, 690, S.hemY); }
-    else if (S.kind === 'pants') r = pantsPairs(g, S.f, cf); else if (S.kind === 'tube') r = tubePairs(g, S.f, cf);
+    else if (S.kind === 'pants') r = pantsPairs(g, S.f, cf, S); else if (S.kind === 'tube') r = tubePairs(g, S.f, cf);
     res[id] = { src: S.src + '.webp', clip: [S.f[0] - 8, S.f[1] - 8, S.f[2] + 8, S.f[3] + 8], clip_back: [S.b[0] - 8, S.b[1] - 8, S.b[2] + 8, S.b[3] + 8], cf: R1(cf), cb: R1(cb), ...r };
     if (dbg && marks) { const mm = { ...marks }; delete mm.L; await M.draw(file, S.f, mm, path.join(dbg, id + '.png')); } console.log(id, JSON.stringify({ cf: R1(cf), cb: R1(cb), k: r.k || r.kx || r.ky, n: r.pairs.length })); }
   const fp = path.join(__dirname, 'pairs-auto.json'); const old = fs.existsSync(fp) ? JSON.parse(fs.readFileSync(fp, 'utf8')) : {}; fs.writeFileSync(fp, JSON.stringify({ ...old, ...res }, null, 1)); })();

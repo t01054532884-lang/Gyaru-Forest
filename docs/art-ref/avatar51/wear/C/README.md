@@ -180,3 +180,9 @@
 - `auto.cjs` top 에 crop(C29 아래 나나 브라운 크롭) · santa_crop(C28 위) 추가 → `node auto.cjs crop,santa_crop` → `node fitC.cjs crop,santa_crop,back_crop,back_santa_crop` → `node onbody.cjs N crop,santa_crop`.
 - crop 은 색이 바뀌는 옷이라 호피 테(목 · 소매)와 분홍 하트를 `crop_print_orig` · `back_crop_print_orig` 색 고정 층으로(`trimsplit.cjs`: 테 칸 안 황갈색 + 무늬 점, 하트 칸 분홍 + 테두리, 350칸 미만 조각 버림). 게임 SUB 에 crop: ['print'] 필요.
 - santa_crop 은 고정색(avatar.js fixedColor)이라 층 하나.
+
+## 남은 옷 9 — 2묶음(12/24): santa_dress · shorts
+- santa_dress(C30): auto.cjs puffdress 그대로(고정색).
+- shorts(C23 아래 나나 반바지): auto pants 에 `wy`(허리 692) · `uni`(세로 배율 = 가로 배율 × uni) 추가, 반바지는 옆선을 그림 폭 그대로(다리 +6px 까지). 선 넓힐 때 원본 가장자리 밝은 테가 선 안 띠로 남아 `bandfix.cjs`(2D: 선 안 0~6px 이 안쪽 천 평균보다 밝으면 그 평균 색, mask · gloss · fixed 다시).
+- shorts 호피 벨트 + 은 버클 = `shorts_print_orig` · `back_shorts_print_orig`(trimsplit, 벨트 칸 안 황갈색 · 무늬 · 무채색). 게임 SUB 에 shorts: ['print'] 필요.
+- 순서: `node auto.cjs shorts` → `node fitC.cjs shorts,back_shorts` → `node bandfix.cjs shorts` → `node trimsplit.cjs shorts` → `node onbody.cjs N shorts`.

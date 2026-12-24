@@ -2875,5 +2875,59 @@
   },
   "base": "#d42c34",
   "mid": 0.985
+ },
+ "santa_dress": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 37,
+  "thickened": 4676,
+  "line_rgb": "60,12,24",
+  "small2": 0,
+  "shoulder": {
+   "px": 4578,
+   "max_px": 17.6,
+   "thinned": 288,
+   "faint": 0
+  },
+  "base": "#d4242c",
+  "mid": 1.03
+ },
+ "back_santa_dress": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 50,
+  "thickened": 4673,
+  "line_rgb": "59,11,24",
+  "small2": 0,
+  "shoulder": {
+   "px": 4577,
+   "max_px": 17.6,
+   "thinned": 303,
+   "faint": 0
+  },
+  "base": "#d4242c",
+  "mid": 1.025
+ },
+ "shorts": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 1704,
+  "thickened": 1820,
+  "line_rgb": "56,15,25",
+  "small2": 0,
+  "base": "#8c5434",
+  "mid": 0.98,
+  "bandfix": 1671
+ },
+ "back_shorts": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 1373,
+  "thickened": 1680,
+  "line_rgb": "56,15,25",
+  "small2": 0,
+  "base": "#8c5434",
+  "mid": 0.975,
+  "bandfix": 1880
  }
 }
