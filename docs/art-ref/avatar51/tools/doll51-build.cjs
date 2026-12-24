@@ -249,7 +249,7 @@ async function crop(file, outName, enc) {
     'fur_coat', 'check_mini_winter', 'fishnet', 'snow_tights', // 95f0819 합격
     'short_padding', 'ski_jacket', 'cable_knit', // a7850aa 합격
     'boots', 'buckle_boots', 'fur_ugg', 'platform', 'ugg_mini', 'knee_socks', // 신발 묶음
-    'ribbon_loafer', 'legwarmer', 'xmas_fur_warmer']; // 7d9bcc7 합격 (나나 털 레그워머 = 신발 칸, 리본은 워머 색 따라감 · 하트만 고정 / 호피 퍼 워머 = 색 고정 · 신발 위) // 신발 묶음 합격 (_metal · _stripe = 고정 층) // a7850aa 합격 (안감 · 지퍼 · 퍼 깃 · 흰 줄 · 버클 · 고리 = metal 고정 층, 두 재킷 깃 = 목 폭 안에서 목이 위) // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
+    'ribbon_loafer', 'legwarmer', 'xmas_fur_warmer', 'clear_heels']; // clear_heels = ecda91e0 합격 (발가락 아래 틈 메움, 관리자팀 12/24) // 7d9bcc7 합격 (나나 털 레그워머 = 신발 칸, 리본은 워머 색 따라감 · 하트만 고정 / 호피 퍼 워머 = 색 고정 · 신발 위) // 신발 묶음 합격 (_metal · _stripe = 고정 층) // a7850aa 합격 (안감 · 지퍼 · 퍼 깃 · 흰 줄 · 버클 · 고리 = metal 고정 층, 두 재킷 깃 = 목 폭 안에서 목이 위) // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
@@ -262,11 +262,13 @@ async function crop(file, outName, enc) {
       fur_coat: 'top', check_mini_winter: 'bottom', fishnet: 'legs', snow_tights: 'legs',
       short_padding: 'top', ski_jacket: 'top', cable_knit: 'top',
       boots: 'shoes', buckle_boots: 'shoes', fur_ugg: 'shoes', platform: 'shoes', ugg_mini: 'shoes', knee_socks: 'legs',
-      ribbon_loafer: 'shoes', legwarmer: 'shoes', xmas_fur_warmer: 'legs' }).map(([id, kind]) => ['C', id, id, kind]),
+      ribbon_loafer: 'shoes', legwarmer: 'shoes', xmas_fur_warmer: 'legs',
+      // 남은 옷 (관리자팀 12/24): clear_heels 만 합격 · 나머지는 그림 고치는 중 → 합격하면 WEAR51_READY 에만 넣으면 됨. 색 고정 층(<그림>_print_orig: crop · shorts · knit_onepiece · rudolph_knee)은 parts('') 가 파일로 찾아 묶음
+      clear_heels: 'shoes', crop: 'top', shorts: 'bottom', knit_onepiece: 'dress', rudolph_knee: 'legs', santa_crop: 'top', santa_dress: 'dress', santa_cape: 'top', rudolph_knit: 'top' }).map(([id, kind]) => ['C', id, id, kind]),
   ];
   const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie', 'xmas_pink_coat', 'fur_coat', 'short_padding', 'ski_jacket']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
   const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop', 'xmas_pink_coat', 'fur_coat', 'short_padding', 'ski_jacket']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
-  const WEAR_OVER = new Set(['fur_warmer', 'fur_warmer_lux', 'xmas_fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['xmas_fur_warmer', 'black_onepiece', 'leopard_tee', 'checker_mini', 'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', 'check_mini_winter', 'fishnet']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
+  const WEAR_OVER = new Set(['fur_warmer', 'fur_warmer_lux', 'xmas_fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['xmas_fur_warmer', 'black_onepiece', 'leopard_tee', 'checker_mini', 'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', 'check_mini_winter', 'fishnet', 'santa_crop', 'santa_dress', 'santa_cape', 'rudolph_knit']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
   const wearOk = (id) => process.env.WEAR51 === 'all' || WEAR51_READY.includes(id) || (process.env.WEAR51 || '').split(',').includes(id);
   const wear = {}, wl = {};
   // 용량 (관리자팀 12/24 "6MB 아래"): 색 바꾸는 옷 층은 _orig 를 안 묶음 — 색 안 고른 옷은 그림 기본색(base, fit-report)으로 색 바꿔 그림. 색 고정 옷 · 부분 층은 _orig 손실, 선은 거의 무손실, 마스크는 무손실
