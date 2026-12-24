@@ -3003,5 +3003,56 @@
   "smooth": 3448,
   "base": "#fcf4ec",
   "mid": 0.995
+ },
+ "knit_onepiece": {
+  "arm_moved": 22,
+  "arm_refine": [
+   "4점 3.0px",
+   "0점 0.0px"
+  ],
+  "faint": 3,
+  "small": 0,
+  "thinned": 1097,
+  "thickened": 7993,
+  "line_rgb": "66,13,33",
+  "small2": 0,
+  "shoulder": {
+   "px": 2060,
+   "max_px": 6,
+   "thinned": 286,
+   "faint": 1
+  },
+  "arm_covered": 35,
+  "arm_exposed": "0/0",
+  "round": 1192,
+  "smooth": 4520,
+  "base": "#fca4bc",
+  "mid": 0.935
+ },
+ "back_knit_onepiece": {
+  "arm_moved": 22,
+  "arm_refine": [
+   "7점 5.0px",
+   "2점 0.5px",
+   "0점 0.0px"
+  ],
+  "faint": 6,
+  "small": 0,
+  "thinned": 1265,
+  "thickened": 8056,
+  "line_rgb": "65,13,33",
+  "small2": 0,
+  "shoulder": {
+   "px": 2056,
+   "max_px": 6,
+   "thinned": 248,
+   "faint": 1
+  },
+  "arm_covered": 33,
+  "arm_exposed": "0/0",
+  "round": 1192,
+  "smooth": 4600,
+  "base": "#fca4bc",
+  "mid": 0.945
  }
 }

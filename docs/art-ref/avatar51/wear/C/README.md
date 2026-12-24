@@ -194,3 +194,9 @@
 
 ## 남은 옷 9 — rudolph_knit(12/24)
 - C29 위 루돌프 니트(오프숄더 긴소매, 고정색): `longtop.cjs` SPEC rudolph_knit(hem 650, off) → fitC L_RUDOLPH_KNIT(cable_knit 와 같은 소매 · 어깨 둥글게 · smooth) → `node fitC.cjs rudolph_knit,back_rudolph_knit`.
+
+## 남은 옷 9 — knit_onepiece(12/24)
+- C24 위 니트 원피스(오프숄더 긴소매 미니, 색 바꿈 P2): `longtop.cjs` 에 `dt`(옆선 틀 점 = 허리 [440,664] · 엉덩이 [387,745] · 밑단 모서리 [365,833] · 밑단 가운데 · 몸 가운데) 추가 — 몸에 붙는 원피스는 엉덩이가 옷 밖으로 안 나오게.
+- 소매 끝 점은 원본 소매 끝 바깥 위 꺾인 곳(250,562)에 — 소매 중간(240,592)에 두면 끝이 늘어나 선 · 천 섞인 탁한 띠가 생김.
+- 검은 벨트 + 은 하트 버클 = `knit_onepiece_print_orig` · `back_knit_onepiece_print_orig`(trimsplit BELT: 벨트 칸 무채색 + 가장자리 분홍 테 뺌). 게임 SUB 에 knit_onepiece: ['print'] 필요.
+- fitC `norim`(조각마다 rimFix 끄기), bandfix `ZONE` · `MODE=dark|extend` 는 시험용으로 남김(knit_onepiece 최종본엔 안 씀).
