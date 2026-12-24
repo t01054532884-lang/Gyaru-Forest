@@ -2,7 +2,8 @@
 // - 큰 2D 손 그림(public/makeup/nail/hand.png) 위에 모양 4×길이 3 (기획 23 N-1 마스크) · 색 8 · 아트 12 (기획 23 N-2 텍스처) (face.js drawHand)
 // - 미리보기는 무료 → [결제] 때 시술비(makeup:nail 40, 지우기는 무료) = 서버 eco_makeup 의 nail 칸
 // - 잠긴 아트는 🔒 → [💗 100으로 열기] = eco_makeup_unlock (처음 한 번, 그 뒤 계속 사용)
-// 열기: shop.open({ base: makeup, unlocks:Set, coins:()=>n, onUnlock(key)→{ok}|{error,msg}, onPay(nail, cost)→{ok}|{error,msg}, onClose() })
+// 열기: shop.open({ base: makeup, unlocks:Set, coins:()=>n, onUnlock(key)→{ok}|{error,msg}, onPay(nail, cost)→{ok}|{error,msg}, onClose(), skin, gem })
+//   gem = 큐빅 네일(gem_nail) 착용 중 → 51 손(A51)에서만 고른 손톱 위에 큐빅을 얹어 보임 (3팀 12/24). 꺼짐이면 안 씀
 import { MAKEUP_CATS, BARE_MAKEUP, isLocked, lockKey, UNLOCK_PRICE, nailArtReady, drawHand, normalizeMakeup, HAND_TIPS_BOX } from './face.js';
 import { A51 } from './avatar51Flag.js';
 // 💅 51 새 손 (test · A51 일 때만, 3팀 12/24): 두 손 · 손톱 10개 · 피부색. 꺼지면 import 도 안 함 → 지금 손 그대로
@@ -54,7 +55,7 @@ export class NailShop {
     return !!this.el;
   }
 
-  async open({ base, unlocks, coins, onUnlock, onPay, onClose, skin } = {}) {
+  async open({ base, unlocks, coins, onUnlock, onPay, onClose, skin, gem = false } = {}) {
     if (this.el) return;
     if (!document.getElementById('nail-shop-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'nail-shop-css', textContent: CSS }));
     this.cb = { coins, onUnlock, onPay, onClose };
@@ -74,6 +75,7 @@ export class NailShop {
     this.cv = el.querySelector('canvas');
     this.zoom = true; // 💅 손끝부터 크게 (제작자 12/13) — 🔍 로 손 전체
     this.skin = skin;
+    this.gem = !!(A51 && gem);
     this.n51 = null;
     el.querySelector('.ns-zoom').onclick = (e) => {
       this.zoom = !this.zoom;
@@ -122,7 +124,11 @@ export class NailShop {
 
   drawHand() {
     if (!this.el) return;
-    if (this.n51) this.n51.drawHand51(this.cv, this.draft, { zoom: this.zoom, skin: this.skin });
+    if (this.n51) {
+      const nail = this.draft;
+      if (this.gem) this.n51.nail51GemReady(nail).then(() => { if (this.el && this.draft === nail) this.n51?.drawHand51(this.cv, nail, { zoom: this.zoom, skin: this.skin, gem: true }); }); // 큐빅 그림(그 모양 · 길이 4장)이 오면 다시 그림
+      this.n51.drawHand51(this.cv, nail, { zoom: this.zoom, skin: this.skin, gem: this.gem });
+    }
     else drawHand(this.cv, this.draft, this.zoom ? HAND_TIPS_BOX : null);
   }
 
