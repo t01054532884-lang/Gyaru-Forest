@@ -1058,8 +1058,8 @@
   "line_rgb": "56,14,28",
   "small2": 0,
   "charm": 485,
-  "base": "#b47c4c",
-  "mid": 1.015
+  "base": "#ecc484",
+  "mid": 0.7
  },
  "back_fur_warmer_lux": {
   "thickened": 3912,
@@ -1080,7 +1080,7 @@
   "line_rgb": "55,11,25",
   "small2": 0,
   "base": "#f4d4a4",
-  "mid": 0.735
+  "mid": 0.74
  },
  "back_xmas_fur_warmer": {
   "thickened": 3054,
