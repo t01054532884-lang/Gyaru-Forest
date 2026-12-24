@@ -20,6 +20,11 @@ const HTEE = mir([[477, 471, 430, 825], [512, 490, 512, 895], [445, 478, 330, 85
 const FURJ = mir([[486, 462, 560, 95], [468, 470, 470, 100], [425, 492, 385, 200], [398, 512, 327, 280], [372, 590, 288, 385], [350, 650, 240, 495], [330, 705, 200, 575],
   [312, 735, 132, 620], [296, 790, 115, 755], [348, 805, 290, 805], [362, 748, 341, 650], [392, 690, 375, 580], [415, 630, 414, 500], [436, 588, 418, 475],
   [444, 640, 442, 580], [442, 738, 405, 800], [512, 752, 624, 832], [512, 612, 624, 505], [512, 690, 624, 690]], 624);
+// need-art 긴소매(12/24): longtop.cjs 가 KNIT 틀 자리에 맞춰 찾은 점(왼쪽 반), 퍼 코트는 FURJ 틀(퍼 재킷과 같은 꼴)
+const L_SHORT_PADDING = mir([[477, 471, 490, 90], [512, 488, 624, 150], [432, 494, 400, 195], [403, 512, 322, 268], [378, 575, 220, 439], [350, 645, 148, 562], [316, 712, 81, 684], [302, 742, 78, 745], [296, 782, 88, 805], [346, 792, 205, 830], [354, 758, 271, 760], [382, 705, 327, 680], [417, 642, 370, 616], [432, 622, 374, 601], [442, 603, 389, 575], [444, 615, 400, 608], [446, 633, 422, 651], [444, 661, 430, 697], [512, 662, 624, 704], [512, 557, 624, 388]], 624);
+const L_SKI_JACKET = mir([[477, 471, 490, 885], [512, 488, 624, 950], [432, 494, 430, 985], [403, 512, 352, 1053], [378, 575, 273, 1214], [350, 645, 207, 1329], [316, 712, 140, 1443], [302, 742, 113, 1500], [296, 782, 112, 1565], [346, 792, 225, 1590], [354, 758, 294, 1494], [382, 705, 350, 1405], [417, 642, 395, 1334], [432, 622, 406, 1317], [442, 603, 427, 1288], [444, 628, 443, 1368], [446, 664, 405, 1472], [444, 719, 395, 1585], [512, 722, 624, 1600], [512, 581, 624, 1230]], 624);
+const L_CABLE_KNIT = mir([[400, 510, 365, 150], [512, 515, 624, 165], [388, 530, 337, 215], [380, 548, 304, 285], [378, 575, 223, 447], [350, 645, 127, 564], [316, 712, 79, 680], [302, 742, 78, 738], [296, 782, 72, 800], [346, 792, 190, 835], [354, 758, 318, 740], [382, 705, 351, 643], [417, 642, 385, 565], [432, 622, 394, 547], [442, 603, 409, 515], [444, 614, 420, 546], [446, 630, 431, 586], [444, 654, 435, 630], [512, 655, 624, 640], [512, 554, 624, 369]], 624);
+const L_FUR_COAT = mir([[486, 462, 560, 840], [468, 470, 459, 850], [425, 492, 358, 948], [398, 512, 340, 1031], [372, 590, 300, 1140], [350, 650, 250, 1254], [330, 705, 212, 1338], [312, 735, 150, 1392], [296, 790, 123, 1550], [348, 805, 290, 1590], [362, 748, 336, 1440], [392, 690, 385, 1346], [415, 630, 425, 1248], [436, 588, 429, 1222], [444, 640, 450, 1325], [442, 738, 405, 1580], [512, 752, 624, 1605], [512, 612, 624, 1245], [512, 690, 624, 1449]], 624);
 // C22b 핫핑크 퍼 산타 코트(xmas_pink_coat): 긴소매 · 퍼 깃이라 퍼 재킷(FURJ)과 같은 틀 자리에 같은 이름 점(원본 줄 폭으로 찾음, 가운데 656.5)
 const XCOAT = mir([[486, 462, 592, 90], [468, 470, 482, 100], [425, 492, 387, 200], [398, 512, 340, 291], [372, 590, 296, 411], [350, 650, 246, 537], [330, 705, 200, 629],
   [312, 735, 140, 692], [296, 790, 133, 842], [348, 805, 295, 875], [362, 748, 327, 750], [392, 690, 388, 632], [415, 630, 445, 503], [436, 588, 449, 478],
@@ -70,6 +75,14 @@ const PIECES = {
   fur_collar_jacket: { src: 'C2-furjacket-bolero.webp', clip: [80, 40, 1168, 860], pairs: FURJ, hole: [[624, 200]] },
   xmas_pink_coat: { src: 'C22b-hotpinkcoat.webp', clip: [89, 32, 1224, 901], pairs: XCOAT, hole: [[656, 180]] },
   back_xmas_pink_coat: { src: 'C22b-hotpinkcoat.webp', clip: [1270, 34, 2405, 902], pairs: back(XCOAT, 656.5, 1837.5) },
+  short_padding: { src: 'C20-puffer-ski.webp', clip: [62, 52, 1184, 848], pairs: L_SHORT_PADDING },
+  back_short_padding: { src: 'C20-puffer-ski.webp', clip: [1310, 49, 2433, 848], pairs: back(L_SHORT_PADDING, 624, 1871.5) },
+  ski_jacket: { src: 'C20-puffer-ski.webp', clip: [96, 846, 1151, 1614], pairs: L_SKI_JACKET },
+  back_ski_jacket: { src: 'C20-puffer-ski.webp', clip: [1344, 846, 2399, 1614], pairs: back(L_SKI_JACKET, 624, 1871.5) },
+  cable_knit: { src: 'C21-split-a.png', clip: [53, 112, 1194, 856], pairs: L_CABLE_KNIT },
+  back_cable_knit: { src: 'C21-split-a.png', clip: [1301, 112, 2442, 856], pairs: back(L_CABLE_KNIT, 624, 1871.5) },
+  fur_coat: { src: 'C21-split-b.png', clip: [90, 802, 1157, 1617], pairs: L_FUR_COAT, hole: [[624, 960]] },
+  back_fur_coat: { src: 'C21-split-b.png', clip: [1337, 802, 2405, 1613], pairs: back(L_FUR_COAT, 624, 1871) },
   back_fur_collar_jacket: { src: 'C2-furjacket-bolero.webp', clip: [1328, 40, 2416, 860], pairs: back(FURJ, 624, 1872) },
   fur_bolero: { src: 'C2-furjacket-bolero.webp', clip: [160, 930, 1088, 1600], pairs: BOLERO },
   denim_mini: { src: 'C3-denim-leather.webp', clip: [300, 60, 1104, 820], pairs: DENIM, under: 'none' },
@@ -108,11 +121,18 @@ const PIECES = {
 const ARM = {
   jersey: { m: 4, o: [[403, 507], [378, 575], [350, 645], [322, 712], [308, 742]], i: [[405, 640], [372, 705], [348, 752]], mid: true, c: [{ p: [296, 772], kind: 'o', extra: 4 }, { p: [342, 784], kind: 'i' }] },
   fur_collar_jacket: { o: [[398, 512], [372, 590], [350, 650], [330, 705], [312, 735]], i: [[436, 588], [415, 630], [392, 690], [362, 748]], mid: true, c: [{ p: [296, 790], kind: 'o', extra: 9 }, { p: [348, 805], kind: 'i' }] },
+  ski_jacket: { o: [[403, 512], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [296, 782], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
+  fur_coat: { o: [[398, 512], [372, 590], [350, 650], [330, 705], [312, 735]], i: [[436, 588], [415, 630], [392, 690], [362, 748]], mid: true, c: [{ p: [296, 790], kind: 'o', extra: 9 }, { p: [348, 805], kind: 'i' }] },
   xmas_pink_coat: { o: [[398, 512], [372, 590], [350, 650], [330, 705], [312, 735]], i: [[436, 588], [415, 630], [392, 690], [362, 748]], mid: true, c: [{ p: [296, 790], kind: 'o', extra: 9 }, { p: [348, 805], kind: 'i' }] },
   zip_hoodie: { o: [[403, 507], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [292, 780], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
   knit_crop: { o: [[403, 512], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [296, 782], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
+  short_padding: { o: [[403, 512], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [296, 782], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
+  cable_knit: { o: [[403, 512], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [296, 782], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
 };
 // C9~C16(12/24): 상의 · 치마 · 바지 · 원피스 점 짝 = auto.cjs → pairs-auto.json(왼쪽 반, 오른쪽은 mir), 뒤 = back(앞 짝, 앞 가운데, 뒤 가운데)
+// need-art(12/24): 다리에 딱 붙는 양말 · 스타킹 = legsfit.cjs → pairs-legs.json
+for (const [id, a] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'pairs-legs.json'), 'utf8')))) PIECES[id] = { src: a.src, parts: a.parts };
+for (const p of ['', 'back_']) PIECES[p + 'snow_tights'].keep = { zone: [[360, 825, 664, 895]], dark: 120 };
 const AUTO = JSON.parse(fs.readFileSync(path.join(__dirname, 'pairs-auto.json'), 'utf8'));
 for (const [id, a] of Object.entries(AUTO)) { const pr = mir(a.pairs, a.cf); PIECES[id] = { src: a.src, clip: a.clip, pairs: pr }; PIECES['back_' + id] = { src: a.src, clip: a.clip_back, pairs: back(pr, a.cf, a.cb) }; }
 // C9~C16 색 고정 부분(금속 · 진주 · 큐빅 = 밝고 채도 낮은 점, line.cjs splitMetal) — 장식이 있는 칸만(흰 줄 · 천 윤기는 빼고)
@@ -223,9 +243,11 @@ PIECES.back_heart_heels.clean = { split: 512, skip: [[394, 1275, 430, 1318], [59
 // 레이스 속 튀는 분홍 점: 구역 안에서 채도 > 0.34 · 밝기 > 120 인 칸(레이스 회색은 채도 0.27 안팎)이 둘레 7×7 의 다수(회색 레이스)보다 확 분홍이면 둘레 회색 칸 평균으로 — 분홍 천 덩어리(둘레 대부분이 분홍)는 그대로
 function speckFix(o, zones) { const src = Buffer.from(o); const sat = (j) => { const mx = Math.max(src[j], src[j + 1], src[j + 2]), mn = Math.min(src[j], src[j + 1], src[j + 2]); return mx ? (mx - mn) / mx : 0; }; let n = 0;
   for (const [x0, y0, x1, y1] of zones) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = (y * W + x) * 4; if (src[j + 3] < 200 || sat(j) < 0.34 || L.lum(src, j) < 120) continue; const av = [0, 0, 0]; let g = 0, p = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const q = ((y + dy) * W + x + dx) * 4; if (src[q + 3] < 200 || L.lum(src, q) < 70) continue; if (sat(q) < 0.31) { for (let c = 0; c < 3; c++) av[c] += src[q + c]; g++; } else p++; } if (g >= 12 && g > p * 1.5) { for (let c = 0; c < 3; c++) o[j + c] = Math.round(av[c] / g); n++; } } return n; }
-const SHOULDER = ['jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'black_onepiece', 'leopard_tee', 'sailor_top', 'lace_blouse', 'cardigan_ribbon', 'lace_babydoll', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa'];
+// 색 바꿀 때도 그대로 둘 어두운 부분(12/24 need-art: 눈꽃 타이츠 위 검은 레이스) — 칸 안 최대 채널 < dark 인 칸을 mask · gloss 에서 빼고 fixed 로(원본 색 · 알파 그대로)
+function keepDark(o, mask, gloss, fixed, K) { let n = 0; for (const [x0, y0, x1, y1] of K.zone) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = (y * W + x) * 4; if (!o[j + 3] || Math.max(o[j], o[j + 1], o[j + 2]) >= (K.dark || 110)) continue; mask[j + 3] = 0; gloss[j + 3] = 0; o.copy(fixed, j, j, j + 4); n++; } K.n = n; }
+const SHOULDER = ['jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'black_onepiece', 'leopard_tee', 'sailor_top', 'lace_blouse', 'cardigan_ribbon', 'lace_babydoll', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', 'short_padding', 'ski_jacket', 'cable_knit', 'fur_coat'];
 // 허리 옆 몸 비침 검사 대상(qa): 치마 · 바지는 기본 티와 같이, 원피스는 혼자 · 티와 같이
-const BOTTOMS = ['denim_mini', 'leather_pleats', 'cargo_mini', 'low_jeans', 'tennis_skirt', 'frill_tiered', 'tutu', 'fur_mini', 'checker_mini', 'pleats'], DRESSES = ['slip_dress', 'black_onepiece', 'lace_babydoll', 'velvet_party', 'xmas_black_santa'];
+const BOTTOMS = ['denim_mini', 'leather_pleats', 'cargo_mini', 'low_jeans', 'tennis_skirt', 'frill_tiered', 'tutu', 'fur_mini', 'checker_mini', 'pleats', 'check_mini_winter'], DRESSES = ['slip_dress', 'black_onepiece', 'lace_babydoll', 'velvet_party', 'xmas_black_santa'];
 module.exports = { PIECES, ARM, BODY, SHOULDER, BOTTOMS, DRESSES };
 if (require.main === module) (async () => { fs.mkdirSync(OUT, { recursive: true }); const cache = {}; const only = process.argv[2] ? process.argv[2].split(',') : null; const rep = {};
   for (const [name, P] of Object.entries(PIECES)) { if (only && !only.includes(name)) continue;
@@ -240,7 +262,7 @@ if (require.main === module) (async () => { fs.mkdirSync(OUT, { recursive: true 
     if (P.wedge) r.wedge = fixWedge(o, P.wedge); if (P.speck) r.speck = speckFix(o, P.speck); if (P.band) r.band = evenBand(o, P.band); if (P.ankle) r.ankle = drawStrap(o, await sharp(name.startsWith("back_") ? BODY.back : BODY.front).ensureAlpha().raw().toBuffer(), P.ankle, P, 'band'); if (P.clean) { r.clean = cleanLine(o, L.thinInner.last.LC || [52, 6, 23], P.clean); r.faint_c = L.clearFaint(o); r.small_c = L.dropSmall(o); } if (P.ankle && P.ankle.buckle) r.buckle = drawStrap(o, await sharp(name.startsWith("back_") ? BODY.back : BODY.front).ensureAlpha().raw().toBuffer(), P.ankle, P, "buckle").buckle;
     if (P.sub) { const { sub, n } = L.splitMetal(o, P.sub.zone, P.sub.edge); r[P.sub.name] = n; await L.save(path.join(OUT, name + '_' + P.sub.name + '_orig.png'), sub); }
     if (P.grow || P.vneck) r.faint_end = L.clearFaint(o);
-    await L.save(path.join(OUT, name + '_orig.png'), o); const base = L.baseColor(o); const { mask, gloss, fixed, mid } = L.splitTone(o, base);
+    await L.save(path.join(OUT, name + '_orig.png'), o); const base = L.baseColor(o); const { mask, gloss, fixed, mid } = L.splitTone(o, base); if (P.keep) keepDark(o, mask, gloss, fixed, P.keep);
     await L.save(path.join(OUT, name + '_mask.png'), mask); await L.save(path.join(OUT, name + '_gloss.png'), gloss); await L.save(path.join(OUT, name + '_fixed.png'), fixed);
     r.base = '#' + base.map((v) => v.toString(16).padStart(2, '0')).join(''); r.mid = mid; rep[name] = r; console.log(name, JSON.stringify(r)); }
   const rp = path.join(OUT, 'fit-report.json'); const old = fs.existsSync(rp) ? JSON.parse(fs.readFileSync(rp, 'utf8')) : {}; fs.writeFileSync(rp, JSON.stringify({ ...old, ...rep }, null, 1)); })();

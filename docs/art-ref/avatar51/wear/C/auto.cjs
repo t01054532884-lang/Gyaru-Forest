@@ -25,6 +25,7 @@ const SPEC = {
   // 12/24 need-art 크리스마스(gyaruXmas, 고정색)
   xmas_silver_crop: { kind: 'top', src: 'C22a-silvertop', f: [76, 405, 1214, 1255], b: [1279, 404, 2417, 1256], mk: { sleeve_in: [290, 988], armpit: [348, 958] } }, /* 털 커프가 겨드랑이보다 아래로 처져 자동 점이 소매 끝에 몰림 → 손으로 */
   xmas_black_santa: { kind: 'puffdress', src: 'C24-knitdress-blacksanta', f: [314, 860, 1025, 1639], b: [1470, 860, 2181, 1639] },
+  check_mini_winter: { kind: 'skirt', hemY: 905, src: 'C23-winterplaid-shorts', f: [166, 85, 1227, 800], b: [1268, 84, 2328, 796] }, /* 겨울 체크 미니(고정색, 하트 벨트) */
   velvet_party: { kind: 'tube', src: 'C15-puffdress-partydress', f: [324, 916, 1039, 1623], b: [1460, 916, 2175, 1619] },
 };
 let BODY; const legRun = (y, xin) => { let l = xin, r = xin; if (BODY[(y * W + xin) * 4 + 3] < 128) return null; while (l > 0 && BODY[(y * W + l - 1) * 4 + 3] >= 128) l--; while (r < W - 1 && BODY[(y * W + r + 1) * 4 + 3] >= 128) r++; return [l, r]; };
