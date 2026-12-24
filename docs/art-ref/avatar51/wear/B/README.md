@@ -82,5 +82,7 @@
 - 옛 그림(`public/doll/hand-gem_strap` mask + fixed: 검은 폰 + 핫핑크 구슬 끈 + 하트 · 은 별 참)을 옛 칸에서 잘라 `src/gem_strap-old.png` 로 두고 `bags.cjs` 의 sim(phone_deco 와 같은 왼손 쥔 자리 to [236,826], 0.88배)으로 옮김. 새로 생성 없음.
 - 엄지 칸(THUMB)과 겹친 곳 중 폰 몸통(`underPoly`, 원본 좌표 사각형)만 under → 엄지가 폰 위, 구슬 끈 · 하트 · 별은 엄지 위로 보임.
 - 층: `gem_strap_*` · `under_gem_strap_*` · `back_gem_strap_*` · `back_under_gem_strap_*`(1686, pad.cjs). 구슬 · 하트는 mask(색 바꿈), 폰 · 선은 fixed, 은 별은 metal.
-- 순서: `node bags.cjs gem_strap` → `node pad.cjs gem_strap,under_gem_strap,back_gem_strap,back_under_gem_strap`.
+- 순서: `node bags.cjs gem_strap` → `node pad.cjs gem_strap,under_gem_strap,back_gem_strap,back_under_gem_strap` → `node gemstrapfix.cjs`(한 번).
+- 2판 손질 `gemstrapfix.cjs`: 폰은 빛 줄까지 전부 fixed(색 바꿔도 안 변함), 폰 둘레 2.5px · 구슬 갈색 외곽 = 51 선 색, 합친 알파를 매끈하게(톱니 없앰), 엄지 위 폰 조각은 under 로.
+- 엄지손톱 가운데 검은 점: 스트랩 그림이 아니라 `bun/doll/body_orig.png` 엄지 안 투명 구멍 4칸(틀 x 247~249, y 849~852)으로 under 층(폰)이 비친 것. 몸 그림 몫.
 - 시트: `node strapsheet.cjs gem_strap out.webp` → `sheets/wear-B-gem_strap.webp`(손 3배, 원래색 · 검정 · 하늘 × 밝은 · 어두운 피부 앞 · 뒤; 뒤 몸은 mask 가 없어 밝은 피부 그대로).

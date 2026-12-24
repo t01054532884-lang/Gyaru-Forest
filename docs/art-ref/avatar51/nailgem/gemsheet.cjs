@@ -1,0 +1,17 @@
+// 큐빅 얹기 네일 확인 시트(12/24): node gemsheet.cjs out.png
+//   블록 = 피부(밝은 #f6c7a8 · 어두운 #8a5533) × 바탕색(원래 #8fe8ff · 검정 #1f1a1d · 하늘 #8fd3ff), 블록 안 = 줄 길이(short · mid · long) × 칸 모양(round · almond · square · stiletto), 칸마다 손가락 4개 = a · b · c · t(엄지)
+//   손톱은 nailPiece 처럼: 마스크에 바탕색 → 양옆 그늘 → 큐빅 → 테두리 1px. 1.5배(손톱 폭 약 69px)
+const sharp = require('sharp'), path = require('path'); const R = path.join(__dirname, '../../../..'), MASK = path.join(R, 'public/makeup/nail/mask'), OUT = path.join(__dirname, 'out');
+const K = 1.5, S = 512, hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+(async () => { const out = process.argv[2]; const FW = Math.round(56 * K), FH = Math.round(170 * K), CW = FW * 4 + 18, CH = FH + 10; const BW = CW * 4 + 30, BH = CH * 3 + 30; const blocks = [];
+  for (const [si, skin] of ['#f6c7a8', '#8a5533'].entries()) for (const [ci, col] of ['#8fe8ff', '#1f1a1d', '#8fd3ff'].entries()) { const comp = [];
+    for (const [li, len] of ['short', 'mid', 'long'].entries()) for (const [hi, shape] of ['round', 'almond', 'square', 'stiletto'].entries()) for (const [vi, v] of ['a', 'b', 'c', 't'].entries()) {
+      const m = await sharp(path.join(MASK, `nail-mask-${len}-${shape}.png`)).ensureAlpha().resize(S, S, { kernel: 'lanczos3' }).raw().toBuffer(); const gm = await sharp(path.join(OUT, `nail-gem-${len}-${shape}-${v}.png`)).raw().toBuffer(); const c = hex(col), sk = hex(skin);
+      const fw = FW, fh = FH, f = Buffer.alloc(fw * fh * 4); const sc = (128 * K) / S, ox = (fw - 128 * K) / 2, oy = fh - 128 * K - Math.round(40 * K) + Math.round(26 * K); // 손톱 아래 끝이 손가락 끝에서 26px 위
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const j = (y * fw + x) * 4; const fx = (x - fw / 2) / (fw / 2 - 3), inF = Math.abs(fx) <= 1 && (y > fw / 2 || (fx * fx + ((fw / 2 - y) / (fw / 2 - 3)) ** 2) <= 1); const edgeF = inF && (Math.abs(fx) > 1 - 3 / (fw / 2) || (y <= fw / 2 && (fx * fx + ((fw / 2 - y) / (fw / 2 - 3)) ** 2) > (1 - 3 / (fw / 2)) ** 2));
+        let px = [236, 232, 238, 255]; if (inF) px = edgeF ? [56, 16, 32, 255] : [...sk, 255];
+        const mx = Math.floor((x - ox) / sc), my = Math.floor((y - (oy - Math.round(40 * K) + 0)) / sc); if (mx >= 0 && my >= 0 && mx < S && my < S) { const k = (my * S + mx) * 4, a = m[k + 3] / 255; if (a > 0) { const t = mx / S, sh = t < 0.36 ? 0.28 * (1 - (t - 0.32) / 0.04 > 1 ? 1 : Math.max(0, (0.36 - t) / 0.12)) : t > 0.6 ? 0.32 * Math.max(0, Math.min(1, (t - 0.6) / 0.08)) : 0; let n = c.map((v) => v * (1 - sh) + [90, 30, 60][c.indexOf(v)] * sh); const ga = gm[k + 3] / 255; n = n.map((v, q) => v * (1 - ga) + gm[k + q] * ga); let edge = false; for (const [dx, dy] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) { const q = ((my + dy) * S + mx + dx) * 4; if (my + dy < 0 || my + dy >= S || mx + dx < 0 || mx + dx >= S || m[q + 3] < 128) edge = true; } if (edge) n = [70, 22, 44]; px = [0, 1, 2].map((q) => Math.round(n[q] * a + px[q] * (1 - a))).concat(255); } }
+        f[j] = px[0]; f[j + 1] = px[1]; f[j + 2] = px[2]; f[j + 3] = px[3]; }
+      comp.push({ input: await sharp(f, { raw: { width: fw, height: fh, channels: 4 } }).png().toBuffer(), left: 15 + hi * CW + vi * (FW + 4), top: 15 + li * CH }); }
+    blocks.push({ input: await sharp({ create: { width: BW, height: BH, channels: 4, background: '#ece8ee' } }).composite(comp).png().toBuffer(), left: ci * (BW + 16), top: si * (BH + 16) }); }
+  await sharp({ create: { width: 3 * BW + 32, height: 2 * BH + 16, channels: 4, background: '#fff' } }).composite(blocks).png().toFile(out); console.log(out); })();
