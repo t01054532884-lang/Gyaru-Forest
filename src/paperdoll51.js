@@ -2,8 +2,8 @@
 // 1차 묶음: 정면 기본 그리기 · 피부 · 머리 · 옷 색 바꾸기 · 속옷 · 기본 옷 4종 입고 벗기 · 맨발 98px · 화장 자리 0.64배 · 새 그림 없는 머리 · 옷은 기본 것으로 대신(B) · 뒷모습은 통 그림
 // 좌표: 그림은 01-a 픽셀(1024×1536, 바닥 1523). 화면에 그릴 때는 지금 인형 틀(발 (512, 1480))에 K 배로 맞춰 발 자리를 그대로 둠
 // 저장 데이터는 읽기만 함
-import { BIG, SMALL, faceToDoll, PATTERNS } from './paperdoll.js';
-import { drawFace, withDefault, faceArtReady, BARE_MAKEUP, DEFAULT_MAKEUP } from './face.js';
+import { BIG, SMALL, faceToDoll, PATTERNS, renderDoll } from './paperdoll.js';
+import { drawFace, withDefault, faceArtReady, BARE_MAKEUP, DEFAULT_MAKEUP, nailArtReady, nailPiece } from './face.js';
 
 const DIR = '/doll51/';
 const K = 0.94; // 01-a 키(1507) → 인형 틀. 작은 그림(256, 1/6)에서 번 꼭대기가 잘리지 않게 (1 이면 4px 잘림)
@@ -404,6 +404,93 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(art, dx, dy);
   art.width = art.height = 0;
+  if (!back) await nails51(ctx, outfit, big, dx, dy, a);
+  await acc51(ctx, outfit, M, { dir, dx, dy, a });
+}
+
+// 👜 소품 칸 (acc · hand · neck · belt, 관리자팀 12/24): 51 새 그림이 오면 id 별로 바꿔 끼우고, 없으면 지금 인형 그림을 51 자리로 옮겨 그림 (test 자리 확인용 — 최종판에 옛 그림은 안 씀)
+//  새 그림: 빌드 M.acc[id] = { layer, back? } (01-a 좌표 그림 · wl 에 층) → 그대로 01-a 에 그림 (색 = 고른 색, 색 고정이면 원래 색)
+//  옛 그림: paperdoll renderDoll(only: 칸) 으로 그 칸만 큰 그림 1024×1536 에 그리고(색 · 무늬 · 코드 티아라 그대로) → 칸별 기준점으로 옮김
+//   기준점 = 지금 인형 큰 그림 좌표 from → 51 01-a 좌표 to, k = 01-a 단위 / 옛 1px (몸 비교 12/24: 목 가장 좁은 곳 674 폭 72 → 51 576 폭 54 등)
+//   머리 위 소품(acc) = 얼굴 맞춤(EYE_OLD → EYE_NEW, FACE_K)에 머리 모양별 높이(HEAD51) 더함 · 얼굴 소품(선글라스) · 귀걸이(ear)는 얼굴 맞춤 그대로
+//   가방(hand) = 손끝 가운데 → 51 손끝 가운데 (그림이 오른손 쪽이면 512 거울) · 목걸이 = 목 밑 · 벨트 = 51 허리(WAIST51)
+export const ANCH51 = {
+  face: { from: EYE_OLD, to: EYE_NEW, k: FACE_K },
+  neck: { from: [512, 686], to: [513, 482], k: 0.8 },
+  hand: { from: [230, 974], to: [205, 834], k: 0.9 },
+  belt: { from: [512, 900], to: [512, WAIST51], k: 0.85 },
+};
+// 머리 모양별 머리 위 소품 높이 (01-a, − = 위로) · 넓이(k 배) — 11종 × 티아라 · 머리띠 · 모자 · 귀마개 시트로 맞춤
+export const HEAD51 = { default: { dy: -32, k: 1.15 }, bun: { dy: -38, k: 1.15 }, updo: { dy: -46, k: 1.15 }, mori_curl: { dy: -36, k: 1.17 }, hime: { dy: -34, k: 1.17 } };
+const FACE_ACC = new Set(['sunglasses', 'sunglasses_pink']);
+let CL51 = null;
+const OLDACC = new Map();
+async function oldLayer(outfit, names, dir) {
+  const key = JSON.stringify([dir, names, outfit.hairStyle, outfit.acc, outfit.hand, outfit.neck, outfit.belt]);
+  let p = OLDACC.get(key);
+  if (!p) {
+    p = (async () => {
+      const c = mk(BIG.w, BIG.h);
+      await renderDoll(c, outfit, { size: 'big', dir, only: names });
+      const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; let sx = 0, n = 0;
+      for (let i = 3, x = 0; i < d.length; i += 16, x = ((i >> 2) % c.width)) if (d[i] > 20) { sx += x; n++; }
+      return n ? { c, cx: sx / n } : null;
+    })();
+    OLDACC.set(key, p);
+    if (OLDACC.size > 24) OLDACC.delete(OLDACC.keys().next().value);
+  }
+  return p;
+}
+async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
+  const o = outfit || {};
+  if (!(o.acc?.id || o.hand?.id || o.neck?.id || o.belt?.id)) return;
+  CL51 ||= (await import('./avatar.js')).CLOTHES;
+  const back = dir === 'back', hs = o.hairStyle || 'bun', H = HEAD51[hs] || HEAD51.default;
+  const slots = [['neck', o.neck], ['belt', o.belt], ['acc', o.acc], ['hand', o.hand]];
+  for (const [slot, it] of slots) {
+    if (!it?.id) continue;
+    const nw = M.acc?.[it.id];
+    if (nw) { // 새 그림 (01-a)
+      const L = M.wl?.[back ? nw.back : nw.layer]; if (!L) continue;
+      const name = back ? nw.back : nw.layer, fixedC = CL51[it.id]?.fixedColor || nw.fixedColor;
+      const r = !fixedC && okHex(it.color) && L.files.mask ? await (PATTERNS.includes(it.pattern) ? patterned(L, name, it.pattern) : recolored(L, name, it.color)) : await img(name + '_orig.webp');
+      if (r) { const box = L.files.orig || L.files.mask; r.cv ? ctx.drawImage(r.cv, dx + r.x * a, dy + r.y * a, r.cv.width * a, r.cv.height * a) : ctx.drawImage(r, dx + box[0] * a, dy + box[1] * a, box[2] * a, box[3] * a); }
+      continue;
+    }
+    const ear = slot === 'neck' && CL51[it.id]?.ear;
+    const names = slot === 'acc' ? [back ? 'accBack' : 'acc'] : [slot];
+    const L = await oldLayer(o, names, dir); if (!L) continue;
+    let A = slot === 'acc' || ear ? ANCH51.face : ANCH51[slot], to = A.to, from = A.from, k = A.k;
+    if (slot === 'acc' && !FACE_ACC.has(it.id)) { to = [to[0], to[1] + (H.dy || 0)]; k *= H.k || 1; }
+    if (slot === 'hand' && L.cx > 512) { from = [1024 - from[0], from[1]]; to = [1024 - to[0], to[1]]; }
+    const kk = a * k; // 옛 1px → 캔버스
+    ctx.drawImage(L.c, dx + a * to[0] - from[0] * kk, dy + a * to[1] - from[1] * kk, L.c.width * kk, L.c.height * kk);
+  }
+}
+
+// 💅 손톱 (관리자팀 12/24): 51 몸 손은 손톱이 안 그려진 손 · 보이는 손끝 3개(왼손 위 두 손가락 · 아래 한 손가락) — 01-a [x, y, 기울기(0 = 위, 손끝 쪽)], 오른손 = 512 거울
+//  네일 안 고른 사람(shape none)은 그대로. 젬 네일(소품)은 지금 인형처럼 라인스톤 네일로. 큰 그림 = face.js nailPiece(모양 · 색 · 아트), 작은 그림 = 색 점
+const NAIL51_AT = [[185.4, 810.9, -1.72], [186.7, 836.3, -1.81], [242.1, 855.3, -2.74]], NAIL51_W = 6.4;
+async function nails51(ctx, outfit, big, dx, dy, a) {
+  let nail = withDefault(outfit?.makeup).nail;
+  if (outfit?.acc?.id === 'gem_nail' && (!nail?.shape || nail.shape === 'none')) nail = { shape: 'round', color: '#8fe8ff', art: 'rhinestone', len: 'short', artc: 'silver' };
+  if (!nail || nail.shape === 'none') return;
+  if (big) await nailArtReady();
+  const pc = big && nailPiece(nail);
+  ctx.save();
+  for (const side of [1, -1]) for (const [x0, y, r0] of NAIL51_AT) {
+    const px = dx + (side === 1 ? x0 : 1024 - x0) * a, py = dy + y * a, r = side * r0;
+    if (pc) {
+      const w = NAIL51_W * 1.25 * a, f = w / pc.W, back = NAIL51_W * 0.75 * a;
+      ctx.save(); ctx.translate(px - Math.sin(r) * back, py + Math.cos(r) * back); ctx.rotate(r);
+      ctx.drawImage(pc.one, (-pc.W / 2 - pc.o) * f, (-pc.H - pc.o) * f, pc.one.width * f, pc.one.height * f);
+      ctx.restore(); continue;
+    }
+    const rr = Math.max(1.6, 5.5 * a), dark = lumHex(okHex(nail.color) ? nail.color : '#ff9ec4') < 110;
+    ctx.beginPath(); ctx.ellipse(px, py, rr, rr * 0.72, r, 0, Math.PI * 2);
+    ctx.fillStyle = nail.color; ctx.fill(); ctx.lineWidth = Math.max(0.8, 1.4 * a); ctx.strokeStyle = dark ? 'rgba(255,255,255,0.9)' : '#3a2a33'; ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // 확인용 (개발 콘솔): 메모리 · 캐시
