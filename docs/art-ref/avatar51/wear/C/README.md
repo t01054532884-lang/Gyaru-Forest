@@ -140,3 +140,16 @@
 - 모두 고정색이라 시트는 원래 색만: `sheets/wear-needart-1.png`, `sheets/wear-C-onbody/<id>.webp`. `node onbody.cjs X` · `node sheetC.cjs X`.
 - 숫자: 조각 1(워머 2 = 다리 둘), 바깥 선 100%, 흐린 점 0, 톱니 0~9, 선 굵기 중앙값 5.89~6.6, 어깨 · 팔 비침 0.
 - qa 의 `skin_px` 가 워머 · 블랙 산타에서 큰 것은 호피 무늬 황갈색이 피부 색 범위에 걸린 것(가장자리 0, 그림에 피부 없음).
+
+## need-art 2차(12/24): 옷 · 양말 8개 (생성 0, 합격 그림 C19~C26)
+| id | 그림 | 맞춘 법 |
+|---|---|---|
+| `short_padding` · `ski_jacket` | C20 | `longtop.cjs`: 립 니트(KNIT) 틀 자리에 같은 이름 원본 점(손 기준점 + 줄 폭), 밑단 틀 y 662 · 722, ARM = knit_crop |
+| `cable_knit` | C21 위(→ `gpt/hf/C21-split-a.png`) | longtop 오프숄더(목 옆 · 어깨를 어깨선 아래로), 밑단 655 |
+| `fur_coat` | C21 아래(→ `C21-split-b.png`) | 퍼 재킷 FURJ 틀(`L_FUR_COAT`), 깃 안 hole, ARM = fur_collar_jacket |
+| `check_mini_winter` | C23 위 | auto.cjs skirt hemY 905(고정색) |
+| `fishnet` · `knee_socks` · `snow_tights` | C19b · C19a · C26 위 | `legsfit.cjs` → `pairs-legs.json`: 줄 15개마다 원본 가장 바깥 점 → 몸 다리 가장자리 ± 1~3px(위 · 아래 5% 빼고) |
+- `split.cjs`: C21 은 니트 소매 끝과 퍼 코트 깃이 같은 줄이라 덩어리별로 나눠 따로 저장.
+- 눈꽃 타이츠 위 검은 레이스는 `keep`(어두운 칸 → fixed)로 색을 바꿔도 검정. 흰색으로 바꾸면 흰 눈꽃은 안 보임(그림 그대로).
+- 숫자: 조각 1(양말 2 = 다리 둘), 바깥 선 100%, 흐린 점 0, 톱니 0~5, 선 굵기 중앙값 5.82~6.18, 팔 · 어깨 · 허리 비침 0, 치마 > 티 0.
+- 시트: `sheets/wear-needart-2.png`(표 앞 3색 + 어두운 피부), `sheets/wear-C-onbody/<id>.webp`. `node onbody.cjs X2` · `node sheetC.cjs X2`.
