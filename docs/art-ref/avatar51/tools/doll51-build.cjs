@@ -45,17 +45,22 @@ const ENC = { lossy: { quality: 88, alphaQuality: 100, smartSubsample: true, eff
 const SLIM = process.env.SLIM51 !== '0';
 // 머리 층(앞 · 뒤 · 뒷모습)은 마스크 · 선 모두 거의 무손실 (관리자팀 12/24 (a), 금발 · 검정 · 핫핑크 3배에서 색 경계 확인)
 const HAIRNEAR = (name, k) => (/^(hair_(front|back)|back_hair)/.test(name) && (k === 'mask' || k === 'fixed') ? 'near' : undefined); // SLIM51=0 = 용량 줄이기 끔 (비교용 · 모두 무손실 · _orig · bun 옷 층 남김)
+// 틀 위로 나가는 머리 소품(비니 · 고양이 귀 · 루돌프 뿔, 12/24 관리자팀): 1024×1686 그림, 위 150px = 01-a 틀 위 → box y 는 음수(oy = -150)
+//  그림은 y -45(1686 그림의 105줄)부터 아래만: 인형 틀 위 여백이 51px(신발을 신으면 어떤 신발이든 같음, 맨발 149px) — 선이 잘리지 않게 5px 여유 (관리자팀 12/24 1번안)
+const TALL_H = 1686, TALL_OY = -150;
 async function crop(file, outName, enc) {
-  const data = Buffer.isBuffer(file) ? file : await raw(file);
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  let data, Hh = H, oy = 0;
+  if (Buffer.isBuffer(file)) data = file;
+  else { const { data: d, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); if (info.width !== W || (info.height !== H && info.height !== TALL_H)) throw new Error(`${file}: ${info.width}×${info.height}`); data = d; if (info.height === TALL_H) { Hh = TALL_H; oy = TALL_OY; } }
+  let x0 = W, y0 = Hh, x1 = -1, y1 = -1;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return null;
   const w = x1 - x0 + 1, h = y1 - y0 + 1;
-  await sharp(data, { raw: { width: W, height: H, channels: 4 } }).extract({ left: x0, top: y0, width: w, height: h }).webp((SLIM && ENC[enc]) || { lossless: true }).toFile(path.join(OUT, outName));
+  await sharp(data, { raw: { width: W, height: Hh, channels: 4 } }).extract({ left: x0, top: y0, width: w, height: h }).webp((SLIM && ENC[enc]) || { lossless: true }).toFile(path.join(OUT, outName));
   // 가운데 톤 (mask 만): 알파 200 넘는 점의 회색 가운데값 / 200 (compose.cjs 와 같음)
   let mid = null;
-  if (outName.includes('_mask')) { const v = []; for (let j = 0; j < W * H; j++) if (data[j * 4 + 3] > 200) v.push(data[j * 4]); v.sort((a, b) => a - b); mid = Math.max(0.3, (v[v.length >> 1] || 200) / 200); }
-  return { box: [x0, y0, w, h], mid };
+  if (outName.includes('_mask')) { const v = []; for (let j = 0; j < W * Hh; j++) if (data[j * 4 + 3] > 200) v.push(data[j * 4]); v.sort((a, b) => a - b); mid = Math.max(0.3, (v[v.length >> 1] || 200) / 200); }
+  return { box: [x0, y0 + oy, w, h], mid };
 }
 
 (async () => {
@@ -312,6 +317,12 @@ async function crop(file, outName, enc) {
     if (WEAR_OVERNECK.has(id)) w.overNeck = NECK_COL.has(id) ? 'col' : true;
     wear[id] = w;
   }
+  // 새 머리 · 몸 소품 (01-a, 틀 위로 나가는 것은 1024×1686 · oy -150): wear/<묶음>/doll/<id>_orig.png 등 → acc[id] = { layer, back, fixedColor }
+  //  paperdoll51 acc51 이 M.acc 를 보면 옛 소품(oldLayer) 대신 이 그림을 01-a 그대로 그림 (최종 캔버스에 바로 → 틀 위 여백까지)
+  const ACC51_READY = []; // 합격한 소품 id (관리자팀 검수 후 넣음)
+  const acc = {};
+  for (const id of ACC51_READY) { const grp = ['A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll');
+    const e = { layer: await wearLayer(dir, id, 'a_' + id) }; if (fs.existsSync(path.join(dir, `back_${id}_orig.png`))) e.back = await wearLayer(dir, 'back_' + id, 'ab_' + id); if (e.layer) acc[id] = e; }
   // 기본 옷 A 4개가 다 묶이면 bun 옛 옷 층(tee · skirt · legwarmer · shoes …)은 게임이 안 씀(bodySteps51 이 A 로 대신) → 빼서 용량 줄임
   if (SLIM && ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform'].every((id) => wear[id])) for (const n of ['tee', 'skirt', 'legwarmer', 'legwarmer_pearl', 'shoes', 'shoes_buckle']) {
     for (const k of Object.keys(layers[n]?.files || {})) fs.rmSync(path.join(OUT, `${n}_${k}.webp`), { force: true });
@@ -321,7 +332,7 @@ async function crop(file, outName, enc) {
     frame: { w: W, h: H }, ground: 1523, barefoot: 1425,
     order: meta.order.filter((n) => !FACEPARTS.has(n)), layers, line: meta.line,
     face, eyes, lash, hairs, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
-    back, wear, wl,
+    back, wear, wl, acc,
   };
   out.v = verOf(OUT);
   fs.writeFileSync(path.join(OUT, 'layers51.json'), JSON.stringify(out));
