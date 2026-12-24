@@ -26,7 +26,7 @@ const ITEMS = {
   hotpack: { src: 'B12-hand4.png', kind: 'sim', clip: [328, 120, 1027, 743], k: 0.1, grip: [677, 431], to: [228, 830], sub: true, thumbSplit: true },
   phone_pouch: { src: 'B12-hand4.png', kind: 'sim', clip: [1444, 985, 2215, 1605], k: 0.13, grip: [1800, 1230], to: [236, 832], sub: true, thumbSplit: true },
   phone_deco: { src: 'B18-decophone-redo.png', kind: 'sim', clip: [320, 168, 995, 1587], k: 0.068, grip: [657, 730], to: [236, 826], sub: true, thumbSplit: true },
-  mittens: { src: 'B12-hand4.png', kind: 'mitten', k: 0.262, clip: [1400, 75, 1775, 636], c: [1585, 362], at: [262, 792], ka: 0.262, kp: 0.213, d: [-0.89, 0.45], n: [0.45, 0.89], thumb: [1745, 200], thumbTo: [239.5, 841], noUnder: true, both: true, erase: true },
+  mittens: { src: '../../wear/B/src/B12-hand4-mitten.png', kind: 'mitten', k: 0.262, clip: [1360, 55, 1812, 670], c: [1585, 362], at: [262, 792], ka: 0.262, kp: 0.213, d: [-0.89, 0.45], n: [0.45, 0.89], thumb: [1745, 200], thumbTo: [239.5, 841], noUnder: true, both: true, erase: true },
 };
 const rd = (f) => sharp(f).ensureAlpha().raw().toBuffer();
 const over = (o, q) => { for (let i = 0; i < N; i++) { const a = q[i * 4 + 3] / 255; if (!a) continue; const b0 = o[i * 4 + 3] / 255, oa = a + b0 * (1 - a); for (let c = 0; c < 3; c++) o[i * 4 + c] = Math.round((q[i * 4 + c] * a + o[i * 4 + c] * b0 * (1 - a)) / oa); o[i * 4 + 3] = Math.round(oa * 255); } };

@@ -62,3 +62,9 @@
 - fur_clutch: kind 'hang' — 엄지 · 검지 사이(222,834)에서 곧게 40px 늘어진 고리 두 줄 끝에 클러치, 손가락과 겹친 칸은 under.
 - mittens: 82%(ka 0.262 · kp 0.213), 엄지 점을 닮은꼴 위치로 둬서 손끝 찌그러짐 없음, 원본 아래 636에서 잘라 끈 조각 없음. erase 는 앞 · 뒤 몸 알파 각각으로.
 - 시트: sheets/wear-B-bags-r3.png · wear-B-bags-r3-zoom.png
+
+## 손·가방 4차 — mittens(12/24)
+- 손끝이 사선으로 잘림 → 칸 위를 55 로(원본 장갑 맨 위 65).
+- 손목 털 팔 쪽 변이 일자로 잘림: 왼쪽 장갑은 털 아래에 은 고리 · 하트 · 끈이 겹침 → `mitsrc.cjs`가 오른쪽 장갑(끈 하나)을 좌우로 뒤집어 왼쪽 장갑 자리에 놓은 `src/B12-hand4-mitten.png`(원본과 같은 크기 · 좌표)를 만듦. 끈 자리는 66px 오른쪽 털을 털 끝 높이에 맞춰 기울여 붙임(양옆 섞음).
+- 팔 바깥 선 모서리가 털 위로 나옴 → 같은 파일에서 손목 털(y 420~500 부드럽게)을 가로 1.2 배(팔 양옆 ≈ 5px). erase 는 그대로(-10).
+- 순서: `node mitsrc.cjs` → `node bags.cjs mittens` → `node pad.cjs mittens,back_mittens`. 확인 `sheets/wear-B-mittens-r4.png`(5배, 위 앞 · 아래 뒤, 왼손 · 오른손).
