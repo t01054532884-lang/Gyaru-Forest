@@ -247,6 +247,9 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
   const legsIt = o.legs?.id ? o.legs : null, shoesIt = o.shoes?.id ? o.shoes : null;
   const legsArt = legsIt && artOf('legs', legsIt), over = legsArt ? !!W51[legsArt].over : !!legsIt; // bun 레그워머는 지금처럼 신발 위
   if (legsIt && !over) put('legs', legsIt, legsArt);
+  // 나나 털 레그워머(신발 칸): 새 그림은 털만 있고 발이 맨발로 보임 → 지금 상품(옛 인형)처럼 밑에 갈색 기본 부츠(#8a5a3c)를 먼저 그림
+  const UNDER51 = { legwarmer: { id: 'boots', color: '#8a5a3c' } };
+  if (shoesIt && UNDER51[shoesIt.id] && W51[UNDER51[shoesIt.id].id]) put('shoes', UNDER51[shoesIt.id], UNDER51[shoesIt.id].id);
   if (shoesIt) put('shoes', shoesIt, artOf('shoes', shoesIt));
   if (legsIt && over) put('legs', legsIt, legsArt);
   if (dress) put('dress', dress, dress.id);
