@@ -68,3 +68,6 @@
 - 손목 털 팔 쪽 변이 일자로 잘림: 왼쪽 장갑은 털 아래에 은 고리 · 하트 · 끈이 겹침 → `mitsrc.cjs`가 오른쪽 장갑(끈 하나)을 좌우로 뒤집어 왼쪽 장갑 자리에 놓은 `src/B12-hand4-mitten.png`(원본과 같은 크기 · 좌표)를 만듦. 끈 자리는 66px 오른쪽 털을 털 끝 높이에 맞춰 기울여 붙임(양옆 섞음).
 - 팔 바깥 선 모서리가 털 위로 나옴 → 같은 파일에서 손목 털(y 420~500 부드럽게)을 가로 1.2 배(팔 양옆 ≈ 5px). erase 는 그대로(-10).
 - 순서: `node mitsrc.cjs` → `node bags.cjs mittens` → `node pad.cjs mittens,back_mittens`. 확인 `sheets/wear-B-mittens-r4.png`(5배, 위 앞 · 아래 뒤, 왼손 · 오른손).
+
+## 가죽 끈 색 따라가기(12/24)
+- enamel_mini_shoulder · fur_bag: 끈이 `_metal_orig`(색 고정)에 있어 색을 바꿔도 분홍/보라로 남음 → `strapmask.cjs`가 끈 픽셀을 metal 에서 빼고 mask(면) · gloss · fixed(선)로. 은 고리 · 하트 · 흰 바늘땀은 metal 에 남김. 확인 `sheets/wear-B-strap-recolor.png`(검정 · 파랑 · 베이지, 위 앞 · 아래 뒤). 순서: pad.cjs → strapmask.cjs.

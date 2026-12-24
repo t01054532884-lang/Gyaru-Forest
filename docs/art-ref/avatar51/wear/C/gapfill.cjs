@@ -1,0 +1,8 @@
+// 선 틈 메우기(12/24 관리자: santa_dress 양 어깨 깃 옆 외곽선이 두 줄로 갈라져 사이가 비어 보임, 앞 · 뒤 4곳)
+//   칸 안에서 투명(알파 < 200) 픽셀 위 · 아래 7px 안에 모두 진한 선(알파 > 200, 밝기 < 90)이 있으면 선 색(알파 255)으로 → mask · gloss · fixed 다시
+//   node gapfill.cjs santa_dress,back_santa_dress
+const sharp = require('sharp'), path = require('path'), fs = require('fs'); const L = require('./line.cjs'); const D = path.join(__dirname, 'doll'); const W = 1024;
+const Z = { santa_dress: [[420, 474, 466, 500], [558, 474, 604, 500]], back_santa_dress: [[420, 474, 466, 500], [558, 474, 604, 500]] };
+(async () => { const rep = JSON.parse(fs.readFileSync(path.join(D, 'fit-report.json'), 'utf8')); for (const id of process.argv[2].split(',')) { const f = path.join(D, id + '_orig.png'); const o = await sharp(f).ensureAlpha().raw().toBuffer(); const key = id.replace(/^back_/, ''); const lc = rep[key] && rep[key].line_rgb ? rep[key].line_rgb.split(',').map(Number) : [72, 24, 41];
+  const dark = (x, y) => { const k = (y * W + x) * 4; return o[k + 3] > 200 && 0.3 * o[k] + 0.59 * o[k + 1] + 0.11 * o[k + 2] < 90; }; const set = []; for (const [x0, y0, x1, y1] of Z[id]) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { if (o[(y * W + x) * 4 + 3] >= 200) continue; let up = false, dn = false; for (let d = 1; d <= 7; d++) { if (dark(x, y - d)) up = true; if (dark(x, y + d)) dn = true; } if (up && dn) set.push((y * W + x) * 4); }
+  for (const k of set) { for (let c = 0; c < 3; c++) o[k + c] = lc[c]; o[k + 3] = 255; } await L.save(f, o); const { mask, gloss, fixed } = L.splitTone(o, L.baseColor(o)); for (const [s, b] of [['mask', mask], ['gloss', gloss], ['fixed', fixed]]) await L.save(path.join(D, id + '_' + s + '.png'), b); console.log(id, 'filled', set.length); } })();

@@ -207,3 +207,10 @@
 
 ## clear_heels 앞 발가락 아래 선(12/24)
 - 트임 아래 끝에서 몸 발(알파 64~96)과 신발 선 시작(알파 30~148)이 둘 다 반투명 → 배경이 끊긴 밝은 줄로 비침. `toeline.cjs`: 칸마다 트임 마지막 줄 ±2px 를 신발 선 색 불투명으로(몸 발가락 선 위라 굵기 그대로 한 줄). 순서: `node fitC.cjs clear_heels` → `node toeline.cjs clear_heels`.
+
+## 3차 검수 고침(12/24)
+- 목 트임: crop · santa_crop · santa_dress 앞 목 안 뒤판 안감 · 뒤 깃 털 단을 `neckcut.cjs`(SPEC 에 셋 추가)로 지워 목 · 가슴 살이 보이게. 게임은 윗옷을 입으면 허리 위 속옷을 안 그리므로(paperdoll51 clipY) 트임 안은 살. 확인 `sheets/wear-C-neckcut-1224.png`(밝은 · 어두운 피부 #8a5533 앞, 뒤). knit_onepiece · rudolph_knit 은 오프숄더, santa_cape 는 이미 트임.
+- santa_dress 어깨 깃 옆 두 줄 갈라진 선: `gapfill.cjs`(두 진한 선 사이 투명 틈을 선 색으로) 앞 · 뒤 4곳.
+- shorts: `shortsfix.cjs` — 옆선 안 12px 다시 칠함(분홍 · 연갈색 조각), 뒤 벨트 왼쪽 끝 호피, 앞 밑단 어두운 안쪽 반 높이 · 바깥 끝 허벅지 쪽 · 모서리 다시 닫음. 순서: bandfix → shortsfix → trimsplit.
+- rudolph_knit: `speckfix.cjs` — 선 안 5~18px 회색 점(작은 조각만) 크림색으로, 앞 · 뒤.
+- rudolph_knee: `kneefix.cjs` — 털 윗단 구멍 · 뒤 털 테 지움(앞 털 테 선만, 다리가 털 속으로), 뒤 새끼발가락 갈라진 곳 가는 선 하나, 발 선 안 검은 · 회색 점. 순서: fitC → kneefix → trimsplit.

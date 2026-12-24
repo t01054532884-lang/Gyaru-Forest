@@ -2827,7 +2827,9 @@
    "faint": 0
   },
   "base": "#8c5434",
-  "mid": 0.985
+  "mid": 0.985,
+  "neckcut": 2083,
+  "neckline": 532
  },
  "santa_crop": {
   "faint": 2,
@@ -2843,7 +2845,9 @@
    "faint": 0
   },
   "base": "#d42c34",
-  "mid": 1.005
+  "mid": 1.015,
+  "neckcut": 4180,
+  "neckline": 838
  },
  "back_crop": {
   "faint": 0,
@@ -2891,7 +2895,9 @@
    "faint": 0
   },
   "base": "#d4242c",
-  "mid": 1.03
+  "mid": 1.03,
+  "neckcut": 3055,
+  "neckline": 711
  },
  "back_santa_dress": {
   "faint": 0,
