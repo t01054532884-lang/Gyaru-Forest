@@ -237,7 +237,10 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
     const on = w.overNeck ? { overNeck: w.overNeck, wearId: artId } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
     out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
-    w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null, ...on }));
+    // 부품 앞 · 뒤는 이름으로 짝지음 (w_X ↔ wb_X). 번호로 짝지으면 앞 · 뒤 부품 수가 다를 때(어그 미니: 뒤에만 큐빅) 엉뚱한 뒷그림이 붙거나 빠졌음
+    const bOf = (p) => w.backParts?.find((b) => b.slice(3) === p.slice(2)) || null;
+    w.parts.forEach((p) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: bOf(p), ...on }));
+    for (const b of w.backParts || []) if (!w.parts.some((p) => p.slice(2) === b.slice(3))) out.push({ k: 'body', name: b, color: null, leg: leg(kind), part: true, backOnly: true, back: b, ...on }); // 뒤에만 있는 부품 (앞에서는 안 그림)
   };
   const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
   const dress = o.dress && W51[o.dress.id]?.kind === 'dress' ? o.dress : null;
@@ -443,7 +446,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     // 그림 미리 불러오기 (나란히): 층마다 { cv, x, y } (색 바꾼 것) 또는 Image (원본) 또는 null
     const layerOf = (st) => (st.k === 'body' ? M.layers[st.name] || M.wl?.[st.name] : M.face[st.name]);
     const load = (st) => {
-      const L = layerOf(st); if (!L) return Promise.resolve(null);
+      const L = st.backOnly ? null : layerOf(st); if (!L) return Promise.resolve(null);
       if (st.pattern && L.files.mask) return patterned(L, st.name, st.pattern, big ? 1 : 1.8);
       if ((st.color || !L.files.orig) && L.files.mask) return recolored(L, st.name, st.color || (st.name.startsWith('hair') ? M.hair0 : L.base || M.skin0), st.accent);
       if (st.tint && L.files.orig) return tinted(L, st.name, st.tint);
@@ -483,6 +486,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     };
     for (const [i, st] of P.steps.entries()) {
       const r = res[i];
+      if (st.backOnly) continue;
       if (st.k === 'lash') { // 속눈썹 그림 (기본 눈 위에 그린 01-a 층) → 이 눈 모양에 세로 1px 줄마다 맞춰 그림 (lashFit51), 눈 뜬 칸(흰자 · 눈동자) 위는 지움
         const e = M.eyes[P.set] || M.eyes.default, D = M.eyes.default, imgs = r;
         if (imgs && e.lids && D.lids) {

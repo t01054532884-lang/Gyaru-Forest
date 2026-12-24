@@ -208,7 +208,8 @@ async function crop(file, outName, enc) {
     'heart_heels', // 45ff5d2 합격 (버클 = metal 층, 신발 색 바꿔도 은색)
     'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', // af89373 합격 (모두 색 고정, 럭스 워머 = _charm_orig 고정 층)
     'fur_coat', 'check_mini_winter', 'fishnet', 'snow_tights', // 95f0819 합격
-    'short_padding', 'ski_jacket', 'cable_knit']; // a7850aa 합격 (안감 · 지퍼 · 퍼 깃 · 흰 줄 · 버클 · 고리 = metal 고정 층, 두 재킷 깃 = 목 폭 안에서 목이 위) // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
+    'short_padding', 'ski_jacket', 'cable_knit', // a7850aa 합격
+    'boots', 'buckle_boots', 'fur_ugg', 'platform', 'ugg_mini', 'knee_socks']; // 신발 묶음 합격 (_metal · _stripe = 고정 층) // a7850aa 합격 (안감 · 지퍼 · 퍼 깃 · 흰 줄 · 버클 · 고리 = metal 고정 층, 두 재킷 깃 = 목 폭 안에서 목이 위) // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
@@ -219,7 +220,8 @@ async function crop(file, outName, enc) {
       fur_warmer_lux: 'legs', xmas_silver_crop: 'top', xmas_pink_coat: 'top', xmas_black_santa: 'dress',
       // need-art 2차 (12/24 95f0819)
       fur_coat: 'top', check_mini_winter: 'bottom', fishnet: 'legs', snow_tights: 'legs',
-      short_padding: 'top', ski_jacket: 'top', cable_knit: 'top' }).map(([id, kind]) => ['C', id, id, kind]),
+      short_padding: 'top', ski_jacket: 'top', cable_knit: 'top',
+      boots: 'shoes', buckle_boots: 'shoes', fur_ugg: 'shoes', platform: 'shoes', ugg_mini: 'shoes', knee_socks: 'legs' }).map(([id, kind]) => ['C', id, id, kind]),
   ];
   const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie', 'xmas_pink_coat', 'fur_coat', 'short_padding', 'ski_jacket']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
   const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop', 'xmas_pink_coat', 'fur_coat', 'short_padding', 'ski_jacket']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
@@ -242,14 +244,15 @@ async function crop(file, outName, enc) {
   //  원본에서 채도 낮은 칸(max - min < 20: 은색 · 검정, 털 크림색은 23+) → 털 마스크 칸은 뺌 → 40칸 미만 조각 버림 → 1px 넓혀 가장자리까지
   //  = 원본 색 그대로 그리는 _metal 층 (하트 힐 metal 과 같음). 그림 폴더에는 안 쓰고 임시 폴더에 써서 wearLayer 로 묶음
   // 'grey' = 채도 낮은 칸(은 · 검정)만, 'nonpink' = 분홍 천이 아닌 칸 전부(채도 낮음 또는 초록 ≥ 파랑인 노랑 · 갈색 · 크림: 호피 안감 · 퍼 깃 · 흰 줄 · 지퍼 · 버클)
-  const METAL_AUTO = new Map([['fur_coat', 'grey'], ['cable_knit', 'grey'], ['short_padding', 'nonpink'], ['ski_jacket', 'nonpink']]), METAL_TMP = path.join(require('os').tmpdir(), 'doll51-metal');
+  // 어그 = 호피 깃 · 크림 털. 자동 층 이름은 _fixauto (그림 세션 _metal 과 안 겹치게)
+  const METAL_AUTO = new Map([['fur_coat', 'grey'], ['cable_knit', 'grey'], ['short_padding', 'nonpink'], ['ski_jacket', 'nonpink'], ['fur_ugg', 'nonpink'], ['ugg_mini', 'nonpink'], ['buckle_boots', 'nonpink']]), METAL_TMP = path.join(require('os').tmpdir(), 'doll51-metal');
   const metalOf = async (dir, src) => { const po = path.join(dir, src + '_orig.png'), pm = path.join(dir, src + '_mask.png'); if (!fs.existsSync(po)) return null;
     const mode = METAL_AUTO.get(src.replace(/^back_/, '')), N = W * H, o = await raw(po), fur = FUR_AUTO.has(src.replace(/^back_/, '')) && fs.existsSync(pm) ? await furMaskOf(po, pm) : null;
     let F = new Uint8Array(N); for (let k = 0; k < N; k++) { const j = k * 4; if (o[j + 3] < 200 || (fur && fur[j + 3])) continue; const mx = Math.max(o[j], o[j + 1], o[j + 2]), mn = Math.min(o[j], o[j + 1], o[j + 2]); if (mx - mn < 20 || (mode === 'nonpink' && o[j + 1] >= o[j + 2] && o[j] > o[j + 2] + 20)) F[k] = 1; }
     const lab = new Int32Array(N).fill(-1); for (let k = 0; k < N; k++) { if (!F[k] || lab[k] >= 0) continue; const st = [k], mem = []; lab[k] = k; while (st.length) { const q = st.pop(); mem.push(q); for (const rr of [q - 1, q + 1, q - W, q + W]) if (F[rr] && lab[rr] < 0) { lab[rr] = k; st.push(rr); } } if (mem.length < 40) for (const q of mem) F[q] = 0; }
     const G = new Uint8Array(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (F[k] || F[k - 1] || F[k + 1] || F[k - W] || F[k + W]) G[k] = 1; }
     const out = Buffer.alloc(N * 4); let px = 0; for (let k = 0; k < N; k++) if (G[k] && o[k * 4 + 3]) { o.copy(out, k * 4, k * 4, k * 4 + 4); px++; }
-    if (!px) return null; fs.mkdirSync(METAL_TMP, { recursive: true }); await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(METAL_TMP, src + '_metal_orig.png')); return px; };
+    if (!px) return null; fs.mkdirSync(METAL_TMP, { recursive: true }); await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(METAL_TMP, src + '_fixauto_orig.png')); return px; };
   const wearLayer = async (dir, src, name, keepOrig = true) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
     const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
     if (fitRep[src]?.base) e.base = fitRep[src].base;
@@ -265,9 +268,9 @@ async function crop(file, outName, enc) {
     const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p)).sort();
     const w = { kind, layer: await wearLayer(dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
     for (const p of parts('')) { const n = await wearLayer(dir, `${art}_${p}`, `w_${art}_${p}`); if (n) w.parts.push(n); }
-    if (METAL_AUTO.has(id) && await metalOf(dir, art)) { const n = await wearLayer(METAL_TMP, `${art}_metal`, `w_${art}_metal`); if (n) w.parts.push(n); }
+    if (METAL_AUTO.has(id) && await metalOf(dir, art)) { const n = await wearLayer(METAL_TMP, `${art}_fixauto`, `w_${art}_fixauto`); if (n) w.parts.push(n); }
     if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); }
-      if (METAL_AUTO.has(id) && await metalOf(dir, 'back_' + art)) { const n = await wearLayer(METAL_TMP, `back_${art}_metal`, `wb_${art}_metal`); if (n) w.backParts.push(n); } }
+      if (METAL_AUTO.has(id) && await metalOf(dir, 'back_' + art)) { const n = await wearLayer(METAL_TMP, `back_${art}_fixauto`, `wb_${art}_fixauto`); if (n) w.backParts.push(n); } }
     if (WEAR_OVER.has(id)) w.over = true;
     if (WEAR_ACCENT[id]) w.accent = WEAR_ACCENT[id];
     if (WEAR_FIXED.has(id)) w.fixedColor = true;
