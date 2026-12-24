@@ -210,7 +210,9 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   const over = laugh ? ['point'] : [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(codeLash ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
   steps.push({ k: 'mk', stages: over, clip: false, eye: true, half: wink ? 'L' : null, lashArt: { up: !!LU, low: !!LL } }, ...(LU || LL ? [{ k: 'lash', up: LU, low: LL, set, half: wink ? 'L' : null }] : []), { k: 'mk', stages: ['mole', 'sticker'], clip: false, up: () => FACE_UP.nose }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
   steps.push({ k: 'face', name: HN('hair_front'), color: hair });
-  if (set === 'default' && !laugh && !nh) steps.push({ k: 'face', name: 'eyes_over', color: null, eye: true, half: wink ? 'L' : null }); // 기본 눈 + 번헤어(지금은 모든 머리를 번으로 대신 그림)일 때만
+  // 바깥 속눈썹 끝을 앞머리 위로 (관리자팀 12/24 — 머리가 볼에 붙으면서 바깥 속눈썹이 40px 가려짐): 머리 12종 · 눈 6종 모두.
+  //  그리는 동안 눈선 · 속눈썹 그림 · 눈 화장(라인 · 코드 속눈썹)을 따로 모아 두었다가(eyeTop), 앞머리 뒤에 눈마다 바깥 1/4 칸만 다시 그림. 웃음(감은 눈)은 안 함, 윙크는 뜬 눈(그림 왼쪽)만 모임
+  if (!laugh) steps.push({ k: 'eyeTop' });
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 // ── 몸 · 옷 층 (12/24 옷 C1~C8 · 기본 옷 A 연결) ─────────────────────────
@@ -493,17 +495,26 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     const fb = faceBox();
     // 눈 줄이기: 왼눈 · 오른눈 칸을 나눠 각자 기준점에서 EYE_SCALE 배
     const eyeFit = (to, fn, half) => { for (const [i, [px, py]] of EYE_PIVOT.entries()) { if (half && (half === 'L') === !!i) continue; to.save(); to.beginPath(); to.rect(i ? 512 * a : 0, 0, i ? art.width : 512 * a, art.height); to.clip(); to.translate(px * a, (py - FACE_UP.eye) * a); to.scale(EYE_SCALE, EYE_SCALE); to.translate(-px * a, -py * a); fn(to, i); to.restore(); } };
-    const putFace = (c, clip, eye, half, cheek, up) => {
+    const putFace = (c, clip, eye, half, cheek, up, dst = g) => {
       const w = 512 * fb.s * a, h = 448 * fb.s * a;
       const one = (to) => to.drawImage(c, fb.x * a, fb.y * a, w, h), all = (to) => { if (eye) eyeFit(to, one, half); else if (cheek) { to.save(); to.translate(512 * a, 0); to.scale(CHEEK_SCALE, 1); to.translate(-512 * a, (CHEEK_DY - FACE_UP.cheek) * a); one(to); to.restore(); } else if (up) { to.save(); to.translate(0, -up * a); one(to); to.restore(); } else one(to); }; // cheek = 고른 블러셔를 볼 안쪽으로 (새 얼굴은 볼이 좁아 바깥이 잘렸음)
-      if (!clip) { all(g); return; }
+      if (!clip) { all(dst); return; }
       const t = mk(art.width, art.height), tg = t.getContext('2d');
       all(tg);
       tg.globalCompositeOperation = 'destination-in'; tg.drawImage(clip, 0, 0);
       g.drawImage(t, 0, 0);
     };
     const res = await Promise.all(jobs);
-    let faceClip = null, neckC = null, neckCol = null;
+    let faceClip = null, neckC = null, neckCol = null, eyeTop = null;
+    const topG = () => (eyeTop ||= mk(art.width, art.height)).getContext('2d', { willReadFrequently: true });
+    // 모은 눈 위 그림(eyeTop)에서 눈마다(그림 왼 · 오른 반) 칸을 재고 바깥 1/4 + 그 바깥만 g 에 다시 그림 (눈 줄 y 180~560 안에서만 잼)
+    const drawEyeTop = () => { if (!eyeTop) return; const w = eyeTop.width, y0 = Math.round(180 * a), y1 = Math.min(eyeTop.height, Math.round(560 * a)), mid = Math.round(512 * a);
+      const d = topG().getImageData(0, y0, w, y1 - y0).data;
+      for (const [x0, x1] of [[0, mid], [mid, w]]) { let l = w, rr = -1, t = y1, b = -1;
+        for (let y = 0; y < y1 - y0; y++) for (let x = x0; x < x1; x++) if (d[(y * w + x) * 4 + 3] > 40) { if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; if (y > b) b = y; }
+        if (rr < 0) continue; const q = Math.round((rr - l) * 0.25);
+        g.save(); g.beginPath(); g.rect(x0 ? rr - q : x0, y0 + t - 2, x0 ? x1 - (rr - q) : l - x0 + q, b - t + 4); g.clip(); g.drawImage(eyeTop, 0, 0); g.restore(); }
+      eyeTop.width = eyeTop.height = 0; eyeTop = null; };
     const cci = P.steps.findIndex((st) => st.cover), ccut = cci >= 0 ? cutOf(res[cci], layerOf(P.steps[cci]).files.orig) : null;
     // 목 폭 기둥 (overNeck 'col'): 목 그림 줄마다 왼 · 오른 끝을 위에서 아래로 좁아지기만 하게 → 아래쪽 어깨로 퍼지는 부분은 빠짐. 그 안의 목 피부 = 옷깃을 지우는 자리
     const neckColOf = () => {
@@ -526,11 +537,12 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
             if (up && st.up) lashFit51(tg, up, M.lash.up[st.up][sd], D.lids[i], e.lids[i], 'ln', a, LASH_DY51[P.set]?.[st.up] || 0);
             if (low && st.low) lashFit51(tg, low, M.lash.low[st.low][sd], D.lids[i], e.lids[i], 'lnl', a);
             const L = e.lids[i]; tg.globalCompositeOperation = 'destination-out'; tg.beginPath(); [...L.up, ...[...L.lo].reverse()].forEach(([x, y], k) => (k ? tg.lineTo(x * a, y * a) : tg.moveTo(x * a, y * a))); tg.closePath(); tg.fill(); tg.globalCompositeOperation = 'source-over'; }
-          eyeFit(g, (to) => to.drawImage(t, 0, 0), st.half);
+          eyeFit(g, (to) => to.drawImage(t, 0, 0), st.half); eyeFit(topG(), (to) => to.drawImage(t, 0, 0), st.half);
         }
         continue;
       }
-      if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? lashGeo(eyeGeo51(M, P.set), st.lashArt) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); continue; }
+      if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? lashGeo(eyeGeo51(M, P.set), st.lashArt) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); if (st.lashArt && st.stages.length) putFace(makeupCanvas(outfit?.makeup, st.stages, lashGeo(eyeGeo51(M, P.set), st.lashArt)), null, true, st.half, false, undefined, topG()); continue; }
+      if (st.k === 'eyeTop') { drawEyeTop(); continue; }
       if (!r) continue;
       if (st.k === 'eyes') { // 흰자 → 눈동자(눈 뜬 칸 안) → 눈 선
         const { e, white, iris, line, clip } = r;
@@ -542,6 +554,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
           irisC = t;
         }
         eyeFit(g, (to) => { if (white) put(white, e.white, to); if (irisC) to.drawImage(irisC, 0, 0); if (line) put(line, e.line, to); }, st.half);
+        if (line) eyeFit(topG(), (to) => put(line, e.line, to), st.half);
         continue;
       }
       const box = layerOf(st).files.orig;
