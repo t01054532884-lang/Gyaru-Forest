@@ -153,7 +153,9 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   const nh = M?.face?.['hair_front_' + o.hairStyle] ? o.hairStyle : null, HN = (n) => (nh ? `${n}_${nh}` : n);
   const steps = nh && !M.face[HN('hair_back')] ? [] : [{ k: 'face', name: HN('hair_back'), color: hair }];
   steps.push(...bodySteps51(o, M, { top, bottom, C, show, T0, B0 }));
-  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
+  // 깃 있는 옷(퍼 재킷 · 후디 · 니트 크롭, overNeck): 목 그림 바로 위에 다시 놓음 — 목 아래 끝이 깃 옆으로 올라오지 않게. 티처럼 목이 보이는 옷은 그대로 목 밑
+  const onk = steps.filter((st) => st.overNeck); if (onk.length) steps.splice(0, steps.length, ...steps.filter((st) => !st.overNeck));
+  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...onk, ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
   steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
   steps.push({ k: 'face', name: HN('hair_shade'), color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: lip } : { k: 'face', name: 'mouth', color: lip });
@@ -190,8 +192,9 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     const color = okHex(it?.color) ? it.color : null;
     if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
     const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
-    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent ? w.accent : 0 });
-    w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null }));
+    const on = w.overNeck ? { overNeck: true } : {};
+    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent ? w.accent : 0, ...on });
+    w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null, ...on }));
   };
   const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
   const dress = o.dress && W51[o.dress.id]?.kind === 'dress' ? o.dress : null;
