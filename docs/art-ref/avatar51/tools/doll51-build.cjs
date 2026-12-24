@@ -381,7 +381,7 @@ async function crop(file, outName, enc) {
     for (const [src, out, k] of [[id + '_erase', 'ae_' + id, 'erase'], ['back_' + id + '_erase', 'abe_' + id, 'backErase']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; }
     acc[id] = e; }
   // 🧖 온천 수건 머리별 지우기 층 (그림 2판 57471f98 · towelerase.cjs): 합격한 머리만 TOWEL_ERASE51 에 넣음 → acc.onsen_towel.eraseBy[머리] = { f, b } (없는 머리는 기본 erase)
-  const TOWEL_ERASE51 = []; // 검수 전 (관리자팀 합격 뒤: 'default', 'bob', 'high_pony', 'hime', 'long', 'mori_curl', 'side_pony', 'side_wave', 'twin', 'two_side_up', 'updo', 'wolf')
+  const TOWEL_ERASE51 = ['default', 'bob', 'high_pony', 'hime', 'long', 'mori_curl', 'side_pony', 'side_wave', 'twin', 'two_side_up', 'updo', 'wolf']; // 관리자팀 12/24: 수건 밖 머리 조각 고친 새 erase 가 오면 묶기 (57471f98 · 39a289fc)
   if (acc.onsen_towel && TOWEL_ERASE51.length) { const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear/B/doll'), by = {}; for (const st of TOWEL_ERASE51) { const e = {}; for (const [src, out, k] of [['onsen_towel_erase_' + st, 'ae_onsen_towel_' + st, 'f'], ['back_onsen_towel_erase_' + st, 'abe_onsen_towel_' + st, 'b']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; } if (e.f || e.b) by[st] = e; } acc.onsen_towel.eraseBy = by; }
   // 지우는 층만 먼저 (그림은 다시 그리는 중, 관리자팀 12/24): mittens — acc[id] = { erase, backErase } (layer 없음 → 게임은 옛 그림 그대로 · 지우기는 새 그림이 올 때 켜짐)
   for (const id of ['mittens']) { if (acc[id]) continue; const grp = ['B', 'A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_erase_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'), e = {};
