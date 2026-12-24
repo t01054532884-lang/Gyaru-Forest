@@ -361,7 +361,7 @@ async function crop(file, outName, enc) {
   //  paperdoll51 acc51 이 M.acc 를 보면 옛 소품(oldLayer) 대신 이 그림을 01-a 그대로 그림 (최종 캔버스에 바로 → 틀 위 여백까지)
   // 12/24 관리자팀: B 머리 · 귀 소품 21종 (그림 8c5535b6) + 모자 4종 (그림 d2136c6f), 두피 97 맞춤 · 1024×1686
   // + 목걸이 4 · 귀걸이 3 (그림 409788f9, 관리자팀 12/24): 머플러 3종은 그림 d836b3e2
-  const ACC51_READY = ['leopard_tote', 'stud_box', 'zebra_bowling', 'gift_box_bag', 'check_scarf', 'fur_muffler', 'fur_scarf', 'choker_heart', 'cross_chain', 'cross_layer', 'pearl_necklace', 'hoop_big', 'star_drop', 'star_hoop', 'knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
+  const ACC51_READY = ['leopard_tote', 'stud_box', 'zebra_bowling', 'gift_box_bag', 'enamel_mini_shoulder', 'fur_bag', 'hotpack', 'phone_pouch', 'phone_deco', 'check_scarf', 'fur_muffler', 'fur_scarf', 'choker_heart', 'cross_chain', 'cross_layer', 'pearl_necklace', 'hoop_big', 'star_drop', 'star_hoop', 'knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
     'tiara', 'tiara_heart', 'ruby_tiara', 'flower', 'headband_pearl', 'cat_ears', 'xmas_star_band', 'rudolph_band', 'fur_earmuff', 'gem_earring', 'xmas_ornament_ear'];
   const acc = {}, ACC_PARTS = ['metal', 'lens']; // 색 고정 층: _metal(은 · 진주 · 큐빅) · _lens(선글라스 반투명 렌즈) → 색 바꾼 몸 위에 원본 그대로
   // 층 한 벌(그림 + 색 고정 부품): src 앞이름(dir 안) → 출력 앞이름. 작은 색 고정 층은 경고 (자투리일 수 있음 — 12/24 머플러 분홍 점)
@@ -378,6 +378,10 @@ async function crop(file, outName, enc) {
     const BU = await accSet(dir, 'back_under_' + id, 'abu_' + id); if (BU) { e.backUnder = BU.layer; e.backUnderParts = BU.parts; }
     for (const [src, out, k] of [[id + '_erase', 'ae_' + id, 'erase'], ['back_' + id + '_erase', 'abe_' + id, 'backErase']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; }
     acc[id] = e; }
+  // 지우는 층만 먼저 (그림은 다시 그리는 중, 관리자팀 12/24): mittens — acc[id] = { erase, backErase } (layer 없음 → 게임은 옛 그림 그대로 · 지우기는 새 그림이 올 때 켜짐)
+  for (const id of ['mittens']) { if (acc[id]) continue; const grp = ['B', 'A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_erase_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'), e = {};
+    for (const [src, out, k] of [[id + '_erase', 'ae_' + id, 'erase'], ['back_' + id + '_erase', 'abe_' + id, 'backErase']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; }
+    if (e.erase || e.backErase) acc[id] = e; }
   // 기본 옷 A 4개가 다 묶이면 bun 옛 옷 층(tee · skirt · legwarmer · shoes …)은 게임이 안 씀(bodySteps51 이 A 로 대신) → 빼서 용량 줄임
   if (SLIM && ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform'].every((id) => wear[id])) for (const n of ['tee', 'skirt', 'legwarmer', 'legwarmer_pearl', 'shoes', 'shoes_buckle']) {
     for (const k of Object.keys(layers[n]?.files || {})) fs.rmSync(path.join(OUT, `${n}_${k}.webp`), { force: true });
