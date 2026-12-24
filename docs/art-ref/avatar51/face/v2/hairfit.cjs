@@ -1,4 +1,4 @@
-// 새 머리 H1~H6(gpt/hf, 앞 = 왼쪽 그림 · 뒤 = 오른쪽 그림) → 01-a 틀 머리 층
+// 새 머리 H1~H11(gpt/hf, 앞 = 왼쪽 그림 · 뒤 = 오른쪽 그림) → 01-a 틀 머리 층
 //   hair_front_<id>  : 앞 그림 전부(앞머리 · 옆 가닥 · 늘어진 머리). 옷 위에 그려짐
 //   hair_back_<id>   : 양쪽 가닥 안쪽 가장자리 사이의 뒷머리 안쪽 면(어두운 머리색) — 몸 · 목 뒤에 그려져 목 옆 · 어깨 위 틈만 보임.
 //                      틀 가장자리에서 앞머리 · 맨몸 · 목 · 얼굴을 안 지나고 닿는 곳(= 앞머리 윤곽 밖)은 0px
@@ -19,6 +19,12 @@ const HAIRS = { // id = 게임 HAIR_STYLES id, r = 눈 줄(원본 y, 앞머리 �
   H4: { id: 'two_side_up', src: 'H4-twosideup', r: 520 },
   H5: { id: 'wolf', src: 'H5-wolfcut', r: 540 },
   H6: { id: 'mori_curl', src: 'H6-bigcurl', r: 505 },
+  // 12/24 H7~H11(관리자팀 그림 2496×1664): r = 앞머리 끝(가운데 ±80 의 가장 아래) + 약 50
+  H7: { id: 'side_pony', src: 'H7-lowside', r: 680, thick: true },
+  H8: { id: 'long', src: 'H8-longwave', r: 670 },
+  H9: { id: 'twin', src: 'H9-twintail', r: 632 },
+  H10: { id: 'bob', src: 'H10-roundbob', r: 657 },
+  H11: { id: 'updo', src: 'H11-partyupdo', r: 870, thick: true },
 };
 const LIFTS = JSON.parse(process.env.LIFTS || '{}');
 // 이마 그늘 = 반투명 어두운 색(12/24 관리자: 어두운 피부에서 밝은 그늘색이 뜨지 않게). 밝은 피부에서 밝기 줄어드는 양은 hf0 그늘(196,96,92)과 같게 알파 배율
@@ -60,6 +66,10 @@ async function thinInner(b, Lline) { const a = (k) => b[k * 4 + 3], isLine = (k)
   for (let pass = 0; pass < 2; pass++) { const c2 = Float32Array.from(col); for (let k = W; k < N - W; k++) { if (!M[k] || !known[k]) continue; let n = 0; const s3 = [0, 0, 0]; for (const q of [k, k - 1, k + 1, k - W, k + W]) if (known[q]) { n++; for (let c = 0; c < 3; c++) s3[c] += col[q * 3 + c]; } for (let c = 0; c < 3; c++) c2[k * 3 + c] = s3[c] / n; } col.set(c2); }
   let n = 0; for (let k = 0; k < N; k++) { if (!M[k] || !known[k]) continue; const t = 1 - frac[k]; for (let c = 0; c < 3; c++) b[k * 4 + c] = Math.round(b[k * 4 + c] * (1 - t) + col[k * 3 + c] * t); n++; } return n; }
 // 흐린 점: 알파 < 128 인데 둘레 2px 안에 알파 ≥ 128 이 없는 점 → 0
+// 바깥 선을 6px 까지 굵게(12/24 H7 · H11: 크게 줄인 그림은 원래 선이 5px 언저리) — P.thick 인 머리만.
+//   윤곽(알파 128)에서 거리 dt < LW 인 채움 점을 선 색으로(dt 가 LW ± 0.5 면 섞음). 넓은 곳(dt ≥ 1.6 LW 인 점에서 2.6 LW 안)만, 목표 LW + 0.4 — 가는 가닥 끝은 그대로
+function thickenOuter(b, Lline, lineCol) { const ins = new Uint8Array(N); for (let k = 0; k < N; k++) ins[k] = b[k * 4 + 3] >= 128 ? 1 : 0; const dt = edt2(ins, W, H); const core = new Uint8Array(N); for (let k = 0; k < N; k++) core[k] = Math.sqrt(dt[k]) >= 1.6 * LW ? 0 : 1; const dc = edt2(core, W, H); let n = 0;
+  for (let k = 0; k < N; k++) { if (b[k * 4 + 3] < 250 || lum(b, k * 4) < Lline) continue; const d = Math.sqrt(dt[k]); const LT = LW + 0.4; if (d >= LT + 0.5 || Math.sqrt(dc[k]) > 2.6 * LW) continue; const t = Math.min(1, LT + 0.5 - d); for (let c = 0; c < 3; c++) b[k * 4 + c] = Math.round(b[k * 4 + c] * (1 - t) + lineCol[c] * t); n++; } return n; }
 function clearFaint(b) { let n = 0; const a0 = new Uint8Array(N); for (let k = 0; k < N; k++) a0[k] = b[k * 4 + 3]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (!a0[k] || a0[k] >= 128) continue; let ok = false; for (let dy = -2; dy <= 2 && !ok; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && a0[yy * W + xx] >= 128) { ok = true; break; } } if (!ok) { b[k * 4 + 3] = 0; n++; } } return n; }
 function dropSmall(b, min = 100) { /* 알파 > 40 덩어리(edgecheck 와 같은 기준) 중 작은 것 */ const lab = new Uint8Array(N); let n = 0; for (let k = 0; k < N; k++) { if (b[k * 4 + 3] <= 40 || lab[k]) continue; const st = [k], mem = []; lab[k] = 1; while (st.length) { const q = st.pop(); mem.push(q); const x = q % W, y = (q / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const r = yy * W + xx; if (b[r * 4 + 3] > 40 && !lab[r]) { lab[r] = 1; st.push(r); } } } if (mem.length < min) { for (const q of mem) b[q * 4 + 3] = 0; n++; } } return n; }
 async function place(src, seg, kx, ky, tx, ty) { const [x0, x1] = seg; const w = x1 - x0 + 1, h = src.info.height; const crop = await sharp(src.file).extract({ left: x0, top: 0, width: w, height: h }).resize(Math.max(1, Math.round(w * kx)), Math.max(1, Math.round(h * ky)), { fit: 'fill', kernel: 'lanczos3' }).png().toBuffer();
@@ -85,7 +95,7 @@ let BODY, NECK, FACE;
     // 선 기준: 바탕 밝기(가장 많은 색) × 0.45
     const baseL = (() => { const m = new Map(); for (let j = 0; j < N; j++) { if (front[j * 4 + 3] < 250) continue; const k = ((front[j * 4] >> 3) << 10) | ((front[j * 4 + 1] >> 3) << 5) | (front[j * 4 + 2] >> 3); m.set(k, (m.get(k) || 0) + 1); } const k = [...m].sort((a, b) => b[1] - a[1])[0][0]; return 0.299 * (((k >> 10) & 31) * 8 + 4) + 0.587 * (((k >> 5) & 31) * 8 + 4) + 0.114 * ((k & 31) * 8 + 4); })(); const Lline = (0.299 * V.hairRef[0] + 0.587 * V.hairRef[1] + 0.114 * V.hairRef[2]) * (P.lineK || 0.45); /* 바탕 = 01-a 머리색 밝기(가장 많은 색은 머리마다 광택 · 그늘로 흔들림) */
     const lineCol = (() => { const v = [[], [], []]; for (let j = 0; j < N; j += 2) if (front[j * 4 + 3] > 250 && lum(front, j * 4) < Lline) for (let k = 0; k < 3; k++) v[k].push(front[j * 4 + k]); return v.map((a) => a.sort((x, y) => x - y)[a.length >> 1]); })();
-    const cutF = await thinInner(front, Lline), cutB = await thinInner(back, Lline); const fF = clearFaint(front), fB = clearFaint(back); const dsF = dropSmall(front), dsB = dropSmall(back);
+    const cutF = await thinInner(front, Lline), cutB = await thinInner(back, Lline); const thick = P.thick ? [thickenOuter(front, Lline, lineCol), thickenOuter(back, Lline, lineCol)] : [0, 0]; const fF = clearFaint(front), fB = clearFaint(back); const dsF = dropSmall(front), dsB = dropSmall(back);
     const darkFill = (() => { const v = []; for (let j = 0; j < N; j += 2) if (front[j * 4 + 3] > 250 && lum(front, j * 4) >= Lline) v.push(j); v.sort((p, q) => lum(front, p * 4) - lum(front, q * 4)); const j = v[Math.floor(v.length * 0.12)]; return [front[j * 4], front[j * 4 + 1], front[j * 4 + 2]]; })();
     const inner = darkFill.map((c, k) => Math.round(c * 0.8 + lineCol[k] * 0.2));
     // 뒷머리 안쪽 면: 줄마다 가운데(512)에서 양쪽으로 가닥 안쪽 가장자리 L · R (둘 다 있을 때만), 가닥 밑으로 6px 겹침
@@ -104,7 +114,7 @@ let BODY, NECK, FACE;
     const shade = Buffer.alloc(N * 4); { const m = Buffer.alloc(N); for (let j = 0; j < N; j++) m[j] = front[j * 4 + 3]; const bo = await sharp(m, { raw: { width: W, height: H, channels: 1 } }).blur(V.shadeSigma).raw().toBuffer({ resolveWithObject: true }); const bl = (j) => bo.data[j * bo.info.channels] / 255;
       const sk = Buffer.alloc(N); for (let j = 0; j < N; j++) sk[j] = face[j * 4 + 3] > 200 && lum(face, j * 4) >= V.blushSkinL ? 255 : 0; const ske = Buffer.alloc(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const j = y * W + x; ske[j] = sk[j] && sk[j - 1] && sk[j + 1] && sk[j - W] && sk[j + W] ? 255 : 0; } const sks = await sharp(ske, { raw: { width: W, height: H, channels: 1 } }).blur(0.8).raw().toBuffer({ resolveWithObject: true });
       for (let y = 150; y < 380; y++) for (let x = 300; x < 724; x++) { const j = y * W + x; const a = V.shadeA * bl((y - V.shadeDrop) * W + x) * (1 - front[j * 4 + 3] / 255) * (sks.data[j * sks.info.channels] / 255); if (a < 0.01) continue; shade[j * 4] = SHADE_D[0]; shade[j * 4 + 1] = SHADE_D[1]; shade[j * 4 + 2] = SHADE_D[2]; shade[j * 4 + 3] = Math.round(255 * a * SHADE_K); } }
-    await save('hair_front_' + P.id, front); dropSmall(hback, 1000); await save('hair_back_' + P.id, hback); await save('hair_shade_' + P.id, shade); await save('back_hair_' + P.id, back);
-    rep[key] = { id: P.id, line_lum: +Lline.toFixed(1), kx: +kx.toFixed(3), ky: +ky.toFixed(3), hole_src: hw, hole_frame: Math.round(hw * kx), crown_frame: Math.round(crownF), bangs_eye_row: EYE_Y, line_cut: [cutF, cutB], small_removed: [dsF, dsB], faint_removed: [fF, fB], back_inner_px: nBack, back_inner_outside_removed: backOut0, back_pocket_filled: pocket, inner: inner, line: lineCol };
+    await save('hair_front_' + P.id, front); dropSmall(hback, 1000); const fH = clearFaint(hback); /* 아치 끝 흐린 점 */ await save('hair_back_' + P.id, hback); await save('hair_shade_' + P.id, shade); await save('back_hair_' + P.id, back);
+    rep[key] = { id: P.id, line_lum: +Lline.toFixed(1), kx: +kx.toFixed(3), ky: +ky.toFixed(3), hole_src: hw, hole_frame: Math.round(hw * kx), crown_frame: Math.round(crownF), bangs_eye_row: EYE_Y, line_cut: [cutF, cutB], small_removed: [dsF, dsB], faint_removed: [fF, fB, fH], thickened: thick, back_inner_px: nBack, back_inner_outside_removed: backOut0, back_pocket_filled: pocket, inner: inner, line: lineCol };
     console.log(key, JSON.stringify(rep[key])); }
   const rp = path.join(__dirname, 'hairfit-report.json'); const old = fs.existsSync(rp) ? JSON.parse(fs.readFileSync(rp, 'utf8')) : {}; fs.writeFileSync(rp, JSON.stringify({ ...old, ...rep }, null, 1)); })();

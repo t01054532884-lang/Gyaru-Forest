@@ -58,7 +58,13 @@
 | H4-twosideup | `two_side_up` | `hair_front_two_side_up_orig.png` | `hair_back_two_side_up_orig.png` | `hair_shade_two_side_up_orig.png` | `back_hair_two_side_up_orig.png` |
 | H5-wolfcut | `wolf` | `hair_front_wolf_orig.png` | `hair_back_wolf_orig.png` | `hair_shade_wolf_orig.png` | `back_hair_wolf_orig.png` |
 | H6-bigcurl | `mori_curl` | `hair_front_mori_curl_orig.png` | `hair_back_mori_curl_orig.png` | `hair_shade_mori_curl_orig.png` | `back_hair_mori_curl_orig.png` |
+| H7-lowside | `side_pony` | `hair_front_side_pony_orig.png` | `hair_back_side_pony_orig.png` | `hair_shade_side_pony_orig.png` | `back_hair_side_pony_orig.png` |
+| H8-longwave | `long` | `hair_front_long_orig.png` | `hair_back_long_orig.png` | `hair_shade_long_orig.png` | `back_hair_long_orig.png` |
+| H9-twintail | `twin` | `hair_front_twin_orig.png` | `hair_back_twin_orig.png` | `hair_shade_twin_orig.png` | `back_hair_twin_orig.png` |
+| H10-roundbob | `bob` | `hair_front_bob_orig.png` | `hair_back_bob_orig.png` | `hair_shade_bob_orig.png` | `back_hair_bob_orig.png` |
+| H11-partyupdo | `updo` | `hair_front_updo_orig.png` | `hair_back_updo_orig.png` | `hair_shade_updo_orig.png` | `back_hair_updo_orig.png` |
 
+- H7~H11(12/24, 관리자팀 그림): id 는 기존 HAIR_STYLES 에 맞춤 — 사이드 포니 `side_pony` · 롱 웨이브 `long` · 트윈테일 `twin` · 단발 보브 `bob` · 고리 올림머리 `updo`(지금 retired 인 "올림머리" 자리, 다시 팔지 · 새 id 로 할지는 관리자 결정). H7 · H11 은 크게 줄여서 선이 5px 언저리라 `thick`(바깥 선 6px 까지 굵게). 시트 `sheets/hair-H7-H11.png` (`H0=7 node hairsheet.cjs side_pony,long,twin,bob,updo hair-H7-H11.png`)
 - 쌓는 자리: `hair_back_<id>` = 기본 `hair_back` 자리(몸 밑), `hair_shade_<id>` = 기본 `hair_shade` 자리, `hair_front_<id>` = 기본 `hair_front` 자리. 이 머리들은 귀를 다 덮어서 **`hair_behind` 가 없음** → 이 머리를 고르면 기본 `hair_behind` · `hair_back` 은 그리지 않음.
 - 머리색 바꾸기 바탕색 = 기본 머리와 같은 01-a 머리색(hairRef 124,56,77) → doll51-build 의 HAIR0 그대로 써도 됨. 선 = 밝기가 바탕의 45% 밑(히메만 그림 선이 밝아 62%).
 - ⚠ `tools/doll51-build.cjs` 의 뒷머리 파일 정규식이 `back_hair(?:_([a-z0-9]+))?` 라 `_` 가 든 id(high_pony · side_wave · two_side_up · mori_curl)는 안 잡힘 → `[a-z0-9_]+` 로 바꿔야 함.

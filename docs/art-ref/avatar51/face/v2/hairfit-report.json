@@ -208,5 +208,205 @@
    15,
    28
   ]
+ },
+ "H7": {
+  "id": "side_pony",
+  "line_lum": 35.4,
+  "kx": 0.504,
+  "ky": 0.504,
+  "hole_src": 517,
+  "hole_frame": 261,
+  "crown_frame": 8,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   1714,
+   1254
+  ],
+  "small_removed": [
+   0,
+   0
+  ],
+  "faint_removed": [
+   685,
+   1113,
+   1
+  ],
+  "thickened": [
+   6258,
+   4319
+  ],
+  "back_inner_px": 69229,
+  "back_inner_outside_removed": 0,
+  "back_pocket_filled": 542,
+  "inner": [
+   75,
+   27,
+   43
+  ],
+  "line": [
+   45,
+   9,
+   23
+  ]
+ },
+ "H8": {
+  "id": "long",
+  "line_lum": 35.4,
+  "kx": 0.521,
+  "ky": 0.521,
+  "hole_src": 515,
+  "hole_frame": 268,
+  "crown_frame": 8,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   3750,
+   3479
+  ],
+  "small_removed": [
+   0,
+   0
+  ],
+  "faint_removed": [
+   1002,
+   707,
+   3
+  ],
+  "thickened": [
+   0,
+   0
+  ],
+  "back_inner_px": 97401,
+  "back_inner_outside_removed": 0,
+  "back_pocket_filled": 661,
+  "inner": [
+   76,
+   26,
+   44
+  ],
+  "line": [
+   44,
+   9,
+   22
+  ]
+ },
+ "H9": {
+  "id": "twin",
+  "line_lum": 35.4,
+  "kx": 0.559,
+  "ky": 0.559,
+  "hole_src": 471,
+  "hole_frame": 263,
+  "crown_frame": 8,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   4144,
+   4184
+  ],
+  "small_removed": [
+   0,
+   0
+  ],
+  "faint_removed": [
+   1231,
+   902,
+   0
+  ],
+  "thickened": [
+   0,
+   0
+  ],
+  "back_inner_px": 137094,
+  "back_inner_outside_removed": 11620,
+  "back_pocket_filled": 625,
+  "inner": [
+   78,
+   27,
+   42
+  ],
+  "line": [
+   44,
+   9,
+   21
+  ]
+ },
+ "H10": {
+  "id": "bob",
+  "line_lum": 35.4,
+  "kx": 0.529,
+  "ky": 0.529,
+  "hole_src": 499,
+  "hole_frame": 264,
+  "crown_frame": 8,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   4360,
+   4354
+  ],
+  "small_removed": [
+   0,
+   0
+  ],
+  "faint_removed": [
+   1040,
+   2208,
+   0
+  ],
+  "thickened": [
+   0,
+   0
+  ],
+  "back_inner_px": 53294,
+  "back_inner_outside_removed": 0,
+  "back_pocket_filled": 415,
+  "inner": [
+   82,
+   28,
+   44
+  ],
+  "line": [
+   54,
+   14,
+   26
+  ]
+ },
+ "H11": {
+  "id": "updo",
+  "line_lum": 35.4,
+  "kx": 0.419,
+  "ky": 0.388,
+  "hole_src": 507,
+  "hole_frame": 213,
+  "crown_frame": 8,
+  "bangs_eye_row": 345,
+  "line_cut": [
+   1191,
+   471
+  ],
+  "small_removed": [
+   0,
+   0
+  ],
+  "faint_removed": [
+   520,
+   633,
+   0
+  ],
+  "thickened": [
+   5378,
+   2757
+  ],
+  "back_inner_px": 55973,
+  "back_inner_outside_removed": 0,
+  "back_pocket_filled": 0,
+  "inner": [
+   78,
+   26,
+   42
+  ],
+  "line": [
+   43,
+   10,
+   21
+  ]
  }
 }
