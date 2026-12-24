@@ -1794,7 +1794,7 @@
   "smooth": 2059,
   "base": "#fcfcfc",
   "mid": 0.565,
-  "recolor": "눈꽃 살 3134칸 → 은빛 metal, 반짝이 71(12/24)"
+  "recolor": "4배 SDF 눈꽃(선 2px · 은빛 4212칸 · 반짝이 119, 막대 둥근 끝)(12/24 2판)"
  },
  "star_clip": {
   "thickened": 2819,
@@ -1998,9 +1998,9 @@
   "metal": 0,
   "smooth": 2914,
   "lens": 18502,
-  "base": "#3c1224",
+  "base": "#3e1124",
   "mid": 1,
-  "recolor": "테 면 6277칸 → mask(12/24)"
+  "recolor": "4배 SDF 테(선 2.6px · 면 7835칸 · 징 6)(12/24 2판)"
  },
  "sunglasses_pink": {
   "thickened": 5880,
@@ -2012,9 +2012,9 @@
   "metal": 87,
   "smooth": 2900,
   "lens": 16567,
-  "base": "#42182a",
+  "base": "#42172c",
   "mid": 1,
-  "recolor": "테 면 3652칸 → mask(12/24)"
+  "recolor": "4배 SDF 테(선 2.6px · 면 5148칸 · 징 2)(12/24 2판)"
  },
  "knit_beanie": {
   "thickened": 7581,
