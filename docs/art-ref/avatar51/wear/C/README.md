@@ -165,3 +165,7 @@
 - 색 고정 층 `<id>_metal_orig.png`: 버클 · 큐빅 · 아일렛 · 진주 · 하트. 흰 부츠 버클은 가죽이라 색 따라감
 - 레그워머 리본: `ribbonsplit.cjs` 아래쪽 → 다리 밖 리본만 `legwarmer_ribbon_orig.png` 층(위), 다리 안 리본은 본 그림
 - 시트: `node sheetC.cjs S` → sheets/wear-needart-shoes.png, `node onbody.cjs S` → sheets/wear-C-onbody/<id>.webp
+
+## 3차 고침(12/24)
+- knee_socks 검은 줄: `stripe` 훅 — 윗단 아래 선을 2차식으로 맞춰 평행한 곡선 띠(두께 16px, off 26), 옛 줄은 위 골지로 덮음. 띠는 `<id>_stripe_orig.png`, 하트는 `knee_socks_metal_orig.png`(색 고정). sock 의 네모 띠 칠하기는 끔
+- xmas_fur_warmer: 리본 꼬리 연분홍 · 흰 윤기까지 리본으로(끊긴 자국 없앰, ribbonsplit.cjs), 작은 점 버림. grow 1022 로 윗단이 다리 바깥을 덮음

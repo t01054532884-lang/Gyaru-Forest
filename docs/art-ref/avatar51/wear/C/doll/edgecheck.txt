@@ -31,7 +31,7 @@ loose_socks_orig.png: 조각 2개 (가장 큰 57781px, 나머지 57753) · 바�
 back_loose_socks_orig.png: 조각 2개 (가장 큰 57693px, 나머지 57613) · 바깥 가장자리 2547px 중 선 있음 100.00% (없음 0px)
 fur_warmer_orig.png: 조각 1개 (가장 큰 73779px, 나머지 -) · 바깥 가장자리 1515px 중 선 있음 100.00% (없음 0px)
 fur_warmer_lux_orig.png: 조각 1개 (가장 큰 80324px, 나머지 -) · 바깥 가장자리 1664px 중 선 있음 100.00% (없음 0px)
-xmas_fur_warmer_orig.png: 조각 2개 (가장 큰 32218px, 나머지 32200) · 바깥 가장자리 1472px 중 선 있음 100.00% (없음 0px)
+xmas_fur_warmer_orig.png: 조각 2개 (가장 큰 33748px, 나머지 33711) · 바깥 가장자리 1575px 중 선 있음 100.00% (없음 0px)
 back_xmas_fur_warmer_orig.png: 조각 2개 (가장 큰 32391px, 나머지 32390) · 바깥 가장자리 1459px 중 선 있음 100.00% (없음 0px)
 back_fur_warmer_lux_orig.png: 조각 1개 (가장 큰 79151px, 나머지 -) · 바깥 가장자리 1637px 중 선 있음 100.00% (없음 0px)
 back_fur_warmer_orig.png: 조각 1개 (가장 큰 73162px, 나머지 -) · 바깥 가장자리 1496px 중 선 있음 100.00% (없음 0px)
