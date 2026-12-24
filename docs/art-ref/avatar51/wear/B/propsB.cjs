@@ -9,6 +9,7 @@ const SUBALL = { name: 'metal', zone: [[0, 0, 1023, 1535]], edge: 'all' };
 const prop = (src, box, cx, cy, k, o = {}) => ({ src, parts: [part(box, cx, cy, k)], outDir: OUTB, smooth: true, sub: SUBALL, ...o });
 const muff = (cl, cr, cm, l0, l1, r0, r1, bl, br) => [[358, 370, cl, 1430], [358 - (cl - l0) * 0.3, 370, l0, 1430], [358 + (l1 - cl) * 0.3, 370, l1, 1430], [358, 331, cl, 1300], [358, 409, cl, 1560], [666, 370, cr, 1430], [666 - (cr - r0) * 0.3, 370, r0, 1430], [666 + (r1 - cr) * 0.3, 370, r1, 1430], [666, 331, cr, 1300], [666, 409, cr, 1560], [512, 104, cm, 900], [333, 280, bl, 1200], [691, 280, br, 1200]] /* 12/24 두피 97: 띠 꼭대기 104, 옆은 새 윤곽 안쪽 */;
 const hat = (src, [x0, y0, x1, y1], kx, rows, scx = (x0 + x1) / 2) => { const P = []; for (const [sy, ty] of rows) for (const u of [0, 0.25, 0.5, 0.75, 1]) { const sx = x0 + (x1 - x0) * u; P.push([512 + (sx - scx) * kx, ty, sx, sy]); } return { src, parts: [{ clip: [x0 - 6, y0 - 6, x1 + 6, y1 + 6], pairs: P }], outDir: OUTB, smooth: true, sub: SUBALL }; };
+const NK = require('./neck.cjs'); const tps = (f, clip, pairs) => ({ src: '../../wear/B/src/' + f, parts: [{ clip, pairs }], outDir: OUTB, smooth: true, sub: SUBALL });
 const P = {
   // 리본 4(B7): 오른쪽 위 머리
   big_ribbon: prop('B7-ribbons4.png', [308, 40, 1056, 816], 652, 150, 0.31),
@@ -41,6 +42,21 @@ const P = {
   leopard_trapper: hat('B1-beanie-trapper.png', [287, 862, 999, 1629], 0.6, [[862, -43], [1370, 285], [1629, 452]]), back_leopard_trapper: hat('B1-beanie-trapper.png', [1497, 863, 2208, 1627], 0.6, [[863, -43], [1370, 285], [1627, 452]]),
   santa_hat: hat('B6-santahat-rubytiara-flower.png', [189, 129, 1245, 859], 0.54, [[129, -43], [859, 335]], 585), back_santa_hat: hat('B6-santahat-rubytiara-flower.png', [1367, 145, 2321, 880], 0.54, [[145, -43], [880, 337]], 1770),
   bandana: hat('B3-bandana-earmuff.png', [258, 70, 1123, 596], 0.52, [[70, 45], [596, 318]]), back_bandana: hat('B3-bandana-earmuff.png', [1444, 73, 2166, 840], 0.57, [[73, 35], [840, 472]]),
+  // 목걸이 4(B13, 12/24): neck.cjs prep 으로 자른 앞 고리(목 옆 486 · 540, y 470 에서 시작해 가슴으로) · 뒤 고리(목덜미, 위아래 뒤집음) — TPS 점 [틀 x, 틀 y, 원본 x, 원본 y]
+  choker_heart: tps('choker_heart-front.png', [215, 324, 1032, 755], [[486, 470, 221, 330], [540, 470, 1026, 330], [490.4, 479.2, 284, 467], [535.6, 479.2, 964, 467], [513, 479, 623, 470], [513, 484, 623, 545], [513, 498, 623, 749], [507, 489, 572, 600], [519, 489, 675, 600]]),
+  back_choker_heart: tps('choker_heart-back.png', [215, 141, 1032, 336], [[486, 470, 221, 330], [540, 470, 1026, 330], [513, 476, 623, 147], [513, 472, 623, 225], [495, 474, 300, 200], [531, 474, 946, 200]]),
+  cross_chain: tps('cross_chain-front.png', [1476, 260, 2268, 797], [[486, 470, 1482, 266], [540, 470, 2262, 266], [473, 501, 1567, 466], [553, 501, 2176, 466], [488, 520, 1678, 586], [538, 520, 2065, 586], [513, 530, 1872, 650], [506, 538, 1817, 706], [520, 538, 1926, 706], [513, 546, 1872, 791]]),
+  back_cross_chain: tps('cross_chain-back.png', [1476, 60, 2268, 272], [[486, 470, 1482, 266], [540, 470, 2262, 266], [513, 476, 1872, 66], [513, 472, 1872, 110], [496, 474, 1560, 150], [530, 474, 2185, 150]]),
+  cross_layer: tps('cross_layer-front.png', [235, 1028, 1012, 1630], [[486, 470, 241, 1034], [540, 470, 1006, 1034], [470, 507, 330, 1232], [556, 507, 917, 1232], [487, 529, 439, 1352], [539, 529, 808, 1352], [513, 540, 624, 1415], [506, 553, 560, 1512], [520, 553, 687, 1512], [513, 560, 624, 1624]]),
+  back_cross_layer: tps('cross_layer-back.png', [235, 866, 1012, 1040], [[486, 470, 241, 1034], [540, 470, 1006, 1034], [513, 476, 624, 872], [513, 472, 624, 915], [496, 474, 320, 950], [530, 474, 928, 950]]),
+  pearl_necklace: tps('pearl_necklace-front.png', [1456, 1147, 2287, 1550], [[486, 470, 1462, 1153], [540, 470, 2281, 1153], [475, 495, 1544, 1353], [551, 495, 2199, 1353], [490, 511, 1721, 1473], [536, 511, 2022, 1473], [513, 522, 1871, 1544]]),
+  back_pearl_necklace: tps('pearl_necklace-back.png', [1456, 947, 2287, 1159], [[486, 470, 1462, 1153], [540, 470, 2281, 1153], [513, 476, 1871, 953], [513, 472, 1871, 1010], [496, 474, 1560, 1030], [530, 474, 2180, 1030]]),
+  // 머플러 3(B14): 같은 비례(neck.cjs SCARF), 앞 말림 윗선 → 틀 478, 고리 안쪽 뒤 부분은 neck.cjs post 가 얼굴 · 목 칸에서 지움 / back_ = 고리만(뒷머리 위로 감음)
+  ...Object.fromEntries(Object.entries(NK.SCARF).flatMap(([id, s]) => { const m = NK.sim(s), e = { src: 'B14-scarves-hoop.png', parts: [{ clip: [s.box[0] - 6, s.box[1] - 6, s.box[2] + 6, s.box[3] + 6], pairs: aff(m.sc, m.tc, m.k, m.sy0, m.ty0, s.box[2] - s.box[0], s.box[3] - s.box[1]) }], outDir: OUTB, smooth: true, sub: SUBALL }; return [[id, e], ['back_' + id, { ...e, parts: e.parts.map((p) => ({ clip: [...p.clip], pairs: p.pairs.map((q) => [...q]) })) }]]; })),
+  // 귀걸이 3(B14 · B15): 고리 · 침 꼭대기 = 귓불(362, 402) · (662, 402)
+  hoop_big: { src: 'B14-scarves-hoop.png', parts: [part([1456, 961, 1760, 1552], 362, 402 + 591 * 0.115 / 2, 0.115), part([1810, 961, 2113, 1552], 662, 402 + 591 * 0.115 / 2, 0.115)], outDir: OUTB, smooth: true, sub: SUBALL },
+  star_drop: { src: 'B15-earrings4.png', parts: [part([315, 145, 634, 792], 362, 402 + 647 * 0.11 / 2, 0.11), part([709, 145, 1027, 792], 662, 402 + 647 * 0.11 / 2, 0.11)], outDir: OUTB, smooth: true, sub: SUBALL },
+  star_hoop: { src: 'B15-earrings4.png', parts: [part([1396, 107, 1753, 840], 362, 402 + 733 * 0.105 / 2, 0.105), part([1831, 107, 2188, 840], 662, 402 + 733 * 0.105 / 2, 0.105)], outDir: OUTB, smooth: true, sub: SUBALL },
   // 귀걸이 2(B15): 짝마다 귓불(362, 402) · (662, 402) 아래
   gem_earring: { src: 'B15-earrings4.png', parts: [part([1420, 1056, 1760, 1548], 362, 402 + 492 * 0.12 / 2, 0.12), part([1840, 1048, 2180, 1548], 662, 402 + 500 * 0.12 / 2, 0.12)], outDir: OUTB, smooth: true, sub: SUBALL },
   xmas_ornament_ear: { src: 'B15-earrings4.png', parts: [part([316, 1024, 636, 1560], 362, 402 + 536 * 0.12 / 2, 0.12), part([712, 1024, 1028, 1560], 662, 402 + 536 * 0.12 / 2, 0.12)], outDir: OUTB, smooth: true, sub: SUBALL },

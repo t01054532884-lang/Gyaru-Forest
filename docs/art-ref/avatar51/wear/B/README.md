@@ -30,3 +30,9 @@
 - 모자 × 머리 위 묶음 시트: `node hatsheet.cjs` → sheets/wear-B-hats-updo.png (bun · updo · high_pony · long × 모자 4, 앞 · 뒤). 모자가 머리 위(머리 그림 다음)에 그려지고 bun 양쪽 경단은 모자 옆으로 조금 보임
 - 색 바꾸기 손질 2판: `node recolorB.cjs` (fitC → pad 로 새로 뽑은 층에서) — 4배 SDF 로 매끈하게(열림으로 부스러기 없앰, 가장자리 0.7px). 선글라스 2: 외곽선 2.6px(fixed) · 테 면 mask(아래 옅은 음영) · 위 하이라이트 한 줄(gloss) · 큐빅 징 둥근 알(metal: 검정 양쪽 3 · 하트 경첩 1) · 렌즈는 테 구멍 안만. 눈꽃 핀: 실루엣 선 2px(fixed) · 은빛 면 + 반짝이(metal) · 핀 막대는 둥근 끝 + 은 줄 새로, 보석(반지름 14.5)은 원래 층. 확인: `node recolorsheet.cjs` → sheets/wear-B-recolor.png
 - 순서: fitC.cjs → pad.cjs → recolorB.cjs(선글라스 · 눈꽃 핀을 다시 맞출 때만)
+
+## 목걸이 · 머플러 · 귀걸이 10종(12/24, B13 · B14 · B15)
+- 목걸이 4종(choker_heart · cross_chain · cross_layer · pearl_necklace)과 귀걸이 3종(hoop_big · star_drop · star_hoop)은 `jewel.cjs`로 맞춤: 원본을 목표의 4배로 먼저 줄이고 진한 선을 1px 넓힌 뒤 TPS(fitC 선 굵히기는 사슬·진주를 덩어리로 만들어서).
+- 머플러 3종(check_scarf · fur_muffler · fur_scarf)은 `neck.cjs` SCARF → fitC → pad → `node neck.cjs post`(앞: 얼굴·목 위로 넘는 부분 지움, back_: 뒷머리 위 고리 부분만).
+- 앞뒤 층: 모든 목걸이·머플러에 `back_` 있음. 게임 쌓기 제안: 목걸이·귀걸이 = 앞머리 아래, 머플러 = 맨 위, back_ 목걸이 = 뒷머리 아래, back_ 머플러 = 뒷머리 위.
+- 시트: `node necksheet.cjs` → sheets/wear-B-neck-{front,back,tops,color}.png.

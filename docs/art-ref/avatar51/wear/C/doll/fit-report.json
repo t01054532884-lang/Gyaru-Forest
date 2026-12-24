@@ -2111,5 +2111,176 @@
   "smooth": 3386,
   "base": "#f4749c",
   "mid": 0.95
+ },
+ "cross_chain": {
+  "tool": "jewel.cjs",
+  "f": 0.579,
+  "thick": 4016,
+  "metal": 1531,
+  "base": "#c4c4c4",
+  "mid": 0.66,
+  "line_rgb": "62,17,36"
+ },
+ "cross_layer": {
+  "tool": "jewel.cjs",
+  "f": 0.61,
+  "thick": 5475,
+  "metal": 120,
+  "base": "#6c5c64",
+  "mid": 0.88,
+  "line_rgb": "62,17,36"
+ },
+ "choker_heart": {
+  "tool": "jewel.cjs",
+  "f": 0.268,
+  "thick": 747,
+  "metal": 154,
+  "base": "#f474a4",
+  "mid": 0.92,
+  "line_rgb": "62,17,36"
+ },
+ "back_choker_heart": {
+  "tool": "jewel.cjs",
+  "f": 0.268,
+  "thick": 494,
+  "metal": 0,
+  "base": "#d45c8c",
+  "mid": 0.815,
+  "line_rgb": "62,17,36"
+ },
+ "back_cross_chain": {
+  "tool": "jewel.cjs",
+  "f": 0.277,
+  "thick": 1196,
+  "metal": 51,
+  "base": "#7c747c",
+  "mid": 0.775,
+  "line_rgb": "62,17,36"
+ },
+ "back_cross_layer": {
+  "tool": "jewel.cjs",
+  "f": 0.282,
+  "thick": 773,
+  "metal": 0,
+  "base": "#5c4454",
+  "mid": 0.91,
+  "line_rgb": "62,17,36"
+ },
+ "pearl_necklace": {
+  "tool": "jewel.cjs",
+  "f": 0.532,
+  "thick": 1781,
+  "metal": 557,
+  "base": "#dc9cac",
+  "mid": 0.95,
+  "line_rgb": "62,17,36"
+ },
+ "back_pearl_necklace": {
+  "tool": "jewel.cjs",
+  "f": 0.264,
+  "thick": 557,
+  "metal": 0,
+  "base": "#dc9cac",
+  "mid": 0.755,
+  "line_rgb": "62,17,36"
+ },
+ "check_scarf": {
+  "thickened": 5713,
+  "thinned": 169,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "58,16,34",
+  "small2": 0,
+  "metal": 470,
+  "smooth": 2176,
+  "base": "#ec4c84",
+  "mid": 0.685
+ },
+ "back_check_scarf": {
+  "thickened": 5713,
+  "thinned": 169,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "58,16,34",
+  "small2": 0,
+  "metal": 470,
+  "smooth": 2176,
+  "base": "#ec4c84",
+  "mid": 0.685
+ },
+ "fur_muffler": {
+  "thickened": 4029,
+  "thinned": 15,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "65,18,38",
+  "small2": 0,
+  "metal": 1274,
+  "smooth": 1286,
+  "base": "#fc9cbc",
+  "mid": 0.94
+ },
+ "back_fur_muffler": {
+  "thickened": 4029,
+  "thinned": 15,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "65,18,38",
+  "small2": 0,
+  "metal": 1274,
+  "smooth": 1286,
+  "base": "#fc9cbc",
+  "mid": 0.94
+ },
+ "fur_scarf": {
+  "thickened": 5282,
+  "thinned": 0,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "66,18,39",
+  "small2": 0,
+  "metal": 216,
+  "smooth": 1723,
+  "base": "#fc94b4",
+  "mid": 0.975
+ },
+ "back_fur_scarf": {
+  "thickened": 5282,
+  "thinned": 0,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "66,18,39",
+  "small2": 0,
+  "metal": 216,
+  "smooth": 1723,
+  "base": "#fc94b4",
+  "mid": 0.975
+ },
+ "hoop_big": {
+  "tool": "jewel.cjs",
+  "f": 0.46,
+  "thick": 5848,
+  "metal": 1416,
+  "base": "#94949c",
+  "mid": 0.875,
+  "line_rgb": "62,17,36"
+ },
+ "star_drop": {
+  "tool": "jewel.cjs",
+  "f": 0.44,
+  "thick": 1877,
+  "metal": 302,
+  "base": "#fc8cb4",
+  "mid": 0.89,
+  "line_rgb": "62,17,36"
+ },
+ "star_hoop": {
+  "tool": "jewel.cjs",
+  "f": 0.42,
+  "thick": 2525,
+  "metal": 971,
+  "base": "#fc7ca4",
+  "mid": 0.93,
+  "line_rgb": "62,17,36"
  }
 }
