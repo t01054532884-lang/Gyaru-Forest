@@ -60,3 +60,8 @@
 - `C29-reindeerknit-browntop`: 루돌프 니트 · 브라운 크롭탑
 - `C30-santadress`: 산타 원피스
 - `C31-whiteboots-creamwarmer`: 흰 부츠 · 크림 워머
+
+## need-art B 시험 2장(12/24, Nano Banana 3, 2K, 투명, 1장 0.75크레딧)
+- `B1-beanie-trapper`: 위 = 니트 비니(knit_beanie, 천은 분홍 한 색 + 은 큐빅 하트), 아래 = 호피 퍼 헌팅캡(leopard_trapper). 왼쪽 앞 · 오른쪽 뒤.
+- `B2-bags4`: 체인 백(chain_bag) · 에나멜 미니 숄더(enamel_mini_shoulder) / 호피 토트(leopard_tote) · 스터드 박스백(stud_box). 정면, 끈까지.
+- 참고 그림: C25(선 · 색), 01-a 머리(모자 폭). `../../sheets/needart-B-test-hatfit.png` = 모자 폭을 새 머리 옆머리 폭(452px)에 맞춰 얹어 본 것(자리는 대강).
