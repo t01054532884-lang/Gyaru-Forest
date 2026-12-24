@@ -7,6 +7,10 @@
 //  선 = 밝기가 바탕색의 45% 아래인 점. 바탕색 = 무리에서 가장 많은 색 (머리 = hair_front, 피부 = face_base_default)
 const path = require('path'), fs = require('fs'), sharp = require('sharp');
 const ROOT = path.resolve(__dirname, '../../../..'), SRC = path.join(ROOT, 'docs/art-ref/avatar51/bun/doll'), D2 = path.join(ROOT, 'docs/art-ref/avatar51/face/doll2'), GPT = path.join(ROOT, 'docs/art-ref/avatar51/gpt'), OUT = path.join(ROOT, 'public/doll51');
+// 머리 새 크기 (관리자팀 12/24, 그림 df122d5): face/hairfit/doll2 에 있는 층은 그것을, 없는 층만 face/doll2 (눈 · 속눈썹 폴더는 doll2 그대로)
+const HF2 = path.join(ROOT, 'docs/art-ref/avatar51/face/hairfit/doll2');
+const F2 = (name) => { const p = path.join(HF2, name); return fs.existsSync(p) ? p : path.join(D2, name); };
+const LS2 = () => [...new Set([...fs.readdirSync(D2), ...(fs.existsSync(HF2) ? fs.readdirSync(HF2) : [])])].sort();
 const W = 1024, H = 1536;
 // 판 번호: 파일 내용 sha1 앞 8자리. 게임이 그림 주소에 ?v= 로 붙임 (배포 직후 새 json + 옛 그림 섞임 막기)
 const verOf = (dir) => Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.webp') && fs.statSync(path.join(dir, f)).isFile()).sort().map((f) => [f, require('crypto').createHash('sha1').update(fs.readFileSync(path.join(dir, f))).digest('hex').slice(0, 8)]));
@@ -105,38 +109,38 @@ async function crop(file, outName, enc) {
     layers[L.name] = e;
   }
   // ── 얼굴 · 머리 새 층 (face/doll2) ──
-  const HAIR0 = await baseColor(path.join(D2, 'hair_front_orig.png')), SKIN0 = await baseColor(path.join(D2, 'face_base_default_orig.png'));
+  const HAIR0 = await baseColor(F2('hair_front_orig.png')), SKIN0 = await baseColor(F2('face_base_default_orig.png'));
   const hexOf = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
   const face = {};
   // tone: 색 바꾸는 층 → { base, mask, fixed } (+ orig 를 둘지), plain: 그대로 한 장
   const addTone = async (name, base, keepOrig, K) => {
-    const d = await raw(path.join(D2, name + '_orig.png'));
+    const d = await raw(F2(name + '_orig.png'));
     if (name === 'hair_behind') { // 앞머리 층과 가로 직선으로 맞닿은 이음새(크기를 바꾸면 옅은 줄이 보임) → 앞머리 밑으로 6줄 이어 줌
-      const f = await raw(path.join(D2, 'hair_front_orig.png')); let y0 = 0; for (let j = 3; j < d.length; j += 4) if (d[j]) { y0 = ((j / 4) / W) | 0; break; }
+      const f = await raw(F2('hair_front_orig.png')); let y0 = 0; for (let j = 3; j < d.length; j += 4) if (d[j]) { y0 = ((j / 4) / W) | 0; break; }
       for (let y = y0 - 6; y <= y0; y++) for (let x = 0; x < W; x++) { const j = (y * W + x) * 4; const q = ((y0 + 1) * W + x) * 4; if (d[j + 3] < 255 && f[j + 3] > 60 && d[q + 3] > 60) { for (let c = 0; c < 4; c++) d[j + c] = f[j + 3] > 250 ? f[j + c] : d[q + c]; } } }
-    const b = base || (await baseColor(path.join(D2, name + '_orig.png'))), { mask, fixed } = splitTone(d, b, K);
+    const b = base || (await baseColor(F2(name + '_orig.png'))), { mask, fixed } = splitTone(d, b, K);
     const e = { base: hexOf(b), mid: 1, files: {} };
     for (const [k, buf] of [['mask', mask], ['fixed', fixed], ...(keepOrig ? [['orig', d]] : [])]) { const r = await crop(buf, `${name}_${k}.webp`, HAIRNEAR(name, k)); if (r) e.files[k] = r.box; }
     face[name] = e;
   };
-  const addPlain = async (name, src = path.join(D2, name + '_orig.png'), out = name) => { const r = await crop(src, out + '_orig.webp'); if (r) face[out] = { files: { orig: r.box } }; };
+  const addPlain = async (name, src = F2(name + '_orig.png'), out = name) => { const r = await crop(src, out + '_orig.webp'); if (r) face[out] = { files: { orig: r.box } }; };
   for (const n of ['hair_back', 'hair_behind', 'hair_front']) await addTone(n, HAIR0, false);
   // 새 머리 (H1~H6 …, face/v2/README 짝 표): hair_front_<id> · hair_back_<id> (톤, 바탕 HAIR0) · hair_shade_<id> (그대로) + 뒷모습 back_hair_<id>
   //  검수 통과한 id 만 묶음: HAIR51_READY (기본 = 없음). 시험할 때만 HAIR51=all 또는 HAIR51=hime,wolf 로 실행
   const HAIR51_READY = ['hime', 'high_pony', 'side_wave', 'two_side_up', 'wolf', 'mori_curl', 'side_pony', 'long', 'bob', 'twin', 'updo'], HAIR_K = { hime: 0.62 }; // 히메는 그림 선이 밝아 선 기준 62%
   const hairOk = (id) => process.env.HAIR51 === 'all' || HAIR51_READY.includes(id) || (process.env.HAIR51 || '').split(',').includes(id);
   const hairs = [];
-  for (const fn of fs.readdirSync(D2).sort()) { const m = /^hair_front_([a-z0-9_]+)_orig\.png$/.exec(fn); if (!m || !hairOk(m[1])) continue;
+  for (const fn of LS2().sort()) { const m = /^hair_front_([a-z0-9_]+)_orig\.png$/.exec(fn); if (!m || !hairOk(m[1])) continue;
     const id = m[1]; await addTone('hair_front_' + id, HAIR0, false, HAIR_K[id]);
-    if (fs.existsSync(path.join(D2, `hair_back_${id}_orig.png`))) await addTone('hair_back_' + id, HAIR0, false, HAIR_K[id]);
-    if (fs.existsSync(path.join(D2, `hair_shade_${id}_orig.png`))) await addPlain('hair_shade_' + id);
+    if (fs.existsSync(F2(`hair_back_${id}_orig.png`))) await addTone('hair_back_' + id, HAIR0, false, HAIR_K[id]);
+    if (fs.existsSync(F2(`hair_shade_${id}_orig.png`))) await addPlain('hair_shade_' + id);
     hairs.push(id); }
   for (const sh of SHAPES) { await addTone('face_base_' + sh, SKIN0, false); await addTone('neck_' + sh, SKIN0, false); await addPlain('blush_' + sh); }
   await addTone('brows', null, true);
   await addTone('mouth', null, true);
   for (const n of ['hair_shade', 'nose', 'eyes_over']) await addPlain(n);
   // 표정 (12/24): expr_<이름>_{eyes,mouth,hearts}_orig 를 그대로 한 장씩. 게임 짝 = paperdoll51.js EXPR51
-  for (const fn of fs.readdirSync(D2).sort()) { const m = /^(expr_[a-z]+_(?:eyes|mouth|hearts))_orig\.png$/.exec(fn); if (m) await (m[1] === 'expr_laugh_mouth' ? addTone(m[1], null, true) : addPlain(m[1])); } // 웃는 입은 입술이라 고른 립 색을 입힘
+  for (const fn of LS2().sort()) { const m = /^(expr_[a-z]+_(?:eyes|mouth|hearts))_orig\.png$/.exec(fn); if (m) await (m[1] === 'expr_laugh_mouth' ? addTone(m[1], null, true) : addPlain(m[1])); } // 웃는 입은 입술이라 고른 립 색을 입힘
   // 눈 7종: eyes51_<set>_{white,iris,line,clip}. iris = mask(톤) · gloss · fixed + orig
   const eyes = {};
   // 눈동자 흰 선 (12/24 관리자팀): iris · white 가 line 과 맞닿기만 해서 반투명 가장자리 사이로 피부가 비침
@@ -209,7 +213,7 @@ async function crop(file, outName, enc) {
   //  back_hair = 번헤어 뒤(머리 기준색 HAIR0 로 톤 나눔). back_hair_<hairStyle> 가 있으면 그 머리에 씀
   const isSkin = (d, j) => { const r = d[j], g = d[j + 1], b = d[j + 2]; return d[j + 3] && r > 150 && g > 80 && b < g && r - b > 55 && g - b > 12 && lum(d, j) >= 80; };
   const backSkin = async (name) => {
-    const d = await raw(path.join(D2, name + '_orig.png')), m = new Map();
+    const d = await raw(F2(name + '_orig.png')), m = new Map();
     for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 250 && isSkin(d, j)) { const k = ((d[j] >> 3) << 10) | ((d[j + 1] >> 3) << 5) | (d[j + 2] >> 3); m.set(k, (m.get(k) || 0) + 1); }
     const k = [...m].sort((a, b) => b[1] - a[1])[0][0], b0 = [((k >> 10) & 31) * 8 + 4, ((k >> 5) & 31) * 8 + 4, (k & 31) * 8 + 4], L0 = 0.299 * b0[0] + 0.587 * b0[1] + 0.114 * b0[2];
     const mask = Buffer.alloc(d.length), rest = Buffer.from(d);
@@ -220,10 +224,10 @@ async function crop(file, outName, enc) {
   };
   const back = { sole: 1517, bodySole: 1425, base: null, body: null, wear: {}, hair: {} }; // back_base = 신발 신은 그림(밑 1517), back_body = 맨발(발바닥 1425, 앞 맨몸과 같음)
   back.base = await backSkin('back_base');
-  if (fs.existsSync(path.join(D2, 'back_body_orig.png'))) back.body = await backSkin('back_body');
-  for (const n of meta.order) if (!FACEPARTS.has(n) && n !== 'body' && fs.existsSync(path.join(D2, `back_${n}_orig.png`))) { const r = await crop(path.join(D2, `back_${n}_orig.png`), `back_${n}_orig.webp`); if (r) back.wear[n] = r.box; }
-  for (const f of fs.readdirSync(D2)) { const m = /^back_hair(?:_([a-z0-9_]+))?_orig\.png$/.exec(f); if (!m || f.includes('_src_') || (m[1] && !hairs.includes(m[1]))) continue;
-    const name = m[1] ? 'back_hair_' + m[1] : 'back_hair', d = await raw(path.join(D2, f)), { mask, fixed } = splitTone(d, HAIR0, HAIR_K[m[1]]), e = { base: hexOf(HAIR0), mid: 1, files: {} };
+  if (fs.existsSync(F2('back_body_orig.png'))) back.body = await backSkin('back_body');
+  for (const n of meta.order) if (!FACEPARTS.has(n) && n !== 'body' && fs.existsSync(F2(`back_${n}_orig.png`))) { const r = await crop(F2(`back_${n}_orig.png`), `back_${n}_orig.webp`); if (r) back.wear[n] = r.box; }
+  for (const f of LS2()) { const m = /^back_hair(?:_([a-z0-9_]+))?_orig\.png$/.exec(f); if (!m || f.includes('_src_') || (m[1] && !hairs.includes(m[1]))) continue;
+    const name = m[1] ? 'back_hair_' + m[1] : 'back_hair', d = await raw(F2(f)), { mask, fixed } = splitTone(d, HAIR0, HAIR_K[m[1]]), e = { base: hexOf(HAIR0), mid: 1, files: {} };
     for (const [kk, buf] of [['mask', mask], ['fixed', fixed]]) { const r = await crop(buf, `${name}_${kk}.webp`, HAIRNEAR(name, kk)); if (r) e.files[kk] = r.box; }
     back.hair[m[1] || 'default'] = e; }
   // ── 옷 C1~C8 · 기본 옷 A (12/24): wear/A/doll · wear/C/doll 의 01-a 층 → 게임 id 별 (표 = wear/C/README.md · wear/A/README.md) ──

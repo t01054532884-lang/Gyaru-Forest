@@ -594,7 +594,9 @@ export const ANCH51 = {
   belt: { from: [512, 900], to: [512, WAIST51], k: 0.85 },
 };
 // 머리 모양별 머리 위 소품 높이 (01-a, − = 위로) · 넓이(k 배) — 11종 × 티아라 · 머리띠 · 모자 · 귀마개 시트로 맞춤
-export const HEAD51 = { default: { dy: -32, k: 1.15 }, bun: { dy: -38, k: 1.15 }, updo: { dy: -46, k: 1.15 }, mori_curl: { dy: -36, k: 1.17 }, hime: { dy: -34, k: 1.17 } };
+//  12/24 머리 새 크기(face/hairfit/doll2, 두피 y 97): 옛 값 + 정수리(앞머리 가운데 맨 위) 내려간 만큼, 넓이는 이마 폭 비율 (bun 92 · high_pony 36 · updo 9 그대로)
+export const HEAD51 = { default: { dy: -15, k: 1.15 }, bun: { dy: -21, k: 1.15 }, updo: { dy: -46, k: 1.15 }, mori_curl: { dy: 53, k: 1.17 }, hime: { dy: 0, k: 1.14 },
+  bob: { dy: 56, k: 1.1 }, long: { dy: 56, k: 1.1 }, wolf: { dy: 55, k: 1.1 }, twin: { dy: 56, k: 1.1 }, two_side_up: { dy: 56, k: 1.1 }, side_pony: { dy: 50, k: 1.12 }, side_wave: { dy: 4, k: 1.11 }, high_pony: { dy: -9, k: 1.13 } };
 const FACE_ACC = new Set(['sunglasses', 'sunglasses_pink']);
 let CL51 = null;
 const OLDACC = new Map();
