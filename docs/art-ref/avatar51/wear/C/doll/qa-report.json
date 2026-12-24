@@ -590,10 +590,10 @@
   "feet_out_px": 0
  },
  "heart_heels": {
-  "line_px_median": 6.37,
+  "line_px_median": 6,
   "p10": 5.34,
   "p90": 7.13,
-  "samples": 386,
+  "samples": 403,
   "skin_px": 0,
   "skin_px_edge": 0,
   "feet_out_px": 0
@@ -601,8 +601,8 @@
  "back_heart_heels": {
   "line_px_median": 5.75,
   "p10": 5,
-  "p90": 6.26,
-  "samples": 391,
+  "p90": 6,
+  "samples": 373,
   "skin_px": 0,
   "skin_px_edge": 0,
   "feet_out_px": 0
@@ -1921,52 +1921,30 @@
    "faint_at": []
   },
   "heart_heels_orig.png": {
-   "contours": 8,
-   "d2_max": 3.41,
+   "contours": 4,
+   "d2_max": 1.53,
    "d2_max_at": [
-    593,
-    1293
+    524,
+    1409
    ],
-   "d2_p999": 3.16,
+   "d2_p999": 1.44,
    "zigzag": 0,
-   "spike": 3,
-   "where": [
-    [
-     436,
-     1291
-    ],
-    [
-     430,
-     1293
-    ],
-    [
-     593,
-     1293
-    ]
-   ],
+   "spike": 0,
+   "where": [],
    "faint": 0,
    "faint_at": []
   },
   "back_heart_heels_orig.png": {
-   "contours": 6,
-   "d2_max": 3.34,
+   "contours": 2,
+   "d2_max": 2.33,
    "d2_max_at": [
-    601,
-    1292
+    597,
+    1313
    ],
-   "d2_p999": 3.19,
+   "d2_p999": 2.22,
    "zigzag": 0,
-   "spike": 2,
-   "where": [
-    [
-     422,
-     1292
-    ],
-    [
-     601,
-     1292
-    ]
-   ],
+   "spike": 0,
+   "where": [],
    "faint": 0,
    "faint_at": []
   }

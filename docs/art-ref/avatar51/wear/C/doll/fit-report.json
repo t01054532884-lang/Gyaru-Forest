@@ -975,13 +975,45 @@
   "grow": 4386,
   "faint2": 0,
   "small2": 0,
-  "clean": 34749,
+  "ankle": {
+   "cleared": 9167,
+   "band": 5210,
+   "buckle": 0,
+   "side0": {
+    "cx": 446,
+    "hw": 40,
+    "bx": 422,
+    "by": 1301.2
+   },
+   "side1": {
+    "cx": 579,
+    "hw": 40,
+    "bx": 603,
+    "by": 1301.2
+   },
+   "zones": [
+    [
+     409,
+     1288,
+     435,
+     1315
+    ],
+    [
+     590,
+     1288,
+     616,
+     1315
+    ]
+   ]
+  },
+  "clean": 35218,
   "faint_c": 0,
   "small_c": 0,
-  "metal": 1060,
+  "buckle": 830,
+  "metal": 762,
   "faint_end": 0,
   "base": "#fc84a4",
-  "mid": 0.95
+  "mid": 0.96
  },
  "back_heart_heels": {
   "thickened": 5082,
@@ -992,12 +1024,30 @@
   "grow": 12995,
   "faint2": 0,
   "small2": 0,
-  "clean": 50695,
+  "ankle": {
+   "cleared": 7628,
+   "band": 4320,
+   "buckle": 0,
+   "side0": {
+    "cx": 444,
+    "hw": 40,
+    "bx": null,
+    "by": null
+   },
+   "side1": {
+    "cx": 577,
+    "hw": 40,
+    "bx": null,
+    "by": null
+   },
+   "zones": []
+  },
+  "clean": 49788,
   "faint_c": 0,
   "small_c": 0,
-  "metal": 519,
+  "metal": 0,
   "faint_end": 0,
   "base": "#fc84a4",
-  "mid": 0.92
+  "mid": 0.935
  }
 }

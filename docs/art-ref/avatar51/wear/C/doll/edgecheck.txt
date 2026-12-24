@@ -60,5 +60,5 @@ lace_babydoll_orig.png: 조각 1개 (가장 큰 90390px, 나머지 -) · 바깥 
 back_lace_babydoll_orig.png: 조각 1개 (가장 큰 95754px, 나머지 -) · 바깥 가장자리 1356px 중 선 있음 100.00% (없음 0px)
 fur_boots_orig.png: 조각 2개 (가장 큰 41868px, 나머지 41857) · 바깥 가장자리 1692px 중 선 있음 100.00% (없음 0px)
 back_fur_boots_orig.png: 조각 2개 (가장 큰 41671px, 나머지 41667) · 바깥 가장자리 1680px 중 선 있음 100.00% (없음 0px)
-heart_heels_orig.png: 조각 2개 (가장 큰 19172px, 나머지 19153) · 바깥 가장자리 1892px 중 선 있음 100.00% (없음 0px)
-back_heart_heels_orig.png: 조각 2개 (가장 큰 26290px, 나머지 26073) · 바깥 가장자리 1376px 중 선 있음 100.00% (없음 0px)
+heart_heels_orig.png: 조각 2개 (가장 큰 17247px, 나머지 17222) · 바깥 가장자리 1590px 중 선 있음 100.00% (없음 0px)
+back_heart_heels_orig.png: 조각 2개 (가장 큰 24568px, 나머지 24332) · 바깥 가장자리 1141px 중 선 있음 100.00% (없음 0px)
