@@ -3054,5 +3054,27 @@
   "smooth": 4600,
   "base": "#fca4bc",
   "mid": 0.945
+ },
+ "santa_cape": {
+  "faint": 3,
+  "small": 0,
+  "thinned": 189,
+  "thickened": 5905,
+  "line_rgb": "73,25,42",
+  "small2": 0,
+  "base": "#fcf4e4",
+  "mid": 0.875,
+  "neckcut": 3615,
+  "neckline": 913
+ },
+ "back_santa_cape": {
+  "faint": 11,
+  "small": 0,
+  "thinned": 186,
+  "thickened": 5070,
+  "line_rgb": "72,24,41",
+  "small2": 0,
+  "base": "#fcf4e4",
+  "mid": 0.96
  }
 }

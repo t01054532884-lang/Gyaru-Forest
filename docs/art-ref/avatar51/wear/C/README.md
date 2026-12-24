@@ -200,3 +200,7 @@
 - 소매 끝 점은 원본 소매 끝 바깥 위 꺾인 곳(250,562)에 — 소매 중간(240,592)에 두면 끝이 늘어나 선 · 천 섞인 탁한 띠가 생김.
 - 검은 벨트 + 은 하트 버클 = `knit_onepiece_print_orig` · `back_knit_onepiece_print_orig`(trimsplit BELT: 벨트 칸 무채색 + 가장자리 분홍 테 뺌). 게임 SUB 에 knit_onepiece: ['print'] 필요.
 - fitC `norim`(조각마다 rimFix 끄기), bandfix `ZONE` · `MODE=dark|extend` 는 시험용으로 남김(knit_onepiece 최종본엔 안 씀).
+
+## 남은 옷 9 — santa_cape(12/24)
+- C28 아래 산타 케이프(고정색): 원본 비율 그대로 0.48 배 격자 점(fitC `SCAPE`) — 깃 위 y 455, 털 단은 팔 바깥, 밑단 y ≈ 774. 팔은 케이프 밑으로 손목부터 나옴.
+- 앞 깃 안 회색 안감이 목 자리를 막아 `neckcut.cjs`로 목 트임(목 폭 486~540 에 맞춘 V, 잘린 가장자리 선 4.5px). y 460 위는 머리 층이 덮음. 순서: `node fitC.cjs santa_cape,back_santa_cape` → `node neckcut.cjs santa_cape`.
