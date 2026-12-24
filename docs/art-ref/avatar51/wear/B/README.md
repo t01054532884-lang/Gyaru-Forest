@@ -38,3 +38,13 @@
 - 시트: `node necksheet.cjs` → sheets/wear-B-neck-{front,back,tops,color}.png.
 - 12/24 3차(머플러): back_ 층은 앞 그림을 뒤집지 않고 새로 그림. 양 끝이 반원인 도톰한 띠이고 가운데가 7px 처지며, 폭은 앞 바깥 폭과 같음. 면은 앞 자락 속 결(퍼 머플러는 퍼 스카프 털결)을 깔아서 채움. scarf2.cjs가 1536으로 저장하므로 다음에 `node pad.cjs back_check_scarf,back_fur_muffler,back_fur_scarf`. 퍼 머플러 앞은 가로 0.82배(kx) + 16px 위. 체크 부스러기·퍼 스카프 이음 자국 정리.
 - 12/24 2차(머플러): 순서는 fitC → pad → `node scarf2.cjs`(한 번만. 다시 하려면 fitC부터). 앞 층은 목 칸을 앞 말림 윗선까지 두고 바깥은 턱 밑에서 둥근 어깨로 잘라 선을 새로 그음(뿔·안쪽 띠·살 구멍 없앰). fur_scarf는 끈·집게를 지움. back_ 층은 고리 윗부분을 뒤집은 완성된 띠로, 목덜미~어깨에 오고 **뒷머리 아래**에 그림. neck.cjs post는 이제 쓰지 않음. 3배 확대 시트: `ONLY=check_scarf,fur_muffler,fur_scarf node necksheet.cjs zoom`.
+
+## 손 · 가방 15종(12/24, bags.cjs · bagprev.cjs)
+- `node bags.cjs id,…` → `node pad.cjs id,under_id,back_id,back_under_id …` 순서. 원본은 gpt/hf B2 · B10 · B11 · B12 · B17 · B18(새로 생성 안 함).
+- 층: `<id>_*` = 맨 위(지금 손 칸 자리), `under_<id>_*` = **몸보다 아래**에 그릴 칸(왼팔 · 왼손과 겹친 곳: 어깨끈은 팔 안쪽, 손잡이는 손가락 뒤). 뒷모습은 `back_<id>` · `back_under_<id>`(좌우 거울). under 층이 없으면 파일 없음.
+- 어깨 가방(chain_bag · mini_bag_heart · plush_bag_bunny · bear_bag): 몸통은 닮은꼴, 끈은 원본 사슬 한 고리 간격을 어깨 → 겨드랑이 옆 → 가방 꺾은선으로 이어 그림(사슬이 늘어나지 않음). 금속 층 = 그려 넣은 끈 + 원본 몸통의 무채색 칸, 인형 두 종은 얼굴 가운데 띠를 빼서 흰 털이 금속으로 안 잡힘.
+- 가죽 끈 어깨 가방(enamel_mini_shoulder · fur_bag): 점 짝 TPS로 끈 끝을 어깨에 걸침.
+- 손에 드는 것(leopard_tote · stud_box · zebra_bowling · gift_box_bag · fur_clutch · phone_pouch · hotpack · phone_deco): 손잡이 · 물건을 왼손 쥔 자리에, 손가락과 겹친 칸은 under 로. fur_clutch 는 손목 고리라 under 없음.
+- mittens: 손 방향으로 돌려 양손(오른손 = 거울), 맨 위 한 층.
+- zebra_bowling 금속 층에 지브라 흑백 무늬가 같이 잡힘(색 바꿔도 지브라 무늬 유지 — 의도).
+- 시트: sheets/wear-B-bags-shoulder.png · wear-B-bags-hand.png (under → 몸 → 앞 순서로 쌓은 앞 · 뒤).
