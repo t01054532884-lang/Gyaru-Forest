@@ -194,8 +194,8 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   steps.push(...bodySteps51(o, M, { top, bottom, C, show, T0, B0 }));
   // 깃 있는 옷(퍼 재킷 · 후디 · 니트 크롭, overNeck): 목 그림 바로 위에 다시 놓음 — 목 아래 끝이 깃 옆으로 올라오지 않게. 티처럼 목이 보이는 옷은 그대로 목 밑
   const onk = steps.filter((st) => st.overNeck); if (onk.length) steps.splice(0, steps.length, ...steps.filter((st) => !st.overNeck));
-  // 📿 목걸이 · 귀걸이 새 그림 (B, 관리자팀 12/24): 앞머리 아래. 목걸이는 깃 열린 겉옷(overNeck 'col')이면 옷 아래(목 그림 바로 위 → 열린 목 안에서만 보임), 그 밖(티 · 오프숄더 · 원피스 등)은 옷 위
-  //  귀걸이(ear)는 앞머리 바로 아래 (아래 hair_front 앞) · 뒷모습은 뒷머리 아래 (renderDoll51 뒷모습 쪽)
+  // 📿 목걸이 · 귀걸이 새 그림 (B, 관리자팀 12/24): 목걸이는 앞머리 아래 — 깃 열린 겉옷(overNeck 'col')이면 옷 아래(목 그림 바로 위 → 열린 목 안에서만 보임), 그 밖(티 · 오프숄더 · 원피스 등)은 옷 위
+  //  귀걸이(ear)는 앞머리 위 (아래 hair_front 뒤) · 뒷모습은 목걸이만 뒷머리 아래 (귀걸이는 뒤 그림 없음)
   const nkId = o.neck?.id && M?.acc?.[o.neck.id] ? o.neck.id : null, nkEar = !!(nkId && CL51?.[nkId]?.ear), nkStep = nkId ? [{ k: 'acc51', it: o.neck }] : [];
   const nkUnder = !nkEar && neckUnder51(onk);
   steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nkUnder ? nkStep : []), ...onk, ...(nkId && !nkEar && !nkUnder ? nkStep : []), ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
@@ -213,7 +213,7 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   const codeLash = wantLash && !(LU && (LL || !lowId));
   const over = laugh ? ['point'] : [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(codeLash ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
   steps.push({ k: 'mk', stages: over, clip: false, eye: true, half: wink ? 'L' : null, lashArt: { up: !!LU, low: !!LL } }, ...(LU || LL ? [{ k: 'lash', up: LU, low: LL, set, half: wink ? 'L' : null }] : []), { k: 'mk', stages: ['mole', 'sticker'], clip: false, up: () => FACE_UP.nose }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
-  steps.push(...(nkEar ? nkStep : []), { k: 'face', name: HN('hair_front'), color: hair });
+  steps.push({ k: 'face', name: HN('hair_front'), color: hair }, ...(nkEar ? nkStep : [])); // 귀걸이는 앞머리 위 (관리자팀 12/24: 산 귀걸이가 긴 머리 8종에서 가려지지 않게 — 머리 소품 귀걸이 2종과 같은 규칙, 모자 귀덮개 · 귀마개는 acc 칸이라 그 위)
   // 바깥 속눈썹 끝을 앞머리 위로 (관리자팀 12/24 — 머리가 볼에 붙으면서 바깥 속눈썹이 40px 가려짐): 머리 12종 · 눈 6종 모두.
   //  그리는 동안 눈선 · 속눈썹 그림 · 눈 화장(라인 · 코드 속눈썹)과 감은 눈 그림(expr_*_eyes: 웃음 둘 · 윙크 오른쪽)을 따로 모아 두었다가(eyeTop), 앞머리 뒤에 눈마다 바깥 1/4 칸만 다시 그림
   //  새 표정 눈(심쿵 · 메롱 등)도 expr_<이름>_eyes 면 같은 규칙. 하트 눈처럼 통째로 머리 위에 둘 것은 eyeAll: true 단계로 앞머리 뒤에 넣음
