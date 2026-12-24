@@ -465,6 +465,36 @@ export const HEAD51 = { default: { dy: -32, k: 1.15 }, bun: { dy: -38, k: 1.15 }
 const FACE_ACC = new Set(['sunglasses', 'sunglasses_pink']);
 let CL51 = null;
 const OLDACC = new Map();
+// 옛 소품 층의 떨어진 점 지우기 (12/24 관리자팀: 하트 미니백 · 체인 백 옆 검은 점 = 옛 소품 층에 붙은 옛 몸 선 조각)
+//  이어진 덩어리(알파 > 0, 8방향)를 세서, 가장 큰 덩어리의 2% 보다 작고 큰 덩어리(2% 이상)에서 6px 넘게 떨어진 조각만 지움
+//  → 진주 목걸이 · 머리띠 · 티아라처럼 큰 덩어리 가까이 놓인 알은 남음. 반짝이가 떨어져 그려진 소품(SPARKLE51: star_clip · xmas_star_band)만 은 · 흰 조각(밝기 ≥ 150 · 채도 < 30)을 멀어도 남김 (몸 선 회색과 밝기가 비슷해 소품마다 정함). 바뀐 게 있으면 true
+const SPARKLE51 = new Set(['star_clip', 'xmas_star_band']);
+export function despeck51(d, W, H, keepSilver = false) {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return false;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, lab = new Int32Array(w * h), sizes = [0], st = new Int32Array(w * h);
+  for (let q = 0; q < w * h; q++) {
+    if (lab[q] || !d[((y0 + ((q / w) | 0)) * W + x0 + (q % w)) * 4 + 3]) continue;
+    const L = sizes.length; let top = 0, n = 0; st[top++] = q; lab[q] = L;
+    while (top) { const p = st[--top], px = p % w, py = (p / w) | 0; n++;
+      for (let yy = Math.max(0, py - 1); yy <= Math.min(h - 1, py + 1); yy++) for (let xx = Math.max(0, px - 1); xx <= Math.min(w - 1, px + 1); xx++) { const r = yy * w + xx; if (!lab[r] && d[((y0 + yy) * W + x0 + xx) * 4 + 3]) { lab[r] = L; st[top++] = r; } } }
+    sizes.push(n);
+  }
+  const big = Math.max(...sizes) * 0.02; if (sizes.every((n) => !n || n >= big)) return false;
+  const lum = new Float64Array(sizes.length), sat = new Float64Array(sizes.length), wsum = new Float64Array(sizes.length);
+  for (let q = 0; q < w * h; q++) { const L = lab[q]; if (!L || sizes[L] >= big) continue; const j = ((y0 + ((q / w) | 0)) * W + x0 + (q % w)) * 4, al = d[j + 3]; lum[L] += al * (0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]); sat[L] += al * (Math.max(d[j], d[j + 1], d[j + 2]) - Math.min(d[j], d[j + 1], d[j + 2])); wsum[L] += al; }
+  // 큰 덩어리에서의 거리 (체스판 거리, 7 까지만): 큰 칸에서 한 칸씩 넓힘
+  const dist = new Uint8Array(w * h).fill(255); let fr = [];
+  for (let q = 0; q < w * h; q++) if (lab[q] && sizes[lab[q]] >= big) { dist[q] = 0; fr.push(q); }
+  for (let k = 1; k <= 7 && fr.length; k++) { const nx = []; for (const p of fr) { const px = p % w, py = (p / w) | 0; for (let yy = Math.max(0, py - 1); yy <= Math.min(h - 1, py + 1); yy++) for (let xx = Math.max(0, px - 1); xx <= Math.min(w - 1, px + 1); xx++) { const r = yy * w + xx; if (dist[r] === 255) { dist[r] = k; nx.push(r); } } } fr = nx; }
+  const near = new Uint8Array(sizes.length);
+  if (keepSilver) for (let L = 1; L < sizes.length; L++) if (sizes[L] < big && wsum[L] && lum[L] / wsum[L] >= 150 && sat[L] / wsum[L] < 30) near[L] = 1; // 반짝이 소품의 은 · 흰 장식
+  for (let q = 0; q < w * h; q++) if (lab[q] && dist[q] <= 6 && sizes[lab[q]] < big) near[lab[q]] = 1;
+  let gone = 0;
+  for (let q = 0; q < w * h; q++) { const L = lab[q]; if (L && sizes[L] < big && !near[L]) { const j = ((y0 + ((q / w) | 0)) * W + x0 + (q % w)) * 4; d[j] = d[j + 1] = d[j + 2] = d[j + 3] = 0; gone++; } }
+  return gone > 0;
+}
 async function oldLayer(outfit, names, dir) {
   const key = JSON.stringify([dir, names, outfit.hairStyle, outfit.acc, outfit.hand, outfit.neck, outfit.belt]);
   let p = OLDACC.get(key);
@@ -472,7 +502,9 @@ async function oldLayer(outfit, names, dir) {
     p = (async () => {
       const c = mk(BIG.w, BIG.h);
       await renderDoll(c, outfit, { size: 'big', dir, only: names });
-      const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; let sx = 0, n = 0;
+      const cg = c.getContext('2d', { willReadFrequently: true }), id = cg.getImageData(0, 0, c.width, c.height), d = id.data;
+      if (despeck51(d, c.width, c.height, names.some((nm) => SPARKLE51.has(outfit[nm === 'accBack' ? 'acc' : nm]?.id)))) cg.putImageData(id, 0, 0);
+      let sx = 0, n = 0;
       for (let i = 3, x = 0; i < d.length; i += 16, x = ((i >> 2) % c.width)) if (d[i] > 20) { sx += x; n++; }
       return n ? { c, cx: sx / n } : null;
     })();
