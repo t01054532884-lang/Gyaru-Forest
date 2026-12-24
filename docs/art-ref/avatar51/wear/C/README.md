@@ -224,3 +224,10 @@
 - clear_heels: `metalfix.cjs` — 색 고정(_metal_orig) 층에 섞여 있던 분홍 반사광 조각(앞 발등 왼쪽 세로 띠 · 위 바깥 모서리, 뒤 끈 옆 · 바깥 옆선)을 빼서 mask · gloss · fixed 로(둥글고 작은 조각 = 보석만 남김), 남은 보석은 무채색 은색, 앞 맨 아래 바깥 보석 4개(두 발)는 원을 재어 색 고정 층에 넣음.
 - `recolorview.cjs doll <id> out x y w h 배율`: 원본 · 검정 · 하늘 · 노랑 × 앞 · 뒤 확대 시트(게임처럼 mask 칠 → gloss · fixed · metal · print 얹기). 결과 `sheets/wear-C-recolor-1224/` (crop · shorts · knit_onepiece · rudolph_knee · santa_cape · clear_heels).
   - 검정 시트에서 본 것: santa_cape 리본 · 방울이 망토 색을 따라감(검정 망토면 리본도 검정). 고정할지는 관리자 확인 대기.
+
+## 12/24 4차(관리자 4배 확대 검수)
+- crop: `neckcut` 을 `curve` 로 — 호피 목 테 폭은 처음 그림 그대로 두고 테 안쪽 선에서만 비움, 양끝은 어깨 둔덕 바깥(x 572 / 452)에서 곡선으로 들어와 뾰족한 가시 없음. `fitC crop,back_crop` → `neckcut crop` → `trimsplit crop`.
+- santa_dress: `thinline.cjs` — 어깨 위 틈을 메운 두꺼운 선(검은 덩어리)을 위 5px 한 줄로(윗변 좌우 5열 평균), 아래는 선 밑 천 색(빨강 · 흰 털, 색이 비슷한 이웃 열만 평균)으로. 앞 · 뒤. gapfill 뒤에.
+- shorts(앞): `pinkside.cjs` — 벨트 아래 양 옆선 안 띠(선 굵기 T ~ T+13, y 748~808, 왼쪽은 주머니 리벳 앞 784 까지)를 안쪽 갈색 평균으로 다시 칠함. `hemcorner.cjs` — 밑단 바깥 모서리 두 곳을 Catmull-Rom 곡선으로: 곡선 밖 투명, 안쪽 5.5px 선. shortsfix 뒤에 pinkside → hemcorner.
+- rudolph_knee: `furcorner.cjs` — 털 윗단 양 끝 8곳(앞 · 뒤)의 가로 네모를 지우고, 몸 다리 선 → 양말 옆선을 S 곡선(5.5px)으로, 그 안쪽에서 털 물결 시작점까지 짧은 선(4px, 네모 가운데 높이)으로 이음. kneefix 뒤에.
+- 색 바꾼 확대 시트 다시: `sheets/wear-C-recolor-1224/` crop · shorts · rudolph_knee · santa_dress.
