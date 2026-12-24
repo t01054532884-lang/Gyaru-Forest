@@ -32,6 +32,78 @@ function glowTexture() {
   _glowTex.colorSpace = THREE.SRGBColorSpace;
   return _glowTex;
 }
+// 🌊 캠프 호수 물 그림 (512×512, 처음 한 번만 그림 — 매 프레임 다시 그리지 않음): 온천 물처럼 밝은 물결 무늬 + 옅게 번지는 가장자리 + 진한 외곽선
+let _lakeTex = null;
+function lakeTexture() {
+  if (_lakeTex) return _lakeTex;
+  const S = 512, C = S / 2, R = 244, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d'), r = rng(2412);
+  x.save();
+  x.beginPath(); x.arc(C, C, R, 0, Math.PI * 2); x.clip();
+  const base = x.createRadialGradient(C, C, 0, C, C, R);
+  base.addColorStop(0, '#4b9fbd'); base.addColorStop(0.7, '#63b2c6'); base.addColorStop(1, '#9ad3dc'); // 밤 캠프라 온천보다 조금 깊은 물빛
+  x.fillStyle = base; x.fillRect(0, 0, S, S);
+  // 물결 무늬: 짧게 휘어진 밝은 줄 (온천 그림의 물결 그물 느낌)
+  x.lineCap = 'round';
+  for (let k = 0; k < 120; k++) {
+    const px = r() * S, py = r() * S, len = 18 + r() * 34, a = (r() - 0.5) * 0.6, bend = (r() - 0.5) * 18;
+    const dx = Math.cos(a) * len, dy = Math.sin(a) * len;
+    x.strokeStyle = `rgba(235,252,250,${0.18 + r() * 0.26})`;
+    x.lineWidth = 2 + r() * 2.5;
+    x.beginPath(); x.moveTo(px - dx, py - dy); x.quadraticCurveTo(px, py + bend, px + dx, py + dy); x.stroke();
+  }
+  // 반짝 점
+  for (let k = 0; k < 26; k++) { x.fillStyle = 'rgba(255,255,255,0.7)'; x.beginPath(); x.ellipse(r() * S, r() * S, 2 + r() * 3, 1.2 + r(), 0, 0, Math.PI * 2); x.fill(); }
+  // 가장자리: 옅은 물빛으로 번짐
+  const rim = x.createRadialGradient(C, C, R * 0.8, C, C, R);
+  rim.addColorStop(0, 'rgba(214,244,242,0)'); rim.addColorStop(1, 'rgba(214,244,242,0.75)');
+  x.fillStyle = rim; x.fillRect(0, 0, S, S);
+  x.restore();
+  // 진한 외곽선 (다른 그림 테두리와 비슷한 짙은 갈색)
+  x.strokeStyle = '#5a3c3c'; x.lineWidth = 5;
+  x.beginPath(); x.arc(C, C, R - 2.5, 0, Math.PI * 2); x.stroke();
+  _lakeTex = new THREE.CanvasTexture(c);
+  _lakeTex.colorSpace = THREE.SRGBColorSpace;
+  _lakeTex.anisotropy = 4;
+  return _lakeTex;
+}
+// 찌 물결선 (128×128): 앞·뒤 반원 두 줄, 양끝으로 갈수록 흐려짐
+let _ripTex = null;
+function rippleTexture() {
+  if (_ripTex) return _ripTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.lineCap = 'round';
+  // 밝은 물 위에서도 보이게: 짙은 물빛 줄 위에 하얀 줄을 겹침
+  for (const [col, w, rr] of [['30,96,128', 6, 51.5], ['255,255,255', 3.5, 49.5]]) for (const [a0, a1] of [[0.12, 0.88], [1.12, 1.88]]) {
+    const N = 28;
+    for (let i = 0; i < N; i++) {
+      const u0 = i / N, u1 = (i + 1) / N, al = Math.sin(Math.PI * (u0 + u1) / 2) * (w > 5 ? 0.55 : 1);
+      x.strokeStyle = `rgba(${col},${al.toFixed(3)})`;
+      x.lineWidth = w;
+      x.beginPath(); x.arc(64, 64, rr, Math.PI * (a0 + (a1 - a0) * u0), Math.PI * (a0 + (a1 - a0) * u1)); x.stroke();
+    }
+  }
+  _ripTex = new THREE.CanvasTexture(c);
+  return _ripTex;
+}
+// 줄전구 전구 (32×32): 하얀 알 + 짙은 테두리 + 반짝 (색은 재질 color 로 물듦)
+let _bulbTex = null;
+function bulbTexture() {
+  if (_bulbTex) return _bulbTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.strokeStyle = '#5a3c3c'; x.lineWidth = 2.5;
+  x.beginPath(); x.ellipse(16, 17, 9, 11, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.fillStyle = '#7a5a43'; x.fillRect(12, 2, 8, 5); // 꼭지
+  x.fillStyle = 'rgba(255,255,255,0.95)'; x.beginPath(); x.ellipse(12.5, 13, 2.5, 3.5, -0.4, 0, Math.PI * 2); x.fill();
+  _bulbTex = new THREE.CanvasTexture(c);
+  _bulbTex.colorSpace = THREE.SRGBColorSpace;
+  return _bulbTex;
+}
 // 카메라와 거리 d: 1.2 안은 0 → 3.0 부터 1 (가까이 온 빛이 화면을 크게 덮지 않게)
 const nearFade = (d) => Math.min(1, Math.max(0, (d - 1.2) / 1.8));
 
@@ -571,16 +643,19 @@ export function campMap(state) {
   campSign(m, '🏕️ 베이스캠프 (취침)', -3.7, -3.4, 0.5);
 
   // 🎣 호숫가 (동쪽) + 나무 부두
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(3.4, 32), new THREE.MeshToonMaterial({ color: '#3d6fa8', transparent: true, opacity: 0.92 }));
+  // 물: 파란 원판(외곽선 없음) 대신 코드로 한 번만 그린 캔버스 그림 — 밝은 물결 무늬 · 옅게 번지는 가장자리 · 진한 외곽선 (관리자 12/24, 새 그림 생성 없이)
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshBasicMaterial({ map: lakeTexture(), transparent: true, alphaTest: 0.05, color: '#e6e0f0' }));
   lake.rotation.x = -Math.PI / 2;
   lake.position.set(9.6, 0.03, 3);
   R.add(lake);
+  // 둘레 돌: 12면체 대신 모닥불과 같은 바위 그림 (크기 3가지 · 좌우 뒤집기를 엇갈려 반복이 덜 보이게)
   for (let k = 0; k < 18; k++) {
     const a = (k / 18) * Math.PI * 2;
     if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a)) - Math.PI) < 0.35) continue; // 부두 자리는 비움
-    R.add(mesh(new THREE.DodecahedronGeometry(0.3), '#8f8597', 9.6 + Math.cos(a) * 3.55, 0.1, 3 + Math.sin(a) * 3.55));
+    R.add(fireStone([0.52, 0.66, 0.8][(k * 2) % 3], 9.6 + Math.cos(a) * 3.55, 3 + Math.sin(a) * 3.55, k % 2 === 0));
   }
-  const moonGlow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: '#fff6d0', transparent: true, opacity: 0.35 }));
+  // 달빛: 딱딱한 원판 대신 부드럽게 번지는 빛 (물 위에 눕힌 둥근 빛 그림)
+  const moonGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.3), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#fff6d0', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
   moonGlow.rotation.x = -Math.PI / 2;
   moonGlow.position.set(10.6, 0.04, 1.6);
   R.add(moonGlow);
@@ -602,7 +677,8 @@ export function campMap(state) {
   bobber.position.set(8.6, 0.05, 3);
   bobber.visible = false;
   R.add(bobber);
-  const ripples = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.22, 20), new THREE.MeshBasicMaterial({ color: '#bfe9ff', transparent: true, opacity: 0 }));
+  // 찌 물결: 링 도형 대신 양끝이 흐려지는 물결선 2줄 (앞·뒤 반원) 그림
+  const ripples = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: rippleTexture(), color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
   ripples.rotation.x = -Math.PI / 2;
   ripples.position.set(8.6, 0.045, 3);
   R.add(ripples);
@@ -728,9 +804,13 @@ export function campMap(state) {
   hill.position.set(-1, 0.06, -10.5);
   hill.receiveShadow = true;
   R.add(hill);
+  // 언덕 위 꽃·덤불·돌: 작은 공(6각 구) 대신 자연물 그림을 작게 (난수 순서는 그대로)
   for (let k = 0; k < 14; k++) {
     const a = rand() * Math.PI * 2, r = 0.6 + rand() * 2;
-    R.add(mesh(new THREE.SphereGeometry(0.06, 6, 5), ['#fff6d0', '#c9a0ff', '#ffffff'][k % 3], -1 + Math.cos(a) * r, 0.24, -10.5 + Math.sin(a) * r, { cast: false }));
+    const kind = ['flowerbed', 'bush', 'rock'][k % 3];
+    const p = natureProp(kind, kind === 'rock' ? 0.34 + (k % 2) * 0.1 : 0.46 + (k % 4) * 0.06, 0.45);
+    p.position.set(-1 + Math.cos(a) * r, 0.18, -10.5 + Math.sin(a) * r);
+    R.add(p);
   }
   campSign(m, '⭐ 별보기 언덕', 1.6, -8.4); // 그림 C-1 판
   m.hill = new THREE.Vector3(-1, 0, -10.5);
@@ -776,7 +856,14 @@ export function campMap(state) {
   const bulbs = [];
   for (let k = 0; k <= 10; k++) {
     const f = k / 10;
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: ['#ffe38a', '#ff9ec4', '#bfe9ff'][k % 3] }));
+    // 전구: 공 도형 대신 작은 전구 그림 + 둘레로 번지는 둥근 빛
+    const col = ['#ffe38a', '#ff9ec4', '#bfe9ff'][k % 3];
+    const b = new THREE.Group();
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.setScalar(0.55);
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: bulbTexture(), color: col, transparent: true, alphaTest: 0.3 }));
+    core.scale.setScalar(0.17);
+    b.add(halo, core);
     b.position.set(-6.5 + f * 12, 2.4 - Math.sin(f * Math.PI) * 0.6, -4.5 - f * 2);
     R.add(b);
     bulbs.push(b);
