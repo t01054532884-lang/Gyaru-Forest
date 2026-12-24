@@ -169,6 +169,10 @@ function npcRect(id) {
 const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf', potato: '#c99a5e', corn: '#ffd54a', paprika: '#ff3d3d' };
 const player = createAvatar({ ...state.look });
 const ROOM_AVATAR_SCALE = 0.68;
+// 🧍 방 밖(마을·캠프·빌리지…)에서 나·다른 유저 = NPC 와 같은 크기 AVATAR_SCALE (제작자 12/24) — 39e7fec(11/30)부터 1 이었음
+//   먼저 새 아바타(test ?a51=1)에서만. 정식 주소에도 켤 때는 이 한 줄을 true 로
+const TOWN_FULL_SIZE = A51;
+const TOWN_AVATAR_SCALE = TOWN_FULL_SIZE ? AVATAR_SCALE : 1;
 player.position.set(...state.pos);
 cur.clamp(player.position);
 scene.add(player);
@@ -2777,7 +2781,7 @@ function tick() {
   net.sendPlayerState({ mapId: cur.id, pos: player.position, rot: player.rotation.y, outfit: CHAR2D && game.mode === 'decor' ? { ...game.outfit(), deco: 1 } : game.outfit(), name: state.name });
   net.update?.(dt, t); // 다른 유저 부드럽게 따라가기·말풍선
   // 🎀 방 안에서는 캐릭터를 가구 비율에 맞게 줄임 (이미지 02)
-  const avScale = cur.id === 'room' ? ROOM_AVATAR_SCALE : 1;
+  const avScale = cur.id === 'room' ? ROOM_AVATAR_SCALE : TOWN_AVATAR_SCALE;
   if (player.scale.x !== avScale) player.scale.setScalar(avScale);
   if (net.peers) for (const p of net.peers.values()) if (p.group.scale.x !== avScale) p.group.scale.setScalar(avScale);
   game.social.update(); // 차단한 사람 숨김
