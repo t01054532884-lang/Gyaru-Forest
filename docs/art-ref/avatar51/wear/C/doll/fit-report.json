@@ -1793,7 +1793,8 @@
   "metal": 1715,
   "smooth": 2059,
   "base": "#fcfcfc",
-  "mid": 0.565
+  "mid": 0.565,
+  "recolor": "눈꽃 살 3134칸 → 은빛 metal, 반짝이 71(12/24)"
  },
  "star_clip": {
   "thickened": 2819,
@@ -1997,8 +1998,9 @@
   "metal": 0,
   "smooth": 2914,
   "lens": 18502,
-  "base": "#ec84a4",
-  "mid": 0.575
+  "base": "#3c1224",
+  "mid": 1,
+  "recolor": "테 면 6277칸 → mask(12/24)"
  },
  "sunglasses_pink": {
   "thickened": 5880,
@@ -2010,7 +2012,104 @@
   "metal": 87,
   "smooth": 2900,
   "lens": 16567,
-  "base": "#543444",
-  "mid": 0.735
+  "base": "#42182a",
+  "mid": 1,
+  "recolor": "테 면 3652칸 → mask(12/24)"
+ },
+ "knit_beanie": {
+  "thickened": 7581,
+  "thinned": 201,
+  "small": 0,
+  "faint": 4,
+  "line_rgb": "75,18,40",
+  "small2": 0,
+  "metal": 3201,
+  "smooth": 2747,
+  "base": "#ec7494",
+  "mid": 0.8
+ },
+ "back_knit_beanie": {
+  "thickened": 6129,
+  "thinned": 72,
+  "small": 0,
+  "faint": 12,
+  "line_rgb": "75,19,40",
+  "small2": 0,
+  "metal": 0,
+  "smooth": 2614,
+  "base": "#ec7494",
+  "mid": 0.785
+ },
+ "leopard_trapper": {
+  "thickened": 3284,
+  "thinned": 889,
+  "small": 0,
+  "faint": 2190,
+  "line_rgb": "46,36,39",
+  "small2": 0,
+  "metal": 7645,
+  "smooth": 3871,
+  "base": "#ecc494",
+  "mid": 0.62
+ },
+ "back_leopard_trapper": {
+  "thickened": 3338,
+  "thinned": 793,
+  "small": 0,
+  "faint": 138,
+  "line_rgb": "44,41,43",
+  "small2": 0,
+  "metal": 6864,
+  "smooth": 3923,
+  "base": "#444444",
+  "mid": 1.275
+ },
+ "santa_hat": {
+  "thickened": 6522,
+  "thinned": 894,
+  "small": 0,
+  "faint": 56,
+  "line_rgb": "65,19,35",
+  "small2": 0,
+  "metal": 62396,
+  "smooth": 3811,
+  "base": "#fcf4ec",
+  "mid": 0.75
+ },
+ "back_santa_hat": {
+  "thickened": 4179,
+  "thinned": 836,
+  "small": 0,
+  "faint": 20,
+  "line_rgb": "63,17,32",
+  "small2": 0,
+  "metal": 57690,
+  "smooth": 3061,
+  "base": "#fcf4ec",
+  "mid": 0.425
+ },
+ "bandana": {
+  "thickened": 3256,
+  "thinned": 335,
+  "small": 0,
+  "faint": 4,
+  "line_rgb": "61,16,35",
+  "small2": 0,
+  "metal": 0,
+  "smooth": 2684,
+  "base": "#f4749c",
+  "mid": 0.955
+ },
+ "back_bandana": {
+  "thickened": 3379,
+  "thinned": 902,
+  "small": 0,
+  "faint": 14,
+  "line_rgb": "61,16,34",
+  "small2": 0,
+  "metal": 0,
+  "smooth": 3386,
+  "base": "#f4749c",
+  "mid": 0.95
  }
 }

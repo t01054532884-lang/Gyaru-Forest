@@ -24,3 +24,9 @@
 - `glasses.cjs`: 선글라스 테 / 렌즈 나누기, 렌즈 너머 다리 지우기(`B9-glasses-frame.png` · `B9-glasses-lens.png`)
 - `head.cjs`: 검사용 머리 합성(헤어 12종 · 어두운 피부 · 뒷모습), `sheetB.cjs front|back` → `sheets/wear-B-head-{front,back}.png`
 - 남음(관리자 답 기다림, 틀 위 y<0 자리): knit_beanie · leopard_trapper · santa_hat · bandana
+
+## 12/24 모자 4종 · 색 바꾸기 손질
+- 모자(앞 · 뒤): knit_beanie · leopard_trapper · santa_hat · bandana (`hat()` — 가로 kx, 세로는 줄마다 [원본 y, 틀 y] TPS). 틀 y −45 ~ 눈썹 위에 넣으려고 비니는 방울 작게 · 몸통 조금 납작(가로 0.6 · 세로 ~0.5), 산타 · 트래퍼 · 반다나는 거의 원래 비율. 맨 위 y −44(반다나 44 · 뒤 35)
+- 모자 × 머리 위 묶음 시트: `node hatsheet.cjs` → sheets/wear-B-hats-updo.png (bun · updo · high_pony · long × 모자 4, 앞 · 뒤). 모자가 머리 위(머리 그림 다음)에 그려지고 bun 양쪽 경단은 모자 옆으로 조금 보임
+- 색 바꾸기 손질: `node recolorB.cjs` (pad.cjs 다음) — 선글라스 2 테 면 → mask(선 1px · 렌즈 · 징은 고정, base · mid 다시 셈), 눈꽃 핀 살 → 은빛 + 큐빅 metal(선 2px, 가운데 보석은 mask). 확인: `node recolorsheet.cjs` → sheets/wear-B-recolor.png
+- 순서: fitC.cjs → pad.cjs → recolorB.cjs(선글라스 · 눈꽃 핀을 다시 맞출 때만)

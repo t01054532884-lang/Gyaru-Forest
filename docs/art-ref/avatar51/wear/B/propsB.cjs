@@ -8,6 +8,7 @@ const part = ([x0, y0, x1, y1], cx, cy, k) => ({ clip: [x0 - 6, y0 - 6, x1 + 6, 
 const SUBALL = { name: 'metal', zone: [[0, 0, 1023, 1535]], edge: 'all' };
 const prop = (src, box, cx, cy, k, o = {}) => ({ src, parts: [part(box, cx, cy, k)], outDir: OUTB, smooth: true, sub: SUBALL, ...o });
 const muff = (cl, cr, cm, l0, l1, r0, r1, bl, br) => [[358, 370, cl, 1430], [358 - (cl - l0) * 0.3, 370, l0, 1430], [358 + (l1 - cl) * 0.3, 370, l1, 1430], [358, 331, cl, 1300], [358, 409, cl, 1560], [666, 370, cr, 1430], [666 - (cr - r0) * 0.3, 370, r0, 1430], [666 + (r1 - cr) * 0.3, 370, r1, 1430], [666, 331, cr, 1300], [666, 409, cr, 1560], [512, 104, cm, 900], [333, 280, bl, 1200], [691, 280, br, 1200]] /* 12/24 두피 97: 띠 꼭대기 104, 옆은 새 윤곽 안쪽 */;
+const hat = (src, [x0, y0, x1, y1], kx, rows, scx = (x0 + x1) / 2) => { const P = []; for (const [sy, ty] of rows) for (const u of [0, 0.25, 0.5, 0.75, 1]) { const sx = x0 + (x1 - x0) * u; P.push([512 + (sx - scx) * kx, ty, sx, sy]); } return { src, parts: [{ clip: [x0 - 6, y0 - 6, x1 + 6, y1 + 6], pairs: P }], outDir: OUTB, smooth: true, sub: SUBALL }; };
 const P = {
   // 리본 4(B7): 오른쪽 위 머리
   big_ribbon: prop('B7-ribbons4.png', [308, 40, 1056, 816], 652, 150, 0.31),
@@ -35,6 +36,11 @@ const P = {
   // 귀마개: 털 방울은 귀 위(가운데 358 · 666, y 370, 0.3배), 띠는 정수리 쪽으로 늘여 잇기(TPS 점) — 한 배율이면 방울이 얼굴 · 눈꼬리를 덮음
   fur_earmuff: { src: 'B3-bandana-earmuff.png', parts: [{ clip: [226, 890, 1158, 1598], pairs: muff(355, 1026, 692, 233, 478, 903, 1148, 363, 1017) }], outDir: OUTB, smooth: true, sub: SUBALL },
   back_fur_earmuff: { src: 'B3-bandana-earmuff.png', parts: [{ clip: [1338, 890, 2274, 1598], pairs: muff(1466, 2144, 1806, 1344, 1588, 2022, 2266, 1477, 2131) }], outDir: OUTB, smooth: true, sub: SUBALL },
+  // 모자 4(B1 · B3 · B6, 12/24): 틀 y −45 ~ 눈썹 위에 넣으려고 가로 kx · 세로는 줄마다(rows: [원본 y, 틀 y]) — 비니는 방울 작게 · 몸통 조금 납작, 산타 · 트래퍼는 거의 원래 비율
+  knit_beanie: hat('B1-beanie-trapper.png', [305, 37, 981, 773], 0.6, [[37, -43], [230, 25], [560, 195], [773, 292]]), back_knit_beanie: hat('B1-beanie-trapper.png', [1516, 37, 2188, 803], 0.6, [[37, -43], [230, 25], [560, 195], [803, 307]]),
+  leopard_trapper: hat('B1-beanie-trapper.png', [287, 862, 999, 1629], 0.6, [[862, -43], [1370, 285], [1629, 452]]), back_leopard_trapper: hat('B1-beanie-trapper.png', [1497, 863, 2208, 1627], 0.6, [[863, -43], [1370, 285], [1627, 452]]),
+  santa_hat: hat('B6-santahat-rubytiara-flower.png', [189, 129, 1245, 859], 0.54, [[129, -43], [859, 335]], 585), back_santa_hat: hat('B6-santahat-rubytiara-flower.png', [1367, 145, 2321, 880], 0.54, [[145, -43], [880, 337]], 1770),
+  bandana: hat('B3-bandana-earmuff.png', [258, 70, 1123, 596], 0.52, [[70, 45], [596, 318]]), back_bandana: hat('B3-bandana-earmuff.png', [1444, 73, 2166, 840], 0.57, [[73, 35], [840, 472]]),
   // 귀걸이 2(B15): 짝마다 귓불(362, 402) · (662, 402) 아래
   gem_earring: { src: 'B15-earrings4.png', parts: [part([1420, 1056, 1760, 1548], 362, 402 + 492 * 0.12 / 2, 0.12), part([1840, 1048, 2180, 1548], 662, 402 + 500 * 0.12 / 2, 0.12)], outDir: OUTB, smooth: true, sub: SUBALL },
   xmas_ornament_ear: { src: 'B15-earrings4.png', parts: [part([316, 1024, 636, 1560], 362, 402 + 536 * 0.12 / 2, 0.12), part([712, 1024, 1028, 1560], 662, 402 + 536 * 0.12 / 2, 0.12)], outDir: OUTB, smooth: true, sub: SUBALL },
