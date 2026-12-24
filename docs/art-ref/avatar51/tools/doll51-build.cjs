@@ -110,11 +110,34 @@ async function crop(file, outName, enc) {
   for (const fn of fs.readdirSync(D2).sort()) { const m = /^(expr_[a-z]+_(?:eyes|mouth|hearts))_orig\.png$/.exec(fn); if (m) await (m[1] === 'expr_laugh_mouth' ? addTone(m[1], null, true) : addPlain(m[1])); } // 웃는 입은 입술이라 고른 립 색을 입힘
   // 눈 7종: eyes51_<set>_{white,iris,line,clip}. iris = mask(톤) · gloss · fixed + orig
   const eyes = {};
+  // 눈동자 흰 선 (12/24 관리자팀): iris · white 가 line 과 맞닿기만 해서 반투명 가장자리 사이로 피부가 비침
+  //  → line 이 있는 칸(알파 > 0) 안에서만 iris 층(orig · mask · gloss · fixed)과 clip 을 4px, 흰자를 3px 넓혀 가장자리 색으로 채움 (line 밖 모양은 그대로)
+  //  clip 의 떨어진 점(눈마다 가장 큰 덩어리의 2% 미만 조각)도 지움
+  const underLine = (d, L, rr) => { const A = (j) => d[j * 4 + 3];
+    for (let j = 0; j < W * H; j++) if (A(j) >= 200 || (A(j) && L[j * 4 + 3])) d[j * 4 + 3] = 255; // 그림 알파가 224~254 라 겹친 곳에서 비침 → 꽉 채움 (선 밑 반투명 가장자리 포함)
+    for (let k = 0; k < rr; k++) { const add = [];
+      for (let j = 0; j < W * H; j++) { if (A(j) || !L[j * 4 + 3]) continue; const x = j % W, y = (j / W) | 0; let src = -1;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (A(q) >= 200) { src = q; break; } }
+        if (src >= 0) add.push([j, src]); }
+      for (const [j, q] of add) { for (let c = 0; c < 3; c++) d[j * 4 + c] = d[q * 4 + c]; d[j * 4 + 3] = 255; } }
+    return d; };
+  const despeckClip = (d) => { const lab = new Int32Array(W * H), sz = [0], side = [0]; const st = [];
+    for (let j = 0; j < W * H; j++) { if (lab[j] || d[j * 4 + 3] < 8) continue; const Ln = sz.length; let n = 0; st.push(j); lab[j] = Ln;
+      while (st.length) { const p = st.pop(), x = p % W, y = (p / W) | 0; n++; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) { if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (!lab[q] && d[q * 4 + 3] >= 8) { lab[q] = Ln; st.push(q); } } }
+      sz.push(n); side.push(j % W < 512 ? 0 : 1); }
+    const mx = [0, 0]; sz.forEach((n, i) => { if (i) mx[side[i]] = Math.max(mx[side[i]], n); });
+    let gone = 0; for (let j = 0; j < W * H; j++) { const Ln = lab[j]; if (Ln && sz[Ln] < mx[side[Ln]] * 0.02) { d[j * 4 + 3] = 0; gone++; } else if (!Ln && d[j * 4 + 3]) { d[j * 4 + 3] = 0; gone++; } }
+    return gone; };
+  // 흰자 밑 채우기: 흰자 그림은 눈동자 자리가 비어 있어 눈동자와 맞닿기만 함(게임이 눈을 키워 그릴 때 그 틈으로 피부가 비침) → 눈동자 칸 밑을 흰자 가운데 색으로 채움
+  const underIris = (d, I) => { const v = [[], [], []]; for (let j = 0; j < W * H; j++) if (d[j * 4 + 3] >= 200) for (let c = 0; c < 3; c++) v[c].push(d[j * 4 + c]); const med = v.map((a) => (a.sort((x, y) => x - y), a[a.length >> 1] || 255));
+    for (let j = 0; j < W * H; j++) if (I[j * 4 + 3] && d[j * 4 + 3] < 255) { if (!d[j * 4 + 3]) for (let c = 0; c < 3; c++) d[j * 4 + c] = med[c]; d[j * 4 + 3] = 255; } return d; };
   for (const set of EYESETS) {
     const dir = path.join(D2, 'eyes51', set), e = {};
+    const lineF = path.join(dir, 'eyes_line_orig.png'), LINE = fs.existsSync(lineF) ? await raw(lineF) : null, irisF = path.join(dir, 'eyes_iris_orig.png'), IRIS = fs.existsSync(irisF) ? await raw(irisF) : null;
     for (const [k, file] of [['white', 'eyes_white_orig'], ['line', 'eyes_line_orig'], ['clip', 'eyes_clip'], ['iris', 'eyes_iris_orig'], ['iris_mask', 'eyes_iris_mask'], ['iris_gloss', 'eyes_iris_gloss'], ['iris_fixed', 'eyes_iris_fixed']]) {
       const f = path.join(dir, file + '.png'); if (!fs.existsSync(f)) continue;
-      const r = await crop(f, `eyes51_${set}_${k}${k.includes("_") ? "" : "_orig"}.webp`); // 원본 한 장 = _orig, iris_mask 등은 그 이름 그대로 if (!r) continue;
+      let src = f; if (LINE && k !== 'line') { const d = await raw(f); if (k === 'clip') despeckClip(d); if (k === 'white' && IRIS) underIris(d, IRIS); src = underLine(d, LINE, k === 'white' ? 3 : 4); }
+      const r = await crop(src, `eyes51_${set}_${k}${k.includes("_") ? "" : "_orig"}.webp`); // 원본 한 장 = _orig, iris_mask 등은 그 이름 그대로 if (!r) continue;
       e[k] = r.box; if (k === 'iris_mask') e.mid = +r.mid.toFixed(4);
     }
     // 눈꺼풀 곡선 (12/24): 눈 뜬 칸(eyes_clip)의 윗 · 아래 가장자리 15점, 눈 앞머리 → 눈꼬리 (01-a 좌표). 게임이 얼굴 좌표로 바꿔 drawFace opts.eye.lids 로 넘김

@@ -470,6 +470,18 @@ const OLDACC = new Map();
 //  이어진 덩어리(알파 > 0, 8방향)를 세서, 가장 큰 덩어리의 2% 보다 작고 큰 덩어리(2% 이상)에서 6px 넘게 떨어진 조각만 지움
 //  → 진주 목걸이 · 머리띠 · 티아라처럼 큰 덩어리 가까이 놓인 알은 남음. 반짝이가 떨어져 그려진 소품(SPARKLE51: star_clip · xmas_star_band)만 은 · 흰 조각(밝기 ≥ 150 · 채도 < 30)을 멀어도 남김 (몸 선 회색과 밝기가 비슷해 소품마다 정함). 바뀐 게 있으면 true
 const SPARKLE51 = new Set(['star_clip', 'xmas_star_band']);
+// 옛 몸 선이 큰 덩어리로 붙은 옛 소품 (12/24 관리자팀): 그릴 칸(옛 큰 캔버스 좌표 [x0, y0, x1, y1] 여러 개의 합) 밖은 자름 — 새 그림이 오면 M.acc 로 바뀌어 안 씀
+//  front 만 적으면 back 은 그대로, back 을 따로 적은 것은 손 소품(좌우 뒤집힘)
+const ACC_BOX51 = {
+  tiara_heart: { front: [[280, 150, 745, 362]] }, // 티아라 띠 아래 = 옛 얼굴 · 귀 윤곽
+  santa_hat: { front: [[280, 150, 800, 470], [600, 150, 800, 500]] }, // 귀 · 볼 · 턱 선
+  leopard_trapper: { front: [[250, 170, 770, 420], [250, 420, 345, 810], [672, 420, 770, 810]] }, // 귀덮개 사이 얼굴 · 어깨 선
+  leopard_tote: { front: [[520, 685, 690, 1040]], back: [[334, 685, 504, 1040]] }, // 팔 · 소매
+  fur_clutch: { front: [[675, 895, 775, 1010], [670, 1005, 850, 1165]], back: [[249, 895, 349, 1010], [174, 1005, 354, 1165]] }, // 손목 · 손
+  pearl_necklace: { front: [[460, 664, 566, 716]] }, // 어깨 쪽 점선
+  choker_heart: { front: [[470, 658, 562, 703]] },
+};
+const accBox51 = (cg, w, h, rects) => { const t = mk(w, h), tg = t.getContext('2d'); tg.fillStyle = '#000'; for (const [x0, y0, x1, y1] of rects) tg.fillRect(x0, y0, x1 - x0, y1 - y0); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(t, 0, 0); cg.globalCompositeOperation = 'source-over'; };
 export function despeck51(d, W, H, keepSilver = false) {
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -503,7 +515,9 @@ async function oldLayer(outfit, names, dir) {
     p = (async () => {
       const c = mk(BIG.w, BIG.h);
       await renderDoll(c, outfit, { size: 'big', dir, only: names });
-      const cg = c.getContext('2d', { willReadFrequently: true }), id = cg.getImageData(0, 0, c.width, c.height), d = id.data;
+      const cg0 = c.getContext('2d', { willReadFrequently: true });
+      for (const nm of names) { const it = outfit[nm === 'accBack' ? 'acc' : nm]?.id, B = ACC_BOX51[it]?.[dir === 'back' ? 'back' : 'front']; if (B) accBox51(cg0, c.width, c.height, B); }
+      const cg = cg0, id = cg.getImageData(0, 0, c.width, c.height), d = id.data;
       if (despeck51(d, c.width, c.height, names.some((nm) => SPARKLE51.has(outfit[nm === 'accBack' ? 'acc' : nm]?.id)))) cg.putImageData(id, 0, 0);
       let sx = 0, n = 0;
       for (let i = 3, x = 0; i < d.length; i += 16, x = ((i >> 2) % c.width)) if (d[i] > 20) { sx += x; n++; }
