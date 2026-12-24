@@ -133,6 +133,21 @@ async function crop(file, outName, enc) {
         return { up, lo, ln, box: [x0, x1] }; }); }
     eyes[set] = e;
   }
+  // 속눈썹 그림 (12/24 a1788ff, 관리자팀 합격): face/doll2/eyes51/lash — 기본 눈(default) 위에 그린 01-a 층, L = 그림 왼쪽 눈 · R = 오른쪽 눈
+  //  위 lash_<id>_L|R_orig (colortip 은 새 그림 올 때까지 코드 그대로라 안 묶음), 아래 lashlow_<id>_L|R_orig
+  //  눈 모양마다 자리 옮김(lashOff): 그 눈의 눈선 곡선(위 = lids.ln, 아래 = lids.lo) − 기본 눈 곡선, 15점 평균 (눈별로 손으로 고칠 값은 LASH_OFF)
+  const LASH_SKIP = new Set(['colortip']), LASH_OFF = {}; // 예: LASH_OFF.cat = { up: [[dx, dy], [dx, dy]] }
+  const lash = { up: {}, low: {} }, LD2 = path.join(D2, 'eyes51', 'lash');
+  if (fs.existsSync(LD2)) for (const fn of fs.readdirSync(LD2).sort()) {
+    const m = /^(lash|lashlow)_([a-z]+)_([LR])_orig\.png$/.exec(fn); if (!m || LASH_SKIP.has(m[2])) continue;
+    const r = await crop(path.join(LD2, fn), `${m[1]}51_${m[2]}_${m[3]}_orig.webp`, 'near'); if (!r) continue;
+    ((lash[m[1] === 'lash' ? 'up' : 'low'][m[2]] ||= {})[m[3]] = r.box);
+  }
+  const D0 = eyes.default?.lids;
+  if (D0) for (const [set, e] of Object.entries(eyes)) if (e.lids) {
+    const off = (k) => e.lids.map((L, i) => { const A = L[k], B = D0[i][k], n = Math.min(A.length, B.length); let dx = 0, dy = 0; for (let j = 0; j < n; j++) { dx += A[j][0] - B[j][0]; dy += A[j][1] - B[j][1]; } return [+(dx / n).toFixed(1), +(dy / n).toFixed(1)]; });
+    e.lashOff = { up: LASH_OFF[set]?.up || off('ln'), lo: LASH_OFF[set]?.lo || off('lo') };
+  }
   // ── 뒷모습 (12/24 3차): 바탕 → (옷 뒷그림) → 머리, face/doll2 의 back_* (01-a 틀, 신발 밑 1517) ──
   //  back_base = 머리 없는 몸(옷 · 양말 · 신발까지 그려진 한 장). 피부 점만 톤 마스크(_mask)로 떼고 나머지(옷 · 선)는 _rest 원래 색
   //  back_body = 옷 없는 뒷몸(오면 back_base 대신 씀, 피부 나눔 같음). back_<몸 층 이름> = 옷 뒷그림(오면 앞모습과 같은 보이기 · 색으로 얹음)
@@ -183,6 +198,7 @@ async function crop(file, outName, enc) {
     const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
     if (fitRep[src]?.base) e.base = fitRep[src].base;
     for (const k of ['orig', 'mask', 'gloss', 'fixed']) { if (SLIM && k === 'orig' && hasMask && !keepOrig && e.base) continue; const p = path.join(dir, `${src}_${k}.png`); if (!fs.existsSync(p)) continue; const r = await crop(p, `${name}_${k}.webp`, k === 'orig' ? 'lossy' : k === 'fixed' ? 'near' : undefined); if (r) { e.files[k] = r.box; if (r.mid) e.mid = +r.mid.toFixed(4); } }
+    { const p = path.join(dir, `${src}_fur_mask.png`); if (fs.existsSync(p)) { const r = await crop(p, `${name}_fur.webp`); if (r) e.files.fur = r.box; } } // 털 칸 (838eda6): 무늬는 이 칸 빼고, 털은 옷 색으로
     if (!Object.keys(e.files).length) return null;
     wl[name] = e; return name;
   };
@@ -207,7 +223,7 @@ async function crop(file, outName, enc) {
     note: '51 새 아바타 레이어 (bun/doll 에서 doll51-build.cjs 로 만듦 — 직접 고치지 말 것). 좌표 = 01-a 픽셀 (1024×1536). box = [x, y, w, h]',
     frame: { w: W, h: H }, ground: 1523, barefoot: 1425,
     order: meta.order.filter((n) => !FACEPARTS.has(n)), layers, line: meta.line,
-    face, eyes, hairs, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
+    face, eyes, lash, hairs, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
     back, wear, wl,
   };
   out.v = verOf(OUT);
