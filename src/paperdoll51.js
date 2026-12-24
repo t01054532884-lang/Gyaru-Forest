@@ -114,12 +114,13 @@ async function patterned(L, name, pat, boost = 1) {
       for (let y = 0, i = 0; y < bh; y++) for (let x = 0; x < bw; x++, i += 4) if (a[i + 3]) fn(a, i, bx + x, by + y);
       tg.putImageData(d, 0, 0); o.drawImage(t, bx - x0, by - y0);
     };
-    // 털 칸(files.fur, 퍼 재킷 838eda6): 무늬 없이 흰 털 (무늬 옷 색 = 흰색) — 같은 밝기 공식에 타일 대신 255
+    // 털 칸(files.fur, 퍼 재킷 838eda6): 무늬 없이 그림 속 털 색(L.fur, 빌드가 뽑은 가운데값) — 같은 밝기 공식에 타일 색 대신
     let FU = null; if (f.fur) { const im = await img(`${name}_fur.webp`); if (im) { const [fx, fy, fw, fh] = f.fur, t = mk(fw, fh), tg = t.getContext('2d', { willReadFrequently: true }); tg.drawImage(im, 0, 0); FU = { x: fx, y: fy, w: fw, h: fh, d: tg.getImageData(0, 0, fw, fh).data }; } }
+    const FC = L.fur ? [1, 3, 5].map((k) => parseInt(L.fur.slice(k, k + 2), 16)) : [255, 255, 255];
     const furAt = (X, Y) => FU && X >= FU.x && Y >= FU.y && X < FU.x + FU.w && Y < FU.y + FU.h && FU.d[((Y - FU.y) * FU.w + (X - FU.x)) * 4 + 3] > 40;
     await draw('mask', (a, i, X, Y) => {
       const u = ((((X / P) % 1) + 1) % 1) * T.w | 0, v = ((((Y / P) % 1) + 1) % 1) * T.h | 0, j = (v * T.w + u) * 4, t = a[i] / 200 / mid, fur = furAt(X, Y);
-      for (let c = 0; c < 3; c++) { const p = fur ? 255 : T.d[j + c]; a[i + c] = t <= 1 ? p * Math.max(0.35, t) : p + (255 - p) * Math.min(0.6, (t - 1) / 0.35); }
+      for (let c = 0; c < 3; c++) { const p = fur ? FC[c] : T.d[j + c]; a[i + c] = t <= 1 ? p * Math.max(0.35, t) : p + (255 - p) * Math.min(0.6, (t - 1) / 0.35); }
     });
     if (f.gloss) await draw('gloss', (a, i) => { a[i] = a[i + 1] = a[i + 2] = 255; });
     if (f.fixed) await draw('fixed', () => {});
@@ -202,9 +203,9 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   if (laugh) steps.push({ k: 'face', name: 'expr_laugh_eyes', color: null, eye: true });
   else steps.push({ k: 'eyes', set, lens, half: wink ? 'L' : null });
   if (wink) steps.push({ k: 'face', name: 'expr_wink_eyes', color: null, eye: true, half: 'R' });
-  // 🦋 속눈썹 그림 (12/24 a1788ff): 위 7종 · 아래 3종은 그림(M.lash), colortip(위) · single(아래)은 새 그림 올 때까지 코드(face.js lashes51) — lashArt 로 코드가 그 부분을 건너뜀
+  // 🦋 속눈썹 그림 (12/24 a1788ff): 위 8종(colortip 838eda6 포함) · 아래 3종은 그림(M.lash), 그림 없는 것(아래 single)만 코드(face.js lashes51) — lashArt 로 코드가 그 부분을 건너뜀
   const LS = mkp.lashes, wantLash = LS.shape !== 'basic' || LS.lower !== 'nolower', lowId = LS.lower !== 'nolower' ? LS.lower : LS.shape === 'doll' ? 'dolllow' : null;
-  const LU = !laugh && wantLash && LS.shape !== 'colortip' && M?.lash?.up?.[LS.shape] ? LS.shape : null, LL = !laugh && LS.shape !== 'colortip' && lowId && M?.lash?.low?.[lowId] ? lowId : null;
+  const LU = !laugh && wantLash && M?.lash?.up?.[LS.shape] ? LS.shape : null, LL = !laugh && lowId && M?.lash?.low?.[lowId] ? lowId : null;
   const codeLash = wantLash && !(LU && (LL || !lowId));
   const over = laugh ? ['point'] : [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(codeLash ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
   steps.push({ k: 'mk', stages: over, clip: false, eye: true, half: wink ? 'L' : null, lashArt: { up: !!LU, low: !!LL } }, ...(LU || LL ? [{ k: 'lash', up: LU, low: LL, set, half: wink ? 'L' : null }] : []), { k: 'mk', stages: ['mole', 'sticker'], clip: false, up: () => FACE_UP.nose }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)

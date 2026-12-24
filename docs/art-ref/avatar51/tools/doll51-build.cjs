@@ -134,9 +134,9 @@ async function crop(file, outName, enc) {
     eyes[set] = e;
   }
   // 속눈썹 그림 (12/24 a1788ff, 관리자팀 합격): face/doll2/eyes51/lash — 기본 눈(default) 위에 그린 01-a 층, L = 그림 왼쪽 눈 · R = 오른쪽 눈
-  //  위 lash_<id>_L|R_orig (colortip 은 새 그림 올 때까지 코드 그대로라 안 묶음), 아래 lashlow_<id>_L|R_orig
+  //  위 lash_<id>_L|R_orig (colortip 도 838eda6 새 그림 합격 → 11종 모두 그림), 아래 lashlow_<id>_L|R_orig
   //  눈 모양마다 자리 옮김(lashOff): 그 눈의 눈선 곡선(위 = lids.ln, 아래 = lids.lo) − 기본 눈 곡선, 15점 평균 (눈별로 손으로 고칠 값은 LASH_OFF)
-  const LASH_SKIP = new Set(['colortip']), LASH_OFF = {}; // 예: LASH_OFF.cat = { up: [[dx, dy], [dx, dy]] }
+  const LASH_SKIP = new Set(), LASH_OFF = {}; // 예: LASH_OFF.cat = { up: [[dx, dy], [dx, dy]] }
   const lash = { up: {}, low: {} }, LD2 = path.join(D2, 'eyes51', 'lash');
   if (fs.existsSync(LD2)) for (const fn of fs.readdirSync(LD2).sort()) {
     const m = /^(lash|lashlow)_([a-z]+)_([LR])_orig\.png$/.exec(fn); if (!m || LASH_SKIP.has(m[2])) continue;
@@ -179,17 +179,20 @@ async function crop(file, outName, enc) {
     'leopard_tee', 'sailor_top', 'cargo_mini', 'low_jeans', 'frill_tiered', 'fur_mini', 'pleats', 'velvet_party', 'fur_boots', // 묶음 2 합격(a1b0f6d)
     'tennis_skirt', 'tutu', 'checker_mini', 'lace_babydoll', // 485c151 합격
     'cardigan_ribbon', 'lace_blouse', // f48f8db 합격
-    'heart_heels']; // 45ff5d2 합격 (버클 = metal 층, 신발 색 바꿔도 은색)
+    'heart_heels', // 45ff5d2 합격 (버클 = metal 층, 신발 색 바꿔도 은색)
+    'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa']; // af89373 합격 (모두 색 고정, 럭스 워머 = _charm_orig 고정 층)
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
       denim_mini: 'bottom', leather_pleats: 'bottom', slip_dress: 'dress', black_onepiece: 'dress', long_boots: 'shoes', chunky_sneakers: 'shoes', loose_socks: 'legs', fur_warmer: 'legs' ,
       // C9~C16 (12/24 a1b0f6d)
-      leopard_tee: 'top', sailor_top: 'top', lace_blouse: 'top', cardigan_ribbon: 'top', cargo_mini: 'bottom', low_jeans: 'bottom', tennis_skirt: 'bottom', frill_tiered: 'bottom', tutu: 'bottom', fur_mini: 'bottom', checker_mini: 'bottom', pleats: 'bottom', lace_babydoll: 'dress', velvet_party: 'dress', fur_boots: 'shoes', heart_heels: 'shoes' }).map(([id, kind]) => ['C', id, id, kind]),
+      leopard_tee: 'top', sailor_top: 'top', lace_blouse: 'top', cardigan_ribbon: 'top', cargo_mini: 'bottom', low_jeans: 'bottom', tennis_skirt: 'bottom', frill_tiered: 'bottom', tutu: 'bottom', fur_mini: 'bottom', checker_mini: 'bottom', pleats: 'bottom', lace_babydoll: 'dress', velvet_party: 'dress', fur_boots: 'shoes', heart_heels: 'shoes',
+      // need-art 1차 (12/24 af89373)
+      fur_warmer_lux: 'legs', xmas_silver_crop: 'top', xmas_pink_coat: 'top', xmas_black_santa: 'dress' }).map(([id, kind]) => ['C', id, id, kind]),
   ];
-  const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
-  const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
-  const WEAR_OVER = new Set(['fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece', 'leopard_tee', 'checker_mini']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
+  const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie', 'xmas_pink_coat']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
+  const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop', 'xmas_pink_coat']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
+  const WEAR_OVER = new Set(['fur_warmer', 'fur_warmer_lux']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece', 'leopard_tee', 'checker_mini', 'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
   const wearOk = (id) => process.env.WEAR51 === 'all' || WEAR51_READY.includes(id) || (process.env.WEAR51 || '').split(',').includes(id);
   const wear = {}, wl = {};
   // 용량 (관리자팀 12/24 "6MB 아래"): 색 바꾸는 옷 층은 _orig 를 안 묶음 — 색 안 고른 옷은 그림 기본색(base, fit-report)으로 색 바꿔 그림. 색 고정 옷 · 부분 층은 _orig 손실, 선은 거의 무손실, 마스크는 무손실
@@ -198,7 +201,8 @@ async function crop(file, outName, enc) {
     const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
     if (fitRep[src]?.base) e.base = fitRep[src].base;
     for (const k of ['orig', 'mask', 'gloss', 'fixed']) { if (SLIM && k === 'orig' && hasMask && !keepOrig && e.base) continue; const p = path.join(dir, `${src}_${k}.png`); if (!fs.existsSync(p)) continue; const r = await crop(p, `${name}_${k}.webp`, k === 'orig' ? 'lossy' : k === 'fixed' ? 'near' : undefined); if (r) { e.files[k] = r.box; if (r.mid) e.mid = +r.mid.toFixed(4); } }
-    { const p = path.join(dir, `${src}_fur_mask.png`); if (fs.existsSync(p)) { const r = await crop(p, `${name}_fur.webp`); if (r) e.files.fur = r.box; } } // 털 칸 (838eda6): 무늬는 이 칸 빼고, 털은 옷 색으로
+    { const p = path.join(dir, `${src}_fur_mask.png`), po = path.join(dir, `${src}_orig.png`); if (fs.existsSync(p)) { const r = await crop(p, `${name}_fur.webp`); if (r) e.files.fur = r.box;
+      if (fs.existsSync(po)) { const m = await raw(p), o = await raw(po), ch = [[], [], []]; for (let j = 0; j < m.length; j += 4) if (m[j + 3] > 200 && o[j + 3] > 200) for (let c = 0; c < 3; c++) ch[c].push(o[j + c]); if (ch[0].length) e.fur = '#' + ch.map((a) => { a.sort((x, y) => x - y); return a[a.length >> 1].toString(16).padStart(2, '0'); }).join(''); } } } // 털 칸 (838eda6): 무늬는 이 칸 빼고, 털은 그림 속 털 색(가운데값, e.fur)으로
     if (!Object.keys(e.files).length) return null;
     wl[name] = e; return name;
   };
