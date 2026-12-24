@@ -950,7 +950,7 @@ const STAGES = [
     // 꼬리 방향 (눈 크기 기준 길이 dx·높이 dy, 위 = -) — 갸루: 수평 길게 · 고양이: 위로 · 강아지: 아래로
     const WING = { cat: [30, -14], graphic: [30, -14], double: [30, -14], gyaru: [36, -3], puppy: [30, 12], basic: [12, -4] }[s];
     for (const [i, [, out]] of EYES.entries()) {
-      const { up, lo } = lidsOf(i), { sx, sy } = eyeG(i);
+      const { lo } = lidsOf(i), { sx, sy } = eyeG(i), lnI = EYE_GEO?.v51 && EYE_GEO[i]?.lids?.ln, up = lnI ? smooth3(lnI) : lidsOf(i).up; // 51 눈: 그림 속 굵은 윗선 바깥에서 (dolly 눈동자 위로 줄이 지나가지 않게, 관리자팀 12/24)
       const tailW = WING ? 0.95 : 0;
       const w = (t) => lw * (t < 0.5 ? 0.3 + 1.4 * t : t < 0.85 ? 1 + ((t - 0.5) / 0.35) * 0.2 : 1.2 - ((t - 0.85) / 0.15) * (1.2 - tailW));
       ctx.fillStyle = ink;

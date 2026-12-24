@@ -173,19 +173,23 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
 // 있으면 겹치는 순서: 몸 · 발톱 · 속옷 · 손톱 → 양말 · 워머(over 아님) → 신발 → 덧신는 워머(over) → 하의 → 상의 (원피스는 하의 · 상의 대신)
 //  그림 없는 옷은 같은 칸의 기본 옷 A(tee · skirt · leg_warmer_knit · maryjane_platform)로, A 도 안 묶였으면 bun 층으로 대신 그림
 //  색 고정 층(parts: 하트 프린트 · 지퍼 · 체인 …)은 그 옷 바로 위에 원래 색. 하트 프린트는 옷색이 밝으면 핫핑크 (흰 티에 흰 하트가 안 보임)
-export const HOT51 = '#ff3d9a';
+export const HOT51 = '#ff3d9a', WAIST51 = 728; // 속옷 나누는 줄 (01-a y): 반바지 허리띠 선(732~752) 바로 위
 const lumHex = (c) => { const [r, g, b] = hex(c); return 0.299 * r + 0.587 * g + 0.114 * b; };
 export const brightCloth = (c) => okHex(c) && lumHex(c) > 200;
 const OLD51 = { top: ['tee'], bottom: ['skirt'], legs: ['legwarmer', 'legwarmer_pearl'], shoes: ['shoes', 'shoes_buckle'] }, A51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform' };
 function bodySteps51(o, M, { top, bottom, C, show }) {
   const W51 = M?.wear || {};
   if (!Object.keys(W51).length) return LAYER_ORDER.filter((name) => !(name in show) || show[name]).map((name) => ({ k: 'body', name, color: okHex(C[name]) ? C[name] : null }));
-  const out = LAYER_ORDER.filter((n) => n === 'body' || n === 'innerwear' || n === 'nails' || (n === 'toenail' && !o.shoes?.id)).map((name) => ({ k: 'body', name, color: name === 'body' ? C.body : null }));
+  // 속옷 (관리자팀 12/24 "가슴 · 허리에 회색 민소매가 비침"): 허리(WAIST51)에서 나눠 상의 · 원피스를 입으면 윗부분, 하의 · 원피스를 입으면 아랫부분을 안 그림
+  //  → 앞이 열린 옷(퍼 재킷 · 후디 · 볼레로) 안은 피부. 다 벗었을 때(bare)와 상의만 · 하의만 입었을 때는 빈 쪽 속옷이 그대로
+  const upOn = !!(o.dress || top), loOn = !!(o.dress || bottom);
+  const out = LAYER_ORDER.filter((n) => n === 'body' || n === 'nails' || (n === 'innerwear' && !(upOn && loOn)) || (n === 'toenail' && !o.shoes?.id))
+    .map((name) => ({ k: 'body', name, color: name === 'body' ? C.body : null, ...(name === 'innerwear' && (upOn || loOn) ? { clipY: upOn ? [WAIST51, 1536] : [0, WAIST51] } : {}) }));
   const leg = (kind) => kind === 'legs' || kind === 'shoes';
   const put = (kind, it, artId) => { // artId = M.wear 키 (없으면 bun 층)
     const color = okHex(it?.color) ? it.color : null;
     if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
-    const w = W51[artId], c = w.fixedColor ? null : color, bright = brightCloth(c);
+    const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
     out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent ? w.accent : 0 });
     w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null }));
   };
@@ -336,7 +340,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       }
       const box = layerOf(st).files.orig;
       const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
-      const draw = (to) => { if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
+      const draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
       if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
       g.globalAlpha = 1;

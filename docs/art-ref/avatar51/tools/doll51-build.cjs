@@ -40,13 +40,16 @@ function splitTone(d, base, K = 0.45) {
   }
   return { mask, fixed };
 }
-async function crop(file, outName) {
+// enc: undefined = 무손실, 'lossy' = 손실(q88, 알파 무손실) — 원래 색 한 장(_orig), 'near' = 거의 무손실(선 _fixed). 마스크(_mask)는 색 경계가 깨지지 않게 늘 무손실
+const ENC = { lossy: { quality: 88, alphaQuality: 100, smartSubsample: true, effort: 6 }, near: { nearLossless: true, quality: 60, effort: 6 } };
+const SLIM = process.env.SLIM51 !== '0'; // SLIM51=0 = 용량 줄이기 끔 (비교용 · 모두 무손실 · _orig · bun 옷 층 남김)
+async function crop(file, outName, enc) {
   const data = Buffer.isBuffer(file) ? file : await raw(file);
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return null;
   const w = x1 - x0 + 1, h = y1 - y0 + 1;
-  await sharp(data, { raw: { width: W, height: H, channels: 4 } }).extract({ left: x0, top: y0, width: w, height: h }).webp({ lossless: true }).toFile(path.join(OUT, outName));
+  await sharp(data, { raw: { width: W, height: H, channels: 4 } }).extract({ left: x0, top: y0, width: w, height: h }).webp((SLIM && ENC[enc]) || { lossless: true }).toFile(path.join(OUT, outName));
   // 가운데 톤 (mask 만): 알파 200 넘는 점의 회색 가운데값 / 200 (compose.cjs 와 같음)
   let mid = null;
   if (outName.includes('_mask')) { const v = []; for (let j = 0; j < W * H; j++) if (data[j * 4 + 3] > 200) v.push(data[j * 4]); v.sort((a, b) => a - b); mid = Math.max(0.3, (v[v.length >> 1] || 200) / 200); }
@@ -159,14 +162,19 @@ async function crop(file, outName) {
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
-      denim_mini: 'bottom', leather_pleats: 'bottom', slip_dress: 'dress', black_onepiece: 'dress', long_boots: 'shoes', chunky_sneakers: 'shoes', loose_socks: 'legs', fur_warmer: 'legs' }).map(([id, kind]) => ['C', id, id, kind]),
+      denim_mini: 'bottom', leather_pleats: 'bottom', slip_dress: 'dress', black_onepiece: 'dress', long_boots: 'shoes', chunky_sneakers: 'shoes', loose_socks: 'legs', fur_warmer: 'legs' ,
+      // C9~C16 (12/24 a1b0f6d)
+      leopard_tee: 'top', sailor_top: 'top', lace_blouse: 'top', cardigan_ribbon: 'top', cargo_mini: 'bottom', low_jeans: 'bottom', tennis_skirt: 'bottom', frill_tiered: 'bottom', tutu: 'bottom', fur_mini: 'bottom', checker_mini: 'bottom', pleats: 'bottom', lace_babydoll: 'dress', velvet_party: 'dress', fur_boots: 'shoes', heart_heels: 'shoes' }).map(([id, kind]) => ['C', id, id, kind]),
   ];
-  const WEAR_OVER = new Set(['fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece']); // 블랙 원피스 = 색 표에 없음 (원래 색만)
+  const WEAR_OVER = new Set(['fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece', 'leopard_tee']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
   const wearOk = (id) => process.env.WEAR51 === 'all' || WEAR51_READY.includes(id) || (process.env.WEAR51 || '').split(',').includes(id);
   const wear = {}, wl = {};
-  const wearLayer = async (dir, src, name) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
-    const e = { files: {} };
-    for (const k of ['orig', 'mask', 'gloss', 'fixed']) { const p = path.join(dir, `${src}_${k}.png`); if (!fs.existsSync(p)) continue; const r = await crop(p, `${name}_${k}.webp`); if (r) { e.files[k] = r.box; if (r.mid) e.mid = +r.mid.toFixed(4); } }
+  // 용량 (관리자팀 12/24 "6MB 아래"): 색 바꾸는 옷 층은 _orig 를 안 묶음 — 색 안 고른 옷은 그림 기본색(base, fit-report)으로 색 바꿔 그림. 색 고정 옷 · 부분 층은 _orig 손실, 선은 거의 무손실, 마스크는 무손실
+  const fitRep = Object.assign({}, ...['A', 'C'].map((g) => { const p = path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll/fit-report.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {}; }));
+  const wearLayer = async (dir, src, name, keepOrig = true) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
+    const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
+    if (fitRep[src]?.base) e.base = fitRep[src].base;
+    for (const k of ['orig', 'mask', 'gloss', 'fixed']) { if (SLIM && k === 'orig' && hasMask && !keepOrig && e.base) continue; const p = path.join(dir, `${src}_${k}.png`); if (!fs.existsSync(p)) continue; const r = await crop(p, `${name}_${k}.webp`, k === 'orig' ? 'lossy' : k === 'fixed' ? 'near' : undefined); if (r) { e.files[k] = r.box; if (r.mid) e.mid = +r.mid.toFixed(4); } }
     if (!Object.keys(e.files).length) return null;
     wl[name] = e; return name;
   };
@@ -174,14 +182,18 @@ async function crop(file, outName) {
     if (!wearOk(id)) continue;
     const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'); if (!fs.existsSync(path.join(dir, art + '_orig.png'))) continue;
     const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p)).sort();
-    const w = { kind, layer: await wearLayer(dir, art, 'w_' + art), parts: [] };
+    const w = { kind, layer: await wearLayer(dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
     for (const p of parts('')) { const n = await wearLayer(dir, `${art}_${p}`, `w_${art}_${p}`); if (n) w.parts.push(n); }
-    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(dir, 'back_' + art, 'wb_' + art); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); } }
+    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); } }
     if (WEAR_OVER.has(id)) w.over = true;
     if (WEAR_ACCENT[id]) w.accent = WEAR_ACCENT[id];
     if (WEAR_FIXED.has(id)) w.fixedColor = true;
     wear[id] = w;
   }
+  // 기본 옷 A 4개가 다 묶이면 bun 옛 옷 층(tee · skirt · legwarmer · shoes …)은 게임이 안 씀(bodySteps51 이 A 로 대신) → 빼서 용량 줄임
+  if (SLIM && ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform'].every((id) => wear[id])) for (const n of ['tee', 'skirt', 'legwarmer', 'legwarmer_pearl', 'shoes', 'shoes_buckle']) {
+    for (const k of Object.keys(layers[n]?.files || {})) fs.rmSync(path.join(OUT, `${n}_${k}.webp`), { force: true });
+    delete layers[n]; }
   const out = {
     note: '51 새 아바타 레이어 (bun/doll 에서 doll51-build.cjs 로 만듦 — 직접 고치지 말 것). 좌표 = 01-a 픽셀 (1024×1536). box = [x, y, w, h]',
     frame: { w: W, h: H }, ground: 1523, barefoot: 1425,
