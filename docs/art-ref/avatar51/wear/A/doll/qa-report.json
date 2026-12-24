@@ -1,18 +1,18 @@
 {
  "tee": {
-  "line_px_median": 5.77,
-  "line_px_mean": 5.71,
-  "samples": 126,
-  "p10": 4.53,
-  "p90": 6.73,
+  "line_px_median": 5.92,
+  "line_px_mean": 5.88,
+  "samples": 156,
+  "p10": 4.64,
+  "p90": 6.91,
   "skin_px": 0
  },
  "back_tee": {
-  "line_px_median": 5.81,
-  "line_px_mean": 5.71,
-  "samples": 140,
-  "p10": 4.75,
-  "p90": 6.71,
+  "line_px_median": 5.88,
+  "line_px_mean": 5.82,
+  "samples": 164,
+  "p10": 4.77,
+  "p90": 6.73,
   "skin_px": 0
  },
  "skirt": {
