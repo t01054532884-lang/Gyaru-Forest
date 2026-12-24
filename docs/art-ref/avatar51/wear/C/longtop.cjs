@@ -6,6 +6,7 @@ const path = require('path'), sharp = require('sharp'); const HF = path.join(__d
 const SPEC = {
   short_padding: { src: 'C20-puffer-ski.webp', cx: 624, neck: [490, 90], neckC: 150, sh: [400, 195], ap: [389, 575], co: [78, 745], cob: [88, 805], cib: [205, 830], ci: [271, 760], hc: [430, 697], hemC: 704, hem: 662 },
   ski_jacket: { src: 'C20-puffer-ski.webp', cx: 624, neck: [490, 885], neckC: 950, sh: [430, 985], ap: [427, 1288], co: [113, 1500], cob: [112, 1565], cib: [225, 1590], ci: [294, 1494], hc: [395, 1585], hemC: 1600, hem: 722 },
+  rudolph_knit: { src: 'C29-reindeerknit-browntop.webp', cx: 625, neck: [375, 112], neckC: 102, sh: [338, 196], ap: [420, 452], co: [72, 770], cob: [50, 842], cib: [165, 878], ci: [205, 812], hc: [445, 560], hemC: 575, hem: 650, off: true }, /* 루돌프 니트(C29 위) */
   cable_knit: { src: 'C21-split-a.png', cx: 624, neck: [365, 150], neckC: 165, sh: [337, 215], ap: [409, 515], co: [78, 738], cob: [72, 800], cib: [190, 835], ci: [318, 740], hc: [435, 630], hemC: 640, hem: 655, off: true },
 };
 const T = [[477, 471], [512, 488], [432, 494], [403, 512], [378, 575], [350, 645], [316, 712], [302, 742], [296, 782], [346, 792], [354, 758], [382, 705], [417, 642], [432, 622], [442, 603], [444, 622], [446, 650], [444, 692], [512, 694], [512, 570]];

@@ -191,3 +191,6 @@
 - C27 아래 루돌프 니삭스: `legsfit.cjs` SPEC(ty0 985 · ty1 1428 · m 3, knee_socks 와 같은 자리) → `node fitC.cjs rudolph_knee,back_rudolph_knee`(smooth).
 - 앞 루돌프 얼굴(뿔 · 귀 · 눈 · 코 · 주둥이) = `rudolph_knee_print_orig` 색 고정 층(trimsplit FACE: 얼굴 칸 안 양말 분홍과 RGB 거리 70 넘는 색 + 구멍 메움, 세로 분홍 골지 가는 선 버림). 뒤는 얼굴 없음. 게임 SUB 에 rudolph_knee: ['print'] 필요.
 - 털 테 윗단 안쪽(통 입구)은 원본 그대로 보임 — knee_socks 처럼 입구를 지울지 관리자 확인.
+
+## 남은 옷 9 — rudolph_knit(12/24)
+- C29 위 루돌프 니트(오프숄더 긴소매, 고정색): `longtop.cjs` SPEC rudolph_knit(hem 650, off) → fitC L_RUDOLPH_KNIT(cable_knit 와 같은 소매 · 어깨 둥글게 · smooth) → `node fitC.cjs rudolph_knit,back_rudolph_knit`.
