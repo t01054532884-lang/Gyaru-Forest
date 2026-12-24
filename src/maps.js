@@ -402,6 +402,28 @@ function campTexture(id) {
   }
   return campTex.get(id);
 }
+// 🪨 모닥불 둘레 돌: nature/rock.webp(461×321) 판, 발이 땅에 닿게 · 카메라 쪽으로 돌림 · 짝수/홀수 좌우 뒤집어 같은 돌 반복이 덜 보이게
+let fireStoneMat = null;
+function fireStone(w, x, z, flip) {
+  if (!fireStoneMat) {
+    const t = new THREE.TextureLoader().load('/nature/rock.webp');
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    fireStoneMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, color: '#e6e0f0' });
+  }
+  const h = (w * 321) / 461;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.02, 0), fireStoneMat);
+  if (flip) m.scale.x = -1;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(m);
+  const wp = new THREE.Vector3();
+  m.onBeforeRender = (r, sc, cam) => {
+    g.getWorldPosition(wp);
+    g.rotation.y = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z);
+  };
+  return g;
+}
 function campArt(id, w, { face = false, color = '#e6e0f0', y = 0 } = {}) {
   const [pw, ph] = CAMP_ART[id];
   const h = (w * ph) / pw;
@@ -461,9 +483,11 @@ export function campMap(state) {
 
   // 모닥불
   const fire = new THREE.Group();
+  // 둘레 돌: 외곽선 없는 각진 도형(12면체) 대신 이미 있는 바위 그림(nature/rock, 겨울에도 눈 없는 것)을 작게 — 늘 카메라를 보는 판
+  //   (관리자 12/24 — 옆의 모닥불·통나무·온천 바위 그림과 맞춤). 앞쪽 돌은 불 그림 아래를 가리고 뒤쪽 돌은 불 뒤로 숨음(깊이)
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2;
-    fire.add(mesh(new THREE.DodecahedronGeometry(0.24), '#9a8fa3', Math.cos(a) * 0.9, 0.12, Math.sin(a) * 0.9));
+    fire.add(fireStone(0.46 + (k % 3) * 0.06, Math.cos(a) * 0.9, Math.sin(a) * 0.9, k % 2 === 1));
   }
   // 그림 camp-fire-1~4: 장작 자리가 같은 4프레임 → 0.11초마다 바꿔 끼워 타오르게 (네 장을 같은 테두리로 잘라 안 흔들림)
   const fireFrames = [1, 2, 3, 4].map((i) => campTexture(`camp-fire-${i}`));
