@@ -1,0 +1,330 @@
+{
+ "jersey": {
+  "faint": 359,
+  "small": 0,
+  "thinned": 443,
+  "thickened": 5790,
+  "line_rgb": "56,6,28",
+  "small2": 0,
+  "base": "#fc84ac",
+  "mid": 0.995
+ },
+ "back_jersey": {
+  "faint": 941,
+  "small": 0,
+  "thinned": 422,
+  "thickened": 5795,
+  "line_rgb": "56,6,28",
+  "small2": 0,
+  "base": "#fc84ac",
+  "mid": 0.995
+ },
+ "heart_tee": {
+  "faint": 403,
+  "small": 0,
+  "thinned": 564,
+  "thickened": 2927,
+  "line_rgb": "54,6,26",
+  "small2": 0,
+  "print": 6851,
+  "base": "#fc84ac",
+  "mid": 1
+ },
+ "back_heart_tee": {
+  "faint": 383,
+  "small": 0,
+  "thinned": 455,
+  "thickened": 2997,
+  "line_rgb": "54,6,26",
+  "small2": 0,
+  "base": "#fc84ac",
+  "mid": 0.995
+ },
+ "fur_collar_jacket": {
+  "faint": 17,
+  "small": 0,
+  "thinned": 932,
+  "thickened": 10287,
+  "line_rgb": "71,15,35",
+  "small2": 0,
+  "base": "#f494ac",
+  "mid": 0.99
+ },
+ "back_fur_collar_jacket": {
+  "faint": 48,
+  "small": 0,
+  "thinned": 870,
+  "thickened": 8639,
+  "line_rgb": "72,15,36",
+  "small2": 0,
+  "base": "#f494ac",
+  "mid": 0.99
+ },
+ "fur_bolero": {
+  "faint": 15,
+  "small": 0,
+  "thinned": 674,
+  "thickened": 4780,
+  "line_rgb": "70,16,36",
+  "small2": 0,
+  "base": "#fcb4c4",
+  "mid": 0.84
+ },
+ "back_fur_bolero": {
+  "faint": 10,
+  "small": 0,
+  "thinned": 695,
+  "thickened": 4431,
+  "line_rgb": "68,15,35",
+  "small2": 0,
+  "base": "#fcbcc4",
+  "mid": 0.915
+ },
+ "denim_mini": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 8,
+  "thickened": 3263,
+  "line_rgb": "75,14,36",
+  "small2": 0,
+  "base": "#f4a4b4",
+  "mid": 0.975
+ },
+ "back_denim_mini": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 7,
+  "thickened": 2588,
+  "line_rgb": "76,14,36",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.98
+ },
+ "leather_pleats": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 573,
+  "thickened": 2839,
+  "line_rgb": "75,12,35",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.965
+ },
+ "back_leather_pleats": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 552,
+  "thickened": 2838,
+  "line_rgb": "75,12,35",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.97
+ },
+ "slip_dress": {
+  "faint": 5,
+  "small": 0,
+  "thinned": 1192,
+  "thickened": 3873,
+  "line_rgb": "55,15,27",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.97
+ },
+ "back_slip_dress": {
+  "faint": 4,
+  "small": 0,
+  "thinned": 1464,
+  "thickened": 3651,
+  "line_rgb": "55,13,26",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.97
+ },
+ "black_onepiece": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 863,
+  "thickened": 1882,
+  "line_rgb": "36,35,35",
+  "small2": 0,
+  "chain": 3121,
+  "base": "#444444",
+  "mid": 1.275
+ },
+ "back_black_onepiece": {
+  "faint": 2,
+  "small": 0,
+  "thinned": 821,
+  "thickened": 1859,
+  "line_rgb": "36,35,35",
+  "small2": 0,
+  "chain": 2429,
+  "base": "#444444",
+  "mid": 1.275
+ },
+ "long_boots": {
+  "thickened": 5374,
+  "thinned": 5169,
+  "small": 0,
+  "faint": 1,
+  "line_rgb": "56,5,25",
+  "small2": 0,
+  "base": "#fc84a4",
+  "mid": 0.935
+ },
+ "back_long_boots": {
+  "thickened": 5061,
+  "thinned": 4782,
+  "small": 0,
+  "faint": 2,
+  "line_rgb": "56,5,25",
+  "small2": 0,
+  "base": "#fc84a4",
+  "mid": 0.91
+ },
+ "chunky_sneakers": {
+  "thickened": 2255,
+  "thinned": 935,
+  "small": 0,
+  "faint": 1,
+  "line_rgb": "64,7,28",
+  "small2": 0,
+  "base": "#fc8cac",
+  "mid": 0.875
+ },
+ "back_chunky_sneakers": {
+  "thickened": 2130,
+  "thinned": 774,
+  "small": 0,
+  "faint": 1,
+  "line_rgb": "62,7,27",
+  "small2": 0,
+  "base": "#fc8cac",
+  "mid": 0.87
+ },
+ "loose_socks": {
+  "thickened": 5491,
+  "thinned": 2348,
+  "small": 0,
+  "faint": 3,
+  "line_rgb": "59,8,28",
+  "small2": 0,
+  "base": "#fc94b4",
+  "mid": 0.84
+ },
+ "back_loose_socks": {
+  "thickened": 5206,
+  "thinned": 2543,
+  "small": 0,
+  "faint": 1,
+  "line_rgb": "58,8,28",
+  "small2": 0,
+  "base": "#fc94b4",
+  "mid": 0.85
+ },
+ "fur_warmer": {
+  "thickened": 4441,
+  "thinned": 1115,
+  "small": 0,
+  "faint": 2,
+  "line_rgb": "61,9,29",
+  "small2": 0,
+  "charm": 2115,
+  "base": "#fc9cb4",
+  "mid": 0.835
+ },
+ "back_fur_warmer": {
+  "thickened": 4329,
+  "thinned": 1391,
+  "small": 0,
+  "faint": 0,
+  "line_rgb": "60,9,29",
+  "small2": 0,
+  "base": "#fc9cb4",
+  "mid": 0.865
+ },
+ "zip_hoodie": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 181,
+  "thickened": 7486,
+  "line_rgb": "67,14,33",
+  "small2": 0,
+  "zip": 1163,
+  "base": "#f49cb4",
+  "mid": 0.96
+ },
+ "back_zip_hoodie": {
+  "faint": 1,
+  "small": 0,
+  "thinned": 255,
+  "thickened": 6045,
+  "line_rgb": "66,14,33",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.985
+ },
+ "knit_crop": {
+  "faint": 26,
+  "small": 0,
+  "thinned": 247,
+  "thickened": 5209,
+  "line_rgb": "65,13,33",
+  "small2": 0,
+  "eyelet": 96,
+  "base": "#f49cb4",
+  "mid": 0.965
+ },
+ "back_knit_crop": {
+  "faint": 73,
+  "small": 0,
+  "thinned": 219,
+  "thickened": 5247,
+  "line_rgb": "65,13,32",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.985
+ },
+ "corset_top": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 1377,
+  "thickened": 3930,
+  "line_rgb": "61,23,35",
+  "small2": 0,
+  "hook": 301,
+  "base": "#f49cb4",
+  "mid": 0.955
+ },
+ "back_corset_top": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 1261,
+  "thickened": 3609,
+  "line_rgb": "60,27,37",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.85
+ },
+ "off_shoulder": {
+  "faint": 5,
+  "small": 0,
+  "thinned": 1539,
+  "thickened": 3217,
+  "line_rgb": "62,14,32",
+  "small2": 0,
+  "buckle": 940,
+  "base": "#f49cb4",
+  "mid": 0.905
+ },
+ "back_off_shoulder": {
+  "faint": 39,
+  "small": 0,
+  "thinned": 1985,
+  "thickened": 3140,
+  "line_rgb": "61,13,31",
+  "small2": 0,
+  "base": "#f49cb4",
+  "mid": 0.94
+ }
+}
