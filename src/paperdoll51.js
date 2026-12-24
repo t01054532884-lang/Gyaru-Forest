@@ -354,7 +354,19 @@ function vTicks(tg, neckCol, a) {
 //  목 옆선 끝(목 그림의 어두운 선, 안쪽 가장자리 · 두께) → V선 안쪽 가장자리(yV)까지 같은 두께 곧은 선으로 잇고,
 //  선 안쪽(갈고리)은 비우고(밑 = 목 · 몸 피부), 선 바깥에 비거나 어두운 칸(볼록 피부 · 갈고리 끝)은 그 줄의 가장 가까운 옷 칸으로 채움
 //  목 기둥 지우기(destination-out) 뒤에 그림 — 그 앞에 그리면 목 기둥 자리에서 지워져 목 그림 피부가 다시 보임
-const VJOIN51 = new Set(['fur_coat']);
+const VJOIN51 = new Set(['fur_coat', 'fur_collar_jacket']);
+// V 구멍 없이 가운데까지 막힌 깃(지퍼 패딩): vTicks 가 V 구멍을 못 찾고 목 폭 세로 띠를 밑단까지 지움 → 손질 안 함
+const NOV51 = new Set(['short_padding']);
+// 목 아래 끝 자르기(스키 재킷): 목 기둥 지우기를 목 옆선이 끝나는 줄까지만 → 그 아래 목 그림의 퍼지는 피부(둥근 볼록)는 옷 안쪽 깃이 덮음
+const NECKTRIM51 = new Set(['ski_jacket']);
+function neckEnd51(neckC, a) {
+  const W = neckC.width, H = neckC.height, cx = Math.round(512 * a), n = neckC.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const dk = (x, y) => { const k = (y * W + x) * 4; return n[k + 3] > 160 && 0.299 * n[k] + 0.587 * n[k + 1] + 0.114 * n[k + 2] < 80 && n[k] - n[k + 1] > 22 && n[k + 2] >= n[k + 1]; };
+  let yT = -1; for (let y = 0; y < H; y++) if (n[(y * W + cx) * 4 + 3] > 8) { yT = y; break; }
+  if (yT < 0) return -1;
+  let yE = -1; for (const dir of [-1, 1]) { let seen = false; for (let y = yT + Math.round(20 * a); y < H; y++) { let hit = false, x = cx; for (let i = 0; i < Math.round(70 * a); i++, x += dir) if (dk(x, y)) { hit = true; break; } if (hit) seen = true; else if (seen) { yE = Math.max(yE, y - 1); break; } } }
+  return yE;
+} // 퍼 재킷도 같은 작은 갈고리 (12/24 관리자팀)
 function vJoin(tg, neckC, a) {
   const W = tg.canvas.width, H = tg.canvas.height, cx = Math.round(512 * a);
   const img = tg.getImageData(0, 0, W, H), d = img.data, n = neckC.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
@@ -502,7 +514,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       const draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
       // 부품 층(st.part: 쇠 장식 등)은 V 손질(vTicks · vJoin) 안 함 — 가운데 버클을 V 구멍으로 보고 지웠음
-      if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); if (!st.part) vTicks(tg, neckCol, a); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(neckCol, 0, 0); tg.globalCompositeOperation = 'source-over'; if (!st.part && VJOIN51.has(st.wearId)) vJoin(tg, neckC, a); g.drawImage(t, 0, 0); t.width = t.height = 0; }
+      if (st.overNeck === 'col' && neckColOf()) { const t = mk(art.width, art.height), tg = t.getContext('2d'); draw(tg); if (!st.part && !NOV51.has(st.wearId)) vTicks(tg, neckCol, a); tg.globalCompositeOperation = 'destination-out'; { const yE = NECKTRIM51.has(st.wearId) ? neckEnd51(neckC, a) : -1; if (yE > 0) { tg.save(); tg.beginPath(); tg.rect(0, 0, art.width, yE + 1); tg.clip(); tg.drawImage(neckCol, 0, 0); tg.restore(); } else tg.drawImage(neckCol, 0, 0); } tg.globalCompositeOperation = 'source-over'; if (!st.part && VJOIN51.has(st.wearId)) vJoin(tg, neckC, a); g.drawImage(t, 0, 0); t.width = t.height = 0; }
       else if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
       if (st.k === 'face' && st.name.startsWith('neck_')) { neckC = mk(art.width, art.height); draw(neckC.getContext('2d')); }
       g.globalAlpha = 1;
