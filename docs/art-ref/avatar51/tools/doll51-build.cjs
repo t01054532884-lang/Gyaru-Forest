@@ -48,6 +48,30 @@ const HAIRNEAR = (name, k) => (/^(hair_(front|back)|back_hair)/.test(name) && (k
 // 틀 위로 나가는 머리 소품(비니 · 고양이 귀 · 루돌프 뿔, 12/24 관리자팀): 1024×1686 그림, 위 150px = 01-a 틀 위 → box y 는 음수(oy = -150)
 //  그림은 y -45(1686 그림의 105줄)부터 아래만: 인형 틀 위 여백이 51px(신발을 신으면 어떤 신발이든 같음, 맨발 149px) — 선이 잘리지 않게 5px 여유 (관리자팀 12/24 1번안)
 const TALL_H = 1686, TALL_OY = -150;
+// 리본 안쪽 찾기 (나나 털 레그워머, 관리자팀 12/24): 그림 _ribbon 층은 워머 밖으로 나온 고리 · 꼬리만 있음 → 선(_fixed) + 은 하트로 막힌 칸 중 부품에 닿는 칸 = 워머 위에 겹친 고리 · 매듭 · 꼬리
+// 리본 안쪽 채우기: 부품(밖) + 선(fixed)으로 막힌 칸 중 부품에 닿는 칸
+function ribFill(o, m, fx, W, H, opt = {}, wall = null) { // wall = 막는 점(은 하트) — 선처럼 막고, 부품처럼 이웃을 넓힘
+  const N = W * H, isR = new Uint8Array(N), line = new Uint8Array(N);
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let i = 0; i < N; i++) { if (o[i * 4 + 3] > 20) { isR[i] = 1; const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (fx[i * 4 + 3] > (opt.lineA || 110) || (wall && wall[i * 4 + 3] > 60)) line[i] = 1; }
+  const bx0 = Math.max(0, x0 - 40), bx1 = Math.min(W - 1, x1 + 40), by0 = Math.max(0, y0 - 30), by1 = Math.min(H - 1, y1 + (opt.down || 90));
+  const lab = new Int32Array(N).fill(-1), comps = [];
+  const free = (i) => m[i * 4 + 3] > 100 && !line[i] && !isR[i];
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) { const s = y * W + x; if (lab[s] >= 0 || !free(s)) continue;
+    const id = comps.length, st = [s], px = []; lab[s] = id; let edge = false;
+    while (st.length) { const i = st.pop(); px.push(i); const cx = i % W, cy = (i / W) | 0; if (cx <= bx0 || cx >= bx1 || cy <= by0 || cy >= by1) edge = true;
+      for (const j of [i - 1, i + 1, i - W, i + W]) { const jx = j % W, jy = (j / W) | 0; if (jx < bx0 || jx > bx1 || jy < by0 || jy > by1) continue; if (lab[j] < 0 && free(j)) { lab[j] = id; st.push(j); } } }
+    comps.push({ px, edge }); }
+  // 큰 칸(워머 바탕)은 버림: 가장 큰 칸들 · 테두리 닿는 칸
+  const near = new Uint8Array(N); const R = opt.near || 6; // 부품 R px 안
+  const grow = (src) => { for (const i of src) { const cx = i % W, cy = (i / W) | 0; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = cx + dx, y = cy + dy; if (x >= 0 && y >= 0 && x < W && y < H) near[y * W + x] = 1; } } };
+  const rIdx = []; for (let i = 0; i < N; i++) if (isR[i] || (wall && wall[i * 4 + 3] > 60)) rIdx.push(i); grow(rIdx);
+  const fill = new Uint8Array(N), maxPx = opt.max || 2500; let changed = true; const used = new Set();
+  while (changed) { changed = false; for (const [k, c] of comps.entries()) { if (used.has(k) || c.edge || c.px.length > maxPx || c.px.length < 6) continue; if (c.px.some((i) => near[i])) { used.add(k); changed = true; for (const i of c.px) fill[i] = 1; grow(c.px); } } }
+  // 칸 사이 선도 리본에 (선 바로 옆 두 쪽이 리본이면)
+  return { fill, isR, line, box: [bx0, by0, bx1, by1] };
+}
+
 async function crop(file, outName, enc) {
   let data, Hh = H, oy = 0;
   if (Buffer.isBuffer(file)) data = file;
@@ -286,10 +310,16 @@ async function crop(file, outName, enc) {
     const pm = path.join(dir, src + '_mask.png'); if (fs.existsSync(pm)) { const d = await raw(pm), m = midOf(d, (a, j) => a[j]); for (let j = 0; j < d.length; j += 4) if (d[j + 3]) { const g = Math.max(0, Math.min(255, Math.round(m + (d[j] - m) * k))); d[j] = d[j + 1] = d[j + 2] = g; }
       await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + '_mask.png')); }
     return TONE_TMP; };
-  const shadeOf = async (dir, src) => { const po = path.join(dir, src + '_orig.png'); if (!fs.existsSync(po)) return null; fs.mkdirSync(TONE_TMP, { recursive: true });
-    const d = await raw(po), L = (a, j) => 0.299 * a[j] + 0.587 * a[j + 1] + 0.114 * a[j + 2], m = midOf(d, L);
-    for (let j = 0; j < d.length; j += 4) if (d[j + 3]) { const g = Math.max(0, Math.min(255, Math.round(L(d, j) * 200 / m))); d[j] = d[j + 1] = d[j + 2] = g; }
-    await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + 'm_mask.png')); return TONE_TMP; };
+  const shadeOf = async (dir, src, art, wallP) => { const po = path.join(dir, src + '_orig.png'); if (!fs.existsSync(po)) return null; fs.mkdirSync(TONE_TMP, { recursive: true });
+    const d = await raw(po), L = (a, j) => 0.299 * a[j] + 0.587 * a[j + 1] + 0.114 * a[j + 2], m = midOf(d, L), out = Buffer.alloc(W * H * 4), fxo = Buffer.alloc(W * H * 4);
+    for (let j = 0; j < d.length; j += 4) if (d[j + 3]) { const g = Math.max(0, Math.min(255, Math.round(L(d, j) * 200 / m))); out[j] = out[j + 1] = out[j + 2] = g; out[j + 3] = d[j + 3]; }
+    const pm = path.join(dir, art + '_mask.png'), pf = path.join(dir, art + '_fixed.png');
+    if (art && fs.existsSync(pm) && fs.existsSync(pf)) { // 워머 위에 겹친 안쪽: 마스크 회색 그대로 + 그 둘레 선(_fixed)은 부품 _fixed 로
+      const mk_ = await raw(pm), fx = await raw(pf), wall = wallP && fs.existsSync(wallP) ? await raw(wallP) : null, R = ribFill(d, mk_, fx, W, H, {}, wall), mm = midOf(mk_, (a, j) => a[j]);
+      for (let i = 0; i < W * H; i++) if (R.fill[i]) { const j = i * 4, g = Math.max(0, Math.min(255, Math.round(mk_[j] * 200 / mm))); out[j] = out[j + 1] = out[j + 2] = g; out[j + 3] = 255; }
+      for (let i = 0; i < W * H; i++) { if (!R.line[i] || !(fx[i * 4 + 3] > 0)) continue; const x = i % W, y = (i / W) | 0; let hit = false; for (let dy = -3; dy <= 3 && !hit; dy++) for (let dx = -3; dx <= 3; dx++) { const k = (y + dy) * W + x + dx; if (k >= 0 && k < W * H && (R.fill[k] || R.isR[k])) { hit = true; break; } } if (hit) fx.copy(fxo, i * 4, i * 4, i * 4 + 4); }
+      await sharp(fxo, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + 'm_fixed.png')); }
+    await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(TONE_TMP, src + 'm_mask.png')); return TONE_TMP; };
   const wearLayer = async (dir, src, name, keepOrig = true) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
     const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
     if (fitRep[src]?.base) e.base = fitRep[src].base;
@@ -304,7 +334,7 @@ async function crop(file, outName, enc) {
     const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'); if (!fs.existsSync(path.join(dir, art + '_orig.png'))) continue;
     const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p)).sort();
     const w = { kind, layer: await wearLayer(TONE51[id] ? await toneDir(dir, art, TONE51[id]) : dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
-    for (const p of SHADE51[id] || []) { const td = await shadeOf(dir, `${art}_${p}`); const n = td && await wearLayer(td, `${art}_${p}m`, `w_${art}_${p}m`); if (n) { w.parts.push(n); (w.shade ||= []).push(n); } }
+    for (const p of SHADE51[id] || []) { const wallP = METAL_AUTO.has(id) && await metalOf(dir, art) ? path.join(METAL_TMP, `${art}_fixauto_orig.png`) : null; const td = await shadeOf(dir, `${art}_${p}`, art, wallP); const n = td && await wearLayer(td, `${art}_${p}m`, `w_${art}_${p}m`); if (n) { w.parts.push(n); (w.shade ||= []).push(n); } }
     // PART_SKIP: 그림 부품 층을 쓰지 않음 — 나나 털 레그워머 리본은 지금 상품 규칙(워머 하나 = 한 색)대로 워머 색을 따라감 (마스크에 리본이 들어 있음)
     const PART_SKIP = new Set(['legwarmer_ribbon']);
     for (const p of parts('')) { if (PART_SKIP.has(`${art}_${p}`)) continue; const n = await wearLayer(dir, `${art}_${p}`, `w_${art}_${p}`); if (n) w.parts.push(n); }

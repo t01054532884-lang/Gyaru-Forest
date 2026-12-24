@@ -433,16 +433,28 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   // 걷는 장: 다리 레이어는 따로 그린 뒤 legWarp 로 (서 있는 장은 바로 g 에)
   const legDraw = (fn, bottom, w = WALK.front) => { if (!offs) return fn(g); const t = mk(art.width, art.height); fn(t.getContext('2d')); legWarp(g, t, a, w, bottom, offs); t.width = t.height = 0; };
   const drawR = (r, box, to) => (r.cv ? to.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a) : put(r, box, to));
-  // 신발 위 워머(cover): 신발 그림을 워머 밑단 안쪽 10px 위로는 지움 (부츠 목 · 털 깃이 워머 옆 · 위로 비치지 않게, 관리자팀 12/24)
-  //  세로 줄마다 워머 맨 아래 점 → 그 위 10px 부터 위쪽을 지움. 워머가 없는 줄(옆으로 튀어나온 곳)은 같은 다리 쪽 가장 가까운 줄 값
+  // 신발 위 워머(cover): 신발 그림을 워머 밑단 위로는 지움 (부츠 목 · 털 깃이 워머 옆 · 위로 비치지 않게, 관리자팀 12/24)
+  //  워머가 있는 세로 줄: 워머 맨 아래 점 위 10px 부터 위를 지움 (틈 없이 겹치게)
+  //  워머 밖 줄(옆 · 두 발 사이): 같은 다리 쪽 가장 가까운 워머 줄의 밑단 높이에서 자르고, 멀어질수록 조금씩 내려 모서리를 둥글게 → 잘린 자리는 외곽선으로 닫음 (cutDraw)
+  const LINE51 = '#3b1c26';
   const cutOf = (r, box) => { if (!r) return null; const c = mk(art.width, art.height), cg = c.getContext('2d', { willReadFrequently: true }); drawR(r, box, cg);
-    const w = c.width, h = c.height, d = cg.getImageData(0, 0, w, h).data, yb = new Int32Array(w).fill(-1), mid = Math.round(512 * a);
+    const w = c.width, h = c.height, d = cg.getImageData(0, 0, w, h).data, yb = new Int32Array(w).fill(-1), mid = Math.round(512 * a), R = 5 * a, edge = [];
     for (let x = 0; x < w; x++) for (let y = h - 1; y >= 0; y--) if (d[(y * w + x) * 4 + 3] > 60) { yb[x] = y; break; }
     cg.clearRect(0, 0, w, h); cg.fillStyle = '#000';
+    // 옆으로 불룩한 털처럼 다리 쪽 밑단(그 다리 줄들의 가운데값)보다 14px 넘게 위에서 끝나는 줄도 워머 밖 줄로 봄 (거기서 신발 선이 가시처럼 솟았음)
+    for (const [x0, x1] of [[0, mid], [mid, w]]) { const v = []; for (let x = x0; x < x1; x++) if (yb[x] >= 0) v.push(yb[x]); if (!v.length) continue; v.sort((p, q) => p - q); const hm = v[v.length >> 1]; for (let x = x0; x < x1; x++) if (yb[x] >= 0 && yb[x] < hm - 14 * a) yb[x] = -1; }
     for (const [x0, x1] of [[0, mid], [mid, w]]) { const xs = []; for (let x = x0; x < x1; x++) if (yb[x] >= 0) xs.push(x); if (!xs.length) continue;
-      for (let x = x0, k = 0; x < x1; x++) { while (k < xs.length - 1 && Math.abs(xs[k + 1] - x) <= Math.abs(xs[k] - x)) k++; const y = yb[xs[k]] - Math.round(10 * a); if (y > 0) cg.fillRect(x, 0, 1, y); } }
-    return c; };
-  const cutDraw = (fn, cut) => (to) => { const t = mk(art.width, art.height), tg = t.getContext('2d'); fn(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(cut, 0, 0); to.drawImage(t, 0, 0); t.width = t.height = 0; };
+      for (let x = x0, k = 0; x < x1; x++) { while (k < xs.length - 1 && Math.abs(xs[k + 1] - x) <= Math.abs(xs[k] - x)) k++;
+        let y; if (yb[x] >= 0) y = yb[x] - Math.round(10 * a); else { const dd = Math.min(Math.abs(x - xs[k]), 3 * R); y = yb[xs[k]] + Math.round((dd * dd) / (2 * R)); edge.push([x, y]); }
+        if (y > 0) cg.fillRect(x, 0, 1, y); } }
+    c.edge = edge; return c; };
+  // 자른 뒤: 워머 밖 줄에서 잘린 자리 바로 밑에 신발이 남아 있으면 그 자리를 따라 외곽선 (둥근 끝)
+  const cutDraw = (fn, cut) => (to) => { const t = mk(art.width, art.height), tg = t.getContext('2d', { willReadFrequently: true }); fn(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(cut, 0, 0); tg.globalCompositeOperation = 'source-over';
+    const E = cut.edge || []; if (E.length) { const ys = E.map((e) => e[1]), y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(t.height - 1, Math.max(...ys) + 3), dd = tg.getImageData(0, y0, t.width, y1 - y0 + 1).data, on = (x, y) => y >= y0 && y <= y1 && dd[((y - y0) * t.width + x) * 4 + 3] > 120;
+      tg.strokeStyle = LINE51; tg.lineWidth = Math.max(1.5, 3.2 * a); tg.lineCap = tg.lineJoin = 'round'; let run = null;
+      const flush = () => { if (run && run.length > 1) { tg.beginPath(); run.forEach(([x, y], i) => (i ? tg.lineTo(x + 0.5, y + 0.5) : tg.moveTo(x + 0.5, y + 0.5))); tg.stroke(); } else if (run && run.length === 1) { tg.beginPath(); tg.arc(run[0][0] + 0.5, run[0][1] + 0.5, tg.lineWidth / 2, 0, 7); tg.fillStyle = LINE51; tg.fill(); } run = null; };
+      let px = -9; for (const [x, y] of E) { const hit = on(x, y + 1) || on(x, y + 2); if (!hit || x !== px + 1) flush(); if (hit) (run ||= []).push([x, y]); px = x; } flush(); }
+    to.drawImage(t, 0, 0); t.width = t.height = 0; };
   if (back && M.back.file) { // 옛 layers51.json (통 그림 한 장)
     const im = await img(M.back.file); if (im) legDraw((to) => put(im, M.back.box, to), M.back.sole, WALK.back);
   } else if (back) {
