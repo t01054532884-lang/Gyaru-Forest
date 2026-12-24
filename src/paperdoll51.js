@@ -232,6 +232,8 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
 //  색 고정 층(parts: 하트 프린트 · 지퍼 · 체인 …)은 그 옷 바로 위에 원래 색. 하트 프린트는 옷색이 밝으면 핫핑크 (흰 티에 흰 하트가 안 보임)
 // 한 단계 진한 색: HSV 명도 × 0.78 · 채도 조금 더. 아주 어두운 색(명도 < 0.3)은 흰색 쪽으로 40% (검정 리본이 안 보이지 않게)
 export const shade51 = (h) => { const [hh, sa, v] = toHsv(hex(h)); const c = v < 0.3 * 255 ? mix(hex(h), [255, 255, 255], 0.4) : toRgb([hh, Math.min(1, sa * 1.12 + 0.04), v * 0.78]); return '#' + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join(''); };
+// 밝은 옷색에서도 print 층(호피 · 하트 · 버클 · 그림)을 원래 색 그대로 그리는 옷 (관리자팀 12/24 — 자홍으로 물들면 무늬가 뭉개짐). 저지 줄(accent)처럼 물들이기를 노린 옷은 여기 넣지 않음
+export const PRINT_KEEP51 = new Set(['crop', 'shorts', 'knit_onepiece', 'rudolph_knee']);
 export const HOT51 = '#ff3d9a', WAIST51 = 728; // 속옷 나누는 줄 (01-a y): 반바지 허리띠 선(732~752) 바로 위
 const lumHex = (c) => { const [r, g, b] = hex(c); return 0.299 * r + 0.587 * g + 0.114 * b; };
 export const brightCloth = (c) => okHex(c) && lumHex(c) > 200;
@@ -255,7 +257,7 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     const bOf = (p) => w.backParts?.find((b) => b.slice(3) === p.slice(2)) || null;
     // w.shade: 옷색보다 한 단계 진한 색으로 칠하는 부품 (레그워머 리본 — 검정 · 아주 어두운 색은 한 단계 밝게)
     const sh = (p) => (w.shade?.includes(p) ? shade51(c || L?.base || W51[artId].def || '#fff3c4') : null);
-    w.parts.forEach((p) => out.push({ k: 'body', name: p, ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), color: sh(p), tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: bOf(p), ...(kind === 'shoes' ? { shoe: true } : {}), ...on }));
+    w.parts.forEach((p) => out.push({ k: 'body', name: p, ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), color: sh(p), tint: bright && p.endsWith('_print') && !PRINT_KEEP51.has(artId) ? HOT51 : null, leg: leg(kind), part: true, back: bOf(p), ...(kind === 'shoes' ? { shoe: true } : {}), ...on }));
     for (const b of w.backParts || []) if (!w.parts.some((p) => p.slice(2) === b.slice(3))) out.push({ k: 'body', name: b, ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), color: null, leg: leg(kind), part: true, backOnly: true, back: b, ...on }); // 뒤에만 있는 부품 (앞에서는 안 그림)
   };
   const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
