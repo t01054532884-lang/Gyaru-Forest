@@ -585,10 +585,10 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
 }
 
 // 👜 소품 칸 (acc · hand · neck · belt, 관리자팀 12/24): 51 새 그림이 오면 id 별로 바꿔 끼우고, 없으면 지금 인형 그림을 51 자리로 옮겨 그림 (test 자리 확인용 — 최종판에 옛 그림은 안 씀)
-//  새 그림: 빌드 M.acc[id] = { layer, back?, parts, backParts } (01-a 좌표 그림 · wl 에 층) → 그대로 01-a 에 그림 (색 = 고른 색, 색 고정이면 원래 색) · HEAD51 은 옛 그림(모자 4종)에만
+//  새 그림: 빌드 M.acc[id] = { layer, back?, parts, backParts } (01-a 좌표 그림 · wl 에 층) → 그대로 01-a 에 그림 (색 = 고른 색, 색 고정이면 원래 색)
 //  옛 그림: paperdoll renderDoll(only: 칸) 으로 그 칸만 큰 그림 1024×1536 에 그리고(색 · 무늬 · 코드 티아라 그대로) → 칸별 기준점으로 옮김
 //   기준점 = 지금 인형 큰 그림 좌표 from → 51 01-a 좌표 to, k = 01-a 단위 / 옛 1px (몸 비교 12/24: 목 가장 좁은 곳 674 폭 72 → 51 576 폭 54 등)
-//   머리 위 소품(acc) = 얼굴 맞춤(EYE_OLD → EYE_NEW, FACE_K)에 머리 모양별 높이(HEAD51) 더함 · 얼굴 소품(선글라스) · 귀걸이(ear)는 얼굴 맞춤 그대로
+//   acc 칸 옛 그림 · 귀걸이(ear) = 얼굴 맞춤(EYE_OLD → EYE_NEW, FACE_K)
 //   가방(hand) = 손끝 가운데 → 51 손끝 가운데 (그림이 오른손 쪽이면 512 거울) · 목걸이 = 목 밑 · 벨트 = 51 허리(WAIST51)
 export const ANCH51 = {
   face: { from: EYE_OLD, to: EYE_NEW, k: FACE_K },
@@ -596,11 +596,7 @@ export const ANCH51 = {
   hand: { from: [230, 974], to: [205, 834], k: 0.9 },
   belt: { from: [512, 900], to: [512, WAIST51], k: 0.85 },
 };
-// 머리 모양별 머리 위 소품 높이 (01-a, − = 위로) · 넓이(k 배) — 11종 × 티아라 · 머리띠 · 모자 · 귀마개 시트로 맞춤
-//  12/24 머리 새 크기(face/hairfit/doll2, 두피 y 97): 옛 값 + 정수리(앞머리 가운데 맨 위) 내려간 만큼, 넓이는 이마 폭 비율 (bun 92 · high_pony 36 · updo 9 그대로)
-export const HEAD51 = { default: { dy: -15, k: 1.15 }, bun: { dy: -21, k: 1.15 }, updo: { dy: -46, k: 1.15 }, mori_curl: { dy: 53, k: 1.17 }, hime: { dy: 0, k: 1.14 },
-  bob: { dy: 56, k: 1.1 }, long: { dy: 56, k: 1.1 }, wolf: { dy: 55, k: 1.1 }, twin: { dy: 56, k: 1.1 }, two_side_up: { dy: 56, k: 1.1 }, side_pony: { dy: 50, k: 1.12 }, side_wave: { dy: 4, k: 1.11 }, high_pony: { dy: -9, k: 1.13 } };
-const FACE_ACC = new Set(['sunglasses', 'sunglasses_pink']);
+// 12/24: 머리 위 소품은 모두 새 그림(두피 97 맞춤, B 25종)이라 머리 모양별 높이(옛 HEAD51)는 없앰 — 옛 그림 acc(큐빅 네일 · 폰 스트랩)는 얼굴 맞춤 그대로
 let CL51 = null;
 const OLDACC = new Map();
 // 옛 소품 층의 떨어진 점 지우기 (12/24 관리자팀: 하트 미니백 · 체인 백 옆 검은 점 = 옛 소품 층에 붙은 옛 몸 선 조각)
@@ -669,7 +665,7 @@ async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
   const o = outfit || {};
   if (!(o.acc?.id || o.hand?.id || o.neck?.id || o.belt?.id)) return;
   CL51 ||= (await import('./avatar.js')).CLOTHES;
-  const back = dir === 'back', hs = o.hairStyle || 'bun', H = HEAD51[hs] || HEAD51.default;
+  const back = dir === 'back';
   const slots = [['neck', o.neck], ['belt', o.belt], ['acc', o.acc], ['hand', o.hand]];
   for (const [slot, it] of slots) {
     if (!it?.id) continue;
@@ -679,7 +675,7 @@ async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
       const name = back ? nw.back : nw.layer, fixedC = CL51[it.id]?.fixedColor || nw.fixedColor;
       const r = !fixedC && okHex(it.color) && L.files.mask ? await (PATTERNS.includes(it.pattern) ? patterned(L, name, it.pattern) : recolored(L, name, it.color)) : await img(name + '_orig.webp');
       if (r) { const box = L.files.orig || L.files.mask; r.cv ? ctx.drawImage(r.cv, dx + r.x * a, dy + r.y * a, r.cv.width * a, r.cv.height * a) : ctx.drawImage(r, dx + box[0] * a, dy + box[1] * a, box[2] * a, box[3] * a); }
-      // 색 고정 층(_metal 은 · 진주 · 큐빅, _lens 선글라스 렌즈): 고른 색과 상관없이 원본 그대로 위에 (두피 97 맞춤 그림이라 HEAD51 이동 · 크기 안 씀)
+      // 색 고정 층(_metal 은 · 진주 · 큐빅, _lens 선글라스 렌즈): 고른 색과 상관없이 원본 그대로 위에 (두피 97 맞춤 그림이라 이동 0 · 크기 1)
       for (const pn of (back ? nw.backParts : nw.parts) || []) { const PL = M.wl?.[pn], pb = PL?.files.orig; if (!pb) continue; const pi = await img(pn + '_orig.webp'); if (pi) ctx.drawImage(pi, dx + pb[0] * a, dy + pb[1] * a, pb[2] * a, pb[3] * a); }
       continue;
     }
@@ -687,7 +683,6 @@ async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
     const names = slot === 'acc' ? [back ? 'accBack' : 'acc'] : [slot];
     const L = await oldLayer(o, names, dir); if (!L) continue;
     let A = slot === 'acc' || ear ? ANCH51.face : ANCH51[slot], to = A.to, from = A.from, k = A.k;
-    if (slot === 'acc' && !FACE_ACC.has(it.id)) { to = [to[0], to[1] + (H.dy || 0)]; k *= H.k || 1; }
     if (slot === 'hand' && L.cx > 512) { from = [1024 - from[0], from[1]]; to = [1024 - to[0], to[1]]; }
     const kk = a * k; // 옛 1px → 캔버스
     ctx.drawImage(L.c, dx + a * to[0] - from[0] * kk, dy + a * to[1] - from[1] * kk, L.c.width * kk, L.c.height * kk);
