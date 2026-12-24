@@ -288,10 +288,12 @@ function lidFit51(L, k) {
   }
   return (c[k] = { inner, outer, y: f || ((x) => L[k][7][1]) });
 }
-function lashFit51(tg, im, box, DL, SL, k, a) {
+// 눈 모양 × 종류마다 손으로 더 내리는 값(01-a px, 12/24 관리자팀 "droopy × colortip 뿌리와 눈선 사이 아주 좁은 틈")
+const LASH_DY51 = { sleepy: { colortip: 1.5 } };
+function lashFit51(tg, im, box, DL, SL, k, a, dy0 = 0) {
   const Dc = lidFit51(DL, k), Sc = lidFit51(SL, k), dS = Dc.outer - Dc.inner, sS = Sc.outer - Sc.inner, sc = Math.abs(sS / dS);
   const [bx, by, bw, bh] = box, sx0 = im.width / bw; // webp 는 crop 상자 크기 그대로 (1:1)
-  for (let c = 0; c < bw; c++) { const x = bx + c + 0.5, tt = (x - Dc.inner) / dS, X = Sc.inner + tt * sS, dy = Sc.y(X) - Dc.y(x);
+  for (let c = 0; c < bw; c++) { const x = bx + c + 0.5, tt = (x - Dc.inner) / dS, X = Sc.inner + tt * sS, dy = Sc.y(X) - Dc.y(x) + dy0;
     tg.drawImage(im, c * sx0, 0, sx0, im.height, (X - sc / 2) * a, (by + dy) * a, (sc + 0.6) * a, bh * a); }
 }
 const lashGeo = (eg, la) => (eg && la && (la.up || la.low) ? Object.assign([...eg], { v51: true, lashArt: la }) : eg);
@@ -439,7 +441,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
         if (imgs && e.lids && D.lids) {
           const t = mk(art.width, art.height), tg = t.getContext('2d');
           for (const i of [0, 1]) { const sd = i ? 'R' : 'L', [up, low] = imgs[i];
-            if (up && st.up) lashFit51(tg, up, M.lash.up[st.up][sd], D.lids[i], e.lids[i], 'ln', a);
+            if (up && st.up) lashFit51(tg, up, M.lash.up[st.up][sd], D.lids[i], e.lids[i], 'ln', a, LASH_DY51[P.set]?.[st.up] || 0);
             if (low && st.low) lashFit51(tg, low, M.lash.low[st.low][sd], D.lids[i], e.lids[i], 'lnl', a);
             const L = e.lids[i]; tg.globalCompositeOperation = 'destination-out'; tg.beginPath(); [...L.up, ...[...L.lo].reverse()].forEach(([x, y], k) => (k ? tg.lineTo(x * a, y * a) : tg.moveTo(x * a, y * a))); tg.closePath(); tg.fill(); tg.globalCompositeOperation = 'source-over'; }
           eyeFit(g, (to) => to.drawImage(t, 0, 0), st.half);
