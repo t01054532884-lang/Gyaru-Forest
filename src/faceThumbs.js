@@ -21,8 +21,8 @@ const PART = {
 };
 // 51 새 아바타(test): 얼굴형 · 눈은 새 그림으로 (옛 그림은 새 얼굴형이 구분 안 됨, 관리자팀 12/24)
 if (A51) { PART.faceShape = { crop: [400, 384, 224, 224], k: 0.8, n51: true }; PART.eyes = { crop: [402, 386, 220, 136], k: 0.8, n51: true }; }
-// 51 헤어도 새 인형으로 (관리자팀 12/24 — 옛 인형 머리가 남고 정수리가 잘렸음) · 칸은 3팀 face51/hair51-shop-thumb.png 아랫줄 제안 · 입은 상의 그대로
-if (A51) PART.hairStyle = { crop: [202, 125, 620, 825], k: 0.4, n51: true, top: true };
+// 51 헤어도 새 인형으로 (관리자팀 12/24 — 옛 인형 머리가 남고 정수리가 잘렸음) · 입은 상의 그대로
+if (A51) PART.hairStyle = { crop: [247, 120, 530, 705], k: 0.4, n51: true, top: true }; // 12/24 칸 안 인형 키움: 11종 머리 위 끝 165(똥머리)·좌우 260~763(트윈) 안쪽 · 긴 머리 끝은 살짝 잘림
 const OUT = 140; // 결과 그림 긴 변 (60px 버튼 × 2배 화면)
 const CLOTH = ['top', 'bottom', 'shoes', 'acc', 'hand', 'legs', 'bag', 'belt', 'outer', 'head', 'neck', 'onepiece', 'socks'];
 const LAYERS = ['hairBack', 'body', 'face', 'eyeWhite', 'eyes', 'eyeShape', 'nose', 'lips', 'hairFront'];
