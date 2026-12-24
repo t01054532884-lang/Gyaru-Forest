@@ -877,6 +877,7 @@ const game = {
     moveTarget = null;
     pendingAct = null;
     const p = npc.group.position;
+    if (TOWN_FULL_SIZE) sideStepFrom(npc); // 🧍 너무 가까우면(1.0 안) 옆으로 살짝 비켜 섬 — 커진 캐릭터가 주민 그림에 가려지지 않게 (제작자 12/24)
     player.rotation.y = Math.atan2(p.x - player.position.x, p.z - player.position.z);
     talkTo(npc, game);
   },
@@ -1700,6 +1701,52 @@ function newDay(passedOut, where) {
   game.tutEvent('sleep');
 }
 
+// ♨️ 온천 잠기는 깊이 (몸 그룹 안 단위 = player.scale 이 곱해짐). 새 아바타(51)는 키가 커서 예전 -0.6 이면 치마까지만 잠겼음
+//   51 작은 그림 256칸: 머리 끝 12 · 턱 약 88 · 어깨 약 98 · 발 240 → 물이 어깨 줄(101)에 오게 (240-101)/256 × 그림 크기 1.75 = 0.95 (제작자 12/24 "어깨까지")
+const ONSEN_SINK = A51 ? -0.95 : -0.6;
+// 물에 닿는 자리가 옷·머리에서 일자로 잘려 보이지 않게, 그 줄 위에 얇은 물결(반투명 물빛 + 잔물결 줄)을 카메라 쪽에 겹침 (51만)
+let onsenRipple = null;
+function makeOnsenRipple() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  // 물빛 타원 (가운데 반투명 → 가장자리 0): 몸이 잘린 줄을 흐리게 덮음
+  const im = x.createImageData(256, 64);
+  for (let j = 0; j < 64; j++) for (let i = 0; i < 256; i++) {
+    const d = Math.hypot((i - 128) / 128, (j - 32) / 30), k = Math.min(1, Math.max(0, (1 - d) / 0.5));
+    const o = (j * 256 + i) * 4;
+    im.data[o] = 158; im.data[o + 1] = 226; im.data[o + 2] = 218; im.data[o + 3] = Math.round(255 * 0.7 * k * k * (3 - 2 * k));
+  }
+  x.putImageData(im, 0, 0);
+  // 잔물결: 위·아래로 출렁이는 하얀 줄 2개 (가운데 진하고 양끝 흐림)
+  for (const [y, a, w] of [[27, 0.85, 3], [38, 0.55, 2]]) {
+    x.beginPath();
+    for (let i = 20; i <= 236; i += 2) { const yy = y + Math.sin(i * 0.11) * 2.2; i === 20 ? x.moveTo(i, yy) : x.lineTo(i, yy); }
+    const lg = x.createLinearGradient(20, 0, 236, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, `rgba(255,255,255,${a})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.strokeStyle = lg; x.lineWidth = w; x.lineCap = 'round'; x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
+  sp.renderOrder = 20;
+  return sp;
+}
+const _rpB = new THREE.Vector3(), _rpU = new THREE.Vector3();
+function updateOnsenRipple(t) {
+  const on = A51 && game.mode === 'camp' && campSeat?.onsen && player.visible;
+  if (!on) { if (onsenRipple) onsenRipple.visible = false; return; }
+  if (!onsenRipple) scene.add((onsenRipple = makeOnsenRipple()));
+  onsenRipple.visible = true;
+  // 몸이 물(땅 0.03)에 닿는 자리: 캐릭터 판(카메라를 보는 판)은 위로 갈수록 뒤로 기울어서, 잘리는 줄은 발밑보다 뒤쪽
+  //   → 판 위 방향(카메라 위 방향)으로 몸 원점에서 수면 높이까지 올라간 점 (깊이 검사 없이 몸 위에 그림)
+  const s = player.scale.x, wob = 1 + Math.sin(t * 1.6) * 0.04;
+  player.userData.body.getWorldPosition(_rpB);
+  _rpU.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  onsenRipple.position.copy(_rpB).addScaledVector(_rpU, (0.03 - _rpB.y) / Math.max(0.2, _rpU.y));
+  onsenRipple.scale.set(0.78 * s * wob, 0.16 * s, 1);
+}
+
 // 🧖 온천 수건 머리: 2D 캐릭터는 그림 C-3 을 머리카락 위 레이어로 (outfit.towel → paperdoll), 3D 캐릭터(옛 모드)만 하얀 수건 뭉치
 let towel = null;
 function setTowel(on) {
@@ -2116,6 +2163,40 @@ function updatePlayer(dt) {
     player.rotation.y = angleLerp(player.rotation.y, Math.atan2(dir.x, dir.z), 1 - Math.exp(-dt * 14));
   }
 }
+// 🧍 대화 시작 때 주민과 1.0 보다 가까우면 화면 옆(좌우)으로 비켜 섬. 벽·건물·다른 주민·맵 밖이면 그 자리는 안 씀 (못 찾으면 그대로)
+const TALK_GAP = 1.0;
+let sideStep = null; // { from, to, t } 0.25초 동안 미끄러지듯
+function standOk(x, z, skip) {
+  const v = new THREE.Vector3(x, 0, z), o = v.clone();
+  for (const c of cur.colliders) if (c.box) pushOutBox(v, c.box, PLAYER_R);
+  else if (c.r > 0) pushOut(v, c.x, c.z, c.r);
+  for (const n of curNpcs()) if (n !== skip) pushOut(v, n.group.position.x, n.group.position.z, 0.45);
+  cur.clamp(v);
+  return v.distanceTo(o) < 1e-3;
+}
+function sideStepFrom(npc) {
+  const p = player.position, q = npc.group.position;
+  if (Math.hypot(p.x - q.x, p.z - q.z) >= TALK_GAP) return;
+  // 카메라 기준 오른쪽(rx,rz)·카메라 쪽(bx,bz) 방향 (마을 카메라는 +z 뒤에서 봄 → 보통 x 축)
+  const f = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+  const rx = -f.z, rz = f.x, bx = -f.x, bz = -f.z;
+  const side = Math.sign((p.x - q.x) * rx + (p.z - q.z) * rz) || 1; // 이미 있던 쪽 먼저
+  for (const [s, back] of [[side, 0], [-side, 0], [side, 0.5], [-side, 0.5], [side, -0.5], [-side, -0.5]]) {
+    const x = q.x + rx * s * TALK_GAP + bx * back, z = q.z + rz * s * TALK_GAP + bz * back;
+    if (standOk(x, z, npc)) { sideStep = { from: p.clone(), to: new THREE.Vector3(x, 0, z), t: 0 }; return; }
+  }
+}
+function updateSideStep(dt) {
+  if (!sideStep) return;
+  if (game.mode !== 'dialog') return void (sideStep = null);
+  sideStep.t = Math.min(1, sideStep.t + dt / 0.25);
+  const k = 1 - (1 - sideStep.t) ** 2;
+  player.position.lerpVectors(sideStep.from, sideStep.to, k);
+  const q = game.talkingTo?.group.position;
+  if (q) player.rotation.y = Math.atan2(q.x - player.position.x, q.z - player.position.z);
+  if (sideStep.t >= 1) sideStep = null;
+}
+
 function pushOut(pos, x, z, r) {
   const dx = pos.x - x, dz = pos.z - z;
   const d = Math.hypot(dx, dz);
@@ -2763,8 +2844,10 @@ function tick() {
     }
   }
   animateAvatar(player, t, moving, dt);
+  updateSideStep(dt);
+  updateOnsenRipple(t);
   if (game.mode === 'camp' && campSeat?.onsen) {
-    player.userData.body.position.y = -0.6 + Math.sin(t * 1.2) * 0.02; // ♨️ 어깨까지 잠김 (살짝 둥실) — 그림 C-2 물은 땅 높이(0.03)라 예전(물 0.42)보다 더 내림
+    player.userData.body.position.y = ONSEN_SINK + Math.sin(t * 1.2) * 0.02; // ♨️ 어깨까지 잠김 (살짝 둥실) — 그림 C-2 물은 땅 높이(0.03)라 예전(물 0.42)보다 더 내림
   } else if (game.mode === 'camp') {
     // 앉은 자세: 다리를 앞으로 펴고 몸을 통나무 높이로
     for (const l of player.userData.legs || []) l.rotation.x = -1.45;
