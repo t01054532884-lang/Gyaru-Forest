@@ -15,8 +15,6 @@ const W = 1024, H = 1536;
 // 🔎 git 에 없는 그림 파일 경고 (관리자팀 12/24): 공유 폴더(OneDrive)에 지워진 파일이 남아 빌드에 섞이지 않게 — 그림 폴더에서 git 밖 png 목록을 찍음 (빌드는 그대로 진행)
 { try { const out = require('child_process').execSync('git ls-files --others --exclude-standard -- docs/art-ref/avatar51', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((p) => /\.png$/.test(p) && !/\/(face51|sheets)\//.test(p));
   if (out.length) console.warn('⚠ git 에 없는 그림 ' + out.length + '개 (빌드에 섞일 수 있음):\n  ' + out.join('\n  ')); } catch (e) { console.warn('⚠ git 밖 그림 확인 못 함:', e.message); } }
-// 색 고정 층(_metal)에서 뺄 것: 옛 띠 · 지운 집게의 자투리만 남은 층 (뒤 퍼 2종 · 앞 퍼 스카프, 12/24 관리자팀 — 검정 · 하늘로 바꾸면 분홍 점이 찍혔음)
-const PART_DROP51 = new Set(['back_fur_muffler_metal', 'back_fur_scarf_metal', 'fur_scarf_metal']);
 // 그 밖에도 불투명 칸이 이만큼보다 적은 색 고정 층은 경고 (자투리일 수 있음)
 const TINY_PART = 200;
 const tinyCheck = async (file) => { const { data } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); let n = 0; for (let i = 3; i < data.length; i += 4) if (data[i] > 20) n++; return n; };
@@ -363,14 +361,22 @@ async function crop(file, outName, enc) {
   //  paperdoll51 acc51 이 M.acc 를 보면 옛 소품(oldLayer) 대신 이 그림을 01-a 그대로 그림 (최종 캔버스에 바로 → 틀 위 여백까지)
   // 12/24 관리자팀: B 머리 · 귀 소품 21종 (그림 8c5535b6) + 모자 4종 (그림 d2136c6f), 두피 97 맞춤 · 1024×1686
   // + 목걸이 4 · 귀걸이 3 (그림 409788f9, 관리자팀 12/24): 머플러 3종은 그림 d836b3e2
-  const ACC51_READY = ['check_scarf', 'fur_muffler', 'fur_scarf', 'choker_heart', 'cross_chain', 'cross_layer', 'pearl_necklace', 'hoop_big', 'star_drop', 'star_hoop', 'knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
+  const ACC51_READY = ['leopard_tote', 'stud_box', 'zebra_bowling', 'gift_box_bag', 'check_scarf', 'fur_muffler', 'fur_scarf', 'choker_heart', 'cross_chain', 'cross_layer', 'pearl_necklace', 'hoop_big', 'star_drop', 'star_hoop', 'knit_beanie', 'leopard_trapper', 'santa_hat', 'bandana', 'big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
     'tiara', 'tiara_heart', 'ruby_tiara', 'flower', 'headband_pearl', 'cat_ears', 'xmas_star_band', 'rudolph_band', 'fur_earmuff', 'gem_earring', 'xmas_ornament_ear'];
   const acc = {}, ACC_PARTS = ['metal', 'lens']; // 색 고정 층: _metal(은 · 진주 · 큐빅) · _lens(선글라스 반투명 렌즈) → 색 바꾼 몸 위에 원본 그대로
+  // 층 한 벌(그림 + 색 고정 부품): src 앞이름(dir 안) → 출력 앞이름. 작은 색 고정 층은 경고 (자투리일 수 있음 — 12/24 머플러 분홍 점)
+  const accSet = async (dir, src, out) => { if (!fs.existsSync(path.join(dir, src + '_orig.png'))) return null; const layer = await wearLayer(dir, src, out); if (!layer) return null; const parts = [];
+    for (const p of ACC_PARTS) if (fs.existsSync(path.join(dir, `${src}_${p}_orig.png`))) { const nn = await tinyCheck(path.join(dir, `${src}_${p}_orig.png`)); if (nn && nn < TINY_PART) console.warn(`⚠ 작은 색 고정 층 ${src}_${p}: ${nn}칸`); const n = await wearLayer(dir, `${src}_${p}`, `${out}_${p}`); if (n) parts.push(n); }
+    return { layer, parts }; };
+  // 손 칸 (가방 4종 3cb6951e, 관리자팀 12/24): under_<id> = 몸(손)보다 아래 (손잡이가 손가락 뒤) · back_under_<id> = 뒷몸 아래 → under · underParts / backUnder · backUnderParts
+  //  장갑용 손 지우는 층 (<id>_erase · back_<id>_erase, 손목까지 — 아직 그림 없음, 오면 erase / backErase 로 묶임 → 몸 · 손톱에서 그 자리를 지움)
   for (const id of ACC51_READY) { const grp = ['B', 'A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll');
-    const e = { layer: await wearLayer(dir, id, 'a_' + id), parts: [] }; if (!e.layer) continue;
-    for (const p of ACC_PARTS) if (!PART_DROP51.has(`${id}_${p}`) && fs.existsSync(path.join(dir, `${id}_${p}_orig.png`))) { const nn = await tinyCheck(path.join(dir, `${id}_${p}_orig.png`)); if (nn && nn < TINY_PART) console.warn(`⚠ 작은 색 고정 층 ${id}_${p}: ${nn}칸`); const n = await wearLayer(dir, `${id}_${p}`, `a_${id}_${p}`); if (n) e.parts.push(n); }
-    if (fs.existsSync(path.join(dir, `back_${id}_orig.png`))) { e.back = await wearLayer(dir, 'back_' + id, 'ab_' + id); e.backParts = [];
-      for (const p of ACC_PARTS) if (!PART_DROP51.has(`back_${id}_${p}`) && fs.existsSync(path.join(dir, `back_${id}_${p}_orig.png`))) { const nn = await tinyCheck(path.join(dir, `back_${id}_${p}_orig.png`)); if (nn && nn < TINY_PART) console.warn(`⚠ 작은 색 고정 층 back_${id}_${p}: ${nn}칸`); const n = await wearLayer(dir, `back_${id}_${p}`, `ab_${id}_${p}`); if (n) e.backParts.push(n); } }
+    const F = await accSet(dir, id, 'a_' + id); if (!F) continue;
+    const e = { layer: F.layer, parts: F.parts };
+    const Bk = await accSet(dir, 'back_' + id, 'ab_' + id); if (Bk) { e.back = Bk.layer; e.backParts = Bk.parts; }
+    const U = await accSet(dir, 'under_' + id, 'au_' + id); if (U) { e.under = U.layer; e.underParts = U.parts; }
+    const BU = await accSet(dir, 'back_under_' + id, 'abu_' + id); if (BU) { e.backUnder = BU.layer; e.backUnderParts = BU.parts; }
+    for (const [src, out, k] of [[id + '_erase', 'ae_' + id, 'erase'], ['back_' + id + '_erase', 'abe_' + id, 'backErase']]) if (fs.existsSync(path.join(dir, src + '_orig.png'))) { const n = await wearLayer(dir, src, out); if (n) e[k] = n; }
     acc[id] = e; }
   // 기본 옷 A 4개가 다 묶이면 bun 옛 옷 층(tee · skirt · legwarmer · shoes …)은 게임이 안 씀(bodySteps51 이 A 로 대신) → 빼서 용량 줄임
   if (SLIM && ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform'].every((id) => wear[id])) for (const n of ['tee', 'skirt', 'legwarmer', 'legwarmer_pearl', 'shoes', 'shoes_buckle']) {

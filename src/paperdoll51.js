@@ -191,7 +191,11 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   // 새 머리 (H1~H6 …): 빌드에 hair_front_<hairStyle> 이 있으면 그 머리의 앞 · 뒷머리 안쪽 · 이마 그늘을 쓰고, 기본 hair_behind · hair_back 은 안 그림 (귀를 다 덮는 머리). 없으면 지금처럼 번헤어
   const nh = M?.face?.['hair_front_' + o.hairStyle] ? o.hairStyle : null, HN = (n) => (nh ? `${n}_${nh}` : n);
   const steps = nh && !M.face[HN('hair_back')] ? [] : [{ k: 'face', name: HN('hair_back'), color: hair }];
-  steps.push(...bodySteps51(o, M, { top, bottom, C, show, T0, B0 }));
+  // 👜 몸 아래 손 칸 (가방 4종 3cb6951e, 관리자팀 12/24): under_<id> 는 몸(손)보다 아래 — 손잡이가 손가락 뒤. 앞 층(<id>)은 맨 끝 acc51 이라 손 · 옷 위
+  //  장갑 지우기 층(<id>_erase, 손목까지)이 있으면 몸 · 속옷 · 손톱 층 바로 뒤(옷보다 먼저)에 그 자리를 지움 — 옷(소매)은 그대로 덮임. 핸드폰 · 클러치 · 장갑도 같은 자리
+  const hw = o.hand?.id && M?.acc?.[o.hand.id], body = bodySteps51(o, M, { top, bottom, C, show, T0, B0 });
+  if (hw?.erase) { let k = -1; body.forEach((st, j) => { if (BACK_IN_BODY.has(st.name)) k = j; }); body.splice(k + 1, 0, { k: 'erase', it: o.hand }); }
+  steps.push(...(hw?.under ? [{ k: 'acc51', it: o.hand, under: true }] : []), ...body);
   // 깃 있는 옷(퍼 재킷 · 후디 · 니트 크롭, overNeck): 목 그림 바로 위에 다시 놓음 — 목 아래 끝이 깃 옆으로 올라오지 않게. 티처럼 목이 보이는 옷은 그대로 목 밑
   const onk = steps.filter((st) => st.overNeck); if (onk.length) steps.splice(0, steps.length, ...steps.filter((st) => !st.overNeck));
   // 📿 목걸이 · 귀걸이 새 그림 (B, 관리자팀 12/24): 목걸이는 앞머리 아래 — 깃 열린 겉옷(overNeck 'col')이면 옷 아래(목 그림 바로 위 → 열린 목 안에서만 보임), 그 밖(티 · 오프숄더 · 원피스 등)은 옷 위
@@ -472,7 +476,10 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     // 뒷모습 3층: 바탕(머리 없는 몸, 피부만 색) → 옷 뒷그림(옷 없는 뒷몸 back_body 가 있을 때만) → 뒷머리(머리 기준색). 머리 id 별 back_hair_<id> 가 있으면 그것, 없으면 번헤어 뒤
     const B = BK, bn = useBody ? 'back_body' : 'back_base', BE = useBody ? B.body : B.base;
     const hid = B.hair[outfit?.hairStyle] ? outfit.hairStyle : 'default', HE = B.hair[hid], hn = hid === 'default' ? 'back_hair' : 'back_hair_' + hid;
-    const nkB = outfit?.neck?.id && M.acc?.[outfit.neck.id];
+    const nkB = outfit?.neck?.id && M.acc?.[outfit.neck.id], hwB = outfit?.hand?.id && M.acc?.[outfit.hand.id];
+    // 뒤 손 칸: back_under_<id> 는 뒷몸 아래, 장갑 지우기(back_<id>_erase)는 뒷몸 바로 뒤(옷 뒷그림 전), back_<id> 는 맨 끝 acc51
+    const [huB, heB] = await Promise.all([hwB?.backUnder ? accLoad51(M, outfit.hand, true, true) : null, hwB?.backErase ? eraseLoad51(M, outfit.hand, true) : null]);
+    if (huB) accPut51(g, huB, a);
     const wear = useBody ? P.steps.filter((st) => st.k === 'body' && (st.back || B.wear[st.name])) : [];
     const wearLoad = (st) => { if (!st.back) return img(`back_${st.name}_orig.webp`); const L = M.wl[st.back]; if (!L) return null; if (st.pattern && L.files.mask) return patterned(L, st.back, st.pattern, big ? 1 : 1.8); if (st.color && L.files.mask) return recolored(L, st.back, st.color, st.accent); if (st.tint && L.files.orig) return tinted(L, st.back, st.tint); return L.files.orig ? img(`${st.back}_orig.webp`) : null; };
     const [rest, skin, hairR, ...wr] = await Promise.all([
@@ -482,7 +489,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       ...wear.map(wearLoad),
     ]);
     const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]), wci = wear.findIndex((st) => st.cover), wcut = wci >= 0 ? cutOf(wr[wci], wbox(wear[wci])) : null;
-    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => { if (!wr[i]) return; const one = (t2) => drawR(wr[i], wbox(st), t2); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
+    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); if (heB) { to.globalCompositeOperation = 'destination-out'; accPut51(to, heB, a); to.globalCompositeOperation = 'source-over'; } wear.forEach((st, i) => { if (!wr[i]) return; const one = (t2) => drawR(wr[i], wbox(st), t2); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
     if (nkB) accPut51(g, await accLoad51(M, outfit.neck, true), a); // 뒤 목걸이 · 귀걸이: 뒷머리 아래
     if (hairR) drawR(hairR, null, g);
   } else {
@@ -501,7 +508,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       return Promise.all([e.white && img(p + '_white_orig.webp'), iris, e.line && img(p + '_line_orig.webp'), e.clip && img(p + '_clip_orig.webp')]).then(([white, ir, line, clip]) => ({ e, white, iris: ir, line, clip }));
     };
     const lashLoad = (st) => Promise.all(['L', 'R'].map((sd) => Promise.all([st.up ? img(`lash51_${st.up}_${sd}_orig.webp`) : null, st.low ? img(`lashlow51_${st.low}_${sd}_orig.webp`) : null])));
-    const jobs = P.steps.map((st) => (st.k === 'acc51' ? accLoad51(M, st.it, false) : st.k === 'eyes' ? eyeLoad(st) : st.k === 'lash' ? lashLoad(st) : st.k === 'mk' ? Promise.resolve(null) : load(st)));
+    const jobs = P.steps.map((st) => (st.k === 'acc51' ? accLoad51(M, st.it, false, !!st.under) : st.k === 'erase' ? eraseLoad51(M, st.it, false) : st.k === 'eyes' ? eyeLoad(st) : st.k === 'lash' ? lashLoad(st) : st.k === 'mk' ? Promise.resolve(null) : load(st)));
     await faceArtReady(outfit?.makeup);
     const fb = faceBox();
     // 눈 줄이기: 왼눈 · 오른눈 칸을 나눠 각자 기준점에서 EYE_SCALE 배
@@ -555,6 +562,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? lashGeo(eyeGeo51(M, P.set), st.lashArt) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); if (st.lashArt && st.stages.length) putFace(makeupCanvas(outfit?.makeup, st.stages, lashGeo(eyeGeo51(M, P.set), st.lashArt)), null, true, st.half, false, undefined, topG()); continue; }
       if (st.k === 'eyeTop') { drawEyeTop(); continue; }
       if (st.k === 'acc51') { accPut51(g, r, a); continue; }
+      if (st.k === 'erase') { if (r) { g.globalCompositeOperation = 'destination-out'; accPut51(g, r, a); g.globalCompositeOperation = 'source-over'; } continue; }
       if (!r) continue;
       if (st.k === 'eyes') { // 흰자 → 눈동자(눈 뜬 칸 안) → 눈 선
         const { e, white, iris, line, clip } = r;
@@ -588,7 +596,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(art, dx, dy);
   art.width = art.height = 0;
-  if (!back) await nails51(ctx, outfit, big, dx, dy, a);
+  if (!back && !M.acc?.[outfit?.hand?.id]?.erase) await nails51(ctx, outfit, big, dx, dy, a); // 장갑(손 지우는 층)을 끼면 손톱 안 그림
   await acc51(ctx, outfit, M, { dir, dx, dy, a });
 }
 
@@ -670,15 +678,17 @@ async function oldLayer(outfit, names, dir) {
   return p;
 }
 // 새 소품 그림 한 벌: 몸(고른 색 · 무늬, 색 고정이면 원본) + 색 고정 층(_metal 은 · 진주 · 큐빅, _lens 선글라스 렌즈) → [{ r, box }] (01-a 좌표, 이동 0 · 크기 1)
-async function accLoad51(M, it, back) {
+async function accLoad51(M, it, back, under = false) { // under = 몸 아래 층 (under_<id> · back_under_<id>) — 색 바꾸기 · 무늬 · metal 은 앞 층과 같이
   const nw = M.acc?.[it?.id]; if (!nw) return [];
-  const name = back ? nw.back : nw.layer, L = name && M.wl?.[name]; if (!L) return [];
+  const name = under ? (back ? nw.backUnder : nw.under) : back ? nw.back : nw.layer, L = name && M.wl?.[name]; if (!L) return [];
   const fixedC = CL51?.[it.id]?.fixedColor || nw.fixedColor;
   const r = !fixedC && okHex(it.color) && L.files.mask ? await (PATTERNS.includes(it.pattern) ? patterned(L, name, it.pattern) : recolored(L, name, it.color)) : await img(name + '_orig.webp');
   const out = r ? [{ r, box: L.files.orig || L.files.mask }] : [];
-  for (const pn of (back ? nw.backParts : nw.parts) || []) { const pb = M.wl?.[pn]?.files.orig; if (!pb) continue; const pi = await img(pn + '_orig.webp'); if (pi) out.push({ r: pi, box: pb }); }
+  for (const pn of (under ? (back ? nw.backUnderParts : nw.underParts) : back ? nw.backParts : nw.parts) || []) { const pb = M.wl?.[pn]?.files.orig; if (!pb) continue; const pi = await img(pn + '_orig.webp'); if (pi) out.push({ r: pi, box: pb }); }
   return out;
 }
+// 장갑 손 지우기 층 (<id>_erase · back_<id>_erase): 모양(알파)만 씀 → [{ r, box }]
+async function eraseLoad51(M, it, back) { const nw = M.acc?.[it?.id], name = nw && (back ? nw.backErase : nw.erase), L = name && M.wl?.[name]; if (!L?.files.orig) return []; const r = await img(name + '_orig.webp'); return r ? [{ r, box: L.files.orig }] : []; }
 const accPut51 = (to, pieces, a, ox = 0, oy = 0) => { for (const { r, box } of pieces || []) r.cv ? to.drawImage(r.cv, ox + r.x * a, oy + r.y * a, r.cv.width * a, r.cv.height * a) : to.drawImage(r, ox + box[0] * a, oy + box[1] * a, box[2] * a, box[3] * a); };
 // 목걸이를 옷 아래에 둘 상의: 깃이 열린 겉옷(overNeck 'col' — 퍼 깃 재킷 · 후디 · 핑크 코트 · 퍼 코트). 목까지 닫혀 옷 아래면 안 보이는 옷(패딩 · 스키 재킷)은 NECK_TOP51 로 위에
 // 머플러 3종 (그림 d836b3e2, 관리자팀 12/24): 앞은 옷 · 앞머리 · 옆머리 위 맨 위, 뒤(back_)는 뒷머리 아래 (뒤 목걸이와 같은 자리)
