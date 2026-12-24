@@ -490,7 +490,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       ...wear.map(wearLoad),
     ]);
     const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]), wci = wear.findIndex((st) => st.cover), wcut = wci >= 0 ? cutOf(wr[wci], wbox(wear[wci])) : null;
-    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); if (heB) { to.globalCompositeOperation = 'destination-out'; accPut51(to, heB, a); to.globalCompositeOperation = 'source-over'; } wear.forEach((st, i) => { if (!wr[i]) return; const one = (t2) => drawR(wr[i], wbox(st), t2); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
+    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); if (heB) erasePut51(to, heB, a); wear.forEach((st, i) => { if (!wr[i]) return; const one = (t2) => drawR(wr[i], wbox(st), t2); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
     const shR = hwB && SHOULDER51.has(outfit.hand.id) ? await accLoad51(M, outfit.hand, true) : null; // 뒤 어깨 가방: 끈 · 몸통 모두 뒷머리 아래 (관리자팀 12/24 — 긴 머리면 뒤에서 가려지는 게 자연스러움, 머플러와 같은 기준)
     if (shR) accPut51(g, shR, a);
     if (nkB) accPut51(g, await accLoad51(M, outfit.neck, true), a); // 뒤 목걸이 · 귀걸이: 뒷머리 아래
@@ -565,7 +565,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? lashGeo(eyeGeo51(M, P.set), st.lashArt) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); if (st.lashArt && st.stages.length) putFace(makeupCanvas(outfit?.makeup, st.stages, lashGeo(eyeGeo51(M, P.set), st.lashArt)), null, true, st.half, false, undefined, topG()); continue; }
       if (st.k === 'eyeTop') { drawEyeTop(); continue; }
       if (st.k === 'acc51') { if (st.clipY) { g.save(); g.beginPath(); g.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); g.clip(); accPut51(g, r, a); g.restore(); } else accPut51(g, r, a); continue; }
-      if (st.k === 'erase') { if (r) { g.globalCompositeOperation = 'destination-out'; accPut51(g, r, a); g.globalCompositeOperation = 'source-over'; } continue; }
+      if (st.k === 'erase') { if (r) erasePut51(g, r, a); continue; }
       if (!r) continue;
       if (st.k === 'eyes') { // 흰자 → 눈동자(눈 뜬 칸 안) → 눈 선
         const { e, white, iris, line, clip } = r;
@@ -698,6 +698,9 @@ const handErase51 = (M, it) => { const nw = M?.acc?.[it?.id]; return nw?.erase &
 const HANDACC51 = new Set(['gem_nail']); // 장갑을 끼면 안 보이는 손 소품 (acc 칸)
 // 장갑 손 지우기 층 (<id>_erase · back_<id>_erase): 모양(알파)만 씀 → [{ r, box }]
 async function eraseLoad51(M, it, back) { const nw = M.acc?.[it?.id], name = nw && (back ? nw.backErase : nw.erase), L = name && M.wl?.[name]; if (!L?.files.orig) return []; const r = await img(name + '_orig.webp'); return r ? [{ r, box: L.files.orig }] : []; }
+// 지우기: 지우는 층 가장자리가 반투명이라 손 외곽선 · 손끝 조각이 옅게 남았음(장갑 df617e05) → 2px(01-a) 넓혀 두 번 지움
+const ERASE_OFF51 = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]];
+const erasePut51 = (to, pieces, a) => { const op = to.globalCompositeOperation; to.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 2; k++) for (const [x, y] of ERASE_OFF51) accPut51(to, pieces, a, x * a, y * a); to.globalCompositeOperation = op; };
 const accPut51 = (to, pieces, a, ox = 0, oy = 0) => { for (const { r, box } of pieces || []) r.cv ? to.drawImage(r.cv, ox + r.x * a, oy + r.y * a, r.cv.width * a, r.cv.height * a) : to.drawImage(r, ox + box[0] * a, oy + box[1] * a, box[2] * a, box[3] * a); };
 // 목걸이를 옷 아래에 둘 상의: 깃이 열린 겉옷(overNeck 'col' — 퍼 깃 재킷 · 후디 · 핑크 코트 · 퍼 코트). 목까지 닫혀 옷 아래면 안 보이는 옷(패딩 · 스키 재킷)은 NECK_TOP51 로 위에
 // 머플러 3종 (그림 d836b3e2, 관리자팀 12/24): 앞은 옷 · 앞머리 · 옆머리 위 맨 위, 뒤(back_)는 뒷머리 아래 (뒤 목걸이와 같은 자리)
