@@ -204,3 +204,6 @@
 ## 남은 옷 9 — santa_cape(12/24)
 - C28 아래 산타 케이프(고정색): 원본 비율 그대로 0.48 배 격자 점(fitC `SCAPE`) — 깃 위 y 455, 털 단은 팔 바깥, 밑단 y ≈ 774. 팔은 케이프 밑으로 손목부터 나옴.
 - 앞 깃 안 회색 안감이 목 자리를 막아 `neckcut.cjs`로 목 트임(목 폭 486~540 에 맞춘 V, 잘린 가장자리 선 4.5px). y 460 위는 머리 층이 덮음. 순서: `node fitC.cjs santa_cape,back_santa_cape` → `node neckcut.cjs santa_cape`.
+
+## clear_heels 앞 발가락 아래 선(12/24)
+- 트임 아래 끝에서 몸 발(알파 64~96)과 신발 선 시작(알파 30~148)이 둘 다 반투명 → 배경이 끊긴 밝은 줄로 비침. `toeline.cjs`: 칸마다 트임 마지막 줄 ±2px 를 신발 선 색 불투명으로(몸 발가락 선 위라 굵기 그대로 한 줄). 순서: `node fitC.cjs clear_heels` → `node toeline.cjs clear_heels`.

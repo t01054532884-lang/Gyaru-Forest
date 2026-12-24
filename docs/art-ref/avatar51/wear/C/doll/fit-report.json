@@ -1582,7 +1582,8 @@
   "open": 126,
   "smooth": 3021,
   "base": "#f49cb4",
-  "mid": 0.93
+  "mid": 0.93,
+  "toeline": 676
  },
  "back_clear_heels": {
   "thickened": 10513,
