@@ -197,8 +197,8 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   // 📿 목걸이 · 귀걸이 새 그림 (B, 관리자팀 12/24): 목걸이는 앞머리 아래 — 깃 열린 겉옷(overNeck 'col')이면 옷 아래(목 그림 바로 위 → 열린 목 안에서만 보임), 그 밖(티 · 오프숄더 · 원피스 등)은 옷 위
   //  귀걸이(ear)는 앞머리 위 (아래 hair_front 뒤) · 뒷모습은 목걸이만 뒷머리 아래 (귀걸이는 뒤 그림 없음)
   const nkId = o.neck?.id && M?.acc?.[o.neck.id] ? o.neck.id : null, nkEar = !!(nkId && CL51?.[nkId]?.ear), nkStep = nkId ? [{ k: 'acc51', it: o.neck }] : [];
-  const nkUnder = !nkEar && neckUnder51(onk);
-  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nkUnder ? nkStep : []), ...onk, ...(nkId && !nkEar && !nkUnder ? nkStep : []), ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
+  const nkTop = !!(nkId && MUFF51.has(nkId)), nkUnder = !nkEar && !nkTop && neckUnder51(onk); // 머플러(nkTop)는 맨 위 (eyeTop 뒤, 머리 소품 · 모자 · acc 귀걸이는 acc51 이라 그 위)
+  steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nkUnder ? nkStep : []), ...onk, ...(nkId && !nkEar && !nkTop && !nkUnder ? nkStep : []), ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
   steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
   steps.push({ k: 'face', name: HN('hair_shade'), color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: lip } : { k: 'face', name: 'mouth', color: lip });
@@ -217,7 +217,7 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   // 바깥 속눈썹 끝을 앞머리 위로 (관리자팀 12/24 — 머리가 볼에 붙으면서 바깥 속눈썹이 40px 가려짐): 머리 12종 · 눈 6종 모두.
   //  그리는 동안 눈선 · 속눈썹 그림 · 눈 화장(라인 · 코드 속눈썹)과 감은 눈 그림(expr_*_eyes: 웃음 둘 · 윙크 오른쪽)을 따로 모아 두었다가(eyeTop), 앞머리 뒤에 눈마다 바깥 1/4 칸만 다시 그림
   //  새 표정 눈(심쿵 · 메롱 등)도 expr_<이름>_eyes 면 같은 규칙. 하트 눈처럼 통째로 머리 위에 둘 것은 eyeAll: true 단계로 앞머리 뒤에 넣음
-  steps.push({ k: 'eyeTop' });
+  steps.push({ k: 'eyeTop' }, ...(nkTop ? nkStep : []));
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 // ── 몸 · 옷 층 (12/24 옷 C1~C8 · 기본 옷 A 연결) ─────────────────────────
@@ -681,6 +681,8 @@ async function accLoad51(M, it, back) {
 }
 const accPut51 = (to, pieces, a, ox = 0, oy = 0) => { for (const { r, box } of pieces || []) r.cv ? to.drawImage(r.cv, ox + r.x * a, oy + r.y * a, r.cv.width * a, r.cv.height * a) : to.drawImage(r, ox + box[0] * a, oy + box[1] * a, box[2] * a, box[3] * a); };
 // 목걸이를 옷 아래에 둘 상의: 깃이 열린 겉옷(overNeck 'col' — 퍼 깃 재킷 · 후디 · 핑크 코트 · 퍼 코트). 목까지 닫혀 옷 아래면 안 보이는 옷(패딩 · 스키 재킷)은 NECK_TOP51 로 위에
+// 머플러 3종 (그림 d836b3e2, 관리자팀 12/24): 앞은 옷 · 앞머리 · 옆머리 위 맨 위, 뒤(back_)는 뒷머리 아래 (뒤 목걸이와 같은 자리)
+const MUFF51 = new Set(['check_scarf', 'fur_muffler', 'fur_scarf']);
 const NECK_TOP51 = new Set(['short_padding', 'ski_jacket']);
 const neckUnder51 = (onk) => onk.some((st) => st.overNeck === 'col' && !st.part && !NECK_TOP51.has(st.wearId));
 async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
