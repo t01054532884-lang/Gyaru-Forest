@@ -2,7 +2,7 @@
 // 1차 묶음: 정면 기본 그리기 · 피부 · 머리 · 옷 색 바꾸기 · 속옷 · 기본 옷 4종 입고 벗기 · 맨발 98px · 화장 자리 0.64배 · 새 그림 없는 머리 · 옷은 기본 것으로 대신(B) · 뒷모습은 통 그림
 // 좌표: 그림은 01-a 픽셀(1024×1536, 바닥 1523). 화면에 그릴 때는 지금 인형 틀(발 (512, 1480))에 K 배로 맞춰 발 자리를 그대로 둠
 // 저장 데이터는 읽기만 함
-import { BIG, SMALL, faceToDoll } from './paperdoll.js';
+import { BIG, SMALL, faceToDoll, PATTERNS } from './paperdoll.js';
 import { drawFace, withDefault, faceArtReady, BARE_MAKEUP, DEFAULT_MAKEUP } from './face.js';
 
 const DIR = '/doll51/';
@@ -89,6 +89,41 @@ async function recolored(L, name, color, accent = 0) {
   })();
   recolorCache.set(key, hit);
   hit.then((r) => { if (r && recolorCache.get(key) === hit) { const b = r.cv.width * r.cv.height * 4; recolorSize.set(key, b); recolorBytes += b; trimRecolor(key); } }, () => { if (recolorCache.get(key) === hit) dropRecolor(key); }); // 실패한 것은 남기지 않음
+  trimRecolor(key);
+  return hit;
+}
+
+// 🐆 옷 무늬 (기획 46, 관리자팀 12/24 "51 에서는 무늬를 골라도 흰 옷"): 지금 인형과 같은 타일(public/doll/pattern-<id>.png)을 옷 마스크 안에만
+//  마스크 회색 = 주름 그늘(바탕 200 = 1배, 어두우면 곱해서 그늘 · 밝으면 흰색 쪽) → 그 위에 윤기 · 선(_fixed) · 색 고정 층은 그대로 위에
+//  타일 크기 = 지금 인형과 같음(큰 그림 1024 폭에서 230px, 작은 그림은 1.8배). 01-a 좌표에 고정이라 앞 · 뒤 · 걷기에서 같은 자리
+const PATTERN_PX = 230, patTiles = new Map();
+const patTile = (id) => { let p = patTiles.get(id); if (!p) { p = new Promise((res) => { const i = new Image(); i.onload = () => { const c = mk(i.width, i.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); res({ w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }); }; i.onerror = () => res(null); i.src = `/doll/pattern-${id}.png`; }); patTiles.set(id, p); } return p; };
+async function patterned(L, name, pat, boost = 1) {
+  const key = `${name}|pat:${pat}|${boost}`;
+  let hit = recolorCache.get(key);
+  if (hit) { recolorCache.delete(key); recolorCache.set(key, hit); return hit; }
+  hit = (async () => {
+    const f = L.files, T = await patTile(pat); if (!T || !f.mask) return null;
+    const boxes = ['mask', 'gloss', 'fixed'].filter((k) => f[k]).map((k) => f[k]);
+    const x0 = Math.min(...boxes.map((b) => b[0])), y0 = Math.min(...boxes.map((b) => b[1])), x1 = Math.max(...boxes.map((b) => b[0] + b[2])), y1 = Math.max(...boxes.map((b) => b[1] + b[3]));
+    const out = mk(x1 - x0, y1 - y0), o = out.getContext('2d'), mid = L.mid || 1, P = (PATTERN_PX * boost) / K; // 타일 한 장 = 01-a P px
+    const draw = async (k, fn) => {
+      const im = await img(`${name}_${k}.webp`); if (!im) return;
+      const [bx, by, bw, bh] = f[k], t = mk(bw, bh), tg = t.getContext('2d', { willReadFrequently: true });
+      tg.drawImage(im, 0, 0); const d = tg.getImageData(0, 0, bw, bh), a = d.data;
+      for (let y = 0, i = 0; y < bh; y++) for (let x = 0; x < bw; x++, i += 4) if (a[i + 3]) fn(a, i, bx + x, by + y);
+      tg.putImageData(d, 0, 0); o.drawImage(t, bx - x0, by - y0);
+    };
+    await draw('mask', (a, i, X, Y) => {
+      const u = ((((X / P) % 1) + 1) % 1) * T.w | 0, v = ((((Y / P) % 1) + 1) % 1) * T.h | 0, j = (v * T.w + u) * 4, t = a[i] / 200 / mid;
+      for (let c = 0; c < 3; c++) { const p = T.d[j + c]; a[i + c] = t <= 1 ? p * Math.max(0.35, t) : p + (255 - p) * Math.min(0.6, (t - 1) / 0.35); }
+    });
+    if (f.gloss) await draw('gloss', (a, i) => { a[i] = a[i + 1] = a[i + 2] = 255; });
+    if (f.fixed) await draw('fixed', () => {});
+    return { cv: out, x: x0, y: y0 };
+  })();
+  recolorCache.set(key, hit);
+  hit.then((r) => { if (r && recolorCache.get(key) === hit) { const b = r.cv.width * r.cv.height * 4; recolorSize.set(key, b); recolorBytes += b; trimRecolor(key); } }, () => { if (recolorCache.get(key) === hit) dropRecolor(key); });
   trimRecolor(key);
   return hit;
 }
@@ -192,8 +227,8 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     const color = okHex(it?.color) ? it.color : null;
     if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
     const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
-    const on = w.overNeck ? { overNeck: true } : {};
-    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent ? w.accent : 0, ...on });
+    const on = w.overNeck ? { overNeck: true } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
+    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
     w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null, ...on }));
   };
   const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
@@ -286,7 +321,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     const B = BK, bn = useBody ? 'back_body' : 'back_base', BE = useBody ? B.body : B.base;
     const hid = B.hair[outfit?.hairStyle] ? outfit.hairStyle : 'default', HE = B.hair[hid], hn = hid === 'default' ? 'back_hair' : 'back_hair_' + hid;
     const wear = useBody ? P.steps.filter((st) => st.k === 'body' && (st.back || B.wear[st.name])) : [];
-    const wearLoad = (st) => { if (!st.back) return img(`back_${st.name}_orig.webp`); const L = M.wl[st.back]; if (!L) return null; if (st.color && L.files.mask) return recolored(L, st.back, st.color, st.accent); if (st.tint && L.files.orig) return tinted(L, st.back, st.tint); return L.files.orig ? img(`${st.back}_orig.webp`) : null; };
+    const wearLoad = (st) => { if (!st.back) return img(`back_${st.name}_orig.webp`); const L = M.wl[st.back]; if (!L) return null; if (st.pattern && L.files.mask) return patterned(L, st.back, st.pattern, big ? 1 : 1.8); if (st.color && L.files.mask) return recolored(L, st.back, st.color, st.accent); if (st.tint && L.files.orig) return tinted(L, st.back, st.tint); return L.files.orig ? img(`${st.back}_orig.webp`) : null; };
     const [rest, skin, hairR, ...wr] = await Promise.all([
       BE.files.rest ? img(bn + '_rest.webp') : null,
       BE.files.mask ? recolored({ files: { mask: BE.files.mask }, mid: BE.mid }, bn, P.skin) : null,
@@ -300,6 +335,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     const layerOf = (st) => (st.k === 'body' ? M.layers[st.name] || M.wl?.[st.name] : M.face[st.name]);
     const load = (st) => {
       const L = layerOf(st); if (!L) return Promise.resolve(null);
+      if (st.pattern && L.files.mask) return patterned(L, st.name, st.pattern, big ? 1 : 1.8);
       if ((st.color || !L.files.orig) && L.files.mask) return recolored(L, st.name, st.color || (st.name.startsWith('hair') ? M.hair0 : L.base || M.skin0), st.accent);
       if (st.tint && L.files.orig) return tinted(L, st.name, st.tint);
       return L.files.orig ? img(`${st.name}_orig.webp`) : Promise.resolve(null);
