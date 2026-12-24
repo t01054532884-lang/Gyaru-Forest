@@ -474,6 +474,51 @@ function waterline(ctx, i) {
   ctx.restore();
 }
 // 한 가닥 (뿌리 굵고 끝 뾰족, 갸루 인조 속눈썹) — 선 대신 채운 모양
+// 🦋 51 속눈썹 (3팀 12/24, 관리자팀 "눈동자 위로 회색 줄 · 종류가 다 똑같아 보임"):
+//  뿌리 = 그림 속 굵은 윗선의 바깥 가장자리(lids.ln, 빌드가 뽑음) → 바깥 · 위로만 자람 (눈동자 · 흰자 위에는 안 그림). 색 = 눈선 색
+//  종류마다 가닥 수 · 길이 · 눈꼬리 각도 · 굵기를 확실히 다르게 (코인으로 고르는 것이라 게임 크기에서도 달라 보여야 함)
+const LASH51 = {
+  //          n   len  tail(꼬리 쪽 길이 배)  fan(바깥으로 눕힘)  w(뿌리 굵기)  t0(시작)
+  basic:     { n: 5, len: 9, tail: 1.3, fan: 0.6, w: 3.4, t0: 0.55 },
+  volume:    { n: 15, len: 14, tail: 1.15, fan: 0.55, w: 4.2, t0: 0.12 },
+  doll:      { n: 13, len: 19, tail: 1.05, fan: 0.25, w: 3.6, t0: 0.1 }, // 위로 곧게 · 길게 (인형)
+  fox:       { n: 9, len: 10, tail: 2.6, fan: 1.25, w: 4, t0: 0.4 }, // 눈꼬리만 길게 옆으로
+  cluster:   { n: 6, len: 18, tail: 1.2, fan: 0.6, w: 5.5, t0: 0.18, bundle: 3 }, // 다발 (만화)
+  zigzag:    { n: 16, len: 16, tail: 1.2, fan: 0.6, w: 3.4, t0: 0.12, zig: true },
+  gyarufull: { n: 17, len: 21, tail: 1.6, fan: 0.85, w: 4.6, t0: 0.08 }, // 숱 많고 길고 꼬리 쪽 크게
+  colortip:  { n: 11, len: 17, tail: 1.35, fan: 0.65, w: 3.8, t0: 0.15, tip: '#ff6fb5' },
+};
+const LASH51_INK = 'rgb(34,4,17)';
+function lashes51(ctx, m) {
+  const P = LASH51[m.lashes.shape] || LASH51.basic;
+  for (const [i, [, out]] of EYES.entries()) {
+    const g = EYE_GEO[i], ln = g?.lids?.ln ? smooth3(g.lids.ln) : lidsOf(i).up;
+    for (let j = 0; j < P.n; j++) {
+      const t = P.n === 1 ? 0.8 : P.t0 + (j / (P.n - 1)) * (0.98 - P.t0);
+      const [rp, rn] = lidAt(ln, t, -1); // rn = 바깥(위) 법선
+      let L = P.len * (1 + (P.tail - 1) * Math.pow(t, 1.6));
+      if (P.zig) L *= j % 2 ? 0.55 : 1.1;
+      const fan = out * P.fan * (0.25 + t), dx0 = rn[0] + fan, dy0 = Math.min(rn[1], -0.25), DL = Math.hypot(dx0, dy0), dx = dx0 / DL, dy = dy0 / DL;
+      const x0 = rp[0] - rn[0] * 0.8, y0 = rp[1] - rn[1] * 0.8; // 선 안으로 0.8 묻어서 뿌리 이음새가 안 보이게
+      const strand = (ox, oy, Lk, wk) => {
+        const ex = x0 + dx * L * Lk + ox, ey = y0 + dy * L * Lk + oy, qx = x0 + dx * L * Lk * 0.5 + out * L * 0.08, qy = y0 + dy * L * Lk * 0.55;
+        if (P.tip) { const gr = ctx.createLinearGradient(x0, y0, ex, ey); gr.addColorStop(0, LASH51_INK); gr.addColorStop(0.5, LASH51_INK); gr.addColorStop(1, P.tip); ctx.fillStyle = gr; } else ctx.fillStyle = LASH51_INK;
+        taper(ctx, x0, y0, qx, qy, ex, ey, P.w * wk);
+      };
+      if (P.bundle) { strand(0, 0, 1, 1); strand(out * 4, 3, 0.75, 0.7); strand(-out * 3, 2, 0.7, 0.6); } else strand(0, 0, 1, 1);
+    }
+    // 아래 속눈썹은 옛 그리기 그대로 (아랫눈꺼풀 곡선 lo 에서 아래로)
+    const low = m.lashes.lower, lowN = { natural: 4, single: 1, dolllow: 6, drawn: 5 }[low] || (m.lashes.shape === 'doll' ? 5 : 0);
+    if (!lowN) continue;
+    const { lo } = lidsOf(i);
+    ctx.fillStyle = low === 'drawn' ? hexA('#6b4a3a', 0.85) : LASH51_INK;
+    for (let j = 0; j < lowN; j++) {
+      const t = lowN === 1 ? 0.75 : 0.22 + (j / (lowN - 1)) * 0.7, [lp, n0] = lidAt(lo, t, 1), c = [n0[0] + out * 0.3, Math.max(0.3, n0[1])], cl = Math.hypot(c[0], c[1]);
+      const L = (low === 'dolllow' || m.lashes.shape === 'doll' ? 12 : low === 'drawn' ? 13 : 8) * (0.8 + t * 0.4), bx = lp[0] + (c[0] / cl) * 1.5, by = lp[1] + (c[1] / cl) * 1.5;
+      taper(ctx, bx, by, bx + (c[0] / cl) * L * 0.5, by + (c[1] / cl) * L * 0.5, bx + (c[0] / cl) * L + out * 2, by + (c[1] / cl) * L, low === 'drawn' ? 2.6 : 3.2);
+    }
+  }
+}
 function taper(ctx, x0, y0, qx, qy, tx, ty, w) {
   const dx = tx - x0, dy = ty - y0, L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * w * 0.5, ny = (dx / L) * w * 0.5;
   ctx.beginPath();
@@ -899,7 +944,7 @@ const STAGES = [
     //   윗눈꺼풀 곡선 위에 붙는 띠: 앞머리 30% → 가운데 100% → 꼬리 120% → 끝 0 (꼬리 있는 모양은 꼬리로 이어짐) + 같은 색 번짐 한 겹
     const s = m.liner.shape;
     const k = { thin: 0.7, mid: 1, bold: 1.4 }[m.liner.weight] || 1;
-    const lw = ({ none: 4, basic: 4.5, cat: 6.5, gyaru: 7.5, tight: 6, puppy: 6.5, double: 6.5, graphic: 5.5 }[s] || 6) * (s === 'none' ? 1 : k) * (EYE_GEO ? 1 : 1.3);
+    const lw = ({ none: 4, basic: 4.5, cat: 6.5, gyaru: 7.5, tight: 6, puppy: 6.5, double: 6.5, graphic: 5.5 }[s] || 6) * (s === 'none' ? 1 : k) * (EYE_GEO ? (EYE_GEO.v51 && s === 'graphic' ? 1.5 : 1) : 1.3);
     const ink = s === 'none' ? INK : m.liner.color;
     const glitter = s !== 'none' && ink === '#d8c8ff';
     // 꼬리 방향 (눈 크기 기준 길이 dx·높이 dy, 위 = -) — 갸루: 수평 길게 · 고양이: 위로 · 강아지: 아래로
@@ -924,7 +969,7 @@ const STAGES = [
           ctx.closePath();
           if (s === 'graphic') {
             ctx.strokeStyle = ink;
-            ctx.lineWidth = 2.6 * k;
+            ctx.lineWidth = (EYE_GEO?.v51 ? 5.2 : 2.6) * k; // 51: 굵고 진하게 (게임 크기에서도 빈 윙이 보이게)
             ctx.lineJoin = 'round';
             ctx.stroke();
           } else ctx.fill();
@@ -968,6 +1013,7 @@ const STAGES = [
   }],
   ['drawLiner', (ctx, m) => drawStrokes(ctx, m.draw, 'l')], // 🖌️ 내가 그린 아이라인 (기획 42)
   ['lashes', (ctx, m) => {
+    if (EYE_GEO?.v51) return lashes51(ctx, m); // 51 새 아바타 눈 (paperdoll51 eyeGeo51) — 옛 그림 눈은 아래 그대로
     const s = m.lashes.shape;
     const n = (EYE_GEO ? { basic: 3, volume: 6, doll: 7, fox: 6, cluster: 5, zigzag: 8, gyarufull: 8, colortip: 7 } : { basic: 3, volume: 6, doll: 8, fox: 6, cluster: 5, zigzag: 9, gyarufull: 11, colortip: 8 })[s] || 3;
     const len = ({ basic: 14, volume: 18, doll: 22, fox: 16, cluster: 22, zigzag: 18, gyarufull: 26, colortip: 22 }[s] || 14) * (EYE_GEO ? 0.8 : 1);

@@ -60,8 +60,8 @@ let recolorBytes = 0;
 const dropRecolor = (k) => { recolorCache.delete(k); recolorBytes -= recolorSize.get(k) || 0; recolorSize.delete(k); };
 const trimRecolor = (keep) => { for (const k of recolorCache.keys()) { if (recolorCache.size <= RECOLOR_MAX && recolorBytes <= RECOLOR_BUDGET) break; if (k !== keep) dropRecolor(k); } };
 // L = { files: { mask, gloss, fixed: [x, y, w, h] }, mid }, name = 파일 앞이름 (${name}_mask.webp …)
-async function recolored(L, name, color) {
-  const key = `${name}|${color.toLowerCase()}`;
+async function recolored(L, name, color, accent = 0) {
+  const key = `${name}|${color.toLowerCase()}${accent ? '|a' + accent : ''}`;
   let hit = recolorCache.get(key);
   if (hit) { recolorCache.delete(key); recolorCache.set(key, hit); return hit; }
   hit = (async () => {
@@ -78,6 +78,7 @@ async function recolored(L, name, color) {
       for (let i = 0; i < a.length; i += 4) if (a[i + 3]) fn(a, i);
       tg.putImageData(d, 0, 0); o.drawImage(t, bx - x0, by - y0);
     };
+    if (accent) { const R2 = ramp(hex(HOT51)); for (let g = accent; g < 256; g++) { const c = R2.at(g / 200 / mid - 0.17); lut[g * 3] = c[0]; lut[g * 3 + 1] = c[1]; lut[g * 3 + 2] = c[2]; } } // 저지 흰 줄: 밝은 옷색이면 핫핑크
     if (f.mask) await paint('mask', (a, i) => { const g = a[i] * 3; a[i] = lut[g]; a[i + 1] = lut[g + 1]; a[i + 2] = lut[g + 2]; });
     const LT = name.includes('hair') ? 0.6 : 0; // 머리 선은 깊은 그늘 쪽으로 60%
     const gloss = () => f.gloss && paint('gloss', (a, i) => { a[i] = R.G[0]; a[i + 1] = R.G[1]; a[i + 2] = R.G[2]; });
@@ -89,6 +90,24 @@ async function recolored(L, name, color) {
   recolorCache.set(key, hit);
   hit.then((r) => { if (r && recolorCache.get(key) === hit) { const b = r.cv.width * r.cv.height * 4; recolorSize.set(key, b); recolorBytes += b; trimRecolor(key); } }, () => { if (recolorCache.get(key) === hit) dropRecolor(key); }); // 실패한 것은 남기지 않음
   trimRecolor(key);
+  return hit;
+}
+
+// 원래 색 층을 한 색으로 (밝기는 그대로 곱함) — 하트 프린트를 밝은 옷 위에서 핫핑크로. 캐시는 색 바꾼 층과 같이
+async function tinted(L, name, color) {
+  const key = `${name}|tint${color.toLowerCase()}`;
+  let hit = recolorCache.get(key);
+  if (hit) return hit;
+  hit = img(`${name}_orig.webp`).then((im) => {
+    if (!im) return null;
+    const [bx, by, bw, bh] = L.files.orig, t = mk(bw, bh), tg = t.getContext('2d', { willReadFrequently: true }), C = hex(color);
+    tg.drawImage(im, 0, 0); const d = tg.getImageData(0, 0, bw, bh), a = d.data;
+    for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { const k = Math.min(1, (0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]) / 235); a[i] = C[0] * k; a[i + 1] = C[1] * k; a[i + 2] = C[2] * k; }
+    tg.putImageData(d, 0, 0);
+    return { cv: t, x: bx, y: by };
+  });
+  recolorCache.set(key, hit);
+  hit.then((r) => { if (r && recolorCache.get(key) === hit) { const b = r.cv.width * r.cv.height * 4; recolorSize.set(key, b); recolorBytes += b; trimRecolor(key); } }, () => { if (recolorCache.get(key) === hit) dropRecolor(key); });
   return hit;
 }
 
@@ -133,7 +152,7 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   // 새 머리 (H1~H6 …): 빌드에 hair_front_<hairStyle> 이 있으면 그 머리의 앞 · 뒷머리 안쪽 · 이마 그늘을 쓰고, 기본 hair_behind · hair_back 은 안 그림 (귀를 다 덮는 머리). 없으면 지금처럼 번헤어
   const nh = M?.face?.['hair_front_' + o.hairStyle] ? o.hairStyle : null, HN = (n) => (nh ? `${n}_${nh}` : n);
   const steps = nh && !M.face[HN('hair_back')] ? [] : [{ k: 'face', name: HN('hair_back'), color: hair }];
-  for (const name of LAYER_ORDER) if (!(name in show) || show[name]) steps.push({ k: 'body', name, color: okHex(C[name]) ? C[name] : null });
+  steps.push(...bodySteps51(o, M, { top, bottom, C, show, T0, B0 }));
   steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
   steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
@@ -149,6 +168,38 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   if (set === 'default' && !laugh && !nh) steps.push({ k: 'face', name: 'eyes_over', color: null, eye: true, half: wink ? 'L' : null }); // 기본 눈 + 번헤어(지금은 모든 머리를 번으로 대신 그림)일 때만
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
+// ── 몸 · 옷 층 (12/24 옷 C1~C8 · 기본 옷 A 연결) ─────────────────────────
+// 빌드에 묶인 옷(M.wear: 게임 id → { kind, layer, parts, back, backParts, over, accent, fixedColor })이 하나도 없으면 지금처럼 bun 층(LAYER_ORDER)
+// 있으면 겹치는 순서: 몸 · 발톱 · 속옷 · 손톱 → 양말 · 워머(over 아님) → 신발 → 덧신는 워머(over) → 하의 → 상의 (원피스는 하의 · 상의 대신)
+//  그림 없는 옷은 같은 칸의 기본 옷 A(tee · skirt · leg_warmer_knit · maryjane_platform)로, A 도 안 묶였으면 bun 층으로 대신 그림
+//  색 고정 층(parts: 하트 프린트 · 지퍼 · 체인 …)은 그 옷 바로 위에 원래 색. 하트 프린트는 옷색이 밝으면 핫핑크 (흰 티에 흰 하트가 안 보임)
+export const HOT51 = '#ff3d9a';
+const lumHex = (c) => { const [r, g, b] = hex(c); return 0.299 * r + 0.587 * g + 0.114 * b; };
+export const brightCloth = (c) => okHex(c) && lumHex(c) > 200;
+const OLD51 = { top: ['tee'], bottom: ['skirt'], legs: ['legwarmer', 'legwarmer_pearl'], shoes: ['shoes', 'shoes_buckle'] }, A51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform' };
+function bodySteps51(o, M, { top, bottom, C, show }) {
+  const W51 = M?.wear || {};
+  if (!Object.keys(W51).length) return LAYER_ORDER.filter((name) => !(name in show) || show[name]).map((name) => ({ k: 'body', name, color: okHex(C[name]) ? C[name] : null }));
+  const out = LAYER_ORDER.filter((n) => n === 'body' || n === 'innerwear' || n === 'nails' || (n === 'toenail' && !o.shoes?.id)).map((name) => ({ k: 'body', name, color: name === 'body' ? C.body : null }));
+  const leg = (kind) => kind === 'legs' || kind === 'shoes';
+  const put = (kind, it, artId) => { // artId = M.wear 키 (없으면 bun 층)
+    const color = okHex(it?.color) ? it.color : null;
+    if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
+    const w = W51[artId], c = w.fixedColor ? null : color, bright = brightCloth(c);
+    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), back: w.back || null, accent: bright && w.accent ? w.accent : 0 });
+    w.parts.forEach((p, i) => out.push({ k: 'body', name: p, color: null, tint: bright && p.endsWith('_print') ? HOT51 : null, leg: leg(kind), part: true, back: w.backParts?.[i] || null }));
+  };
+  const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
+  const dress = o.dress && W51[o.dress.id]?.kind === 'dress' ? o.dress : null;
+  const legsIt = o.legs?.id ? o.legs : null, shoesIt = o.shoes?.id ? o.shoes : null;
+  const legsArt = legsIt && artOf('legs', legsIt), over = legsArt ? !!W51[legsArt].over : !!legsIt; // bun 레그워머는 지금처럼 신발 위
+  if (legsIt && !over) put('legs', legsIt, legsArt);
+  if (shoesIt) put('shoes', shoesIt, artOf('shoes', shoesIt));
+  if (legsIt && over) put('legs', legsIt, legsArt);
+  if (dress) put('dress', dress, dress.id);
+  else { if (bottom) put('bottom', bottom, artOf('bottom', bottom)); if (top) put('top', top, artOf('top', top)); }
+  return out;
+}
 let LAYER_ORDER = [], META_NOW = null;
 const BACK_IN_BODY = new Set(['body', 'toenail', 'innerwear', 'nails']); // back_body 한 장에 이미 그려져 있음 (속옷 · 손)
 
@@ -161,8 +212,8 @@ function eyeGeo51(M, set) {
   const e = M?.eyes?.[set] || M?.eyes?.default; if (!e?.lids) return null;
   if (!geo51Cache.has(e)) {
     const fb = faceBox(), F = ([x, y]) => [(x - fb.x) / fb.s, (y - fb.y) / fb.s];
-    geo51Cache.set(e, e.lids.map((l) => { const up = l.up.map(F), lo = l.lo.map(F), xs = [...up, ...lo].map((p) => p[0]), y0 = Math.min(...up.map((p) => p[1])), y1 = Math.max(...lo.map((p) => p[1])), x0 = Math.min(...xs), x1 = Math.max(...xs);
-      return Object.assign([(x0 + x1) / 2, (y0 + y1) / 2, ((x1 - x0) / 2) * 1.03, ((y1 - y0) / 2) * 1.12], { lids: { up, lo } }); }));
+    geo51Cache.set(e, Object.assign(e.lids.map((l) => { const up = l.up.map(F), lo = l.lo.map(F), ln = l.ln ? l.ln.map(F) : null, xs = [...up, ...lo].map((p) => p[0]), y0 = Math.min(...up.map((p) => p[1])), y1 = Math.max(...lo.map((p) => p[1])), x0 = Math.min(...xs), x1 = Math.max(...xs);
+      return Object.assign([(x0 + x1) / 2, (y0 + y1) / 2, ((x1 - x0) / 2) * 1.03, ((y1 - y0) / 2) * 1.12], { lids: { up, lo, ...(ln ? { ln } : {}) } }); }), { v51: true })); // v51 = face.js 51 속눈썹 그리기
   }
   return geo51Cache.get(e);
 }
@@ -208,10 +259,10 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   const P = plan51(outfit, { bare, expr: expr || outfit?.expr }, M);
   const back = dir === 'back';
   // 뒷모습: 옷 없는 뒷몸(back_body)은 보이는 옷 · 신발 층이 모두 뒷그림(back_<층>)을 가졌을 때만 씀 — 하나라도 없으면 옷까지 그려진 back_base (벗은 뒷모습이 나오지 않게)
-  const BK = M.back || {}, shoesOn = P.steps.some((st) => st.k === 'body' && st.name === 'shoes');
-  const useBody = back && !!BK.body && P.steps.every((st) => st.k !== 'body' || BACK_IN_BODY.has(st.name) || BK.wear?.[st.name]);
+  const BK = M.back || {};
+  const useBody = back && !!BK.body && P.steps.every((st) => st.k !== 'body' || BACK_IN_BODY.has(st.name) || st.part || st.back || BK.wear?.[st.name]); // 색 고정 층(part)은 뒷그림이 없으면 안 그림
   // 밑 맞춤: back_base = 신발 밑 1517, back_body = 맨발 발바닥 1425 (신발 뒷그림이 들어오면 1517)
-  const lift = back ? GROUND - (useBody && !shoesOn ? BK.bodySole || 1425 : BK.sole) : P.lift;
+  const lift = back ? (useBody ? P.lift : GROUND - BK.sole) : P.lift; // back_body 는 앞 맨몸과 같은 발 → 앞과 같이 (신발 = 0 · 맨발 = 98)
   // 01-a (x, y) → 캔버스: (dx + a·x, dy + a·y)
   const dx = ox + s * BIG.foot[0] * (1 - K), dy = oy + s * (BIG.foot[1] - (GROUND - lift) * K);
   const art = mk(Math.ceil(1024 * a), Math.ceil(1536 * a)), g = art.getContext('2d');
@@ -227,21 +278,23 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     // 뒷모습 3층: 바탕(머리 없는 몸, 피부만 색) → 옷 뒷그림(옷 없는 뒷몸 back_body 가 있을 때만) → 뒷머리(머리 기준색). 머리 id 별 back_hair_<id> 가 있으면 그것, 없으면 번헤어 뒤
     const B = BK, bn = useBody ? 'back_body' : 'back_base', BE = useBody ? B.body : B.base;
     const hid = B.hair[outfit?.hairStyle] ? outfit.hairStyle : 'default', HE = B.hair[hid], hn = hid === 'default' ? 'back_hair' : 'back_hair_' + hid;
-    const wear = useBody ? P.steps.filter((st) => st.k === 'body' && B.wear[st.name]) : [];
+    const wear = useBody ? P.steps.filter((st) => st.k === 'body' && (st.back || B.wear[st.name])) : [];
+    const wearLoad = (st) => { if (!st.back) return img(`back_${st.name}_orig.webp`); const L = M.wl[st.back]; if (!L) return null; if (st.color && L.files.mask) return recolored(L, st.back, st.color, st.accent); if (st.tint && L.files.orig) return tinted(L, st.back, st.tint); return L.files.orig ? img(`${st.back}_orig.webp`) : null; };
     const [rest, skin, hairR, ...wr] = await Promise.all([
       BE.files.rest ? img(bn + '_rest.webp') : null,
       BE.files.mask ? recolored({ files: { mask: BE.files.mask }, mid: BE.mid }, bn, P.skin) : null,
       HE ? recolored(HE, hn, P.hair) : null,
-      ...wear.map((st) => img(`back_${st.name}_orig.webp`)),
+      ...wear.map(wearLoad),
     ]);
-    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => wr[i] && put(wr[i], B.wear[st.name], to)); }, GROUND - lift, WALK.back);
+    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); wear.forEach((st, i) => wr[i] && drawR(wr[i], st.back ? M.wl[st.back].files.orig : B.wear[st.name], to)); }, GROUND - lift, WALK.back);
     if (hairR) drawR(hairR, null, g);
   } else {
     // 그림 미리 불러오기 (나란히): 층마다 { cv, x, y } (색 바꾼 것) 또는 Image (원본) 또는 null
-    const layerOf = (st) => (st.k === 'body' ? M.layers[st.name] : M.face[st.name]);
+    const layerOf = (st) => (st.k === 'body' ? M.layers[st.name] || M.wl?.[st.name] : M.face[st.name]);
     const load = (st) => {
       const L = layerOf(st); if (!L) return Promise.resolve(null);
-      if ((st.color || !L.files.orig) && L.files.mask) return recolored(L, st.name, st.color || (st.name.startsWith('hair') ? M.hair0 : L.base || M.skin0));
+      if ((st.color || !L.files.orig) && L.files.mask) return recolored(L, st.name, st.color || (st.name.startsWith('hair') ? M.hair0 : L.base || M.skin0), st.accent);
+      if (st.tint && L.files.orig) return tinted(L, st.name, st.tint);
       return L.files.orig ? img(`${st.name}_orig.webp`) : Promise.resolve(null);
     };
     const eyeLoad = (st) => {
@@ -285,7 +338,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
       const draw = (to) => { if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
-      if (st.k === 'body' && LEG_LAYERS.has(st.name)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
+      if (st.k === 'body' && (LEG_LAYERS.has(st.name) || st.leg)) legDraw(draw, GROUND - P.lift); else if (st.eye) eyeFit(g, draw, st.half); else draw(g);
       g.globalAlpha = 1;
       if (st.clip) { faceClip = mk(art.width, art.height); draw(faceClip.getContext('2d')); }
     }

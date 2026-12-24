@@ -127,6 +127,16 @@ hair_back → 몸·옷 → `neck_<얼굴형>` → hair_behind → `face_base_<�
 - 시트: `lash51-before` / `lash51-after` (속눈썹 8 · 라인 7 × 기본 · cat · sleepy), `lash51-zoom` (2.2배, 피부 #8a5533, 기본 · sleepy · dolly · foxy).
 - 남은 것: 그래픽(빈 윙) 라인은 이제 자리는 맞지만 가늘어서 잘 안 보임. 더 굵고 진한 모양이 필요하면 그림(눈 모양마다 윙 한 장)이 있으면 좋음.
 
+## 머리 H1~H6 · 옷 C1~C8 · 기본 옷 A 묶음 (12/24)
+- 머리: `doll51-build` HAIR51_READY 6개 (ec727bf). 시트 `hair51-bundle` · `hair51-neck`.
+- 옷: WEAR51_READY 20개 = 기본 옷 A 4(tee · skirt · leg_warmer_knit · maryjane_platform) + C1~C8 16벌. 파일 `w_<그림>_*` (앞) · `wb_<그림>_*` (뒤), json `wear`(게임 id → kind · layer · parts · back · backParts · over · accent · fixedColor) · `wl`(층 자리).
+- 게임(`paperdoll51.js bodySteps51`): 몸 · 발톱 · 속옷 · 손톱 → 양말 · 워머 → 신발 → 덧신는 워머(over = fur_warmer) → 하의 → 상의, 원피스는 하의 · 상의 대신. 기본 레그워머 A 는 신발 입구가 덮음(51 에서만, avatar.js overShoe 와 다름). 그림 없는 옷은 같은 칸의 A 로.
+- 색 고정 층(하트 프린트 · 지퍼 · 체인 · 훅 · 아일릿 · 버클 · 참 · 진주 · 버클)은 그 옷 바로 위 원래 색. 밝은 옷색(밝기 > 200): 하트 프린트 → 핫핑크(#ff3d9a), 저지 흰 줄(마스크 회색 ≥ 232) → 핫핑크. 블랙 원피스는 색 안 바뀜.
+- 뒷모습: 보이는 옷이 모두 뒷그림을 가지면 옷 없는 뒷몸(back_body) + 옷 뒷그림(같은 색). 신발 신으면 앞과 같은 높이(전에는 6px 떴음).
+- 시트: `wear51-each-1/2`(옷마다: 색1 · 흰색 · 검정+어두운 피부 · 뒤 · 뒤 흰색+어두운 · 걷기), `wear51-mix`(섞어 입기 11가지 × 앞 · 어두운 · 뒤 · 걷기 L · 걷기 R 뒤), `wear51-teeneck`(티 A 목 안쪽 2배).
+- 속눈썹 v2(`face.js lashes51`, 51 눈에서만): 뿌리 = 굵은 윗선 바깥(빌드 lids.ln), 바깥 · 위로만, 색 = 눈선 색, 종류마다 가닥 수 · 길이 · 꼬리 각도 다르게. 시트 `lash51-v2`. 게임 크기에서 종류 차이는 아직 작음 → 그림 필요.
+- 크기: doll51 약 11MB(옷 묶기 전 4MB). 옷 _orig 를 손실 webp 로 줄이는 것은 관리자 결정 뒤.
+
 ## 나중 할 일
 - 옷 · 신발 뒷그림이 오면: 색 바꾸기 붙이기, 신발 밑 1517 맞추기, 마을에서 옷마다 자기 뒷모습이 나오는지 확인.
 - 머리 뒷그림(back_hair_<id>)이 오면 마을에서 머리마다 자기 뒷모습이 나오는지 확인.
