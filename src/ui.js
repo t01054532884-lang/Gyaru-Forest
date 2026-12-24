@@ -1,5 +1,5 @@
 import { A51 } from './avatar51Flag.js';
-import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, clothColorsOf, PATTERN_NAMES, isOldColor, REMOVABLE } from './avatar.js';
+import { SKIN, HAIR_COLORS, CLOTH_COLORS, COLOR_NAMES, HAIR_STYLES, CLOTHES, KIND_NAME, FACE_SHAPES, BODY_PRICES, PREMIUM_FACE_PRICE, faceShapePrice, bodyChanges, FACE_PARTS, facePart, hasColorPick, hasColorPickOld, clothColorsOf, PATTERN_NAMES, isOldColor, REMOVABLE } from './avatar.js';
 import { thumbUrl } from './clothThumb.js';
 import { CROPS, FRUITS, EGGS, GRILL, GRILL_SEC, FOOD, GRILL_ENERGY, BURNT_ENERGY, ENERGY, RECIPES, BUFFS, FISH, CAMP_SHOP, STAR } from './items.js';
 import { ENABLED as ONLINE } from './multiplayer.js';
@@ -318,7 +318,7 @@ export class UI {
       row.classList.add('face-row', 'fr-' + key);
       for (const [id, v] of Object.entries(table)) {
         if (v.retired && curOf(s.look) !== id) continue;
-        if (v.premium && (!A51 || kind === 'first') && curOf(s.look) !== id) continue; // 프리미엄 얼굴형: 새 아바타(test)의 뷰티클리닉에서만
+        if (v.premium && (!A51 || kind === 'first')) continue; // 프리미엄 얼굴형: 새 아바타(test)의 뷰티클리닉에서만 (가진 사람도 옛 화면엔 안 보임)
         if (kind === 'first' && v.isNew && !v.first) continue; // 💇 처음 고르기엔 새 헤어 중 first 만
         const b = document.createElement('button');
         b.className = 'fchip' + (curOf(L) === id ? ' on' : '');
@@ -406,7 +406,7 @@ export class UI {
     } else if (kind === 'skin') {
       swatches(`피부톤 (${BODY_PRICES.skin}💰)`, SKIN, () => L.skin, (c) => (L.skin = c));
     } else if (kind === 'face') {
-      faceChips(`얼굴형 (${BODY_PRICES.faceShape}💰)`, FACE_SHAPES, 'faceShape');
+      faceChips(A51 ? `얼굴형 (${BODY_PRICES.faceShape}💰 · 프리미엄 ${PREMIUM_FACE_PRICE}💰)` : `얼굴형 (${BODY_PRICES.faceShape}💰)`, FACE_SHAPES, 'faceShape', undefined, A51 ? { priceOf: faceShapePrice } : {});
       faceParts(true);
     }
     body.scrollTop = scroll;
@@ -432,7 +432,7 @@ export class UI {
     done.textContent = total ? `${total}💰 결제` : ch.length ? '무료로 바꾸기' : '그대로 할래'; // 올림머리 무료 1회 등 0💰 변경
     done.disabled = short;
     const FS = FACE_SHAPES[L.faceShape];
-    if (FS?.soldYet === false && s.look?.faceShape !== L.faceShape) { // 값이 정해지기 전: 입어 보기만
+    if (FS?.premium && s.look?.faceShape !== L.faceShape && !g.premiumFaceReady?.()) { // 서버 가격표(schema-71)가 오기 전: 입어 보기만
       rc.innerHTML = `<div class="line"><span>${FS.name} · 프리미엄 얼굴형</span><span>곧 열려요</span></div>`;
       done.textContent = '지금은 미리보기만 돼요';
       done.disabled = true;

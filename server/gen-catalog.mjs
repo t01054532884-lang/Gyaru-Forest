@@ -1,6 +1,6 @@
 // 게임 코드에 흩어진 가격을 모아 서버 가격표(SQL)를 만든다.
 // 실행: node server/gen-catalog.mjs > docs/supabase-catalog.sql   (가격이 바뀌면 다시 실행해서 Supabase에 적용)
-import { CLOTHES, HAIR_STYLES, BODY_PRICES, CLOTH_PATTERNS, PATTERN_PLUS } from '../src/avatar.js';
+import { CLOTHES, HAIR_STYLES, BODY_PRICES, CLOTH_PATTERNS, PATTERN_PLUS, FACE_SHAPES, PREMIUM_FACE_PRICE } from '../src/avatar.js';
 import { MAKEUP_CATS, BARE_MAKEUP, DEFAULT_MAKEUP, REMOVE_VALUES, MAKEUP_OPTION_PRICES, UNLOCK_KEYS, UNLOCK_PRICE, UNLOCK_PRICES, makeupSchema, DRAW_PRICE } from '../src/face.js';
 import { ROOM_ITEMS, RESELL_RATE } from '../src/roomItems.js';
 import { GARDEN_CROPS, GARDEN_RULES } from '../src/garden.js';
@@ -50,6 +50,7 @@ for (const [id, it] of Object.entries(ROOM_ITEMS)) if (it.price > 0) add(`roomse
 add('body:hair', 'body', BODY_PRICES.hair);
 add('body:skin', 'body', BODY_PRICES.skin);
 add('body:faceShape', 'body', BODY_PRICES.faceShape);
+for (const [id, f] of Object.entries(FACE_SHAPES)) if (f.premium) add(`faceshape:${id}`, 'body', PREMIUM_FACE_PRICE); // 💎 프리미엄 얼굴형 (schema-71 eco_body)
 for (const k of ['eyes', 'nose', 'lips']) add(`body:${k}`, 'body', BODY_PRICES[k]); // 얼굴 파츠 (기획 23 추가 2) — eco_body 는 schema-32
 for (const [id, h] of Object.entries(HAIR_STYLES)) if (!h.retired) add(`hairstyle:${id}`, 'body', h.price); // 🙅 retired = 판매 끝 (12/14 updo)
 for (const c of MAKEUP_CATS) add(`makeup:${c.id}`, 'makeup', c.price);

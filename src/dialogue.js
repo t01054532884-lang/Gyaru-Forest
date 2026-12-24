@@ -1,4 +1,5 @@
-import { BODY_PRICES, CLOTHES, KIND_NAME, COLOR_NAMES, hasColorPick, shopColor, clothColorsOf, colorName } from './avatar.js';
+import { A51 } from './avatar51Flag.js'; // 프리미엄 얼굴형 안내는 새 아바타에서만
+import { BODY_PRICES, PREMIUM_FACE_PRICE, CLOTHES, KIND_NAME, COLOR_NAMES, hasColorPick, shopColor, clothColorsOf, colorName } from './avatar.js';
 import { isWinter } from './winter.js';
 import { RUBY_SHOWN } from './platform.js'; // 📱 iOS 앱은 💎 루비 선택지 숨김
 import { FISH, CAMP_SHOP, FISH_RODS, FISH_SELL_TIERS, tierPay, tierRate } from './items.js';
@@ -262,7 +263,7 @@ function haru(npc, game) {
 function yuri(npc, game) {
   beautyShop(npc, game, 'face', pick(['어서 오세요, 뷰티클리닉입니다 😊', '오늘 상담 받으러 오셨어요?']),
     ['하트 얼굴형이 요즘 제일 인기 많아요.', '베이비 얼굴형도 귀여워서 다시 돌아오는 분들 많답니다.', '얼굴형이 바뀌면 화장 느낌도 달라져요. 세라네 들러보세요!'],
-    `얼굴형 시술은 ${BODY_PRICES.faceShape}💰이에요. 거울로 미리 보시고 결정하세요~`);
+    `얼굴형 시술은 ${BODY_PRICES.faceShape}💰이에요.${A51 ? ` 프리미엄 얼굴형은 ${PREMIUM_FACE_PRICE}💰이에요.` : ''} 거울로 미리 보시고 결정하세요~`);
 }
 
 // ── 리코: 💅 네일숍 (제작자 12/7 · 기획 21번 2-4 대사) ──

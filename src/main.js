@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { pinchZoom } from './pinchZoom.js';
-import { A51_LIFT } from './avatar51Flag.js';
+import { A51_LIFT, A51 } from './avatar51Flag.js';
 import { initGyaruShop } from './gyaruShop.js'; // 두 손가락 확대·축소 (기획 47번 · 1팀)
 import './style.css';
 import { SHOT1, shotState, shotLayout, runShot as runShot1 } from './shot.js'; // 📸 1팀 ?shot= 장면 (room·shop-*·erika-theme, 켜는 조건은 2팀 shotFlag.js)
 import { buildWorld } from './world.js';
-import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, FACE_SHAPES, bodyChanges, bodyOf, REMOVABLE, patternsOf, PATTERN_PLUS } from './avatar.js';
+import { createAvatar, buildAvatar, animateAvatar, setHeld, CLOTHES, AVATAR_SCALE, DEFAULT_LOOK, FACE_SHAPES, bodyChanges, bodyOf, REMOVABLE, patternsOf, PATTERN_PLUS, PREMIUM_FACE_PRICE } from './avatar.js';
 import { createNPCs, createNPC, updateNPCs } from './npcs.js';
 import { residentDefs, initResidents } from './residents.js'; // 🏠 주민 갸루 4명 (기획 45 · 2팀)
 import { talkTo } from './dialogue.js';
@@ -654,19 +654,26 @@ const game = {
   freeUpdo() {
     return !!(game.serverOn && FREE_UPDO_LIVE && state.look?.hairStyle === 'updo' && !game.claims?.['free:updo']);
   },
+  // 💎 프리미엄 얼굴형(600)을 살 수 있는지: 서버 가격표에 faceshape:diva 가 이 값으로 있을 때만 (schema-71 적용 전엔 옛 eco_body 가 300 만 받으므로 '곧 열려요')
+  //   null = 아직 모름(읽는 중) · 새 아바타(A51)일 때만 읽음 → 기본 화면은 요청도 안 함
+  premiumFace: null,
+  premiumFaceReady() {
+    return !!(A51 && game.serverOn && game.premiumFace === true);
+  },
   async closeCloset(pay = true) {
     const kind = game.ui.closetKind;
     const fo = game.ui.firstOutfit;
     if (kind !== 'first' && pay) {
-      if (FACE_SHAPES[game.lookDraft.faceShape]?.soldYet === false && state.look?.faceShape !== game.lookDraft.faceShape) return game.toast('프리미엄 얼굴형은 곧 열려요! 지금은 미리보기만 돼요');
+      const prem = FACE_SHAPES[game.lookDraft.faceShape]?.premium && state.look?.faceShape !== game.lookDraft.faceShape;
+      if (prem && !game.premiumFaceReady()) return game.toast('프리미엄 얼굴형은 곧 열려요! 지금은 미리보기만 돼요');
       const ch = bodyChanges({ ...DEFAULT_LOOK, ...state.look }, game.lookDraft, { freeUpdo: game.freeUpdo() });
-      const total = ch.reduce((a, c) => a + c.price, 0);
-      const freeLook = Date.now() - (state.lookChosenAt || 0) < 24 * 3600 * 1000; // 서버: eco_start 후 24시간 0💰
-      if (total > state.coins && !freeLook) return game.toast('💸 돈이 모자라요!');
+      const freeLook = Date.now() - (state.lookChosenAt || 0) < 24 * 3600 * 1000; // 서버: eco_start 후 24시간 0💰 (프리미엄 얼굴형은 무료 기간에도 값을 받음, schema-71)
+      const paid = ch.reduce((a, c) => a + (freeLook && !c.premium ? 0 : c.price), 0); // 낼 값 (무료 기간엔 프리미엄 얼굴형만)
+      if (paid > state.coins) return game.toast('💸 돈이 모자라요!');
       const draft = game.lookDraft;
-      if (total || ch.length) { // 0💰 변경(올림머리 무료 1회)도 서버 몸에 저장해야 함
+      if (paid || ch.length) { // 0💰 변경(올림머리 무료 1회)도 서버 몸에 저장해야 함
         const nb = bodyOf(draft);
-        const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= freeLook ? 0 : total));
+        const r = await ecoPay(game, 'eco_body', { new_body: nb }, () => void (state.coins -= paid));
         if (r.error) return game.toast(r.msg);
         if (r.free_updo_used) {
           game.claims['free:updo'] = true;
@@ -680,8 +687,8 @@ const game = {
         }
       }
       state.look = draft;
-      if (total) {
-        game.toast(`✨ ${total}💰 결제 완료! 완전 잘 어울려 💖`);
+      if (paid) {
+        game.toast(`✨ ${paid}💰 결제 완료! 완전 잘 어울려 💖`);
         fx('harvest', player.position.clone().setY(1.5));
       } else if (ch.length) fx('harvest', player.position.clone().setY(1.5));
     }
@@ -2599,6 +2606,11 @@ game.home = new HomeUI(game);
 game.openStory = (kind = 'mood') => !trialBlocked(game.toast, '스토리를 올릴') && game.home.stories.compose(kind); // ➕ 스토리 시트(2팀)에서 부르기용
 let homeFor = undefined;
 loadServerFeatures(SUPABASE_URL, SUPABASE_ANON_KEY).then(() => game.chat?.updateAccess?.());
+// 💎 프리미엄 얼굴형 가격표 확인 (새 아바타일 때만, 가격표는 공개 읽기 — schema-04)
+if (A51 && SUPABASE_URL) fetch(`${SUPABASE_URL}/rest/v1/catalog?sku=eq.faceshape:diva&select=price`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } })
+  .then((r) => (r.ok ? r.json() : []))
+  .then((rows) => { game.premiumFace = rows?.[0]?.price === PREMIUM_FACE_PRICE; if (game.mode === 'closet') game.ui.renderCloset?.(); })
+  .catch(() => { game.premiumFace = false; });
 game.openPhoto = () => {
   if (!CHAR2D || cur.id !== 'room' || game.mode !== 'play') return;
   if (trialBlocked(game.toast, '사진을 찍을')) return;

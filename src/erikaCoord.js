@@ -4,7 +4,7 @@
 // 줄마다 ✅ 가짐 / [입어 보기] · [✨ 전부 입어 보기] = 체험 모드(trial.js, 60초) · [🛍️ 안 가진 것 사러 가기]
 //   1차: 옷만 [한 번에 사기] (판매 중인 것만 — 겨울 옷은 시즌에만) · 몸(헤어·피부·얼굴형)·화장 해금·시술비는 가게 길 안내
 import { getSession, rpc } from './auth.js';
-import { CLOTHES, HAIR_STYLES, FACE_SHAPES, BODY_PRICES, COLOR_NAMES, KIND_NAME, clothColorsOf } from './avatar.js';
+import { CLOTHES, HAIR_STYLES, FACE_SHAPES, BODY_PRICES, faceShapePrice, COLOR_NAMES, KIND_NAME, clothColorsOf } from './avatar.js';
 import { MAKEUP_CATS, normalizeMakeup, lockedInUse, unlockPrice, usedCosmetics, valueName } from './face.js';
 import { renderDoll } from './paperdoll.js';
 import { isWinter } from './winter.js';
@@ -103,7 +103,7 @@ function rowsOf(game, look) {
     ['hairStyle', '💇 헤어', HAIR_STYLES[look.hairStyle]?.name || look.hairStyle, HAIR_STYLES[look.hairStyle]?.price ?? BODY_PRICES.hair, 'hair'],
     ['hair', '🎨 머리색', COLOR_NAMES[look.hair] || '머리색', BODY_PRICES.hair, 'hair'],
     ['skin', '☀️ 피부', '피부색', BODY_PRICES.skin, 'skin'],
-    ['faceShape', '💉 얼굴형', FACE_SHAPES[look.faceShape]?.name || look.faceShape, BODY_PRICES.faceShape, 'face'],
+    ['faceShape', '💉 얼굴형', FACE_SHAPES[look.faceShape]?.name || look.faceShape, faceShapePrice(look.faceShape), 'face'],
   ];
   for (const [k, ic, name, price, shop] of body) {
     if (!look[k]) continue;

@@ -55,12 +55,14 @@ export const FACE_SHAPES = {
   vline: { name: '하트', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0 },
   square: { name: '시크', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55 },
   long: { name: '모델', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0 },
-  // ✨ 프리미엄 셀럽 4종 (제작자 12/24) — 51 새 아바타에만 그림이 있음. soldYet false = 입어 보기만, 결제는 값이 정해진 뒤 (관리자팀)
-  diva: { name: '글램 디바', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0, premium: true, soldYet: false },
-  idol: { name: '아이돌 센터', sx: 1, sy: 1, chin: 0, jaw: 0, premium: true, soldYet: false },
-  runway: { name: '런웨이', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0, premium: true, soldYet: false },
-  catwalk: { name: '캣워크 뮤즈', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55, premium: true, soldYet: false },
+  // ✨ 프리미엄 셀럽 4종 (제작자 12/24) — 51 새 아바타에만 그림이 있음 · 값 PREMIUM_FACE_PRICE (서버 catalog faceshape:<id>, schema-71)
+  diva: { name: '글램 디바', sx: 0.97, sy: 1.05, chin: 0.45, jaw: 0, premium: true },
+  idol: { name: '아이돌 센터', sx: 1, sy: 1, chin: 0, jaw: 0, premium: true },
+  runway: { name: '런웨이', sx: 0.93, sy: 1.13, chin: 0.15, jaw: 0, premium: true },
+  catwalk: { name: '캣워크 뮤즈', sx: 1.05, sy: 0.98, chin: 0, jaw: 0.55, premium: true },
 };
+// 💎 프리미엄 얼굴형 값 (제작자 12/24 코인 600) — 영수증 · 버튼 · 에리카 · 대사가 모두 이 값을 씀 (서버 schema-71 faceshape:<id> 와 같아야 함)
+export const PREMIUM_FACE_PRICE = 600;
 
 // 👁️👃👄 얼굴 파츠 (기획 23 추가 2, 제작자 12/12) — 얼굴형처럼 처음 만들 때 고르고, 이후엔 뷰티클리닉에서
 // 외형 데이터 필드: look.eyes · look.nose · look.lips (없으면 def = 지금 그림)
@@ -104,12 +106,13 @@ export const facePart = (look, k) => {
 
 // 샵에서 몸을 바꿀 때 가격 (eyes·nose·lips: 서버 catalog body:eyes 등 — docs/supabase-schema-32-face-parts.sql, 적용 전 제작자 확인)
 export const BODY_PRICES = { hair: 100, skin: 150, faceShape: 300, eyes: 300, nose: 200, lips: 200 };
+export const faceShapePrice = (id) => (FACE_SHAPES[id]?.premium ? PREMIUM_FACE_PRICE : BODY_PRICES.faceShape); // 일반 300 · 프리미엄 600
 
 // 샵에서 바꾼 항목과 가격 (영수증용)
 // opt.freeUpdo: 올림머리(판매 끝)인 사람의 새 머리 1회 무료 (서버 eco_body claims 'free:updo', schema-47)
 export function bodyChanges(base, draft, opt = {}) {
   const out = [];
-  if (base.faceShape !== draft.faceShape) out.push({ label: `얼굴형 → ${FACE_SHAPES[draft.faceShape].name}`, price: BODY_PRICES.faceShape }); // 영수증 줄은 글자만 (관리자팀 12/22 UI 이모지 빼기)
+  if (base.faceShape !== draft.faceShape) out.push({ label: `얼굴형 → ${FACE_SHAPES[draft.faceShape]?.name || draft.faceShape}`, price: faceShapePrice(draft.faceShape), premium: !!FACE_SHAPES[draft.faceShape]?.premium }); // 영수증 줄은 글자만 (관리자팀 12/22 UI 이모지 빼기)
   for (const k of ['eyes', 'nose', 'lips']) {
     const a = facePart(base, k), b = facePart(draft, k);
     if (a !== b) out.push({ label: `${FACE_PARTS[k].title} → ${FACE_PARTS[k].list[b].name}`, price: BODY_PRICES[k] });
