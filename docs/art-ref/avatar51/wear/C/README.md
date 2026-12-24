@@ -242,3 +242,7 @@
   - `hipcurve.cjs`: 엉덩이 옆 y 762 ~ 829 가장자리를 가우스로 고른 곡선 + 선 6px + 안쪽 고른 면.
   - `beltend2.cjs`: 벨트 줄마다 외곽선을 만나면 그 줄만 멈춰 선 밑까지, 색은 안쪽 2 ~ 12 열 평균(줄무늬 없음). 뒤에 `trimsplit knit_onepiece`.
 - `recolorview.cjs`: `C3=1` 이면 원본 · 검정 · 하늘 세 칸, `ONLY=front|back`. 시트 `sheets/wear-C-recolor-1224/` 에 crop · shorts · knit_onepiece · rudolph_knee · clear_heels 를 세 칸으로 다시.
+
+## 12/24 6차(관리자: shorts 앞 모양 · 호피 벨트 가장자리)
+- `pocketfix.cjs`(앞): 왼쪽 주머니 끝 옆선 안쪽 밝은 조각을 갈색 중간값으로 덮고(외곽선 지나서부터), 주머니 선(3px) · 분홍 스티치(점선)를 Catmull-Rom 으로 양쪽 외곽선 안쪽까지 이음. pinkside 가 덮었던 오른쪽 리벳(645,797)을 4차 전 그림에서 되살림. 오른쪽 아래 옆 외곽선 y 822 ~ 886 계단(850 → 852 에서 4px)을 가우스로 고른 한 줄(8px)로. 인자 = 4차 전 shorts_orig. 뒤에 trimsplit shorts · shadefix shorts,back_shorts.
+- `printgrow.cjs`: 호피 벨트 둘레 점(호피 바탕 · 무늬 층에 둘러싸인 점)을 무늬 층으로 키움. 앞 오른쪽 벨트 끝(그늘진 바탕)은 씨앗 채우기(FLOOD). 뒤는 열마다 무늬 위 · 아래 끝 사이(외곽선 전까지)와 벨트 고리 밖 끝까지(BAND). shadefix 뒤에 `node printgrow.cjs shorts ; node printgrow.cjs back_shorts`.
