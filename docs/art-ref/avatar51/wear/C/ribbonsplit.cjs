@@ -17,6 +17,6 @@ const BOX = [[262, 170, 478, 410, 509.5, 498], [842, 170, 1098, 410, 845.5, 857]
 // 나나 털 레그워머(legwarmer, C31 아래) 리본(12/24 신발 8개) — 리본이 크림색이라 색으로 못 나눔 → 칸 안에서 '다리 밖' 칸(다리 가운데로 뒤집은 반대편이 투명)만 리본 층으로 빼고 본 그림에선 지움
 //   (다리 안 리본은 본 그림에 그대로). 출력: C31-lw-bow.png, C31-lw-nobow.png
 (async () => { const { data, info } = await sharp(path.join(HF, 'C31-whiteboots-creamwarmer.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const W = info.width, H = info.height;
-  const bow = Buffer.alloc(data.length), clean = Buffer.from(data); let n = 0; const BX = [[262, 930, 420, 1185, 499, 483.5], [815, 930, 1094, 1185, 856, 871.5]];
+  const bow = Buffer.alloc(data.length), clean = Buffer.from(data); let n = 0; const BX = [[262, 930, 420, 1212, 499, 483.5], [815, 930, 1094, 1212, 856, 871.5]];
   for (const [x0, y0, x1, y1, ca, cb] of BX) { const cxy = (y) => ca + (cb - ca) * (y - 925) / 295; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = (y * W + x) * 4; if (data[j + 3] < 20) continue; const mx = Math.round(2 * cxy(y) - x); let inLeg = false; for (let d = -3; d <= 3 && !inLeg; d++) if (data[(y * W + mx + d) * 4 + 3] >= 128) inLeg = true; if (inLeg) continue; data.copy(bow, j, j, j + 4); clean[j + 3] = 0; n++; } }
   await sharp(bow, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(HF, 'C31-lw-bow.png')); await sharp(clean, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(HF, 'C31-lw-nobow.png')); console.log('legwarmer bow px', n); })();

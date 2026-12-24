@@ -314,11 +314,11 @@
  },
  "xmas_fur_warmer": {
   "line_px_median": 5.84,
-  "p10": 5.31,
-  "p90": 6.79,
-  "samples": 506,
-  "skin_px": 35672,
-  "skin_px_edge": 0
+  "p10": 5.2,
+  "p90": 6.54,
+  "samples": 484,
+  "skin_px": 35388,
+  "skin_px_edge": 8
  },
  "back_xmas_fur_warmer": {
   "line_px_median": 5.92,
@@ -899,9 +899,9 @@
  },
  "clear_heels": {
   "line_px_median": 5.84,
-  "p10": 5.41,
-  "p90": 10.53,
-  "samples": 424,
+  "p10": 5.2,
+  "p90": 6.54,
+  "samples": 323,
   "skin_px": 0,
   "skin_px_edge": 0,
   "feet_out_px": 0
@@ -935,9 +935,9 @@
  },
  "ribbon_loafer": {
   "line_px_median": 5.84,
-  "p10": 5.57,
-  "p90": 7.32,
-  "samples": 420,
+  "p10": 5.41,
+  "p90": 6.38,
+  "samples": 325,
   "skin_px": 0,
   "skin_px_edge": 0,
   "feet_out_px": 0
@@ -974,7 +974,7 @@
   "p10": 5.31,
   "p90": 6.38,
   "samples": 513,
-  "skin_px": 20735,
+  "skin_px": 20714,
   "skin_px_edge": 0
  },
  "back_legwarmer": {
@@ -1704,17 +1704,21 @@
   },
   "xmas_fur_warmer_orig.png": {
    "contours": 2,
-   "d2_max": 2.78,
+   "d2_max": 2.82,
    "d2_max_at": [
-    635,
-    1085
+    389,
+    1083
    ],
-   "d2_p999": 2.62,
-   "zigzag": 1,
+   "d2_p999": 2.79,
+   "zigzag": 2,
    "spike": 0,
    "where": [
     [
-     634,
+     392,
+     1084
+    ],
+    [
+     635,
      1085
     ]
    ],
@@ -3145,13 +3149,13 @@
    "faint_at": []
   },
   "clear_heels_orig.png": {
-   "contours": 2,
-   "d2_max": 1.85,
+   "contours": 4,
+   "d2_max": 1.89,
    "d2_max_at": [
-    479,
-    1258
+    534,
+    1423
    ],
-   "d2_p999": 1.72,
+   "d2_p999": 1.84,
    "zigzag": 0,
    "spike": 0,
    "where": [],
@@ -3207,20 +3211,15 @@
   },
   "ribbon_loafer_orig.png": {
    "contours": 1,
-   "d2_max": 2.92,
+   "d2_max": 2.86,
    "d2_max_at": [
-    512,
+    511,
     1314
    ],
-   "d2_p999": 2.51,
+   "d2_p999": 2.86,
    "zigzag": 0,
-   "spike": 1,
-   "where": [
-    [
-     512,
-     1314
-    ]
-   ],
+   "spike": 0,
+   "where": [],
    "faint": 0,
    "faint_at": []
   },

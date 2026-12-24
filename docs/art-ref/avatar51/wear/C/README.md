@@ -169,3 +169,9 @@
 ## 3차 고침(12/24)
 - knee_socks 검은 줄: `stripe` 훅 — 윗단 아래 선을 2차식으로 맞춰 평행한 곡선 띠(두께 16px, off 26), 옛 줄은 위 골지로 덮음. 띠는 `<id>_stripe_orig.png`, 하트는 `knee_socks_metal_orig.png`(색 고정). sock 의 네모 띠 칠하기는 끔
 - xmas_fur_warmer: 리본 꼬리 연분홍 · 흰 윤기까지 리본으로(끊긴 자국 없앰, ribbonsplit.cjs), 작은 점 버림. grow 1022 로 윗단이 다리 바깥을 덮음
+
+## 4차 고침(12/24)
+- ribbon_loafer: `cut`(칸 지우기) + `round`(선 다시) — 뒤축 귀 · 바깥 발목 사선 지움
+- clear_heels: 뒤 끈 조각 cut, 윗부분 23px 위로 · 굽 쪽 세로 1.22배(두 칸 legs)로 앞 트임을 발가락 높이에 맞춤, `toe` = 트임 안 중 몸 발이 있는 칸만 투명(피부는 몸 그림)
+- legwarmer 리본: ribbonsplit 칸을 y 1212 까지(꼬리 끝 사선), 층 바깥 2px 선(`layer.rim`)
+- xmas_fur_warmer: grow 를 윗단 높이(1030~1105, `growTo`)로만 — 밑단 둥근 곡선 그대로
