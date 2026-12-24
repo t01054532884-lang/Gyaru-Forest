@@ -245,11 +245,28 @@ async function crop(file, outName, enc) {
   //  = 원본 색 그대로 그리는 _metal 층 (하트 힐 metal 과 같음). 그림 폴더에는 안 쓰고 임시 폴더에 써서 wearLayer 로 묶음
   // 'grey' = 채도 낮은 칸(은 · 검정)만, 'nonpink' = 분홍 천이 아닌 칸 전부(채도 낮음 또는 초록 ≥ 파랑인 노랑 · 갈색 · 크림: 호피 안감 · 퍼 깃 · 흰 줄 · 지퍼 · 버클)
   // 어그 = 호피 깃 · 크림 털. 자동 층 이름은 _fixauto (그림 세션 _metal 과 안 겹치게)
-  const METAL_AUTO = new Map([['fur_coat', 'grey'], ['cable_knit', 'grey'], ['short_padding', 'nonpink'], ['ski_jacket', 'nonpink'], ['fur_ugg', 'nonpink'], ['ugg_mini', 'nonpink'], ['buckle_boots', 'nonpink']]), METAL_TMP = path.join(require('os').tmpdir(), 'doll51-metal');
+  const METAL_AUTO = new Map([['fur_coat', 'grey'], ['cable_knit', 'grey'], ['short_padding', 'nonpink'], ['ski_jacket', 'nonpink'], ['fur_ugg', 'nonpink'], ['ugg_mini', 'nonpink'], ['buckle_boots', 'band']]), METAL_TMP = path.join(require('os').tmpdir(), 'doll51-metal');
   const metalOf = async (dir, src) => { const po = path.join(dir, src + '_orig.png'), pm = path.join(dir, src + '_mask.png'); if (!fs.existsSync(po)) return null;
     const mode = METAL_AUTO.get(src.replace(/^back_/, '')), N = W * H, o = await raw(po), fur = FUR_AUTO.has(src.replace(/^back_/, '')) && fs.existsSync(pm) ? await furMaskOf(po, pm) : null;
-    let F = new Uint8Array(N); for (let k = 0; k < N; k++) { const j = k * 4; if (o[j + 3] < 200 || (fur && fur[j + 3])) continue; const mx = Math.max(o[j], o[j + 1], o[j + 2]), mn = Math.min(o[j], o[j + 1], o[j + 2]); if (mx - mn < 20 || (mode === 'nonpink' && o[j + 1] >= o[j + 2] && o[j] > o[j + 2] + 20)) F[k] = 1; }
+    let F = new Uint8Array(N); for (let k = 0; k < N; k++) { const j = k * 4; if (o[j + 3] < 200 || (fur && fur[j + 3])) continue; const mx = Math.max(o[j], o[j + 1], o[j + 2]), mn = Math.min(o[j], o[j + 1], o[j + 2]); if (mx - mn < 20 || (mode !== 'grey' && o[j + 1] >= o[j + 2] && o[j] > o[j + 2] + 20)) F[k] = 1; }
     const lab = new Int32Array(N).fill(-1); for (let k = 0; k < N; k++) { if (!F[k] || lab[k] >= 0) continue; const st = [k], mem = []; lab[k] = k; while (st.length) { const q = st.pop(); mem.push(q); for (const rr of [q - 1, q + 1, q - W, q + W]) if (F[rr] && lab[rr] < 0) { lab[rr] = k; st.push(rr); } } if (mem.length < 40) for (const q of mem) F[q] = 0; }
+    // 'band' (버클 부츠 퍼 깃, 12/24 관리자팀): 퍼 그늘이 연보라라 색 판정으로는 천으로 잡혀 신발 색이 물듦 →
+    //  큰 털 덩어리(300칸+)가 걸친 줄 범위(발마다 x < 512 · ≥ 512)를 구하고, 그 줄의 칸은 색 판정 없이 전부 고정
+    if (mode === 'band') {
+      const top = [0, 512].map((x0) => { for (let y = 0; y < H; y++) for (let x = x0; x < x0 + 512; x++) if (o[(y * W + x) * 4 + 3] > 0) return y; return H; }); // 발마다 신발 윗단
+      const lab2 = new Int32Array(N).fill(-1), big = new Uint8Array(N);
+      for (let k = 0; k < N; k++) {
+        if (!F[k] || lab2[k] >= 0) continue;
+        const st = [k], mem = []; lab2[k] = k; while (st.length) { const q = st.pop(); mem.push(q); for (const rr of [q - 1, q + 1, q - W, q + W]) if (F[rr] && lab2[rr] < 0) { lab2[rr] = k; st.push(rr); } }
+        if (mem.length < 300) continue;
+        let my = H; for (const q of mem) my = Math.min(my, (q / W) | 0);
+        if (my <= top[mem[0] % W < 512 ? 0 : 1] + 25) for (const q of mem) big[q] = 1; // 윗단에서 시작하는 털 덩어리만 (은 버클은 아래라 빠짐)
+      }
+      for (const [xa, xb] of [[0, 512], [512, W]]) {
+        let y0 = H, y1 = -1; for (let y = 0; y < H; y++) for (let x = xa; x < xb; x++) if (big[y * W + x]) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (y1 < 0) continue; for (let y = y0; y <= y1; y++) for (let x = xa; x < xb; x++) { const k = y * W + x; if (o[k * 4 + 3] > 0) F[k] = 1; }
+      }
+    }
     const G = new Uint8Array(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (F[k] || F[k - 1] || F[k + 1] || F[k - W] || F[k + W]) G[k] = 1; }
     const out = Buffer.alloc(N * 4); let px = 0; for (let k = 0; k < N; k++) if (G[k] && o[k * 4 + 3]) { o.copy(out, k * 4, k * 4, k * 4 + 4); px++; }
     if (!px) return null; fs.mkdirSync(METAL_TMP, { recursive: true }); await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png().toFile(path.join(METAL_TMP, src + '_fixauto_orig.png')); return px; };
