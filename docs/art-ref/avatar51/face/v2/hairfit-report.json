@@ -308,16 +308,17 @@
   ],
   "faint_removed": [
    1231,
-   902,
+   1016,
    0
   ],
   "thickened": [
    0,
    0
   ],
-  "back_inner_px": 137094,
-  "back_inner_outside_removed": 11620,
-  "back_pocket_filled": 625,
+  "nape": 9610,
+  "back_inner_px": 35162,
+  "back_inner_outside_removed": 0,
+  "back_pocket_filled": 534,
   "inner": [
    78,
    27,
@@ -388,20 +389,21 @@
   ],
   "faint_removed": [
    520,
-   633,
+   702,
    0
   ],
   "thickened": [
-   5378,
-   2757
+   6460,
+   3065
   ],
-  "back_inner_px": 55973,
+  "nape": 9097,
+  "back_inner_px": 26768,
   "back_inner_outside_removed": 0,
   "back_pocket_filled": 0,
   "inner": [
-   78,
-   26,
-   42
+   75,
+   28,
+   43
   ],
   "line": [
    43,

@@ -231,14 +231,14 @@
  },
  "updo": {
   "line_front": {
-   "median": 5.82,
-   "mean": 6.04,
+   "median": 5.99,
+   "mean": 6.27,
    "samples": 890
   },
   "line_back": {
-   "median": 5.96,
-   "mean": 6.09,
-   "samples": 590
+   "median": 6.05,
+   "mean": 6.16,
+   "samples": 568
   },
   "peek": {
    "baby": 1669,

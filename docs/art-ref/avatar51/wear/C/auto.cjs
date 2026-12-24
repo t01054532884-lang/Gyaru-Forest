@@ -15,11 +15,11 @@ const SPEC = {
   cardigan_ribbon: { kind: 'top', src: 'C10-laceblouse-cardigan', f: [224, 892, 1119, 1603], b: [1380, 892, 2271, 1603] },
   cargo_mini: { kind: 'skirt', src: 'C11-cargo-flare', f: [364, 88, 1043, 563], b: [1452, 84, 2139, 559] },
   low_jeans: { kind: 'pants', src: 'C11-cargo-flare', f: [348, 612, 1059, 1587], b: [1440, 612, 2151, 1591] },
-  tennis_skirt: { kind: 'skirt', src: 'C12-tennis-ruffle', f: [256, 84, 1151, 799], b: [1348, 84, 2239, 799] },
+  tennis_skirt: { kind: 'skirt', hemY: 932, src: 'C12-tennis-ruffle', f: [256, 84, 1151, 799], b: [1348, 84, 2239, 799] },
   frill_tiered: { kind: 'skirt', src: 'C12-tennis-ruffle', f: [184, 888, 1223, 1583], b: [1276, 888, 2315, 1583] },
-  tutu: { kind: 'skirt', src: 'C13-tutu-furskirt', f: [200, 84, 1207, 795], b: [1292, 104, 2299, 791] },
+  tutu: { kind: 'skirt', hemY: 932, src: 'C13-tutu-furskirt', f: [200, 84, 1207, 795], b: [1292, 104, 2299, 791] },
   fur_mini: { kind: 'skirt', src: 'C13-tutu-furskirt', f: [240, 884, 1163, 1583], b: [1336, 884, 2259, 1583] },
-  checker_mini: { kind: 'skirt', src: 'C14-plaid-stripe', f: [244, 84, 1163, 795], b: [1336, 84, 2255, 795] },
+  checker_mini: { kind: 'skirt', hemY: 932, src: 'C14-plaid-stripe', f: [244, 84, 1163, 795], b: [1336, 84, 2255, 795] },
   pleats: { kind: 'skirt', src: 'C14-plaid-stripe', f: [160, 884, 1231, 1587], b: [1264, 884, 2335, 1583] },
   lace_babydoll: { kind: 'puffdress', src: 'C15-puffdress-partydress', f: [364, 56, 999, 835], b: [1500, 56, 2135, 835] },
   velvet_party: { kind: 'tube', src: 'C15-puffdress-partydress', f: [324, 916, 1039, 1623], b: [1460, 916, 2175, 1619] },
@@ -46,7 +46,8 @@ function topPairs(m, cx, dress) { const k = (HT.armpit[1] - HT.neck_side[1]) / (
   if (dress) out.push(...rows(m, yF, xF, Math.max(650, yF(m.armpit[1] + (hy - m.armpit[1]) * 0.45)), yF(hy) - 12, 5));
   out.push(P(512, yF(m.neck_c[1]), cx, m.neck_c[1]), P(512, yF(m.armpit[1]), cx, m.armpit[1]), P(512, yF(m.hem_c[1]), cx, m.hem_c[1]));
   return { pairs: out, k: +k.toFixed(4) }; }
-function skirtPairs(m, cx, wy = 690, sideFr = [0.2, 0.4, 0.6, 0.8]) { const k = 88 / (cx - m.waist_side[0]); const yF = (y) => wy + (y - m.waist_side[1]) * k, xF = (x) => 512 - (cx - x) * k; const out = [P(424, wy, ...m.waist_side)];
+// hemY: 밑단 틀 y 를 정해 k 를 거기서(12/24 관리자: 테니스 · 튀튀 · 체크 — 허리가 티 밑단보다 넓고 무릎까지 → 허리는 몸에 맞게, 밑단은 허벅지 가운데). 가로 · 세로 같은 k 라 무늬가 안 찌그러짐, 허리 끝은 k 자리 그대로
+function skirtPairs(m, cx, wy = 690, hemY) { const k = hemY ? (hemY - wy) / (m.hem_c[1] - m.waist_side[1]) : 88 / (cx - m.waist_side[0]); const yF = (y) => wy + (y - m.waist_side[1]) * k, xF = (x) => 512 - (cx - x) * k; const out = [P(hemY ? xF(m.waist_side[0]) : 424, wy, ...m.waist_side)];
   out.push(...rows(m, yF, xF, wy + 10, yF(m.hem_corner[1]) - 12));
   { const fy = yF(m.hem_corner[1]); out.push(P(Math.min(xF(m.hem_corner[0]), bodyL(fy) - 5), fy, ...m.hem_corner)); }
   out.push(P(512, yF(m.waist_c[1]), cx, m.waist_c[1]), P(512, yF(m.hem_c[1]), cx, m.hem_c[1]), P(512, yF((m.waist_c[1] + m.hem_c[1]) / 2), cx, (m.waist_c[1] + m.hem_c[1]) / 2));
@@ -70,7 +71,7 @@ function tubePairs(g, box, cx) { const m = M.skirt(g, box, cx); m.L = profL(g, b
 (async () => { await htee(); BODY = await sharp(path.join(__dirname, '../../bun/doll/body_orig.png')).ensureAlpha().raw().toBuffer(); const res = {}; const only = process.argv[2] ? process.argv[2].split(',') : null; const dbg = process.env.DBG;
   for (const [id, S] of Object.entries(SPEC)) { if (only && !only.includes(id)) continue; const file = path.join(HF, S.src + '.webp'); const g = await M.load(file); const cf = midOf(g, S.f), cb = midOf(g, S.b); let r, marks;
     if (S.kind === 'top' || S.kind === 'puffdress') { marks = M.top(g, S.f, cf, S.kind === 'puffdress' ? { sleeveMaxFrac: 0.42 } : {}); marks.L = profL(g, S.f, cf); r = topPairs(marks, cf, S.kind === 'puffdress'); }
-    else if (S.kind === 'skirt') { marks = M.skirt(g, S.f, cf); marks.L = profL(g, S.f, cf, cf - 0.6 * (cf - marks.waist_side[0])); for (const k of ['side1', 'side2']) marks[k] = [marks.L[marks[k][1]], marks[k][1]]; r = skirtPairs(marks, cf); }
+    else if (S.kind === 'skirt') { marks = M.skirt(g, S.f, cf); marks.L = profL(g, S.f, cf, cf - 0.6 * (cf - marks.waist_side[0])); for (const k of ['side1', 'side2']) marks[k] = [marks.L[marks[k][1]], marks[k][1]]; r = skirtPairs(marks, cf, 690, S.hemY); }
     else if (S.kind === 'pants') r = pantsPairs(g, S.f, cf); else if (S.kind === 'tube') r = tubePairs(g, S.f, cf);
     res[id] = { src: S.src + '.webp', clip: [S.f[0] - 8, S.f[1] - 8, S.f[2] + 8, S.f[3] + 8], clip_back: [S.b[0] - 8, S.b[1] - 8, S.b[2] + 8, S.b[3] + 8], cf: R1(cf), cb: R1(cb), ...r };
     if (dbg && marks) { const mm = { ...marks }; delete mm.L; await M.draw(file, S.f, mm, path.join(dbg, id + '.png')); } console.log(id, JSON.stringify({ cf: R1(cf), cb: R1(cb), k: r.k || r.kx || r.ky, n: r.pairs.length })); }
