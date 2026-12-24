@@ -20,6 +20,10 @@ const HTEE = mir([[477, 471, 430, 825], [512, 490, 512, 895], [445, 478, 330, 85
 const FURJ = mir([[486, 462, 560, 95], [468, 470, 470, 100], [425, 492, 385, 200], [398, 512, 327, 280], [372, 590, 288, 385], [350, 650, 240, 495], [330, 705, 200, 575],
   [312, 735, 132, 620], [296, 790, 115, 755], [348, 805, 290, 805], [362, 748, 341, 650], [392, 690, 375, 580], [415, 630, 414, 500], [436, 588, 418, 475],
   [444, 640, 442, 580], [442, 738, 405, 800], [512, 752, 624, 832], [512, 612, 624, 505], [512, 690, 624, 690]], 624);
+// C22b 핫핑크 퍼 산타 코트(xmas_pink_coat): 긴소매 · 퍼 깃이라 퍼 재킷(FURJ)과 같은 틀 자리에 같은 이름 점(원본 줄 폭으로 찾음, 가운데 656.5)
+const XCOAT = mir([[486, 462, 592, 90], [468, 470, 482, 100], [425, 492, 387, 200], [398, 512, 340, 291], [372, 590, 296, 411], [350, 650, 246, 537], [330, 705, 200, 629],
+  [312, 735, 140, 692], [296, 790, 133, 842], [348, 805, 295, 875], [362, 748, 327, 750], [392, 690, 388, 632], [415, 630, 445, 503], [436, 588, 449, 478],
+  [444, 640, 474, 585], [442, 738, 400, 852], [512, 752, 656.5, 890], [512, 612, 656.5, 505], [512, 690, 656.5, 723]], 656.5);
 // C2 퍼 볼레로(짧은 소매, 가슴 밑까지) — 원본 앞 가운데 624, 뒤 1872
 const BOLERO = mir([[488, 462, 560, 1000], [466, 468, 455, 990], [425, 492, 353, 1060], [400, 512, 295, 1110], [378, 575, 234, 1240], [336, 650, 200, 1390],
   [412, 668, 330, 1440], [436, 610, 372, 1465], [440, 680, 380, 1565], [512, 686, 624, 1575], [512, 560, 624, 1200]], 624);
@@ -64,6 +68,8 @@ const PIECES = {
   heart_tee: { src: 'C1-jersey-hearttee.webp', clip: [180, 800, 845, 1330], pairs: HTEE, erase: 'htee_dots', sub: { name: 'print', zone: [[462, 505, 562, 610]] } },
   back_heart_tee: { src: 'C1-jersey-hearttee.webp', clip: [1200, 800, 1870, 1330], pairs: back(HTEE, 512, 1535.5) },
   fur_collar_jacket: { src: 'C2-furjacket-bolero.webp', clip: [80, 40, 1168, 860], pairs: FURJ, hole: [[624, 200]] },
+  xmas_pink_coat: { src: 'C22b-hotpinkcoat.webp', clip: [89, 32, 1224, 901], pairs: XCOAT, hole: [[656, 180]] },
+  back_xmas_pink_coat: { src: 'C22b-hotpinkcoat.webp', clip: [1270, 34, 2405, 902], pairs: back(XCOAT, 656.5, 1837.5) },
   back_fur_collar_jacket: { src: 'C2-furjacket-bolero.webp', clip: [1328, 40, 2416, 860], pairs: back(FURJ, 624, 1872) },
   fur_bolero: { src: 'C2-furjacket-bolero.webp', clip: [160, 930, 1088, 1600], pairs: BOLERO },
   denim_mini: { src: 'C3-denim-leather.webp', clip: [300, 60, 1104, 820], pairs: DENIM, under: 'none' },
@@ -81,6 +87,12 @@ const PIECES = {
   loose_socks: { src: 'C6-loosesocks-furwarmer.webp', parts: legs(0, 15, 805, 1005, 1500, 0.42, [[333, 661], [692, 1020]]), hole: [[480, 62], [839, 62]] },
   back_loose_socks: { src: 'C6-loosesocks-furwarmer.webp', parts: legs(0, 19, 818, 1005, 1500, 0.42, [[1436, 1766], [1803, 2133]]), hole: [[1584, 66], [1951, 66]] },
   fur_warmer: { src: 'C6-loosesocks-furwarmer.webp', parts: legs(0, 881, 1622, 1020, 1318, 0.36, [[271, 673], [689, 1091]]), sub: { name: 'charm', zone: [[380, 1020, 660, 1110]] } },
+  // C26 아래: 롱 퍼 럭스(루비, fur_warmer_lux) — 긴 호피 퍼 워머 + 위 테 진주 · 하트 체인(charm 층, 고정색). 퍼 워머보다 위(무릎 밑)에서 시작
+  fur_warmer_lux: { src: 'C26-snowtights-leopardwarmer.webp', parts: legs(0, 1029, 1635, 990, 1318, 0.38, [[289, 674], [684, 1069]]), sub: { name: 'charm', zone: [[380, 985, 660, 1035]] } },
+  // C27 위: 호피 퍼 레그워머(xmas_fur_warmer, 고정색) — 퍼 워머와 같은 자리, 옆 핑크 리본째
+  xmas_fur_warmer: { src: 'C27-leopardwarmer-reindeersocks.webp', parts: legs(0, 19, 806, 1020, 1318, 0.36, [[273, 667], [688, 1079]]) },
+  back_xmas_fur_warmer: { src: 'C27-leopardwarmer-reindeersocks.webp', parts: legs(0, 19, 809, 1020, 1318, 0.36, [[1426, 1770], [1795, 2140]]) },
+  back_fur_warmer_lux: { src: 'C26-snowtights-leopardwarmer.webp', parts: legs(0, 1029, 1642, 990, 1318, 0.38, [[1393, 1777], [1788, 2172]]), sub: { name: 'charm', zone: [[380, 985, 660, 1035]] } },
   back_fur_warmer: { src: 'C6-loosesocks-furwarmer.webp', parts: legs(0, 887, 1631, 1020, 1318, 0.36, [[1375, 1777], [1793, 2194]]) },
   zip_hoodie: { src: 'C7-hoodie-ribknit.webp', clip: [30, 40, 1218, 890], pairs: HOOD, poly: [[545, 128], [620, 124], [695, 128], [701, 140], [694, 160], [663, 200], [636, 240], [620, 256], [604, 240], [575, 200], [548, 160], [539, 140]], sub: { name: 'zip', zone: [[488, 470, 536, 700]] } },
   back_zip_hoodie: { src: 'C7-hoodie-ribknit.webp', clip: [1278, 80, 2466, 890], pairs: back(HOOD, 624, 1872) },
@@ -96,6 +108,7 @@ const PIECES = {
 const ARM = {
   jersey: { m: 4, o: [[403, 507], [378, 575], [350, 645], [322, 712], [308, 742]], i: [[405, 640], [372, 705], [348, 752]], mid: true, c: [{ p: [296, 772], kind: 'o', extra: 4 }, { p: [342, 784], kind: 'i' }] },
   fur_collar_jacket: { o: [[398, 512], [372, 590], [350, 650], [330, 705], [312, 735]], i: [[436, 588], [415, 630], [392, 690], [362, 748]], mid: true, c: [{ p: [296, 790], kind: 'o', extra: 9 }, { p: [348, 805], kind: 'i' }] },
+  xmas_pink_coat: { o: [[398, 512], [372, 590], [350, 650], [330, 705], [312, 735]], i: [[436, 588], [415, 630], [392, 690], [362, 748]], mid: true, c: [{ p: [296, 790], kind: 'o', extra: 9 }, { p: [348, 805], kind: 'i' }] },
   zip_hoodie: { o: [[403, 507], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [292, 780], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
   knit_crop: { o: [[403, 512], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [296, 782], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
 };
@@ -210,9 +223,9 @@ PIECES.back_heart_heels.clean = { split: 512, skip: [[394, 1275, 430, 1318], [59
 // 레이스 속 튀는 분홍 점: 구역 안에서 채도 > 0.34 · 밝기 > 120 인 칸(레이스 회색은 채도 0.27 안팎)이 둘레 7×7 의 다수(회색 레이스)보다 확 분홍이면 둘레 회색 칸 평균으로 — 분홍 천 덩어리(둘레 대부분이 분홍)는 그대로
 function speckFix(o, zones) { const src = Buffer.from(o); const sat = (j) => { const mx = Math.max(src[j], src[j + 1], src[j + 2]), mn = Math.min(src[j], src[j + 1], src[j + 2]); return mx ? (mx - mn) / mx : 0; }; let n = 0;
   for (const [x0, y0, x1, y1] of zones) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = (y * W + x) * 4; if (src[j + 3] < 200 || sat(j) < 0.34 || L.lum(src, j) < 120) continue; const av = [0, 0, 0]; let g = 0, p = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const q = ((y + dy) * W + x + dx) * 4; if (src[q + 3] < 200 || L.lum(src, q) < 70) continue; if (sat(q) < 0.31) { for (let c = 0; c < 3; c++) av[c] += src[q + c]; g++; } else p++; } if (g >= 12 && g > p * 1.5) { for (let c = 0; c < 3; c++) o[j + c] = Math.round(av[c] / g); n++; } } return n; }
-const SHOULDER = ['jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'black_onepiece', 'leopard_tee', 'sailor_top', 'lace_blouse', 'cardigan_ribbon', 'lace_babydoll'];
+const SHOULDER = ['jersey', 'heart_tee', 'fur_collar_jacket', 'fur_bolero', 'zip_hoodie', 'knit_crop', 'black_onepiece', 'leopard_tee', 'sailor_top', 'lace_blouse', 'cardigan_ribbon', 'lace_babydoll', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa'];
 // 허리 옆 몸 비침 검사 대상(qa): 치마 · 바지는 기본 티와 같이, 원피스는 혼자 · 티와 같이
-const BOTTOMS = ['denim_mini', 'leather_pleats', 'cargo_mini', 'low_jeans', 'tennis_skirt', 'frill_tiered', 'tutu', 'fur_mini', 'checker_mini', 'pleats'], DRESSES = ['slip_dress', 'black_onepiece', 'lace_babydoll', 'velvet_party'];
+const BOTTOMS = ['denim_mini', 'leather_pleats', 'cargo_mini', 'low_jeans', 'tennis_skirt', 'frill_tiered', 'tutu', 'fur_mini', 'checker_mini', 'pleats'], DRESSES = ['slip_dress', 'black_onepiece', 'lace_babydoll', 'velvet_party', 'xmas_black_santa'];
 module.exports = { PIECES, ARM, BODY, SHOULDER, BOTTOMS, DRESSES };
 if (require.main === module) (async () => { fs.mkdirSync(OUT, { recursive: true }); const cache = {}; const only = process.argv[2] ? process.argv[2].split(',') : null; const rep = {};
   for (const [name, P] of Object.entries(PIECES)) { if (only && !only.includes(name)) continue;
