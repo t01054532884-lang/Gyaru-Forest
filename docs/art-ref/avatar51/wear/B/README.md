@@ -86,3 +86,7 @@
 - 2판 손질 `gemstrapfix.cjs`: 폰은 빛 줄까지 전부 fixed(색 바꿔도 안 변함), 폰 둘레 2.5px · 구슬 갈색 외곽 = 51 선 색, 합친 알파를 매끈하게(톱니 없앰), 엄지 위 폰 조각은 under 로.
 - 엄지손톱 가운데 검은 점: 스트랩 그림이 아니라 `bun/doll/body_orig.png` 엄지 안 투명 구멍 4칸(틀 x 247~249, y 849~852)으로 under 층(폰)이 비친 것. 몸 그림 몫.
 - 시트: `node strapsheet.cjs gem_strap out.webp` → `sheets/wear-B-gem_strap.webp`(손 3배, 원래색 · 검정 · 하늘 × 밝은 · 어두운 피부 앞 · 뒤; 뒤 몸은 mask 가 없어 밝은 피부 그대로).
+- 머리별 erase(12/24 2판, `towelerase.cjs`, towel.cjs 다음): `doll/onsen_towel_erase_<머리>_orig.png` · `back_onsen_towel_erase_<머리>_orig.png`, 머리 = default · bob · high_pony · hime · long · mori_curl · side_pony · side_wave · twin · two_side_up · updo · wolf. 게임은 고른 머리의 파일을 씀(옛 `onsen_towel_erase_orig` 는 기본판으로 남김).
+  - twin: 수건 밖은 안 지우고 수건 열 가운데(x 395~630)만 → 꼬리가 원래 둥근 윗면 · 외곽선으로 수건 뒤에서 나옴. two_side_up: 수건 밖은 수건 옆 끝 아래 끝 위를 모두(뿔 조각 없음). side_wave: 수건 아래 모서리에서 바깥으로 내려가는 선 위(각진 조각 없음).
+  - 모든 머리: 지우고 남은 보이는 머리 덩어리 중 500px 보다 작고 수건 옆 아래 끝 + 40 보다 위인 것(떠 있는 점 · 조각)은 지움.
+  - 확인: `node towelsheet2.cjs` → `sheets/wear-B-onsen-towel-hairs.webp`(12종 × 앞 · 뒤, 넓은 칸 2배).

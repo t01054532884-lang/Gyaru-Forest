@@ -1,0 +1,8 @@
+// 온천 수건 머리별 erase 확인(12/24): node towelsheet2.cjs [out] — 머리 12종 × 앞 · 뒤(머리별 onsen_towel_erase_<머리>), 넓은 칸(x 230~794) 2배, 수건 원래색, 어두운 피부
+const { head, STYLES } = require('./head.cjs'); const sharp = require('sharp'), path = require('path'); const D = path.join(__dirname, 'doll'), HD = path.join(__dirname, '../../face/hairfit/doll2'); const W = 1024, H = 1536, OFF = 150;
+const fr = (f) => sharp(path.join(D, f)).extract({ left: 0, top: OFF, width: W, height: H }).ensureAlpha().raw().toBuffer();
+(async () => { const out = process.argv[2] || path.join(__dirname, '../../sheets/wear-B-onsen-towel-hairs.webp'); const BOX = [230, 60, 564, 360], Z = 2, cw = BOX[2] * Z, ch = BOX[3] * Z; const tiles = []; let k = 0;
+  for (const st of STYLES) for (const back of [false, true]) { const P = back ? 'back_' : ''; const er = await fr(`${P}onsen_towel_erase_${st || 'default'}_orig.png`); const hb = await head(st, { back, hairDir: HD, skin: back ? undefined : '#8a5533', eraseHair: er, acc: [] }); const tw = await fr(P + 'onsen_towel_orig.png');
+    const im = await sharp({ create: { width: W, height: H, channels: 4, background: '#e9e4ec' } }).composite([{ input: hb, raw: { width: W, height: H, channels: 4 } }, { input: tw, raw: { width: W, height: H, channels: 4 } }]).png().toBuffer();
+    tiles.push({ input: await sharp(im).extract({ left: BOX[0], top: BOX[1], width: BOX[2], height: BOX[3] }).resize(cw, ch, { kernel: 'nearest' }).png().toBuffer(), left: (k % 4) * (cw + 10), top: Math.floor(k / 4) * (ch + 10) }); k++; }
+  await sharp({ create: { width: 4 * cw + 30, height: Math.ceil(k / 4) * (ch + 10) - 10, channels: 4, background: '#fff' } }).composite(tiles).webp({ quality: 88 }).toFile(out); console.log(out, STYLES.map((s) => s || 'default').join(',')); })();
