@@ -7,7 +7,7 @@ const part = ([x0, y0, x1, y1], cx, cy, k) => ({ clip: [x0 - 6, y0 - 6, x1 + 6, 
 // 은 · 진주 · 흰 큐빅은 색 고정 층(<id>_metal_orig.png, splitMetal 칸 = 그림 전체 · 가장자리까지)
 const SUBALL = { name: 'metal', zone: [[0, 0, 1023, 1535]], edge: 'all' };
 const prop = (src, box, cx, cy, k, o = {}) => ({ src, parts: [part(box, cx, cy, k)], outDir: OUTB, smooth: true, sub: SUBALL, ...o });
-const muff = (cl, cr, cm, l0, l1, r0, r1, bl, br) => [[358, 370, cl, 1430], [358 - (cl - l0) * 0.3, 370, l0, 1430], [358 + (l1 - cl) * 0.3, 370, l1, 1430], [358, 331, cl, 1300], [358, 409, cl, 1560], [666, 370, cr, 1430], [666 - (cr - r0) * 0.3, 370, r0, 1430], [666 + (r1 - cr) * 0.3, 370, r1, 1430], [666, 331, cr, 1300], [666, 409, cr, 1560], [512, 165, cm, 900], [359, 290, bl, 1200], [665, 290, br, 1200]];
+const muff = (cl, cr, cm, l0, l1, r0, r1, bl, br) => [[358, 370, cl, 1430], [358 - (cl - l0) * 0.3, 370, l0, 1430], [358 + (l1 - cl) * 0.3, 370, l1, 1430], [358, 331, cl, 1300], [358, 409, cl, 1560], [666, 370, cr, 1430], [666 - (cr - r0) * 0.3, 370, r0, 1430], [666 + (r1 - cr) * 0.3, 370, r1, 1430], [666, 331, cr, 1300], [666, 409, cr, 1560], [512, 104, cm, 900], [333, 280, bl, 1200], [691, 280, br, 1200]] /* 12/24 두피 97: 띠 꼭대기 104, 옆은 새 윤곽 안쪽 */;
 const P = {
   // 리본 4(B7): 오른쪽 위 머리
   big_ribbon: prop('B7-ribbons4.png', [308, 40, 1056, 816], 652, 150, 0.31),
@@ -39,4 +39,8 @@ const P = {
   gem_earring: { src: 'B15-earrings4.png', parts: [part([1420, 1056, 1760, 1548], 362, 402 + 492 * 0.12 / 2, 0.12), part([1840, 1048, 2180, 1548], 662, 402 + 500 * 0.12 / 2, 0.12)], outDir: OUTB, smooth: true, sub: SUBALL },
   xmas_ornament_ear: { src: 'B15-earrings4.png', parts: [part([316, 1024, 636, 1560], 362, 402 + 536 * 0.12 / 2, 0.12), part([712, 1024, 1028, 1560], 662, 402 + 536 * 0.12 / 2, 0.12)], outDir: OUTB, smooth: true, sub: SUBALL },
 };
+// 12/24 머리 크기 맞춤판(두피 97): 머리띠 · 고양이 귀는 arc.cjs 가 새 윤곽에 휘어 붙인 점 짝(pairs-band.json)으로 덮어씀
+const BJ = path.join(__dirname, 'pairs-band.json'); if (require('fs').existsSync(BJ)) for (const [id, a] of Object.entries(JSON.parse(require('fs').readFileSync(BJ, 'utf8')))) P[id] = { src: a.src, parts: [{ clip: a.clip, pairs: a.pairs }], outDir: OUTB, smooth: true, sub: SUBALL };
+// 12/24 틀 1024×1686(oy −150): 모든 B 소품을 틀 y 를 +150 내려 맞추고(fitC 는 1536 그대로) pad.cjs 가 아래에 150 줄을 붙여 1686 으로 — 그림 줄 r = 틀 y (r − 150). 그림은 y −45(줄 105) 아래만
+const OY = 150; for (const id of Object.keys(P)) { for (const pt of P[id].parts) pt.pairs = pt.pairs.map(([x, y, s, t]) => [x, y + OY, s, t]); P[id].tall = OY; }
 module.exports = P;

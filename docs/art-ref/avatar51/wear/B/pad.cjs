@@ -1,0 +1,6 @@
+// B 소품 1024×1536(틀 y +150 으로 맞춘 것) → 1024×1686: 아래에 투명 150 줄 붙임(그림 줄 r = 틀 y r − 150), 줄 0~104(틀 y < −45)에 그림이 있으면 알림
+//   node pad.cjs [id,...]  (fitC.cjs 다음에)
+const fs = require('fs'), path = require('path'), sharp = require('sharp'); const D = path.join(__dirname, 'doll'); const P = require('./propsB.cjs');
+(async () => { const ids = process.argv[2] ? process.argv[2].split(',') : Object.keys(P); for (const id of ids) { for (const f of fs.readdirSync(D).filter((n) => n.startsWith(id + '_') && n.endsWith('.png') && !Object.keys(P).some((o) => o !== id && o.startsWith(id + '_') && n.startsWith(o + '_')))) { const fp = path.join(D, f); const m = await sharp(fp).metadata(); if (m.height !== 1536) continue;
+  const b = await sharp(fp).ensureAlpha().raw().toBuffer(); let top = -1; for (let y = 0; y < 1536 && top < 0; y++) for (let x = 0; x < 1024; x++) if (b[(y * 1024 + x) * 4 + 3] > 8) { top = y; break; }
+  const o = Buffer.alloc(1024 * 1686 * 4); b.copy(o, 0); await sharp(o, { raw: { width: 1024, height: 1686, channels: 4 } }).png().toFile(fp + '.tmp'); fs.renameSync(fp + '.tmp', fp); if (f === id + '_orig.png') console.log(id, '맨 위 틀 y', top < 0 ? '-' : top - 150, top >= 0 && top < 105 ? '← y −45 넘음' : ''); } } })();
