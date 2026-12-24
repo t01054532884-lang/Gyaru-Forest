@@ -3083,5 +3083,41 @@
   "small2": 0,
   "base": "#fcf4e4",
   "mid": 0.96
+ },
+ "gem_strap": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 919,
+  "base": "#647c8c",
+  "mid": 0.67,
+  "metal": 198,
+  "line_rgb": "62,17,36"
+ },
+ "under_gem_strap": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 919,
+  "base": "#647c8c",
+  "mid": 0.53,
+  "metal": 0,
+  "line_rgb": "62,17,36"
+ },
+ "back_gem_strap": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 919,
+  "base": "#647c8c",
+  "mid": 0.67,
+  "metal": 198,
+  "line_rgb": "62,17,36"
+ },
+ "back_under_gem_strap": {
+  "tool": "bags.cjs",
+  "kind": "sim",
+  "under_px": 919,
+  "base": "#647c8c",
+  "mid": 0.53,
+  "metal": 0,
+  "line_rgb": "62,17,36"
  }
 }
