@@ -1,0 +1,2116 @@
+{
+ "made": "2026-12-24",
+ "by": "docs/art-ref/avatar51/tools/need-art.cjs",
+ "note": "51 에 아직 안 묶인 id. status art-waiting = 그림은 와 있고 검수 중(빌드 표에 있음), need = 새 그림 필요. old.box = 지금 인형 그림의 투명 아닌 부분(큰 그림 1024×1536 좌표, 51 은 01-a 좌표라 K 0.94 로 옮겨 봄). 소품 칸(acc · hand · neck · belt)은 51 에서 옛 그림을 자리 확인용으로만 씀 — 최종판은 새 그림",
+ "bundled": {
+  "wear": 35,
+  "hairs": 11
+ },
+ "count": {
+  "루비 상품": 1,
+  "상점 옷 · 소품": 56,
+  "재료 · 퀘스트 · 이벤트": 6,
+  "숨김(갸루 크리스마스 등)": 11,
+  "시즌": 8
+ },
+ "bySlot": {
+  "상의": 10,
+  "하의": 2,
+  "원피스": 3,
+  "양말 · 워머": 6,
+  "신발": 9,
+  "머리 · 얼굴 소품": 27,
+  "손 · 가방": 15,
+  "목걸이 · 귀걸이": 10,
+  "벨트": 0
+ },
+ "items": [
+  {
+   "group": "루비 상품",
+   "id": "fur_warmer_lux",
+   "name": "롱 퍼 럭스",
+   "kind": "legs",
+   "slot": "양말 · 워머",
+   "status": "need",
+   "ruby": 20,
+   "flags": [
+    "fixedColor",
+    "gyaruXmas",
+    "hidden",
+    "overShoe"
+   ],
+   "old": {
+    "file": "public/doll/legs-fur_warmer_lux_mask.png",
+    "box": [
+     377,
+     1132,
+     273,
+     288
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "cable_knit",
+   "name": "꽈배기 크롭 니트",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 150,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/top-cable_knit_mask.png",
+    "box": [
+     215,
+     635,
+     595,
+     301
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fur_coat",
+   "name": "퍼 트리밍 코트",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 220,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/top-fur_coat_mask.png",
+    "box": [
+     248,
+     604,
+     529,
+     315
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "short_padding",
+   "name": "크롭 숏패딩",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 200,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/top-short_padding_mask.png",
+    "box": [
+     189,
+     623,
+     645,
+     334
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "ski_jacket",
+   "name": "파스텔 스키 재킷",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 210,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/top-ski_jacket_mask.png",
+    "box": [
+     166,
+     641,
+     690,
+     402
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "check_mini_winter",
+   "name": "겨울 체크 미니",
+   "kind": "bottom",
+   "slot": "하의",
+   "status": "need",
+   "price": 130,
+   "flags": [
+    "winter",
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/bottom-check_mini_winter_mask.png",
+    "box": [
+     356,
+     948,
+     286,
+     134
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "knit_onepiece",
+   "name": "니트 원피스",
+   "kind": "dress",
+   "slot": "원피스",
+   "status": "need",
+   "price": 200,
+   "flags": [
+    "winter"
+   ],
+   "patterns": [
+    "leopard",
+    "zebra"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/dress-knit_onepiece_mask.png",
+    "box": [
+     193,
+     637,
+     638,
+     410
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fishnet",
+   "name": "망사 스타킹",
+   "kind": "legs",
+   "slot": "양말 · 워머",
+   "status": "need",
+   "price": 70,
+   "flags": [
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/legs-fishnet_mask.png",
+    "box": [
+     383,
+     1328,
+     258,
+     145
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "knee_socks",
+   "name": "니삭스",
+   "kind": "legs",
+   "slot": "양말 · 워머",
+   "status": "need",
+   "price": 60,
+   "flags": [],
+   "patterns": [
+    "leopard",
+    "heart"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/legs-knee_socks_mask.png",
+    "box": [
+     380,
+     1162,
+     264,
+     312
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "snow_tights",
+   "name": "눈꽃 타이츠",
+   "kind": "legs",
+   "slot": "양말 · 워머",
+   "status": "need",
+   "price": 90,
+   "flags": [
+    "winter"
+   ],
+   "patterns": [
+    "leopard",
+    "heart"
+   ],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/legs-snow_tights_mask.png",
+    "box": [
+     359,
+     792,
+     306,
+     689
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "boots",
+   "name": "기본 부츠",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 0,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/shoes-basic-boots_mask.png",
+    "box": [
+     363,
+     1154,
+     297,
+     327
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "buckle_boots",
+   "name": "버클 롱부츠",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 190,
+   "flags": [
+    "winter",
+    "under"
+   ],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/shoes-buckle_boots_mask.png",
+    "box": [
+     355,
+     1151,
+     315,
+     349
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "clear_heels",
+   "name": "투명 힐",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 160,
+   "flags": [],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/shoes-clear_heels_mask.png",
+    "box": [
+     379,
+     1367,
+     266,
+     109
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fur_ugg",
+   "name": "퍼 어그 부츠",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 160,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/shoes-fur_ugg_mask.png",
+    "box": [
+     342,
+     1327,
+     341,
+     177
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "heart_heels",
+   "name": "하트 힐",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "art-waiting",
+   "price": 150,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/shoes-heart_heels_mask.png",
+    "box": [
+     376,
+     1334,
+     273,
+     148
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "platform",
+   "name": "통굽 부츠",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 90,
+   "flags": [],
+   "patterns": [
+    "leopard",
+    "zebra"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/shoes-heart-platform_mask.png",
+    "box": [
+     355,
+     1279,
+     313,
+     202
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "ribbon_loafer",
+   "name": "리본 로퍼",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 120,
+   "flags": [],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/shoes-ribbon_loafer_mask.png",
+    "box": [
+     383,
+     1328,
+     259,
+     155
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "ugg_mini",
+   "name": "양털 미니 부츠",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 140,
+   "flags": [],
+   "patterns": [
+    "leopard",
+    "zebra"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/shoes-ugg_mini_mask.png",
+    "box": [
+     374,
+     1335,
+     276,
+     135
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "bandana",
+   "name": "반다나",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 70,
+   "flags": [],
+   "patterns": [
+    "leopard",
+    "check"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/acc-bandana_mask.png",
+    "box": [
+     300,
+     207,
+     434,
+     251
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "big_ribbon",
+   "name": "큰 리본",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 80,
+   "flags": [
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/acc-big_ribbon_fixed.png",
+    "box": [
+     238,
+     164,
+     547,
+     434
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "cat_ears",
+   "name": "고양이 귀",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 90,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/acc-cat_ears_mask.png",
+    "box": [
+     302,
+     190,
+     416,
+     273
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fur_earmuff",
+   "name": "퍼 귀마개",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 100,
+   "flags": [],
+   "patterns": [
+    "leopard",
+    "check"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/acc-fur_earmuff_mask.png",
+    "box": [
+     237,
+     194,
+     544,
+     428
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "hair_clips",
+   "name": "똑딱핀 세트",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 60,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/acc-hair_clips_mask.png",
+    "box": [
+     318,
+     315,
+     385,
+     70
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "headband_pearl",
+   "name": "진주 머리띠",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 100,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/acc-headband_pearl_mask.png",
+    "box": [
+     303,
+     190,
+     415,
+     521
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "knit_beanie",
+   "name": "니트 비니",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 90,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/acc-knit_beanie_mask.png",
+    "box": [
+     281,
+     16,
+     461,
+     361
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "leopard_ribbon",
+   "name": "호피 겹 리본",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 100,
+   "flags": [
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/acc-leopard_ribbon_fixed.png",
+    "box": [
+     519,
+     186,
+     229,
+     199
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "leopard_trapper",
+   "name": "호피 퍼 헌팅캡",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 140,
+   "flags": [
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/acc-leopard_trapper_mask.png",
+    "box": [
+     283,
+     235,
+     447,
+     568
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "ribbon",
+   "name": "리본",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 60,
+   "flags": [],
+   "old": {
+    "file": "public/doll/acc_ribbons_fixed.png",
+    "box": [
+     160,
+     168,
+     703,
+     440
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "snow_pin",
+   "name": "눈꽃 헤어핀",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 60,
+   "flags": [
+    "winter"
+   ],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/acc-snow_pin_mask.png",
+    "box": [
+     191,
+     216,
+     171,
+     135
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "star_clip",
+   "name": "큰 별 집게핀",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 80,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/acc-star_clip_mask.png",
+    "box": [
+     588,
+     270,
+     115,
+     120
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "sunglasses",
+   "name": "머리 위 선글라스",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 150,
+   "flags": [],
+   "old": {
+    "file": "public/doll/acc-sunglasses_fixed.png",
+    "box": [
+     388,
+     257,
+     249,
+     94
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "sunglasses_pink",
+   "name": "핑크 렌즈 선글라스",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 150,
+   "flags": [
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/acc-sunglasses_pink_fixed.png",
+    "box": [
+     388,
+     257,
+     249,
+     94
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "tiara",
+   "name": "티아라",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 500,
+   "flags": [],
+   "old": {
+    "file": "public/doll/acc-tiara_mask.png",
+    "box": [
+     400,
+     214,
+     223,
+     122
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "tiara_heart",
+   "name": "하트 티아라",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 150,
+   "flags": [],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/acc-tiara_heart_mask.png",
+    "box": [
+     312,
+     167,
+     393,
+     554
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "chain_bag",
+   "name": "체인 백",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 170,
+   "flags": [],
+   "patterns": [
+    "leopard",
+    "zebra",
+    "heart"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-chain_bag_mask.png",
+    "box": [
+     440,
+     689,
+     225,
+     690
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "enamel_mini_shoulder",
+   "name": "에나멜 미니 숄더",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 160,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-enamel_mini_shoulder_mask.png",
+    "box": [
+     548,
+     836,
+     160,
+     94
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fur_bag",
+   "name": "퍼 숄더백",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 150,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-fur_bag_mask.png",
+    "box": [
+     336,
+     685,
+     349,
+     777
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fur_clutch",
+   "name": "퍼 클러치",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 140,
+   "flags": [],
+   "colors": 4,
+   "old": {
+    "file": "public/doll/hand-fur_clutch_mask.png",
+    "box": [
+     660,
+     800,
+     184,
+     358
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "hotpack",
+   "name": "하트 핫팩",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 50,
+   "flags": [
+    "winter",
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/hand-hotpack_mask.png",
+    "box": [
+     151,
+     854,
+     145,
+     128
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "leopard_tote",
+   "name": "호피 토트",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 160,
+   "flags": [
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/hand-leopard_tote_mask.png",
+    "box": [
+     443,
+     694,
+     232,
+     779
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "mini_bag_heart",
+   "name": "하트 미니백",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 120,
+   "flags": [],
+   "patterns": [
+    "leopard",
+    "zebra",
+    "heart"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-mini_bag_heart_mask.png",
+    "box": [
+     388,
+     686,
+     265,
+     756
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "mittens",
+   "name": "벙어리장갑",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 90,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-mittens_mask.png",
+    "box": [
+     142,
+     737,
+     740,
+     260
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "phone_deco",
+   "name": "데코 폰",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 100,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-phone_deco_mask.png",
+    "box": [
+     389,
+     814,
+     448,
+     659
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "phone_pouch",
+   "name": "하트 참 폰 파우치",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 120,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-phone_pouch_mask.png",
+    "box": [
+     478,
+     830,
+     72,
+     120
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "plush_bag_bunny",
+   "name": "토끼 인형 가방",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 140,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-plush_bag_bunny_mask.png",
+    "box": [
+     405,
+     687,
+     289,
+     786
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "stud_box",
+   "name": "스터드 박스백",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 200,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/hand-stud_box_mask.png",
+    "box": [
+     350,
+     926,
+     123,
+     92
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "zebra_bowling",
+   "name": "지브라 볼링백",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 180,
+   "flags": [],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/hand-zebra_bowling_mask.png",
+    "box": [
+     692,
+     1010,
+     164,
+     90
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "check_scarf",
+   "name": "체크 목도리",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 110,
+   "flags": [
+    "winter",
+    "fixedColor"
+   ],
+   "old": {
+    "file": "public/doll/neck-check_scarf_mask.png",
+    "box": [
+     326,
+     606,
+     367,
+     382
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "choker_heart",
+   "name": "하트 초커",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 80,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/neck-choker_heart_mask.png",
+    "box": [
+     473,
+     665,
+     79,
+     48
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "cross_chain",
+   "name": "체인 목걸이",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 100,
+   "flags": [],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/neck-cross_chain_mask.png",
+    "box": [
+     440,
+     687,
+     178,
+     128
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "cross_layer",
+   "name": "십자 참 겹 목걸이",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 120,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/neck-cross_layer_mask.png",
+    "box": [
+     501,
+     735,
+     22,
+     77
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fur_muffler",
+   "name": "겨울 퍼 머플러",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 120,
+   "flags": [
+    "winter"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/neck-fur_muffler_mask.png",
+    "box": [
+     326,
+     612,
+     377,
+     267
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "fur_scarf",
+   "name": "퍼 머플러",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 110,
+   "flags": [],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/neck-fur_scarf_mask.png",
+    "box": [
+     368,
+     654,
+     287,
+     238
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "hoop_big",
+   "name": "큰 링 귀걸이",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 90,
+   "flags": [
+    "fixedColor",
+    "ear"
+   ],
+   "old": {
+    "file": "public/doll/neck-hoop_big_mask.png",
+    "box": [
+     272,
+     572,
+     477,
+     268
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "pearl_necklace",
+   "name": "진주 목걸이",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 120,
+   "flags": [],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/neck-pearl_necklace_mask.png",
+    "box": [
+     450,
+     671,
+     191,
+     67
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "star_drop",
+   "name": "별 드롭 귀걸이",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 90,
+   "flags": [
+    "ear"
+   ],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/neck-star_drop_mask.png",
+    "box": [
+     308,
+     572,
+     407,
+     88
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "상점 옷 · 소품",
+   "id": "star_hoop",
+   "name": "큰 별 링 귀걸이",
+   "kind": "neck",
+   "slot": "목걸이 · 귀걸이",
+   "status": "need",
+   "price": 100,
+   "flags": [
+    "ear"
+   ],
+   "colors": 3,
+   "old": {
+    "file": "public/doll/neck-star_hoop_mask.png",
+    "box": [
+     285,
+     599,
+     454,
+     86
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "재료 · 퀘스트 · 이벤트",
+   "id": "flower",
+   "name": "꽃왕관",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": null,
+   "flags": [
+    "quest"
+   ],
+   "old": {
+    "file": "public/doll/acc-flower_mask.png",
+    "box": [
+     378,
+     199,
+     271,
+     107
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "재료 · 퀘스트 · 이벤트",
+   "id": "gem_earring",
+   "name": "수정 하트 귀걸이",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": null,
+   "flags": [
+    "craft"
+   ],
+   "old": {
+    "file": "public/doll/acc-gem_earring_mask.png",
+    "box": [
+     297,
+     534,
+     430,
+     88
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "재료 · 퀘스트 · 이벤트",
+   "id": "gem_nail",
+   "name": "큐빅 네일",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": null,
+   "flags": [
+    "craft"
+   ],
+   "old": null
+  },
+  {
+   "group": "재료 · 퀘스트 · 이벤트",
+   "id": "gem_strap",
+   "name": "반짝 폰 스트랩",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": null,
+   "flags": [
+    "craft"
+   ],
+   "old": {
+    "file": "public/doll/hand-gem_strap_mask.png",
+    "box": [
+     176,
+     894,
+     124,
+     136
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "재료 · 퀘스트 · 이벤트",
+   "id": "heart",
+   "name": "하트핀",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": null,
+   "flags": [
+    "quest"
+   ],
+   "old": {
+    "file": "public/doll/acc-heart_mask.png",
+    "box": [
+     599,
+     371,
+     117,
+     57
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "재료 · 퀘스트 · 이벤트",
+   "id": "ruby_tiara",
+   "name": "루비 티아라",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": null,
+   "flags": [
+    "craft"
+   ],
+   "old": {
+    "file": "public/doll/acc-ruby_tiara_mask.png",
+    "box": [
+     400,
+     214,
+     223,
+     122
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "crop",
+   "name": "나나 크롭탑",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 0,
+   "flags": [
+    "hidden",
+    "event"
+   ],
+   "old": {
+    "file": "public/doll/top-nana-crop_mask.png",
+    "box": [
+     329,
+     678,
+     365,
+     210
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "xmas_pink_coat",
+   "name": "핫핑크 퍼 산타 코트",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 240,
+   "flags": [
+    "fixedColor",
+    "gyaruXmas"
+   ],
+   "old": {
+    "file": "public/doll/top-xmas_pink_coat_mask.png",
+    "box": [
+     226,
+     653,
+     571,
+     333
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "xmas_silver_crop",
+   "name": "실버 글리터 산타 크롭",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 180,
+   "flags": [
+    "fixedColor",
+    "gyaruXmas"
+   ],
+   "old": {
+    "file": "public/doll/top-xmas_silver_crop_mask.png",
+    "box": [
+     339,
+     678,
+     347,
+     230
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "shorts",
+   "name": "나나 반바지",
+   "kind": "bottom",
+   "slot": "하의",
+   "status": "need",
+   "price": 0,
+   "flags": [
+    "hidden",
+    "event"
+   ],
+   "old": {
+    "file": "public/doll/bottom-nana-shorts_mask.png",
+    "box": [
+     353,
+     916,
+     318,
+     210
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "xmas_black_santa",
+   "name": "블랙 산타 미니 원피스",
+   "kind": "dress",
+   "slot": "원피스",
+   "status": "need",
+   "price": 260,
+   "flags": [
+    "fixedColor",
+    "gyaruXmas"
+   ],
+   "old": {
+    "file": "public/doll/dress-xmas_black_santa_mask.png",
+    "box": [
+     328,
+     669,
+     367,
+     439
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "xmas_fur_warmer",
+   "name": "호피 퍼 레그워머",
+   "kind": "legs",
+   "slot": "양말 · 워머",
+   "status": "need",
+   "price": 110,
+   "flags": [
+    "fixedColor",
+    "gyaruXmas",
+    "overShoe"
+   ],
+   "old": {
+    "file": "public/doll/legs-xmas_fur_warmer_mask.png",
+    "box": [
+     335,
+     1182,
+     348,
+     291
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "legwarmer",
+   "name": "나나 털 레그워머",
+   "kind": "shoes",
+   "slot": "신발",
+   "status": "need",
+   "price": 0,
+   "flags": [
+    "hidden",
+    "event"
+   ],
+   "old": {
+    "file": "public/doll/shoes-nana-legwarmer_mask.png",
+    "box": [
+     330,
+     1174,
+     363,
+     306
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "ribbon_brown",
+   "name": "나나 갈색 리본",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 0,
+   "flags": [
+    "hidden",
+    "event"
+   ],
+   "old": {
+    "file": "public/doll/acc_ribbons_fixed.png",
+    "box": [
+     160,
+     168,
+     703,
+     440
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "xmas_ornament_ear",
+   "name": "오너먼트 귀걸이",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 90,
+   "flags": [
+    "fixedColor",
+    "gyaruXmas"
+   ],
+   "old": {
+    "file": "public/doll/acc-xmas_ornament_ear_mask.png",
+    "box": [
+     278,
+     198,
+     466,
+     523
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "xmas_star_band",
+   "name": "실버 별 머리띠",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 100,
+   "flags": [
+    "fixedColor",
+    "gyaruXmas"
+   ],
+   "old": {
+    "file": "public/doll/acc-xmas_star_band_mask.png",
+    "box": [
+     301,
+     158,
+     414,
+     440
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "숨김(갸루 크리스마스 등)",
+   "id": "bear_bag",
+   "name": "나나 곰인형 가방",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 0,
+   "flags": [
+    "hidden",
+    "event"
+   ],
+   "old": null
+  },
+  {
+   "group": "시즌",
+   "id": "rudolph_knit",
+   "name": "루돌프 니트",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 160,
+   "flags": [
+    "winter",
+    "fixedColor",
+    "season"
+   ],
+   "old": {
+    "file": "public/doll/top-rudolph_knit_mask.png",
+    "box": [
+     235,
+     635,
+     555,
+     275
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "시즌",
+   "id": "santa_cape",
+   "name": "산타 케이프",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 180,
+   "flags": [
+    "winter",
+    "fixedColor",
+    "season"
+   ],
+   "old": {
+    "file": "public/doll/top-santa_cape_mask.png",
+    "box": [
+     275,
+     625,
+     475,
+     223
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "시즌",
+   "id": "santa_crop",
+   "name": "산타 크롭",
+   "kind": "top",
+   "slot": "상의",
+   "status": "need",
+   "price": 150,
+   "flags": [
+    "fixedColor",
+    "season"
+   ],
+   "old": {
+    "file": "public/doll/top-santa_crop_mask.png",
+    "box": [
+     340,
+     679,
+     343,
+     261
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "시즌",
+   "id": "santa_dress",
+   "name": "산타 원피스",
+   "kind": "dress",
+   "slot": "원피스",
+   "status": "need",
+   "price": 220,
+   "flags": [
+    "fixedColor",
+    "season"
+   ],
+   "old": {
+    "file": "public/doll/dress-santa_dress_mask.png",
+    "box": [
+     317,
+     672,
+     389,
+     416
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "시즌",
+   "id": "rudolph_knee",
+   "name": "루돌프 니삭스",
+   "kind": "legs",
+   "slot": "양말 · 워머",
+   "status": "need",
+   "price": 80,
+   "flags": [
+    "winter",
+    "season"
+   ],
+   "colors": 2,
+   "old": {
+    "file": "public/doll/legs-rudolph_knee_mask.png",
+    "box": [
+     356,
+     1124,
+     313,
+     366
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "시즌",
+   "id": "rudolph_band",
+   "name": "루돌프 머리띠",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 100,
+   "flags": [
+    "winter",
+    "fixedColor",
+    "season"
+   ],
+   "old": {
+    "file": "public/doll/acc-rudolph_band_mask.png",
+    "box": [
+     228,
+     187,
+     569,
+     308
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "시즌",
+   "id": "santa_hat",
+   "name": "산타 모자",
+   "kind": "acc",
+   "slot": "머리 · 얼굴 소품",
+   "status": "need",
+   "price": 90,
+   "flags": [
+    "fixedColor",
+    "season"
+   ],
+   "old": {
+    "file": "public/doll/acc-santa_hat_mask.png",
+    "box": [
+     298,
+     242,
+     490,
+     251
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  },
+  {
+   "group": "시즌",
+   "id": "gift_box_bag",
+   "name": "선물 상자 백",
+   "kind": "hand",
+   "slot": "손 · 가방",
+   "status": "need",
+   "price": 150,
+   "flags": [
+    "winter",
+    "fixedColor",
+    "season"
+   ],
+   "old": {
+    "file": "public/doll/hand-gift_box_bag_mask.png",
+    "box": [
+     421,
+     590,
+     271,
+     443
+    ],
+    "canvas": [
+     1024,
+     1536
+    ]
+   }
+  }
+ ],
+ "hairs": [
+  {
+   "id": "bun",
+   "name": "똥머리",
+   "kind": "hair",
+   "slot": "머리 모양",
+   "status": "need",
+   "price": 150,
+   "flags": []
+  }
+ ]
+}
