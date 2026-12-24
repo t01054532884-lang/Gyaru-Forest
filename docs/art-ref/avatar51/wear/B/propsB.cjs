@@ -2,7 +2,7 @@
 //   기준 머리(01-a): 얼굴 366~658 · 눈 y 350 · 눈썹 ~300 · 귀 340~375 / 650~685(귓불 ~400) · 기본(번) 정수리 ~70, 단발 정수리 ~10
 //   머리띠 · 귀마개는 끝이 귀 위 옆머리 속(y ~330), 리본 · 핀은 오른쪽 위 / 왼쪽 옆머리, 티아라 · 꽃왕관은 앞머리 위, 귀걸이는 귓불 아래
 const path = require('path'); const OUTB = path.join(__dirname, 'doll');
-const aff = (sc, tc, k, sy0, ty0, w, h) => { const P = []; for (const [u, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1], [0, 0.5]]) P.push([tc + u * w * k / 2, ty0 + v * h * k, sc + u * w / 2, sy0 + v * h]); return P; };
+const aff = (sc, tc, k, sy0, ty0, w, h, kx = k) => { const P = []; for (const [u, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1], [0, 0.5]]) P.push([tc + u * w * kx / 2, ty0 + v * h * k, sc + u * w / 2, sy0 + v * h]); return P; };
 const part = ([x0, y0, x1, y1], cx, cy, k) => ({ clip: [x0 - 6, y0 - 6, x1 + 6, y1 + 6], pairs: aff((x0 + x1) / 2, cx, k, y0, cy - (y1 - y0) * k / 2, x1 - x0, y1 - y0) });
 // 은 · 진주 · 흰 큐빅은 색 고정 층(<id>_metal_orig.png, splitMetal 칸 = 그림 전체 · 가장자리까지)
 const SUBALL = { name: 'metal', zone: [[0, 0, 1023, 1535]], edge: 'all' };
@@ -52,7 +52,7 @@ const P = {
   pearl_necklace: tps('pearl_necklace-front.png', [1456, 1147, 2287, 1550], [[486, 470, 1462, 1153], [540, 470, 2281, 1153], [475, 495, 1544, 1353], [551, 495, 2199, 1353], [490, 511, 1721, 1473], [536, 511, 2022, 1473], [513, 522, 1871, 1544]]),
   back_pearl_necklace: tps('pearl_necklace-back.png', [1456, 947, 2287, 1159], [[486, 470, 1462, 1153], [540, 470, 2281, 1153], [513, 476, 1871, 953], [513, 472, 1871, 1010], [496, 474, 1560, 1030], [530, 474, 2180, 1030]]),
   // 머플러 3(B14): 같은 비례(neck.cjs SCARF), 앞 말림 윗선 → 틀 478, 고리 안쪽 뒤 부분은 neck.cjs post 가 얼굴 · 목 칸에서 지움 / back_ = 고리만(뒷머리 위로 감음)
-  ...Object.fromEntries(Object.entries(NK.SCARF).flatMap(([id, s]) => { const m = NK.sim(s), e = { src: 'B14-scarves-hoop.png', parts: [{ clip: [s.box[0] - 6, s.box[1] - 6, s.box[2] + 6, s.box[3] + 6], pairs: aff(m.sc, m.tc, m.k, m.sy0, m.ty0, s.box[2] - s.box[0], s.box[3] - s.box[1]) }], outDir: OUTB, smooth: true, sub: SUBALL }; return [[id, e], ['back_' + id, { ...e, parts: e.parts.map((p) => ({ clip: [...p.clip], pairs: p.pairs.map((q) => [...q]) })) }]]; })),
+  ...Object.fromEntries(Object.entries(NK.SCARF).flatMap(([id, s]) => { const m = NK.sim(s), e = { src: 'B14-scarves-hoop.png', parts: [{ clip: [s.box[0] - 6, s.box[1] - 6, s.box[2] + 6, s.box[3] + 6], pairs: aff(m.sc, m.tc, m.k, m.sy0, m.ty0, s.box[2] - s.box[0], s.box[3] - s.box[1], m.kx) }], outDir: OUTB, smooth: true, sub: SUBALL }; return [[id, e], ['back_' + id, { ...e, parts: e.parts.map((p) => ({ clip: [...p.clip], pairs: p.pairs.map((q) => [...q]) })) }]]; })),
   // 귀걸이 3(B14 · B15): 고리 · 침 꼭대기 = 귓불(362, 402) · (662, 402)
   hoop_big: { src: 'B14-scarves-hoop.png', parts: [part([1456, 961, 1760, 1552], 362, 402 + 591 * 0.115 / 2, 0.115), part([1810, 961, 2113, 1552], 662, 402 + 591 * 0.115 / 2, 0.115)], outDir: OUTB, smooth: true, sub: SUBALL },
   star_drop: { src: 'B15-earrings4.png', parts: [part([315, 145, 634, 792], 362, 402 + 647 * 0.11 / 2, 0.11), part([709, 145, 1027, 792], 662, 402 + 647 * 0.11 / 2, 0.11)], outDir: OUTB, smooth: true, sub: SUBALL },

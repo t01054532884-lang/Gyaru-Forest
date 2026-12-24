@@ -9,10 +9,11 @@ const NECK = { choker_heart: { f: 'B13-necklaces4.png', box: [210, 137, 1036, 76
   cross_layer: { f: 'B13-necklaces4.png', box: [231, 862, 1016, 1634], cut: 1034 }, pearl_necklace: { f: 'B13-necklaces4.png', box: [1452, 943, 2291, 1554], cut: 1153 } };
 // 머플러: 비례 k · 그림 가운데 x · 고리 앞 말림 윗선(구멍 아래) 원본 y → 틀 478(뾰족한 턱 476 아래), 구멍 타원(cx, cy, rx, ry), 뒤 모습은 loopY 위만
 const SCARF = { check_scarf: { box: [372, 26, 1001, 808], k: 0.26, cx: 686, front: 259, hole: [680, 155, 95, 48], loopY: 300 },
-  fur_muffler: { box: [1445, 45, 2123, 781], k: 0.255, cx: 1784, front: 220, hole: [1770, 112, 130, 30], loopY: 262 },
+  fur_muffler: { box: [1445, 45, 2123, 781], k: 0.255, kx: 0.21, cx: 1784, front: 283, hole: [1770, 112, 130, 30], loopY: 262 },
   fur_scarf: { box: [390, 851, 977, 1643], k: 0.26, cx: 683, front: 1077, hole: [642, 1025, 118, 38], loopY: 1190 } };
 // 12/24 2차: front 를 올려 앞 말림 윗선이 턱 바로 밑(틀 ~481)에 오게(체크 +14px · 퍼 머플러 +20 · 퍼 스카프 +4). 머플러 앞 위쪽 · 뒤 층은 scarf2.cjs(post 는 목걸이용만)
-const sim = (s) => { const ty0 = 478 - (s.front - s.box[1]) * s.k; return { sc: s.cx, tc: 512, k: s.k, sy0: s.box[1], ty0 }; };
+// 12/24 3차: 퍼 머플러는 가로만 0.82배(kx)로 좁히고 16px 더 올려 안쪽 V 가 목 양옆에 닿게
+const sim = (s) => { const ty0 = 478 - (s.front - s.box[1]) * s.k; return { sc: s.cx, tc: 512, k: s.k, kx: s.kx || s.k, sy0: s.box[1], ty0 }; };
 module.exports = { NECK, SCARF, sim };
 if (require.main === module) (async () => { const mode = process.argv[2];
   if (mode === 'prep') { fs.mkdirSync(SRC, { recursive: true }); for (const [id, n] of Object.entries(NECK)) { const { data, info } = await sharp(path.join(HF, n.f)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const W = info.width, H = info.height;

@@ -2197,40 +2197,38 @@
   "mid": 0.69
  },
  "back_check_scarf": {
-  "thickened": 5732,
-  "thinned": 173,
-  "small": 0,
-  "faint": 0,
-  "line_rgb": "58,16,34",
-  "small2": 0,
-  "metal": 476,
-  "smooth": 2186,
+  "tool": "scarf2.cjs",
   "base": "#ec4c84",
-  "mid": 0.69
+  "mid": 0.635,
+  "line_rgb": "58,16,34",
+  "width": 142,
+  "patch": [
+   462,
+   522
+  ]
  },
  "fur_muffler": {
-  "thickened": 4028,
+  "thickened": 3764,
   "thinned": 12,
   "small": 0,
   "faint": 0,
   "line_rgb": "65,18,38",
   "small2": 0,
-  "metal": 1287,
-  "smooth": 1290,
+  "metal": 1058,
+  "smooth": 1168,
   "base": "#fc9cbc",
-  "mid": 0.94
+  "mid": 0.945
  },
  "back_fur_muffler": {
-  "thickened": 4028,
-  "thinned": 12,
-  "small": 0,
-  "faint": 0,
-  "line_rgb": "65,18,38",
-  "small2": 0,
-  "metal": 1287,
-  "smooth": 1290,
+  "tool": "scarf2.cjs",
   "base": "#fc9cbc",
-  "mid": 0.94
+  "mid": 0.91,
+  "line_rgb": "65,18,38",
+  "width": 140,
+  "patch": [
+   466,
+   544
+  ]
  },
  "fur_scarf": {
   "thickened": 5288,
@@ -2245,16 +2243,15 @@
   "mid": 0.975
  },
  "back_fur_scarf": {
-  "thickened": 5288,
-  "thinned": 0,
-  "small": 0,
-  "faint": 0,
-  "line_rgb": "66,18,39",
-  "small2": 0,
-  "metal": 233,
-  "smooth": 1728,
+  "tool": "scarf2.cjs",
   "base": "#fc94b4",
-  "mid": 0.975
+  "mid": 0.95,
+  "line_rgb": "66,18,39",
+  "width": 149,
+  "patch": [
+   540,
+   536
+  ]
  },
  "hoop_big": {
   "tool": "jewel.cjs",
