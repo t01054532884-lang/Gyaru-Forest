@@ -353,10 +353,16 @@ async function crop(file, outName, enc) {
   }
   // 새 머리 · 몸 소품 (01-a, 틀 위로 나가는 것은 1024×1686 · oy -150): wear/<묶음>/doll/<id>_orig.png 등 → acc[id] = { layer, back, fixedColor }
   //  paperdoll51 acc51 이 M.acc 를 보면 옛 소품(oldLayer) 대신 이 그림을 01-a 그대로 그림 (최종 캔버스에 바로 → 틀 위 여백까지)
-  const ACC51_READY = []; // 합격한 소품 id (관리자팀 검수 후 넣음)
-  const acc = {};
-  for (const id of ACC51_READY) { const grp = ['A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll');
-    const e = { layer: await wearLayer(dir, id, 'a_' + id) }; if (fs.existsSync(path.join(dir, `back_${id}_orig.png`))) e.back = await wearLayer(dir, 'back_' + id, 'ab_' + id); if (e.layer) acc[id] = e; }
+  // 12/24 관리자팀: B 머리 · 귀 소품 21종 (그림 8c5535b6, 두피 97 맞춤 · 1024×1686). 모자 4종(knit_beanie · leopard_trapper · santa_hat · bandana)은 옛 그림 그대로
+  const ACC51_READY = ['big_ribbon', 'leopard_ribbon', 'ribbon', 'ribbon_brown', 'hair_clips', 'heart', 'snow_pin', 'star_clip', 'sunglasses', 'sunglasses_pink',
+    'tiara', 'tiara_heart', 'ruby_tiara', 'flower', 'headband_pearl', 'cat_ears', 'xmas_star_band', 'rudolph_band', 'fur_earmuff', 'gem_earring', 'xmas_ornament_ear'];
+  const acc = {}, ACC_PARTS = ['metal', 'lens']; // 색 고정 층: _metal(은 · 진주 · 큐빅) · _lens(선글라스 반투명 렌즈) → 색 바꾼 몸 위에 원본 그대로
+  for (const id of ACC51_READY) { const grp = ['B', 'A', 'C'].find((g) => fs.existsSync(path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll', id + '_orig.png'))); if (!grp) continue; const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll');
+    const e = { layer: await wearLayer(dir, id, 'a_' + id), parts: [] }; if (!e.layer) continue;
+    for (const p of ACC_PARTS) if (fs.existsSync(path.join(dir, `${id}_${p}_orig.png`))) { const n = await wearLayer(dir, `${id}_${p}`, `a_${id}_${p}`); if (n) e.parts.push(n); }
+    if (fs.existsSync(path.join(dir, `back_${id}_orig.png`))) { e.back = await wearLayer(dir, 'back_' + id, 'ab_' + id); e.backParts = [];
+      for (const p of ACC_PARTS) if (fs.existsSync(path.join(dir, `back_${id}_${p}_orig.png`))) { const n = await wearLayer(dir, `back_${id}_${p}`, `ab_${id}_${p}`); if (n) e.backParts.push(n); } }
+    acc[id] = e; }
   // 기본 옷 A 4개가 다 묶이면 bun 옛 옷 층(tee · skirt · legwarmer · shoes …)은 게임이 안 씀(bodySteps51 이 A 로 대신) → 빼서 용량 줄임
   if (SLIM && ['tee', 'skirt', 'leg_warmer_knit', 'maryjane_platform'].every((id) => wear[id])) for (const n of ['tee', 'skirt', 'legwarmer', 'legwarmer_pearl', 'shoes', 'shoes_buckle']) {
     for (const k of Object.keys(layers[n]?.files || {})) fs.rmSync(path.join(OUT, `${n}_${k}.webp`), { force: true });

@@ -416,10 +416,10 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   if (!LAYER_ORDER.length) LAYER_ORDER = M.order;
   META_NOW = M;
   const big = size === 'big', W = canvas.width, H = canvas.height;
-  const s = big ? W / BIG.w : W / SMALL.w / 6;
-  const ox = big ? 0 : SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s;
-  const oy = big ? 0 : SMALL.foot[1] * (W / SMALL.w) - BIG.foot[1] * s;
-  const a = s * K; // 01-a 1px → 캔버스
+  let s = big ? W / BIG.w : W / SMALL.w / 6;
+  let ox = big ? 0 : SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s;
+  let oy = big ? 0 : SMALL.foot[1] * (W / SMALL.w) - BIG.foot[1] * s;
+  let a = s * K; // 01-a 1px → 캔버스
   const P = plan51(outfit, { bare, expr: expr || outfit?.expr }, M);
   const back = dir === 'back';
   // 뒷모습: 옷 없는 뒷몸(back_body)은 보이는 옷 · 신발 층이 모두 뒷그림(back_<층>)을 가졌을 때만 씀 — 하나라도 없으면 옷까지 그려진 back_base (벗은 뒷모습이 나오지 않게)
@@ -428,6 +428,9 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   // 밑 맞춤: back_base = 신발 밑 1517, back_body = 맨발 발바닥 1425 (신발 뒷그림이 들어오면 1517)
   const lift = back ? (useBody ? P.lift : GROUND - BK.sole) : P.lift; // back_body 는 앞 맨몸과 같은 발 → 앞과 같이 (신발 = 0 · 맨발 = 98)
   // 01-a (x, y) → 캔버스: (dx + a·x, dy + a·y)
+  // 작은 그림(마을 256): 머리 소품 맨 위(별 −22 · 루돌프 뒤 −31)가 캔버스 위로 나가면 발 자리 그대로 두고 그만큼만 줄임 (신발 신으면 2~3.5px 잘렸음, 12/24)
+  if (!big) { const nw = M.acc?.[outfit?.acc?.id], top = M.wl?.[nw && (back ? nw.back : nw.layer)]?.files.orig?.[1], fy = SMALL.foot[1] * (W / SMALL.w);
+    if (top != null && fy - a * (GROUND - lift - top) < 1) { s = (fy - 1) / (K * (GROUND - lift - top)); a = s * K; ox = SMALL.foot[0] * (W / SMALL.w) - BIG.foot[0] * s; oy = fy - BIG.foot[1] * s; } }
   const dx = ox + s * BIG.foot[0] * (1 - K), dy = oy + s * (BIG.foot[1] - (GROUND - lift) * K);
   const art = mk(Math.ceil(1024 * a), Math.ceil(1536 * a)), g = art.getContext('2d');
   g.imageSmoothingQuality = 'high';
@@ -582,7 +585,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
 }
 
 // 👜 소품 칸 (acc · hand · neck · belt, 관리자팀 12/24): 51 새 그림이 오면 id 별로 바꿔 끼우고, 없으면 지금 인형 그림을 51 자리로 옮겨 그림 (test 자리 확인용 — 최종판에 옛 그림은 안 씀)
-//  새 그림: 빌드 M.acc[id] = { layer, back? } (01-a 좌표 그림 · wl 에 층) → 그대로 01-a 에 그림 (색 = 고른 색, 색 고정이면 원래 색)
+//  새 그림: 빌드 M.acc[id] = { layer, back?, parts, backParts } (01-a 좌표 그림 · wl 에 층) → 그대로 01-a 에 그림 (색 = 고른 색, 색 고정이면 원래 색) · HEAD51 은 옛 그림(모자 4종)에만
 //  옛 그림: paperdoll renderDoll(only: 칸) 으로 그 칸만 큰 그림 1024×1536 에 그리고(색 · 무늬 · 코드 티아라 그대로) → 칸별 기준점으로 옮김
 //   기준점 = 지금 인형 큰 그림 좌표 from → 51 01-a 좌표 to, k = 01-a 단위 / 옛 1px (몸 비교 12/24: 목 가장 좁은 곳 674 폭 72 → 51 576 폭 54 등)
 //   머리 위 소품(acc) = 얼굴 맞춤(EYE_OLD → EYE_NEW, FACE_K)에 머리 모양별 높이(HEAD51) 더함 · 얼굴 소품(선글라스) · 귀걸이(ear)는 얼굴 맞춤 그대로
@@ -676,6 +679,8 @@ async function acc51(ctx, outfit, M, { dir, dx, dy, a }) {
       const name = back ? nw.back : nw.layer, fixedC = CL51[it.id]?.fixedColor || nw.fixedColor;
       const r = !fixedC && okHex(it.color) && L.files.mask ? await (PATTERNS.includes(it.pattern) ? patterned(L, name, it.pattern) : recolored(L, name, it.color)) : await img(name + '_orig.webp');
       if (r) { const box = L.files.orig || L.files.mask; r.cv ? ctx.drawImage(r.cv, dx + r.x * a, dy + r.y * a, r.cv.width * a, r.cv.height * a) : ctx.drawImage(r, dx + box[0] * a, dy + box[1] * a, box[2] * a, box[3] * a); }
+      // 색 고정 층(_metal 은 · 진주 · 큐빅, _lens 선글라스 렌즈): 고른 색과 상관없이 원본 그대로 위에 (두피 97 맞춤 그림이라 HEAD51 이동 · 크기 안 씀)
+      for (const pn of (back ? nw.backParts : nw.parts) || []) { const PL = M.wl?.[pn], pb = PL?.files.orig; if (!pb) continue; const pi = await img(pn + '_orig.webp'); if (pi) ctx.drawImage(pi, dx + pb[0] * a, dy + pb[1] * a, pb[2] * a, pb[3] * a); }
       continue;
     }
     const ear = slot === 'neck' && CL51[it.id]?.ear;
