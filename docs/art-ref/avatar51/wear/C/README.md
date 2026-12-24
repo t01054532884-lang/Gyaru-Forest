@@ -214,3 +214,13 @@
 - shorts: `shortsfix.cjs` — 옆선 안 12px 다시 칠함(분홍 · 연갈색 조각), 뒤 벨트 왼쪽 끝 호피, 앞 밑단 어두운 안쪽 반 높이 · 바깥 끝 허벅지 쪽 · 모서리 다시 닫음. 순서: bandfix → shortsfix → trimsplit.
 - rudolph_knit: `speckfix.cjs` — 선 안 5~18px 회색 점(작은 조각만) 크림색으로, 앞 · 뒤.
 - rudolph_knee: `kneefix.cjs` — 털 윗단 구멍 · 뒤 털 테 지움(앞 털 테 선만, 다리가 털 속으로), 뒤 새끼발가락 갈라진 곳 가는 선 하나, 발 선 안 검은 · 회색 점. 순서: fitC → kneefix → trimsplit.
+
+## 12/24 3차 손질(knit_onepiece · santa_cape · clear_heels) + 색 바꾼 확대 시트
+- knit_onepiece
+  - `beltend.cjs`: 벨트 양끝이 옆선에 못 닿던 것 → 벨트 칸(sat<30 · lum<215) 기울기를 재어 XS 열을 옆선까지 바깥으로 복사(옆선 줄이 25% 넘게 걸리면 멈춤), 앞 · 뒤 4곳.
+  - `fadeband.cjs`: 소매 밴드가 바랜 분홍(보라빛)으로 뜨던 것 → 바랜 픽셀을 안쪽 8~26px 분홍으로 채우고, 남은 sat<70 은 21×21 평균 분홍으로.
+  - `sidewiden.cjs`: 엉덩이 옆 몸이 삐져나오던 쐐기 → y 766~834 에서 옆선을 몸 밖 +2px 까지 밀고(±3) 틈은 안쪽 색으로. 뒤에 `trimsplit knit_onepiece` 다시.
+- santa_cape: `neckcut.cjs` 의 꺾은선 V 를 `curve`(Catmull-Rom 매끈한 곡선, 좌우 대칭) + 털 결 선(굵기 4 + 털 뭉치 fur 1.6, 안티에일리어싱)으로. `fitC santa_cape,back_santa_cape` 로 자르기 전 층을 다시 만든 뒤 `neckcut santa_cape`.
+- clear_heels: `metalfix.cjs` — 색 고정(_metal_orig) 층에 섞여 있던 분홍 반사광 조각(앞 발등 왼쪽 세로 띠 · 위 바깥 모서리, 뒤 끈 옆 · 바깥 옆선)을 빼서 mask · gloss · fixed 로(둥글고 작은 조각 = 보석만 남김), 남은 보석은 무채색 은색, 앞 맨 아래 바깥 보석 4개(두 발)는 원을 재어 색 고정 층에 넣음.
+- `recolorview.cjs doll <id> out x y w h 배율`: 원본 · 검정 · 하늘 · 노랑 × 앞 · 뒤 확대 시트(게임처럼 mask 칠 → gloss · fixed · metal · print 얹기). 결과 `sheets/wear-C-recolor-1224/` (crop · shorts · knit_onepiece · rudolph_knee · santa_cape · clear_heels).
+  - 검정 시트에서 본 것: santa_cape 리본 · 방울이 망토 색을 따라감(검정 망토면 리본도 검정). 고정할지는 관리자 확인 대기.
