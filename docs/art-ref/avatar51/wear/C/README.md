@@ -154,3 +154,6 @@
 - 숫자: 조각 1(양말 2 = 다리 둘), 바깥 선 100%, 흐린 점 0, 톱니 0~5, 선 굵기 중앙값 5.82~6.18, 팔 · 어깨 · 허리 비침 0, 치마 > 티 0.
 - 시트: `sheets/wear-needart-2.png`(표 앞 3색 + 어두운 피부), `sheets/wear-C-onbody/<id>.webp`. `node onbody.cjs X2` · `node sheetC.cjs X2`.
 - 12/24 관리자 검수: `xmas_fur_warmer` · `fur_warmer_lux` 앞 밑단 안쪽(어두운 타원 · ∧ 털 테) 덮음 — `hemfill`: 안쪽 테 위 끝에 2차 곡선 + 꼭지 감쌈, 그 위 천을 그대로 아래로 옮겨 채우고 바깥 둥근 밑선 한 줄만 남김.
+- 12/24 2차 검수 고침: `short_padding` · `ski_jacket` 깃 두 점을 어깨 점 기준 같은 배율로 올리고 깃 · 어깨 이음 점 추가(몸 위 끝 2~3px 위) → 어깨 덮기(가로로 늘림, 검은 토막 원인)를 빼도 몸 비침 0. `whiten`(흰 줄 바깥 회색 점 → 흰색), `cable_knit` `round`(어깨 모서리 둥글게) · `dash`(목둘레 아래 점선), `knee_socks` `topcut`(윗단 타원 → 앞 테 곡선 한 줄) · `sock`(광택 0.45배 · 세로 골지 · 검은 줄 선 안쪽 끝까지) · `round`(윗단 모서리).
+- 외곽 매끈하게 `smooth`(알파 가우스 σ1.6 → 0.5 로 자름, 가장자리 2px 선 색) — 위 4개부터, 신발부터 기본으로 씀. 매끈하게 한 뒤 소매 끝 몸 비침은 다시 덮음.
+- 12/24 검수: `xmas_fur_warmer` 리본을 따로 얹는 층으로 — `ribbonsplit.cjs` 가 C27 에서 리본만(`gpt/hf/C27-ribbon-only.png`)과 리본 뺀 워머(`C27-noribbon.png`, 리본 자리는 다리 가운데로 좌우 뒤집은 반대편 칸)를 만들고, fitC `layer` 가 같은 틀로 휘어 `doll/xmas_fur_warmer_ribbon_orig.png`(고정색, 선 원본 굵기)로 저장. 등록: 워머 위에 리본 층(lux 의 _charm_orig 와 같음), 뒤에는 리본 없음.

@@ -68,50 +68,46 @@
   "arm_exposed": "0/0"
  },
  "short_padding": {
-  "line_px_median": 6.08,
-  "p10": 5.36,
-  "p90": 6.48,
-  "samples": 363,
-  "skin_px": 1597,
+  "line_px_median": 5.95,
+  "p10": 5.31,
+  "p90": 6.38,
+  "samples": 372,
+  "skin_px": 2117,
   "skin_px_edge": 0,
-  "shoulder_exposed": "0/0",
   "arm_exposed": "0/0"
  },
  "back_short_padding": {
-  "line_px_median": 6.07,
-  "p10": 5.36,
-  "p90": 6.46,
-  "samples": 380,
+  "line_px_median": 5.95,
+  "p10": 5.31,
+  "p90": 6.38,
+  "samples": 395,
   "skin_px": 0,
   "skin_px_edge": 0,
-  "shoulder_exposed": "0/0",
   "arm_exposed": "0/0"
  },
  "ski_jacket": {
-  "line_px_median": 6.2,
-  "p10": 5.8,
-  "p90": 7.05,
-  "samples": 342,
+  "line_px_median": 6.21,
+  "p10": 5.82,
+  "p90": 6.84,
+  "samples": 376,
   "skin_px": 0,
   "skin_px_edge": 0,
-  "shoulder_exposed": "0/0",
   "arm_exposed": "0/0"
  },
  "back_ski_jacket": {
-  "line_px_median": 6.2,
-  "p10": 5.81,
-  "p90": 7,
-  "samples": 352,
+  "line_px_median": 6.21,
+  "p10": 5.82,
+  "p90": 6.84,
+  "samples": 378,
   "skin_px": 0,
   "skin_px_edge": 0,
-  "shoulder_exposed": "0/0",
   "arm_exposed": "0/0"
  },
  "cable_knit": {
-  "line_px_median": 5.82,
-  "p10": 5.3,
-  "p90": 6.45,
-  "samples": 345,
+  "line_px_median": 5.84,
+  "p10": 5.2,
+  "p90": 6.38,
+  "samples": 360,
   "skin_px": 0,
   "skin_px_edge": 0,
   "shoulder_exposed": "0/0",
@@ -119,9 +115,9 @@
  },
  "back_cable_knit": {
   "line_px_median": 5.82,
-  "p10": 5.29,
-  "p90": 6.46,
-  "samples": 352,
+  "p10": 5.2,
+  "p90": 6.38,
+  "samples": 361,
   "skin_px": 0,
   "skin_px_edge": 0,
   "shoulder_exposed": "0/0",
@@ -309,20 +305,20 @@
   "skin_px_edge": 0
  },
  "fur_warmer_lux": {
-  "line_px_median": 5.91,
-  "p10": 5.5,
+  "line_px_median": 5.92,
+  "p10": 5.49,
   "p90": 6.68,
   "samples": 529,
-  "skin_px": 39893,
+  "skin_px": 41794,
   "skin_px_edge": 0
  },
  "xmas_fur_warmer": {
-  "line_px_median": 5.94,
-  "p10": 5.44,
-  "p90": 6.53,
-  "samples": 437,
-  "skin_px": 32131,
-  "skin_px_edge": 0
+  "line_px_median": 5.93,
+  "p10": 5.33,
+  "p90": 6.52,
+  "samples": 436,
+  "skin_px": 32816,
+  "skin_px_edge": 9
  },
  "back_xmas_fur_warmer": {
   "line_px_median": 5.92,
@@ -462,18 +458,18 @@
   "skin_px_edge": 0
  },
  "knee_socks": {
-  "line_px_median": 5.87,
-  "p10": 5.63,
-  "p90": 6.46,
-  "samples": 805,
+  "line_px_median": 5.84,
+  "p10": 5.57,
+  "p90": 6.38,
+  "samples": 744,
   "skin_px": 0,
   "skin_px_edge": 0
  },
  "back_knee_socks": {
-  "line_px_median": 5.92,
+  "line_px_median": 5.84,
   "p10": 5.57,
-  "p90": 6.51,
-  "samples": 822,
+  "p90": 6.38,
+  "samples": 770,
   "skin_px": 0,
   "skin_px_edge": 0
  },
@@ -1022,54 +1018,40 @@
   },
   "short_padding_orig.png": {
    "contours": 1,
-   "d2_max": 3.22,
+   "d2_max": 2.62,
    "d2_max_at": [
-    760,
-    765
+    581,
+    606
    ],
-   "d2_p999": 3.15,
-   "zigzag": 1,
+   "d2_p999": 2.43,
+   "zigzag": 0,
    "spike": 0,
-   "where": [
-    [
-     759,
-     764
-    ]
-   ],
+   "where": [],
    "faint": 0,
    "faint_at": []
   },
   "back_short_padding_orig.png": {
    "contours": 1,
-   "d2_max": 3.27,
+   "d2_max": 2.44,
    "d2_max_at": [
-    581,
-    604
+    582,
+    606
    ],
-   "d2_p999": 3.03,
-   "zigzag": 2,
+   "d2_p999": 2.37,
+   "zigzag": 0,
    "spike": 0,
-   "where": [
-    [
-     597,
-     487
-    ],
-    [
-     759,
-     764
-    ]
-   ],
+   "where": [],
    "faint": 0,
    "faint_at": []
   },
   "ski_jacket_orig.png": {
    "contours": 1,
-   "d2_max": 3.3,
+   "d2_max": 2.42,
    "d2_max_at": [
-    580,
-    600
+    443,
+    602
    ],
-   "d2_p999": 2.7,
+   "d2_p999": 2.4,
    "zigzag": 0,
    "spike": 0,
    "where": [],
@@ -1078,18 +1060,18 @@
   },
   "back_ski_jacket_orig.png": {
    "contours": 1,
-   "d2_max": 3.26,
+   "d2_max": 2.47,
    "d2_max_at": [
-    443,
-    600
+    581,
+    601
    ],
-   "d2_p999": 2.73,
+   "d2_p999": 2.29,
    "zigzag": 1,
    "spike": 0,
    "where": [
     [
-     532,
-     463
+     757,
+     763
     ]
    ],
    "faint": 0,
@@ -1097,47 +1079,29 @@
   },
   "cable_knit_orig.png": {
    "contours": 1,
-   "d2_max": 3.38,
+   "d2_max": 2.44,
    "d2_max_at": [
-    441,
-    605
+    582,
+    607
    ],
-   "d2_p999": 2.91,
+   "d2_p999": 2.37,
    "zigzag": 0,
-   "spike": 2,
-   "where": [
-    [
-     582,
-     605
-    ],
-    [
-     441,
-     605
-    ]
-   ],
+   "spike": 0,
+   "where": [],
    "faint": 0,
    "faint_at": []
   },
   "back_cable_knit_orig.png": {
    "contours": 1,
-   "d2_max": 3.58,
+   "d2_max": 2.84,
    "d2_max_at": [
-    582,
-    605
+    441,
+    607
    ],
-   "d2_p999": 3.09,
+   "d2_p999": 2.56,
    "zigzag": 0,
-   "spike": 2,
-   "where": [
-    [
-     582,
-     605
-    ],
-    [
-     441,
-     605
-    ]
-   ],
+   "spike": 0,
+   "where": [],
    "faint": 0,
    "faint_at": []
   },
@@ -2114,12 +2078,12 @@
   },
   "knee_socks_orig.png": {
    "contours": 2,
-   "d2_max": 2.21,
+   "d2_max": 1.49,
    "d2_max_at": [
     399,
-    1070
+    1069
    ],
-   "d2_p999": 1.48,
+   "d2_p999": 1.34,
    "zigzag": 0,
    "spike": 0,
    "where": [],
@@ -2128,12 +2092,12 @@
   },
   "back_knee_socks_orig.png": {
    "contours": 2,
-   "d2_max": 1.08,
+   "d2_max": 0.99,
    "d2_max_at": [
-    532,
-    1078
+    601,
+    999
    ],
-   "d2_p999": 0.93,
+   "d2_p999": 0.97,
    "zigzag": 0,
    "spike": 0,
    "where": [],
