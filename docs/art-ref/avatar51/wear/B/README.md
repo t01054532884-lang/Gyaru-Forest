@@ -36,3 +36,4 @@
 - 머플러 3종(check_scarf · fur_muffler · fur_scarf)은 `neck.cjs` SCARF → fitC → pad → `node neck.cjs post`(앞: 얼굴·목 위로 넘는 부분 지움, back_: 뒷머리 위 고리 부분만).
 - 앞뒤 층: 모든 목걸이·머플러에 `back_` 있음. 게임 쌓기 제안: 목걸이·귀걸이 = 앞머리 아래, 머플러 = 맨 위, back_ 목걸이 = 뒷머리 아래, back_ 머플러 = 뒷머리 위.
 - 시트: `node necksheet.cjs` → sheets/wear-B-neck-{front,back,tops,color}.png.
+- 12/24 2차(머플러): 순서는 fitC → pad → `node scarf2.cjs`(한 번만. 다시 하려면 fitC부터). 앞 층은 목 칸을 앞 말림 윗선까지 두고 바깥은 턱 밑에서 둥근 어깨로 잘라 선을 새로 그음(뿔·안쪽 띠·살 구멍 없앰). fur_scarf는 끈·집게를 지움. back_ 층은 고리 윗부분을 뒤집은 완성된 띠로, 목덜미~어깨에 오고 **뒷머리 아래**에 그림. neck.cjs post는 이제 쓰지 않음. 3배 확대 시트: `ONLY=check_scarf,fur_muffler,fur_scarf node necksheet.cjs zoom`.
