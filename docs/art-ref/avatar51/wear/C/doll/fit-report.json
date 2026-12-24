@@ -2811,5 +2811,69 @@
   "mid": 0.92,
   "metal": 0,
   "line_rgb": "62,17,36"
+ },
+ "crop": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 367,
+  "thickened": 2061,
+  "line_rgb": "61,15,29",
+  "small2": 0,
+  "shoulder": {
+   "px": 5058,
+   "max_px": 19.5,
+   "thinned": 653,
+   "faint": 0
+  },
+  "base": "#8c5434",
+  "mid": 0.985
+ },
+ "santa_crop": {
+  "faint": 2,
+  "small": 0,
+  "thinned": 97,
+  "thickened": 3495,
+  "line_rgb": "70,18,35",
+  "small2": 0,
+  "shoulder": {
+   "px": 5104,
+   "max_px": 14.1,
+   "thinned": 442,
+   "faint": 0
+  },
+  "base": "#d42c34",
+  "mid": 1.005
+ },
+ "back_crop": {
+  "faint": 0,
+  "small": 0,
+  "thinned": 405,
+  "thickened": 2112,
+  "line_rgb": "61,15,30",
+  "small2": 0,
+  "shoulder": {
+   "px": 5103,
+   "max_px": 20.5,
+   "thinned": 578,
+   "faint": 0
+  },
+  "base": "#845434",
+  "mid": 1
+ },
+ "back_santa_crop": {
+  "faint": 3,
+  "small": 0,
+  "thinned": 108,
+  "thickened": 3268,
+  "line_rgb": "68,16,32",
+  "small2": 0,
+  "shoulder": {
+   "px": 5077,
+   "max_px": 14.6,
+   "thinned": 435,
+   "faint": 0
+  },
+  "base": "#d42c34",
+  "mid": 0.985
  }
 }

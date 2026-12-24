@@ -175,3 +175,8 @@
 - clear_heels: 뒤 끈 조각 cut, 윗부분 23px 위로 · 굽 쪽 세로 1.22배(두 칸 legs)로 앞 트임을 발가락 높이에 맞춤, `toe` = 트임 안 중 몸 발이 있는 칸만 투명(피부는 몸 그림)
 - legwarmer 리본: ribbonsplit 칸을 y 1212 까지(꼬리 끝 사선), 층 바깥 2px 선(`layer.rim`)
 - xmas_fur_warmer: grow 를 윗단 높이(1030~1105, `growTo`)로만 — 밑단 둥근 곡선 그대로
+
+## 남은 옷 9 — 1묶음(12/24): crop · santa_crop
+- `auto.cjs` top 에 crop(C29 아래 나나 브라운 크롭) · santa_crop(C28 위) 추가 → `node auto.cjs crop,santa_crop` → `node fitC.cjs crop,santa_crop,back_crop,back_santa_crop` → `node onbody.cjs N crop,santa_crop`.
+- crop 은 색이 바뀌는 옷이라 호피 테(목 · 소매)와 분홍 하트를 `crop_print_orig` · `back_crop_print_orig` 색 고정 층으로(`trimsplit.cjs`: 테 칸 안 황갈색 + 무늬 점, 하트 칸 분홍 + 테두리, 350칸 미만 조각 버림). 게임 SUB 에 crop: ['print'] 필요.
+- santa_crop 은 고정색(avatar.js fixedColor)이라 층 하나.
