@@ -693,7 +693,7 @@ async function accLoad51(M, it, back, under = false) { // under = 몸 아래 층
 }
 // 어깨 가방 (그림 92764c70, 관리자팀 12/24): under 없음 · 옷 · 팔 위 맨 위 층이지만 긴 머리가 끈을 덮게 — 앞은 앞머리 아래, 뒤는 뒷머리 아래
 //  긴 머리(long · hime)는 가방 몸통까지 덮어 산 가방이 안 보였음 → 끈만 머리 아래, 가방 몸통(이 y 아래, 01-a)은 머리 위에 한 번 더
-const SHOULDER51 = new Map([['enamel_mini_shoulder', 706], ['fur_bag', 706]]);
+const SHOULDER51 = new Map([['enamel_mini_shoulder', 706], ['fur_bag', 706], ['chain_bag', 764], ['mini_bag_heart', 776], ['plush_bag_bunny', 769], ['bear_bag', 768]]); // 그림 b6ddb29e: 사슬 · 하트 미니 · 토끼 · 곰 (몸통 위 끝 −6)
 // 장갑 손 지우기: 새 장갑 그림(layer)이 있을 때만 켬 (지금 mittens 는 지우는 층만 있음 → 옛 그림 그대로). it.test51 = 확인용 (시트)
 const handErase51 = (M, it) => { const nw = M?.acc?.[it?.id]; return nw?.erase && (nw.layer || it.test51) ? nw : null; };
 const HANDACC51 = new Set(['gem_nail']); // 장갑을 끼면 안 보이는 손 소품 (acc 칸)
