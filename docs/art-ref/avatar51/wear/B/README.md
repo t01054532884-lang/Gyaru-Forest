@@ -1,0 +1,19 @@
+# B 머리 · 귀 소품 (12/24)
+
+`wear/C/fitC.cjs` 가 `propsB.cjs` 를 같이 읽어 `wear/B/doll/<id>_{orig,mask,gloss,fixed}.png` 로 저장 (`node ../C/fitC.cjs <id,...>`). 틀 1024×1536 · 01-a 좌표.
+색 고정 층: `<id>_metal_orig.png`(은 · 진주 · 흰 큐빅), 선글라스는 `<id>_lens_orig.png`(반투명 렌즈, 알파 0.72).
+
+| 묶음 | id | 자리 |
+|---|---|---|
+| 리본 4 | big_ribbon · leopard_ribbon · ribbon · ribbon_brown | 오른쪽 위 머리 |
+| 핀 4 | hair_clips · heart(왼쪽 옆머리) · snow_pin · star_clip(오른쪽) | 앞머리 가장자리 |
+| 티아라 3 · 꽃왕관 | tiara · tiara_heart · ruby_tiara · flower | 앞머리 위 |
+| 머리띠 4 · 귀마개 | headband_pearl · cat_ears · xmas_star_band · rudolph_band · fur_earmuff (+ back_*) | 띠 끝은 귀 위 옆머리 속, 귀마개 털 방울은 귀 위 |
+| 선글라스 2 | sunglasses · sunglasses_pink | 머리 위(이름에 '눈'이 없어서) |
+| 귀걸이 2 | gem_earring · xmas_ornament_ear | 귓불 아래, **앞머리 위 층**(긴 머리가 귀를 덮음) |
+
+- `brown.cjs`: B7 아래 오른쪽 분홍 → 초콜릿 갈색(`gpt/hf/B7-brown.png`)
+- `fillholes.cjs`: 티아라 · 똑딱핀 · 눈꽃핀의 작은 구멍 메우기(`*-filled.png`) — 게임 크기에서 구멍 둘레 선이 검게 뭉치지 않게
+- `glasses.cjs`: 선글라스 테 / 렌즈 나누기, 렌즈 너머 다리 지우기(`B9-glasses-frame.png` · `B9-glasses-lens.png`)
+- `head.cjs`: 검사용 머리 합성(헤어 12종 · 어두운 피부 · 뒷모습), `sheetB.cjs front|back` → `sheets/wear-B-head-{front,back}.png`
+- 남음(관리자 답 기다림, 틀 위 y<0 자리): knit_beanie · leopard_trapper · santa_hat · bandana

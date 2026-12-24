@@ -7,7 +7,7 @@
 //   조각 · 바깥 선 · 꺾임 · 톱니 · 흐린 점은 ../../face/v2/edgecheck.cjs · outlinecheck.cjs 로(같이 돌려 합침)
 const path = require('path'), fs = require('fs'), sharp = require('sharp'), { execFileSync } = require('child_process'); const D = path.join(__dirname, 'doll'); const { PIECES } = require('./fitC.cjs');
 const skinC = (r, g, b) => r > 150 && r > g && g > b && r - b > 70 && g - b > 15 && (g - b) / (r - b) > 0.25;
-(async () => { const rep = {}; const names = Object.keys(PIECES);
+(async () => { const rep = {}; const names = Object.keys(PIECES).filter((k) => !PIECES[k].outDir); /* B 머리 소품(outDir = wear/B/doll)은 몸 검사 대상 아님 */
   for (const n of names) { const { data: d, info } = await sharp(path.join(D, n + '_orig.png')).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const W = info.width, H = info.height;
     const runs = []; const eL = new Int32Array(H).fill(-1), eR = new Int32Array(H).fill(-1);
     for (let y = 0; y < H; y++) { for (let x = 1; x < W; x++) if (d[(y * W + x) * 4 + 3] >= 128 && d[(y * W + x - 1) * 4 + 3] < 128) { eL[y] = x; break; } for (let x = W - 2; x >= 0; x--) if (d[(y * W + x) * 4 + 3] >= 128 && d[(y * W + x + 1) * 4 + 3] < 128) { eR[y] = x; break; } }

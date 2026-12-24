@@ -901,7 +901,7 @@
   "line_px_median": 5.84,
   "p10": 5.2,
   "p90": 6.54,
-  "samples": 323,
+  "samples": 336,
   "skin_px": 0,
   "skin_px_edge": 0,
   "feet_out_px": 0
@@ -3150,12 +3150,12 @@
   },
   "clear_heels_orig.png": {
    "contours": 4,
-   "d2_max": 1.89,
+   "d2_max": 1.97,
    "d2_max_at": [
-    534,
-    1423
+    490,
+    1424
    ],
-   "d2_p999": 1.84,
+   "d2_p999": 1.86,
    "zigzag": 0,
    "spike": 0,
    "where": [],

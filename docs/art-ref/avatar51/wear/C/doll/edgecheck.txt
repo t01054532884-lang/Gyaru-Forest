@@ -94,7 +94,7 @@ buckle_boots_orig.png: 조각 2개 (가장 큰 44125px, 나머지 44123) · 바�
 back_buckle_boots_orig.png: 조각 2개 (가장 큰 43838px, 나머지 43529) · 바깥 가장자리 1974px 중 선 있음 100.00% (없음 0px)
 fur_ugg_orig.png: 조각 1개 (가장 큰 64806px, 나머지 -) · 바깥 가장자리 1114px 중 선 있음 100.00% (없음 0px)
 back_fur_ugg_orig.png: 조각 1개 (가장 큰 64526px, 나머지 -) · 바깥 가장자리 1162px 중 선 있음 100.00% (없음 0px)
-clear_heels_orig.png: 조각 2개 (가장 큰 25273px, 나머지 25063) · 바깥 가장자리 1591px 중 선 있음 100.00% (없음 0px)
+clear_heels_orig.png: 조각 2개 (가장 큰 25302px, 나머지 25290) · 바깥 가장자리 1575px 중 선 있음 100.00% (없음 0px)
 back_clear_heels_orig.png: 조각 2개 (가장 큰 21943px, 나머지 21921) · 바깥 가장자리 2041px 중 선 있음 100.00% (없음 0px)
 platform_orig.png: 조각 1개 (가장 큰 80292px, 나머지 -) · 바깥 가장자리 1454px 중 선 있음 100.00% (없음 0px)
 back_platform_orig.png: 조각 1개 (가장 큰 77234px, 나머지 -) · 바깥 가장자리 1546px 중 선 있음 100.00% (없음 0px)
