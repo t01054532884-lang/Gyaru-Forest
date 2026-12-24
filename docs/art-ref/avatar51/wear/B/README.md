@@ -90,3 +90,9 @@
   - twin: 수건 밖은 안 지우고 수건 열 x 401~623 만 1px 로 또렷하게(꼬리 안쪽 끝 번짐 없음). default: 수건 밖 틀 y 249 위를 모두(옆 회색 자국 없음). two_side_up: 수건 밖은 수건 옆 끝 아래 끝 위를 모두(뿔 조각 없음). side_wave: 수건 아래 모서리에서 바깥으로 내려가는 선 위(각진 조각 없음).
   - 모든 머리: 지우고 남은 보이는 머리 덩어리 중 500px 보다 작고 수건 옆 아래 끝 + 40 보다 위인 것(떠 있는 점 · 조각)은 지움.
   - 확인: `node towelsheet2.cjs` → `sheets/wear-B-onsen-towel-hairs.webp`(12종 × 앞 · 뒤, 넓은 칸 2배).
+
+## 손에 쥐는 소품 앞 · under 경계(12/24, `heldfix.cjs`)
+- 순서: bags.cjs → pad.cjs (→ gemstrapfix.cjs) → `node heldfix.cjs` (인자 없으면 under 층이 있는 12종 모두, 앞 · 뒤).
+- 1) 엄지 칸 안 앞 층의 외톨이 진한 점(12px 이하)은 under 로 옮기고 앞에서는 지움 — 옛 몸 엄지 구멍 모양대로 남았던 폰 점(gem_strap · phone_deco · phone_pouch 각 3~4px, gift_box_bag 1px, 뒤는 거울 자리).
+- 2) under 를 앞 층 쪽으로 3px 넓혀 겹침 → 장갑을 껴도 엄지 윤곽 옅은 선이 안 남음. 평소 모습은 앞 층이 덮어 같음.
+- 확인: `sheets/wear-B-held-under-overlap.png`(왼쪽 전 · 가운데 후, 단색 위 under+앞 / 오른쪽 후 under 만).
