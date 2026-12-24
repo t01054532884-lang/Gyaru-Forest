@@ -7,6 +7,7 @@ const path = require('path'), fs = require('fs'), sharp = require('sharp'); cons
 const SPEC = {
   snow_tights: { src: 'C26-snowtights-leopardwarmer.webp', f: [[385, 18, 651, 976], [708, 18, 973, 976]], b: [[1487, 19, 1753, 957], [1812, 19, 2078, 957]], ty0: 845, ty1: 1428, m: 2 },
   fishnet: { src: 'C19b-fishnet.webp', f: [[321, 53, 662, 1638], [692, 53, 1033, 1638]], b: [[1429, 54, 1769, 1628], [1799, 54, 2140, 1628]], ty0: 845, ty1: 1428, m: 1 },
+  rudolph_knee: { src: 'C27-leopardwarmer-reindeersocks.webp', f: [[360, 864, 659, 1639], [700, 864, 995, 1639]], b: [[1464, 872, 1767, 1631], [1804, 872, 2107, 1631]], ty0: 985, ty1: 1428, m: 3 }, /* 루돌프 니삭스(털 테) */
   knee_socks: { src: 'C19a-kneesocks.webp', f: [[362, 18, 652, 968], [708, 17, 997, 968]], b: [[1481, 19, 1758, 930], [1808, 19, 2085, 930]], ty0: 985, ty1: 1428, m: 3 },
 };
 const runAt = (d, y, x) => { if (d[(y * W + x) * 4 + 3] < 128) { let k = 1; while (k < 40) { if (d[(y * W + x + k) * 4 + 3] >= 128) { x += k; break; } if (d[(y * W + x - k) * 4 + 3] >= 128) { x -= k; break; } k++; } if (k >= 40) return null; } let l = x, r = x; while (d[(y * W + l - 1) * 4 + 3] >= 128) l--; while (d[(y * W + r + 1) * 4 + 3] >= 128) r++; return [l, r]; };

@@ -186,3 +186,8 @@
 - shorts(C23 아래 나나 반바지): auto pants 에 `wy`(허리 692) · `uni`(세로 배율 = 가로 배율 × uni) 추가, 반바지는 옆선을 그림 폭 그대로(다리 +6px 까지). 선 넓힐 때 원본 가장자리 밝은 테가 선 안 띠로 남아 `bandfix.cjs`(2D: 선 안 0~6px 이 안쪽 천 평균보다 밝으면 그 평균 색, mask · gloss · fixed 다시).
 - shorts 호피 벨트 + 은 버클 = `shorts_print_orig` · `back_shorts_print_orig`(trimsplit, 벨트 칸 안 황갈색 · 무늬 · 무채색). 게임 SUB 에 shorts: ['print'] 필요.
 - 순서: `node auto.cjs shorts` → `node fitC.cjs shorts,back_shorts` → `node bandfix.cjs shorts` → `node trimsplit.cjs shorts` → `node onbody.cjs N shorts`.
+
+## 남은 옷 9 — rudolph_knee(12/24)
+- C27 아래 루돌프 니삭스: `legsfit.cjs` SPEC(ty0 985 · ty1 1428 · m 3, knee_socks 와 같은 자리) → `node fitC.cjs rudolph_knee,back_rudolph_knee`(smooth).
+- 앞 루돌프 얼굴(뿔 · 귀 · 눈 · 코 · 주둥이) = `rudolph_knee_print_orig` 색 고정 층(trimsplit FACE: 얼굴 칸 안 양말 분홍과 RGB 거리 70 넘는 색 + 구멍 메움, 세로 분홍 골지 가는 선 버림). 뒤는 얼굴 없음. 게임 SUB 에 rudolph_knee: ['print'] 필요.
+- 털 테 윗단 안쪽(통 입구)은 원본 그대로 보임 — knee_socks 처럼 입구를 지울지 관리자 확인.

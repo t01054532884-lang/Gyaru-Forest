@@ -2929,5 +2929,27 @@
   "base": "#8c5434",
   "mid": 0.975,
   "bandfix": 1880
+ },
+ "rudolph_knee": {
+  "thickened": 3599,
+  "thinned": 894,
+  "small": 0,
+  "faint": 2,
+  "line_rgb": "56,9,27",
+  "small2": 0,
+  "smooth": 4104,
+  "base": "#fc9cb4",
+  "mid": 0.98
+ },
+ "back_rudolph_knee": {
+  "thickened": 3618,
+  "thinned": 1315,
+  "small": 0,
+  "faint": 2,
+  "line_rgb": "56,10,27",
+  "small2": 0,
+  "smooth": 4112,
+  "base": "#fc9cb4",
+  "mid": 0.975
  }
 }
