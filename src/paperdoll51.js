@@ -491,11 +491,10 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     ]);
     const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]), wci = wear.findIndex((st) => st.cover), wcut = wci >= 0 ? cutOf(wr[wci], wbox(wear[wci])) : null;
     legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); if (heB) { to.globalCompositeOperation = 'destination-out'; accPut51(to, heB, a); to.globalCompositeOperation = 'source-over'; } wear.forEach((st, i) => { if (!wr[i]) return; const one = (t2) => drawR(wr[i], wbox(st), t2); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
-    const shR = hwB && SHOULDER51.has(outfit.hand.id) ? await accLoad51(M, outfit.hand, true) : null; // 뒤 어깨 가방: 끈은 뒷머리 아래, 몸통은 뒷머리 위
+    const shR = hwB && SHOULDER51.has(outfit.hand.id) ? await accLoad51(M, outfit.hand, true) : null; // 뒤 어깨 가방: 끈 · 몸통 모두 뒷머리 아래 (관리자팀 12/24 — 긴 머리면 뒤에서 가려지는 게 자연스러움, 머플러와 같은 기준)
     if (shR) accPut51(g, shR, a);
     if (nkB) accPut51(g, await accLoad51(M, outfit.neck, true), a); // 뒤 목걸이 · 귀걸이: 뒷머리 아래
     if (hairR) drawR(hairR, null, g);
-    if (shR) { const y0 = SHOULDER51.get(outfit.hand.id) * a; g.save(); g.beginPath(); g.rect(0, y0, art.width, art.height - y0); g.clip(); accPut51(g, shR, a); g.restore(); }
   } else {
     // 그림 미리 불러오기 (나란히): 층마다 { cv, x, y } (색 바꾼 것) 또는 Image (원본) 또는 null
     const layerOf = (st) => (st.k === 'body' ? M.layers[st.name] || M.wl?.[st.name] : M.face[st.name]);
@@ -692,7 +691,7 @@ async function accLoad51(M, it, back, under = false) { // under = 몸 아래 층
   return out;
 }
 // 어깨 가방 (그림 92764c70, 관리자팀 12/24): under 없음 · 옷 · 팔 위 맨 위 층이지만 긴 머리가 끈을 덮게 — 앞은 앞머리 아래, 뒤는 뒷머리 아래
-//  긴 머리(long · hime)는 가방 몸통까지 덮어 산 가방이 안 보였음 → 끈만 머리 아래, 가방 몸통(이 y 아래, 01-a)은 머리 위에 한 번 더
+//  앞: 긴 머리(long · hime)는 가방 몸통까지 덮어 산 가방이 안 보였음 → 끈만 앞머리 아래, 가방 몸통(이 y 아래, 01-a)은 앞머리 위에 한 번 더 · 뒤: 모두 뒷머리 아래
 const SHOULDER51 = new Map([['enamel_mini_shoulder', 706], ['fur_bag', 706], ['chain_bag', 764], ['mini_bag_heart', 776], ['plush_bag_bunny', 769], ['bear_bag', 768]]); // 그림 b6ddb29e: 사슬 · 하트 미니 · 토끼 · 곰 (몸통 위 끝 −6)
 // 장갑 손 지우기: 새 장갑 그림(layer)이 있을 때만 켬 (지금 mittens 는 지우는 층만 있음 → 옛 그림 그대로). it.test51 = 확인용 (시트)
 const handErase51 = (M, it) => { const nw = M?.acc?.[it?.id]; return nw?.erase && (nw.layer || it.test51) ? nw : null; };
