@@ -267,6 +267,33 @@ function eyeGeo51(M, set) {
   }
   return geo51Cache.get(e);
 }
+// 속눈썹 그림을 눈 모양에 맞추기 (12/24 관리자팀 "아래 가닥이 흰자 위에 뜸 · 뿌리가 눈선 위에 뜸"):
+//  기본 눈 곡선(D) → 이 눈 곡선(S): 눈 앞머리(0) → 눈꼬리(1) 비율로 x 를 옮기고, 줄마다 두 곡선의 높이 차만큼 세로로 옮김 (가닥마다 따로 붙음)
+//  곡선 = lids.ln(윗선 위 가장자리) 또는 lids.lnl(아랫선 아래 가장자리) 15점에 2차 곡선을 맞춤 (튀는 점은 두 번 빼고 다시 맞춤)
+const fit51 = new WeakMap();
+function lidFit51(L, k) {
+  let c = fit51.get(L); if (!c) fit51.set(L, (c = {}));
+  if (c[k]) return c[k];
+  const inner = L[k][0][0], outer = L[k][L[k].length - 1][0];
+  let P = L[k].map(([x, y]) => [x, y]), f = null;
+  for (let it = 0; it < 3; it++) {
+    const n = P.length; let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, t0 = 0, t1 = 0, t2 = 0;
+    for (const [x, y] of P) { const u = (x - 512) / 100; s0++; s1 += u; s2 += u * u; s3 += u * u * u; s4 += u * u * u * u; t0 += y; t1 += u * y; t2 += u * u * y; }
+    const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const A = [[s0, s1, s2], [s1, s2, s3], [s2, s3, s4]], dA = det(A); if (!dA || n < 4) break;
+    const sol = [0, 1, 2].map((j) => det(A.map((row, ri) => row.map((v, ci) => (ci === j ? [t0, t1, t2][ri] : v)))) / dA);
+    f = (x) => { const u = (x - 512) / 100; return sol[0] + sol[1] * u + sol[2] * u * u; };
+    const res = P.map(([x, y]) => Math.abs(y - f(x))), sd = Math.sqrt(res.reduce((p, q) => p + q * q, 0) / n);
+    const keep = P.filter((_, j) => res[j] <= Math.max(1.5, 1.6 * sd)); if (keep.length === P.length || keep.length < 5) break; P = keep;
+  }
+  return (c[k] = { inner, outer, y: f || ((x) => L[k][7][1]) });
+}
+function lashFit51(tg, im, box, DL, SL, k, a) {
+  const Dc = lidFit51(DL, k), Sc = lidFit51(SL, k), dS = Dc.outer - Dc.inner, sS = Sc.outer - Sc.inner, sc = Math.abs(sS / dS);
+  const [bx, by, bw, bh] = box, sx0 = im.width / bw; // webp 는 crop 상자 크기 그대로 (1:1)
+  for (let c = 0; c < bw; c++) { const x = bx + c + 0.5, tt = (x - Dc.inner) / dS, X = Sc.inner + tt * sS, dy = Sc.y(X) - Dc.y(x);
+    tg.drawImage(im, c * sx0, 0, sx0, im.height, (X - sc / 2) * a, (by + dy) * a, (sc + 0.6) * a, bh * a); }
+}
 const lashGeo = (eg, la) => (eg && la && (la.up || la.low) ? Object.assign([...eg], { v51: true, lashArt: la }) : eg);
 function makeupCanvas(makeup, stages, eye = null) {
   const c = mk(1024, 896); // 512×448 의 2배
@@ -407,11 +434,16 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
     };
     for (const [i, st] of P.steps.entries()) {
       const r = res[i];
-      if (st.k === 'lash') { // 속눈썹 그림: 눈 층처럼 eyeFit, 눈 모양마다 lashOff 만큼 옮김 (01-a)
-        const e = M.eyes[P.set] || M.eyes.default, off = e.lashOff || { up: [[0, 0], [0, 0]], lo: [[0, 0], [0, 0]] }, imgs = r;
-        if (imgs) eyeFit(g, (to, i) => { const sd = i ? 'R' : 'L', [up, low] = imgs[i];
-          if (up && st.up) { const b = M.lash.up[st.up][sd], [ox, oy] = off.up[i]; put(up, [b[0] + ox, b[1] + oy, b[2], b[3]], to); }
-          if (low && st.low) { const b = M.lash.low[st.low][sd], [ox, oy] = off.lo[i]; put(low, [b[0] + ox, b[1] + oy, b[2], b[3]], to); } }, st.half);
+      if (st.k === 'lash') { // 속눈썹 그림 (기본 눈 위에 그린 01-a 층) → 이 눈 모양에 세로 1px 줄마다 맞춰 그림 (lashFit51), 눈 뜬 칸(흰자 · 눈동자) 위는 지움
+        const e = M.eyes[P.set] || M.eyes.default, D = M.eyes.default, imgs = r;
+        if (imgs && e.lids && D.lids) {
+          const t = mk(art.width, art.height), tg = t.getContext('2d');
+          for (const i of [0, 1]) { const sd = i ? 'R' : 'L', [up, low] = imgs[i];
+            if (up && st.up) lashFit51(tg, up, M.lash.up[st.up][sd], D.lids[i], e.lids[i], 'ln', a);
+            if (low && st.low) lashFit51(tg, low, M.lash.low[st.low][sd], D.lids[i], e.lids[i], 'lnl', a);
+            const L = e.lids[i]; tg.globalCompositeOperation = 'destination-out'; tg.beginPath(); [...L.up, ...[...L.lo].reverse()].forEach(([x, y], k) => (k ? tg.lineTo(x * a, y * a) : tg.moveTo(x * a, y * a))); tg.closePath(); tg.fill(); tg.globalCompositeOperation = 'source-over'; }
+          eyeFit(g, (to) => to.drawImage(t, 0, 0), st.half);
+        }
         continue;
       }
       if (st.k === 'mk') { if (st.stages.length && (!st.clip || faceClip)) putFace(makeupCanvas(outfit?.makeup, st.stages, st.eye ? lashGeo(eyeGeo51(M, P.set), st.lashArt) : null), st.clip ? faceClip : null, st.eye, st.half, st.cheek, st.up?.()); continue; }

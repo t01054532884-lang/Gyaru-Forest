@@ -153,7 +153,10 @@ async function crop(file, outName, enc) {
         // ln = 굵은 윗선의 바깥 가장자리: 눈 뜬 칸 윗변에서 위로 선(알파 > 100)이 이어지는 끝 (그림 속눈썹에 붙어 길게 가지 않게 18px 까지) → 51 속눈썹 뿌리
         const ln = up.map(([x, y]) => { let yy = y; if (LD) { let n = 0; while (n < 18 && yy > 1 && (LD[((yy - 1) * W + x) * 4 + 3] > 100 || A(x, yy - 1) > 128)) { yy--; n++; } } return [x, yy]; });
         { const dd = ln.map((p, i) => up[i][1] - p[1]), med = [...dd].sort((p, q) => p - q)[dd.length >> 1]; ln.forEach((p, i) => { p[1] = up[i][1] - Math.min(dd[i], med + 3); }); } // 튀는 점(그림 속눈썹에 붙은 곳)은 가운데값 + 3px 까지
-        return { up, lo, ln, box: [x0, x1] }; }); }
+        // lnl = 아랫선의 바깥(아래) 가장자리: 눈 뜬 칸 아랫변에서 아래로 선이 이어지는 끝 (14px 까지, 튀는 점은 가운데값 + 3) → 51 아래 속눈썹 뿌리 (12/24 관리자팀 "아래 가닥이 흰자 위에 뜸")
+        const lnl = lo.map(([x, y]) => { let yy = y; if (LD) { let n = 0; while (n < 14 && yy < H - 2 && (LD[((yy + 1) * W + x) * 4 + 3] > 100 || A(x, yy + 1) > 128)) { yy++; n++; } } return [x, yy]; });
+        { const dd = lnl.map((p, i) => p[1] - lo[i][1]), med = [...dd].sort((p, q) => p - q)[dd.length >> 1]; lnl.forEach((p, i) => { p[1] = lo[i][1] + Math.min(dd[i], med + 3); }); }
+        return { up, lo, ln, lnl, box: [x0, x1] }; }); }
     eyes[set] = e;
   }
   // 속눈썹 그림 (12/24 a1788ff, 관리자팀 합격): face/doll2/eyes51/lash — 기본 눈(default) 위에 그린 01-a 층, L = 그림 왼쪽 눈 · R = 오른쪽 눈
