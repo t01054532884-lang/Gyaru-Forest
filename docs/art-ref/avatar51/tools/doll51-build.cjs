@@ -206,7 +206,8 @@ async function crop(file, outName, enc) {
     'tennis_skirt', 'tutu', 'checker_mini', 'lace_babydoll', // 485c151 합격
     'cardigan_ribbon', 'lace_blouse', // f48f8db 합격
     'heart_heels', // 45ff5d2 합격 (버클 = metal 층, 신발 색 바꿔도 은색)
-    'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa']; // af89373 합격 (모두 색 고정, 럭스 워머 = _charm_orig 고정 층)
+    'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', // af89373 합격 (모두 색 고정, 럭스 워머 = _charm_orig 고정 층)
+    'fur_coat', 'check_mini_winter', 'fishnet', 'snow_tights']; // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
   const WEAR = [
     ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
@@ -214,21 +215,33 @@ async function crop(file, outName, enc) {
       // C9~C16 (12/24 a1b0f6d)
       leopard_tee: 'top', sailor_top: 'top', lace_blouse: 'top', cardigan_ribbon: 'top', cargo_mini: 'bottom', low_jeans: 'bottom', tennis_skirt: 'bottom', frill_tiered: 'bottom', tutu: 'bottom', fur_mini: 'bottom', checker_mini: 'bottom', pleats: 'bottom', lace_babydoll: 'dress', velvet_party: 'dress', fur_boots: 'shoes', heart_heels: 'shoes',
       // need-art 1차 (12/24 af89373)
-      fur_warmer_lux: 'legs', xmas_silver_crop: 'top', xmas_pink_coat: 'top', xmas_black_santa: 'dress' }).map(([id, kind]) => ['C', id, id, kind]),
+      fur_warmer_lux: 'legs', xmas_silver_crop: 'top', xmas_pink_coat: 'top', xmas_black_santa: 'dress',
+      // need-art 2차 (12/24 95f0819)
+      fur_coat: 'top', check_mini_winter: 'bottom', fishnet: 'legs', snow_tights: 'legs' }).map(([id, kind]) => ['C', id, id, kind]),
   ];
-  const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie', 'xmas_pink_coat']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
-  const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop', 'xmas_pink_coat']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
-  const WEAR_OVER = new Set(['fur_warmer', 'fur_warmer_lux']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece', 'leopard_tee', 'checker_mini', 'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
+  const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie', 'xmas_pink_coat', 'fur_coat']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
+  const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop', 'xmas_pink_coat', 'fur_coat']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
+  const WEAR_OVER = new Set(['fur_warmer', 'fur_warmer_lux']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece', 'leopard_tee', 'checker_mini', 'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', 'check_mini_winter', 'fishnet']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
   const wearOk = (id) => process.env.WEAR51 === 'all' || WEAR51_READY.includes(id) || (process.env.WEAR51 || '').split(',').includes(id);
   const wear = {}, wl = {};
   // 용량 (관리자팀 12/24 "6MB 아래"): 색 바꾸는 옷 층은 _orig 를 안 묶음 — 색 안 고른 옷은 그림 기본색(base, fit-report)으로 색 바꿔 그림. 색 고정 옷 · 부분 층은 _orig 손실, 선은 거의 무손실, 마스크는 무손실
   const fitRep = Object.assign({}, ...['A', 'C'].map((g) => { const p = path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll/fit-report.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {}; }));
+  // 털 마스크가 아직 없는 퍼 옷(FUR_AUTO): 그림 세션 furmask.cjs 와 같은 규칙으로 빌드가 만들어 씀 (그림 폴더에는 안 씀)
+  //  털 = 원본 크림색(채도 < 0.28, 밝기 > 120) → 닫기 R=2 → 1200칸 미만 조각 버림 → 1px 넓힘, 값 = 옷 마스크 값
+  const FUR_AUTO = new Set(['fur_coat']);
+  const furMaskOf = async (po, pm) => { const N = W * H, o = await raw(po), m = await raw(pm);
+    let F = new Uint8Array(N); for (let k = 0; k < N; k++) { if (o[k * 4 + 3] < 128) continue; const r = o[k * 4], g = o[k * 4 + 1], b = o[k * 4 + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = 0.299 * r + 0.587 * g + 0.114 * b; if (mx && (mx - mn) / mx < 0.28 && l > 120) F[k] = 1; }
+    const morph = (A, R, dil) => { const B = new Uint8Array(N); for (let y = R; y < H - R; y++) for (let x = R; x < W - R; x++) { let v = dil ? 0 : 1; for (let dy = -R; dy <= R && v === (dil ? 0 : 1); dy++) for (let dx = -R; dx <= R; dx++) { if (dx * dx + dy * dy > R * R) continue; const q = A[(y + dy) * W + x + dx]; if (dil && q) { v = 1; break; } if (!dil && !q) { v = 0; break; } } B[y * W + x] = v; } return B; };
+    F = morph(morph(F, 2, true), 2, false);
+    const lab = new Int32Array(N).fill(-1); for (let k = 0; k < N; k++) { if (!F[k] || lab[k] >= 0) continue; const st = [k], mem = []; lab[k] = k; while (st.length) { const q = st.pop(); mem.push(q); for (const rr of [q - 1, q + 1, q - W, q + W]) if (F[rr] && lab[rr] < 0) { lab[rr] = k; st.push(rr); } } if (mem.length < 1200) for (const q of mem) F[q] = 0; }
+    F = morph(F, 1, true);
+    const out = Buffer.alloc(N * 4); for (let k = 0; k < N; k++) if (F[k] && m[k * 4 + 3]) m.copy(out, k * 4, k * 4, k * 4 + 4); return out; };
   const wearLayer = async (dir, src, name, keepOrig = true) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
     const e = { files: {} }, hasMask = fs.existsSync(path.join(dir, src + '_mask.png'));
     if (fitRep[src]?.base) e.base = fitRep[src].base;
     for (const k of ['orig', 'mask', 'gloss', 'fixed']) { if (SLIM && k === 'orig' && hasMask && !keepOrig && e.base) continue; const p = path.join(dir, `${src}_${k}.png`); if (!fs.existsSync(p)) continue; const r = await crop(p, `${name}_${k}.webp`, k === 'orig' ? 'lossy' : k === 'fixed' ? 'near' : undefined); if (r) { e.files[k] = r.box; if (r.mid) e.mid = +r.mid.toFixed(4); } }
-    { const p = path.join(dir, `${src}_fur_mask.png`), po = path.join(dir, `${src}_orig.png`); if (fs.existsSync(p)) { const r = await crop(p, `${name}_fur.webp`); if (r) e.files.fur = r.box;
-      if (fs.existsSync(po)) { const m = await raw(p), o = await raw(po), ch = [[], [], []]; for (let j = 0; j < m.length; j += 4) if (m[j + 3] > 200 && o[j + 3] > 200) for (let c = 0; c < 3; c++) ch[c].push(o[j + c]); if (ch[0].length) e.fur = '#' + ch.map((a) => { a.sort((x, y) => x - y); return a[a.length >> 1].toString(16).padStart(2, '0'); }).join(''); } } } // 털 칸 (838eda6): 무늬는 이 칸 빼고, 털은 그림 속 털 색(가운데값, e.fur)으로
+    { const p0 = path.join(dir, `${src}_fur_mask.png`), po = path.join(dir, `${src}_orig.png`); const p = fs.existsSync(p0) ? p0 : FUR_AUTO.has(src.replace(/^back_/, '')) && fs.existsSync(po) ? await furMaskOf(po, path.join(dir, `${src}_mask.png`)) : null; if (p) { const r = await crop(p, `${name}_fur.webp`); if (r) e.files.fur = r.box;
+      if (fs.existsSync(po)) { const m = Buffer.isBuffer(p) ? p : await raw(p), o = await raw(po), ch = [[], [], []]; for (let j = 0; j < m.length; j += 4) if (m[j + 3] > 200 && o[j + 3] > 200) for (let c = 0; c < 3; c++) ch[c].push(o[j + c]); if (ch[0].length) e.fur = '#' + ch.map((a) => { a.sort((x, y) => x - y); return a[a.length >> 1].toString(16).padStart(2, '0'); }).join(''); } } } // 털 칸 (838eda6): 무늬는 이 칸 빼고, 털은 그림 속 털 색(가운데값, e.fur)으로
     if (!Object.keys(e.files).length) return null;
     wl[name] = e; return name;
   };
