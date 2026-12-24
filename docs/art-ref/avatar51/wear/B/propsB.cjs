@@ -15,7 +15,7 @@ const P = {
   big_ribbon: prop('B7-ribbons4.png', [308, 40, 1056, 816], 652, 150, 0.31),
   leopard_ribbon: prop('B7-ribbons4.png', [1440, 52, 2184, 812], 652, 150, 0.27),
   ribbon: prop('B7-ribbons4.png', [316, 872, 1048, 1628], 652, 155, 0.25),
-  ribbon_brown: prop('B7-brown.png', [1432, 868, 2192, 1628], 652, 155, 0.25),
+  ribbon_brown: prop('B7-brown.png', [1432, 868, 2192, 1628], 652, 155, 0.25, { sub: null }), /* 12/24: 매듭 위 흰 반짝임은 색 층 윤기로(색 고정 조각 없음) */
   // 핀 4(B8): 옆머리 · 앞머리 가장자리
   hair_clips: prop('B8-pins4-filled.png', [280, 104, 1124, 756], 404, 214, 0.22),
   snow_pin: prop('B8-pins4-filled.png', [1360, 136, 2236, 700], 624, 212, 0.24),
@@ -31,7 +31,7 @@ const P = {
   flower: prop('B6-santahat-rubytiara-flower.png', [1356, 1148, 2228, 1512], 512, 112, 0.38),
   // 머리띠 4 · 귀마개(앞 · 뒤): 띠 끝 = 귀 위 옆머리 속
   headband_pearl: prop('B4-catears-pearl.png', [276, 932, 1076, 1588], 512, 171, 0.5), back_headband_pearl: prop('B4-catears-pearl.png', [1424, 932, 2224, 1588], 512, 171, 0.5),
-  cat_ears: prop('B4-catears-pearl.png', [248, 88, 1100, 836], 512, 166, 0.44), back_cat_ears: prop('B4-catears-pearl.png', [1400, 88, 2248, 836], 512, 166, 0.44),
+  cat_ears: prop('B4-catears-pearl.png', [248, 88, 1100, 836], 512, 166, 0.44), back_cat_ears: prop('B4-catears-pearl.png', [1400, 88, 2248, 836], 512, 166, 0.44, { sub: null }), /* 12/24: 뒤는 진주 없음 → 색 고정 층 없음 */
   xmas_star_band: prop('B5-starband-rudolph.png', [256, 44, 1048, 776], 512, 169, 0.44), back_xmas_star_band: prop('B5-starband-rudolph.png', [1448, 44, 2244, 776], 512, 169, 0.44),
   rudolph_band: prop('B5-starband-rudolph.png', [236, 852, 1068, 1628], 512, 167, 0.42), back_rudolph_band: prop('B5-starband-rudolph.png', [1432, 852, 2264, 1628], 512, 167, 0.42),
   // 귀마개: 털 방울은 귀 위(가운데 358 · 666, y 370, 0.3배), 띠는 정수리 쪽으로 늘여 잇기(TPS 점) — 한 배율이면 방울이 얼굴 · 눈꼬리를 덮음
