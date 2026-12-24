@@ -246,3 +246,7 @@
 ## 12/24 6차(관리자: shorts 앞 모양 · 호피 벨트 가장자리)
 - `pocketfix.cjs`(앞): 왼쪽 주머니 끝 옆선 안쪽 밝은 조각을 갈색 중간값으로 덮고(외곽선 지나서부터), 주머니 선(3px) · 분홍 스티치(점선)를 Catmull-Rom 으로 양쪽 외곽선 안쪽까지 이음. pinkside 가 덮었던 오른쪽 리벳(645,797)을 4차 전 그림에서 되살림. 오른쪽 아래 옆 외곽선 y 822 ~ 886 계단(850 → 852 에서 4px)을 가우스로 고른 한 줄(8px)로. 인자 = 4차 전 shorts_orig. 뒤에 trimsplit shorts · shadefix shorts,back_shorts.
 - `printgrow.cjs`: 호피 벨트 둘레 점(호피 바탕 · 무늬 층에 둘러싸인 점)을 무늬 층으로 키움. 앞 오른쪽 벨트 끝(그늘진 바탕)은 씨앗 채우기(FLOOD). 뒤는 열마다 무늬 위 · 아래 끝 사이(외곽선 전까지)와 벨트 고리 밖 끝까지(BAND). shadefix 뒤에 `node printgrow.cjs shorts ; node printgrow.cjs back_shorts`.
+
+## 12/24 7차(관리자: shorts 벨트 면 전체 고정 · 왼쪽 밑단 모서리)
+- `printgrow.cjs` 다시 씀: 색이 아니라 모양으로. 무늬 층 열마다 위 · 아래 끝 → 둘레 25열 중간값으로 고른 벨트 위 · 아래 선 사이를 색 구분 없이 전부 무늬 층(고리 열 = 무늬 8점 이하 열만 빠짐, 3열 이하 틈은 이어 채움). 앞 오른쪽 벨트 끝 · 뒤 오른쪽 두 칸은 외곽선 안 채우기(FLOOD) + 갇힌 점, 뒤 오른쪽 고리 옆 아래 모서리는 PATCH. 순서: trimsplit shorts → shadefix shorts,back_shorts → printgrow shorts → printgrow back_shorts(printgrow 는 한 번만, 겹쳐 돌리면 번짐).
+- `edgesmooth.cjs shorts 1 900 928 360`: 왼쪽 밑단 아래 모서리(hemcorner 곡선 끝 395,913 이 튀어나온 점)를 가우스로 고른 가장자리로. pocketfix 뒤, trimsplit 전.
