@@ -28,5 +28,5 @@
 ## 12/24 모자 4종 · 색 바꾸기 손질
 - 모자(앞 · 뒤): knit_beanie · leopard_trapper · santa_hat · bandana (`hat()` — 가로 kx, 세로는 줄마다 [원본 y, 틀 y] TPS). 틀 y −45 ~ 눈썹 위에 넣으려고 비니는 방울 작게 · 몸통 조금 납작(가로 0.6 · 세로 ~0.5), 산타 · 트래퍼 · 반다나는 거의 원래 비율. 맨 위 y −44(반다나 44 · 뒤 35)
 - 모자 × 머리 위 묶음 시트: `node hatsheet.cjs` → sheets/wear-B-hats-updo.png (bun · updo · high_pony · long × 모자 4, 앞 · 뒤). 모자가 머리 위(머리 그림 다음)에 그려지고 bun 양쪽 경단은 모자 옆으로 조금 보임
-- 색 바꾸기 손질: `node recolorB.cjs` (pad.cjs 다음) — 선글라스 2 테 면 → mask(선 1px · 렌즈 · 징은 고정, base · mid 다시 셈), 눈꽃 핀 살 → 은빛 + 큐빅 metal(선 2px, 가운데 보석은 mask). 확인: `node recolorsheet.cjs` → sheets/wear-B-recolor.png
+- 색 바꾸기 손질 2판: `node recolorB.cjs` (fitC → pad 로 새로 뽑은 층에서) — 4배 SDF 로 매끈하게(열림으로 부스러기 없앰, 가장자리 0.7px). 선글라스 2: 외곽선 2.6px(fixed) · 테 면 mask(아래 옅은 음영) · 위 하이라이트 한 줄(gloss) · 큐빅 징 둥근 알(metal: 검정 양쪽 3 · 하트 경첩 1) · 렌즈는 테 구멍 안만. 눈꽃 핀: 실루엣 선 2px(fixed) · 은빛 면 + 반짝이(metal) · 핀 막대는 둥근 끝 + 은 줄 새로, 보석(반지름 14.5)은 원래 층. 확인: `node recolorsheet.cjs` → sheets/wear-B-recolor.png
 - 순서: fitC.cjs → pad.cjs → recolorB.cjs(선글라스 · 눈꽃 핀을 다시 맞출 때만)
