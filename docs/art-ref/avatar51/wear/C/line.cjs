@@ -70,3 +70,35 @@ function splitMetal(b, zone) { const inZ = (x, y) => zone.some(([x0, y0, x1, y1]
 // 원본 다각형 안을 투명으로(모자 안감처럼 색이 여러 가지인 구멍) — 다각형은 둘레 선 안쪽을 따라 잡아 선은 남김
 function poly(src, pts) { const { data: d, width: SW, height: SH } = src; const o = Buffer.from(d); const ys = pts.map((p) => p[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) { const xs = []; for (let i = 0; i < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; if ((y0 <= y + 0.5) !== (y1 <= y + 0.5)) xs.push(x0 + ((y + 0.5 - y0) / (y1 - y0)) * (x1 - x0)); } xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.ceil(xs[i]); x <= Math.floor(xs[i + 1]); x++) o[(y * SW + x) * 4 + 3] = 0; } return { data: o, width: SW, height: SH }; }
 module.exports = { poly, splitMetal, hole, thinInner, clearFaint, dropSmall, save, baseColor, splitTone, erase, lum, W, H };
+// 어깨끈 다시 그리기(12/24 관리자 검수: 끈이 속 빈 두 줄로 갈라지고 분홍 조각 · 살 구멍) — strapFix(o, z)
+//   z = { x: [x0, x1](왼끈, 오른끈은 좌우 대칭), y: [y0, y1], lace: 바깥 레이스 px(코르셋), lw: 선 굵기 }
+//   줄마다 끈 가장 왼 · 오른 끝(구멍 무시)을 재서 가우스(σ 4줄)로 고르고, 바닥(몸판이 시작돼 폭이 1.6배 넘는 줄) 위까지만:
+//   바깥 레이스(lace px)는 원래 점, 양쪽 lw px 는 선 색, 가운데는 끈 천 한 색(끈 밝은 점 가운데 값). 가장자리는 덮는 비율로 부드럽게
+function strapFix(o, z) { const lw = z.lw || 6, rep = [];
+  for (const side of [0, 1]) { const xa = side ? W - z.x[1] : z.x[0], xb = side ? W - z.x[0] : z.x[1];
+    const rows = []; for (let y = z.y[0]; y <= z.y[1]; y++) { let l = -1, r = -1; for (let x = xa; x <= xb; x++) if (o[(y * W + x) * 4 + 3] >= 128) { if (l < 0) l = x; r = x; } rows.push(l < 0 ? null : [l, r]); }
+    const ws = rows.filter(Boolean).map((v) => v[1] - v[0] + 1).sort((a, b) => a - b); if (!ws.length) continue; const wm = ws[ws.length >> 1];
+    let last = rows.length - 1; let first = rows.findIndex(Boolean); for (let i = first; i < rows.length; i++) if (!rows[i] || rows[i][1] - rows[i][0] + 1 > 1.6 * wm && i > first + 6) { last = i - 1; break; }
+    const sm = (k) => { const out = []; for (let i = first; i <= last; i++) { let t = 0, w = 0; for (let d = -10; d <= 10; d++) { const v = rows[i + d]; if (!v || i + d < first || i + d > last) continue; const g = Math.exp(-d * d / 32); t += v[k] * g; w += g; } out.push(t / w); } return out; };
+    const L = sm(0), R = sm(1); const pink = [[], [], []]; for (let i = first; i <= last; i++) { const y = z.y[0] + i; for (let x = xa; x <= xb; x++) { const j = (y * W + x) * 4; if (o[j + 3] > 250 && Math.max(o[j], o[j + 1], o[j + 2]) >= 170) for (let c = 0; c < 3; c++) pink[c].push(o[j + c]); } }
+    const PK = pink.map((a) => a.sort((p, q) => p - q)[a.length >> 1] || 230); const LCc = (thinInner.last && thinInner.last.LC) || [46, 8, 19]; const outerLeft = !side; let n = 0;
+    for (let i = first; i <= last; i++) { const y = z.y[0] + i, l = L[i - first] - 0.5, r = R[i - first] + 0.5; // 끈 = [l, r] (연속 좌표)
+      const fade = Math.min(1, (last - i) / 3); /* 바닥 3줄은 원래 몸판과 섞음 */
+      for (let x = Math.floor(l) - 2; x <= Math.ceil(r) + 2; x++) { if (x < xa - 4 || x > xb + 4) continue; const j = (y * W + x) * 4; const cov = Math.max(0, Math.min(1, Math.min(x + 1 - l, r - x))); const orig = [o[j], o[j + 1], o[j + 2], o[j + 3]];
+        if (z.lace && (outerLeft ? x + 1 - l : r - x) < 1) continue; /* 레이스 쪽 바깥 물결은 원래 점 그대로 */
+        if (cov <= 0) { if (fade >= 1 && x >= xa && x <= xb) o[j + 3] = 0; continue; }
+        const dl = x + 0.5 - l, dr = r - (x + 0.5), dOut = outerLeft ? dl : dr, dIn = outerLeft ? dr : dl; let col;
+        const cl = (v) => Math.max(0, Math.min(1, v)); if (z.lace && dOut < z.lace && orig[3] > 0) col = orig.slice(0, 3); else { const lf = Math.max(cl((z.lace || 0) + lw + 0.5 - dOut), cl(lw + 0.5 - dIn)); col = [0, 1, 2].map((c) => PK[c] * (1 - lf) + LCc[c] * lf); } /* 가운데는 끈 천 한 색, 선과 경계는 0.5px 섞기 */
+        const a = Math.round(255 * cov); for (let c = 0; c < 3; c++) o[j + c] = Math.round(col[c] * fade + orig[c] * (1 - fade)); o[j + 3] = Math.round(a * fade + orig[3] * (1 - fade)); n++; } }
+    rep.push({ rows: [z.y[0] + first, z.y[0] + last], w: wm, px: n }); }
+  return rep; }
+module.exports.strapFix = strapFix;
+// 선 안쪽 탁한 띠 지우기(12/24: 넓힌 소매에서 원본 가장자리 테두리가 늘어나 선이 두 줄처럼 보임) — rimFix(o)
+//   바깥에서 거리(체스판 근사 3-4) d 가 선 굵기−1 ~ +5 px 이고 밝기(최대 채널) 130~204 인 점(선 가장자리 부드러운 점 < 130 은 그대로) → 5×5 안에서 d 가 +5 ~ +9 px 이고 밝기 ≥ 205 인 천 점 평균 색
+function rimFix(o, lw = 6.2) { const d = new Float32Array(N).fill(1e9); for (let k = 0; k < N; k++) if (o[k * 4 + 3] < 128) d[k] = 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (!d[k]) continue; d[k] = Math.min(d[k], d[k - 1] + 1, d[k - W] + 1, d[k - W - 1] + 1.4, d[k - W + 1] + 1.4); }
+  for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const k = y * W + x; if (!d[k]) continue; d[k] = Math.min(d[k], d[k + 1] + 1, d[k + W] + 1, d[k + W + 1] + 1.4, d[k + W - 1] + 1.4); }
+  const V = (k) => Math.max(o[k * 4], o[k * 4 + 1], o[k * 4 + 2]); const upd = []; for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) { const k = y * W + x; if (!(d[k] > lw - 1 && d[k] <= lw + 5) || V(k) >= 205 || V(k) < 130) continue;
+    let s = [0, 0, 0], n = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const q = k + dy * W + dx; if (d[q] >= lw + 5 && d[q] <= lw + 9 && V(q) >= 205 && o[q * 4 + 3] > 250) { n++; for (let c = 0; c < 3; c++) s[c] += o[q * 4 + c]; } } if (n >= 3) upd.push([k, s.map((v) => Math.round(v / n))]); }
+  for (const [k, c] of upd) for (let i = 0; i < 3; i++) o[k * 4 + i] = c[i]; return upd.length; }
+module.exports.rimFix = rimFix;

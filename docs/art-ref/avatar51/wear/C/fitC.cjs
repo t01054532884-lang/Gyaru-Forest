@@ -24,13 +24,15 @@ const FURJ = mir([[486, 462, 560, 95], [468, 470, 470, 100], [425, 492, 385, 200
 const BOLERO = mir([[488, 462, 560, 1000], [466, 468, 455, 990], [425, 492, 353, 1060], [400, 512, 295, 1110], [378, 575, 234, 1240], [336, 650, 200, 1390],
   [412, 668, 330, 1440], [436, 610, 372, 1465], [440, 680, 380, 1565], [512, 686, 624, 1575], [512, 560, 624, 1200]], 624);
 // C3 데님 미니(곧은 미니, 엉덩이를 덮게 넓힘) — 원본 앞 가운데 702, 뒤 1793
-const DENIM = mir([[424, 690, 427, 110], [512, 694, 702, 100], [421, 708, 416, 150], [395, 750, 365, 300], [376, 800, 325, 500], [378, 868, 328, 700], [392, 888, 386, 760],
+// 12/24: 티와 같이 입으면 허리 옆에 살이 나와 허리 위 바깥 점을 넓힘(421→411, 가운데 점 399,729 추가, 395,750→391)
+const DENIM = mir([[424, 690, 427, 110], [512, 694, 702, 100], [411, 708, 416, 150], [399, 729, 390.5, 225], [391, 750, 365, 300], [376, 800, 325, 500], [378, 868, 328, 700], [392, 888, 386, 760],
   [512, 895, 702, 780], [512, 790, 702, 450]], 702);
 // C3 레더 플리츠 — 기본 치마(wear/A SKIRT) 틀 점에 맞춤. 원본 앞 가운데 695, 뒤 1798
 const LEATHER = mir([[424, 688, 432, 890], [512, 694, 695, 886], [397, 714, 403, 960], [512, 730, 695, 985], [322, 806, 193, 1300], [338, 850, 218, 1450], [388, 868, 368, 1520],
   [430, 876, 456, 1560], [512, 884, 695, 1584], [512, 800, 695, 1250]], 695);
 // C4 슬립 원피스(끈) — 원본 앞 가운데 676, 뒤 1820
-const SLIP = mir([[458, 488, 543, 40], [456, 548, 541, 160], [434, 580, 501, 260], [512, 572, 676, 240], [440, 640, 525, 400], [395, 750, 482, 560], [374, 805, 461, 660],
+// 12/24: 옆구리(y 697~725)에 살이 비쳐 가운데 점(413,697) 추가 — 원래 선(440,640)~(395,750) 가운데 418 보다 5px 바깥
+const SLIP = mir([[458, 488, 543, 40], [456, 548, 541, 160], [434, 580, 501, 260], [512, 572, 676, 240], [440, 640, 525, 400], [413, 697, 503.5, 480], [395, 750, 482, 560], [374, 805, 461, 660],
   [376, 860, 447, 760], [512, 868, 676, 800], [512, 690, 676, 500]], 676);
 // C4 블랙 미니 원피스(반소매, 호피 테두리, 하트 체인 벨트 = 색 고정 층) — 원본 앞 가운데 675, 뒤 1821
 const BLACKOP = mir([[477, 471, 566, 868], [512, 490, 675, 925], [445, 478, 455, 920], [372, 562, 386, 1060], [402, 584, 440, 1110], [429, 604, 500, 1112], [438, 620, 520, 1150],
@@ -67,8 +69,8 @@ const PIECES = {
   back_denim_mini: { src: 'C3-denim-leather.webp', clip: [1390, 60, 2195, 815], pairs: back(DENIM, 702, 1793), under: 'none' },
   leather_pleats: { src: 'C3-denim-leather.webp', clip: [140, 860, 1250, 1610], pairs: LEATHER },
   back_leather_pleats: { src: 'C3-denim-leather.webp', clip: [1244, 860, 2352, 1605], pairs: back(LEATHER, 695, 1798) },
-  slip_dress: { src: 'C4-slip-blackmini.webp', clip: [430, 20, 925, 830], pairs: SLIP },
-  back_slip_dress: { src: 'C4-slip-blackmini.webp', clip: [1570, 20, 2070, 830], pairs: back(SLIP, 676, 1820) },
+  slip_dress: { strap: { x: [435, 490], y: [480, 562] }, src: 'C4-slip-blackmini.webp', clip: [430, 20, 925, 830], pairs: SLIP },
+  back_slip_dress: { strap: { x: [435, 490], y: [480, 562] }, src: 'C4-slip-blackmini.webp', clip: [1570, 20, 2070, 830], pairs: back(SLIP, 676, 1820) },
   black_onepiece: { src: 'C4-slip-blackmini.webp', clip: [360, 845, 990, 1645], pairs: BLACKOP, sub: { name: 'chain', zone: [[380, 670, 644, 730]] } },
   back_black_onepiece: { src: 'C4-slip-blackmini.webp', clip: [1505, 845, 2135, 1645], pairs: back(BLACKOP, 675, 1821), sub: { name: 'chain', zone: [[380, 670, 644, 730]] } },
   long_boots: { src: 'C5-boots-sneakers.webp', parts: boot(17, 1032, 1020, 1523, [[381, 654], [705, 978]], [448, 576], [[500, 49, [413, 610], [749, 947]], [700, 60, [431, 610], [749, 928]], [800, 62, [412, 625], [735, 947]]]), hole: [[500, 60], [824, 60]] },
@@ -83,20 +85,29 @@ const PIECES = {
   back_zip_hoodie: { src: 'C7-hoodie-ribknit.webp', clip: [1278, 80, 2466, 890], pairs: back(HOOD, 624, 1872) },
   knit_crop: { src: 'C7-hoodie-ribknit.webp', clip: [34, 890, 1214, 1620], pairs: KNIT, sub: { name: 'eyelet', zone: [[470, 480, 555, 570]] } },
   back_knit_crop: { src: 'C7-hoodie-ribknit.webp', clip: [1282, 890, 2460, 1620], pairs: back(KNIT, 624, 1871) },
-  corset_top: { src: 'C8-corset-offshoulder.webp', clip: [340, 40, 906, 890], pairs: CORSET, sub: { name: 'hook', zone: [[496, 590, 528, 750]] } },
-  back_corset_top: { src: 'C8-corset-offshoulder.webp', clip: [1588, 40, 2156, 930], pairs: back(CORSET, 623, 1872) },
+  corset_top: { strap: { x: [415, 482], y: [480, 549], lace: 7 }, src: 'C8-corset-offshoulder.webp', clip: [340, 40, 906, 890], pairs: CORSET, sub: { name: 'hook', zone: [[496, 590, 528, 750]] } },
+  back_corset_top: { strap: { x: [415, 482], y: [480, 549], lace: 7 }, src: 'C8-corset-offshoulder.webp', clip: [1588, 40, 2156, 930], pairs: back(CORSET, 623, 1872) },
   off_shoulder: { src: 'C8-corset-offshoulder.webp', clip: [222, 1000, 1026, 1625], pairs: OFFSH, sub: { name: 'buckle', zone: [[470, 520, 555, 590]] } },
   back_off_shoulder: { src: 'C8-corset-offshoulder.webp', clip: [1470, 1000, 2274, 1625], pairs: back(OFFSH, 624, 1872) },
   back_fur_bolero: { src: 'C2-furjacket-bolero.webp', clip: [1408, 930, 2336, 1625], pairs: back(BOLERO, 624, 1872) },
 };
-module.exports = { PIECES };
+// 긴 소매 팔 맞추기(12/24 관리자 검수) — 소매 바깥(o) · 안쪽(i) 틀 점을 몸 팔 가장자리 3px 바깥으로, 소매 끝 모서리(c)는 그 선을 늘림. 앞 · 뒤 같은 spec(arm.cjs)
+const ARM = {
+  jersey: { m: 4, o: [[403, 507], [378, 575], [350, 645], [322, 712], [308, 742]], i: [[405, 640], [372, 705], [348, 752]], mid: true, c: [{ p: [296, 772], kind: 'o', extra: 4 }, { p: [342, 784], kind: 'i' }] },
+  fur_collar_jacket: { o: [[398, 512], [372, 590], [350, 650], [330, 705], [312, 735]], i: [[436, 588], [415, 630], [392, 690], [362, 748]], mid: true, c: [{ p: [296, 790], kind: 'o', extra: 9 }, { p: [348, 805], kind: 'i' }] },
+  zip_hoodie: { o: [[403, 507], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [292, 780], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
+  knit_crop: { o: [[403, 512], [378, 575], [350, 645], [316, 712], [302, 742]], i: [[417, 642], [382, 705], [354, 758]], mid: true, c: [{ p: [296, 782], kind: 'o', extra: 4 }, { p: [346, 792], kind: 'i' }] },
+};
+for (const [k, v] of Object.entries(ARM)) { PIECES[k].arm = v; PIECES['back_' + k].arm = v; }
+const BODY = { front: path.join(__dirname, '../../bun/doll/body_orig.png'), back: path.join(__dirname, '../../face/doll2/back_body_orig.png') };
+module.exports = { PIECES, ARM, BODY };
 if (require.main === module) (async () => { fs.mkdirSync(OUT, { recursive: true }); const cache = {}; const only = process.argv[2] ? process.argv[2].split(',') : null; const rep = {};
   for (const [name, P] of Object.entries(PIECES)) { if (only && !only.includes(name)) continue;
     if (!cache[P.src]) { const { data, info } = await sharp(path.join(HF, P.src)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); cache[P.src] = { data, width: info.width, height: info.height }; }
     let src = cache[P.src]; if (P.erase) src = L.erase(src, P.erase); if (P.hole) src = L.hole(src, P.hole); if (P.poly) src = L.poly(src, P.poly);
     const r = {}; let o; if (P.parts) { o = Buffer.alloc(N * 4); r.faint = r.small = r.thinned = r.thickened = 0; for (const pt of P.parts) { const q = warp(src, pt.pairs, boxOf(pt.pairs, 40), pt.clip); /* 짝마다 따로 선 정리(겹친 곳에서 두 선이 한 덩어리로 다듬어지지 않게) */ r.faint += L.clearFaint(q); r.small += L.dropSmall(q); r.thinned += await L.thinInner(q); r.thickened += L.thinInner.last.thick; r.line_rgb = L.thinInner.last.LC.join(","); for (let j = 0; j < N; j++) { const a = q[j * 4 + 3]; if (!a) continue; const ba = o[j * 4 + 3] / 255, aa = a / 255, oa = aa + ba * (1 - aa); for (let c = 0; c < 3; c++) o[j * 4 + c] = Math.round((q[j * 4 + c] * aa + o[j * 4 + c] * ba * (1 - aa)) / oa); o[j * 4 + 3] = Math.round(oa * 255); } } }
-    else { o = warp(src, P.pairs, P.box || boxOf(P.pairs), P.clip); r.faint = L.clearFaint(o); r.small = L.dropSmall(o); r.thinned = await L.thinInner(o); r.thickened = L.thinInner.last.thick; r.line_rgb = L.thinInner.last.LC.join(','); }
-    r.small2 = L.dropSmall(o);
+    else { let pairs = P.pairs; if (P.arm) { const A = require('./arm.cjs'); const bd = await sharp(name.startsWith('back_') ? BODY.back : BODY.front).ensureAlpha().raw().toBuffer(); const sn = A.snapArm(pairs, P.arm, bd); pairs = sn.pairs; r.arm_moved = sn.log.length; r.arm_refine = []; for (let it = 0; it < 3; it++) { const g = warp(src, pairs, boxOf(pairs), P.clip); const rf = A.refineArm(pairs, P.arm, bd, g); r.arm_refine.push(rf.n + '점 ' + rf.worst.toFixed(1) + 'px'); if (!rf.n) break; pairs = rf.pairs; } if (sn.log.some((t) => t.startsWith('없음'))) console.log(name, sn.log.filter((t) => t.startsWith('없음'))); } o = warp(src, pairs, P.box || boxOf(pairs), P.clip); r.faint = L.clearFaint(o); r.small = L.dropSmall(o); r.thinned = await L.thinInner(o); r.thickened = L.thinInner.last.thick; r.line_rgb = L.thinInner.last.LC.join(','); }
+    r.small2 = L.dropSmall(o); if (P.arm) r.rim = L.rimFix(o); if (P.strap) r.strap = L.strapFix(o, P.strap); if (P.arm) { const A = require('./arm.cjs'); const bd = await sharp(name.startsWith('back_') ? BODY.back : BODY.front).ensureAlpha().raw().toBuffer(); const ex0 = A.exposed(bd, o); let cov = 0; const LCc = (L.thinInner.last.LC || [46, 8, 19]); /* 남은 경계 점(몸 알파 ≥ 128, 옷 < 128)은 옷 선 색으로 덮음 */ for (const q of ex0) for (const [x, y] of q.pts) { const j = (y * W + x) * 4; for (let c = 0; c < 3; c++) o[j + c] = LCc[c]; o[j + 3] = Math.max(o[j + 3], 255); cov++; } r.arm_covered = cov; r.arm_exposed = A.exposed(bd, o).map((q) => q.n).join('/'); }
     if (P.sub) { const { sub, n } = L.splitMetal(o, P.sub.zone); r[P.sub.name] = n; await L.save(path.join(OUT, name + '_' + P.sub.name + '_orig.png'), sub); }
     await L.save(path.join(OUT, name + '_orig.png'), o); const base = L.baseColor(o); const { mask, gloss, fixed, mid } = L.splitTone(o, base);
     await L.save(path.join(OUT, name + '_mask.png'), mask); await L.save(path.join(OUT, name + '_gloss.png'), gloss); await L.save(path.join(OUT, name + '_fixed.png'), fixed);

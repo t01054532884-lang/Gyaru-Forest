@@ -3,7 +3,7 @@
 //   머리 · 목(y < NJ) = 옛 뒷몸(gpt/04-body-back-fit) 그대로, 발(y ≥ AJ) = 옛 뒷몸의 뒤꿈치 발을 앞 몸 발목 폭에 맞게 가로로 늘림
 //   몸통 안쪽은 크게 흐리게 해서 밋밋하게(가슴 · 엉덩이 · 옷 자국 없음), 회색 · 푸른 점(옛 민소매 자국)은 지우고 주변 피부색으로 채움
 const path = require('path'); const sharp = require('sharp'); const W = 1024, H = 1536, N = W * H;
-const OLD = path.join(__dirname, '../../gpt/04-body-back-fit.webp'), FRONT = path.join(__dirname, '../../bun/doll/body_orig.png'), OUT = path.join(__dirname, '../doll2/back_body_orig.png');
+const OLD = path.join(__dirname, '../../gpt/04-body-back-fit.webp'), FRONT = path.join(__dirname, '../../bun/doll/body_orig_pre1224.png') /* 12/24 앞 몸을 고치기 전 판(뒷몸은 이것으로 만들어 합격함) */, OUT = path.join(__dirname, '../doll2/back_body_orig.png');
 const NJ = 472, AJ = 1300, BLEND = 4, TORSO = [NJ, 892], EDGE = 8, R = 12;
 const lum = (b, j) => 0.299 * b[j * 4] + 0.587 * b[j * 4 + 1] + 0.114 * b[j * 4 + 2];
 (async () => {
