@@ -231,3 +231,14 @@
 - shorts(앞): `pinkside.cjs` — 벨트 아래 양 옆선 안 띠(선 굵기 T ~ T+13, y 748~808, 왼쪽은 주머니 리벳 앞 784 까지)를 안쪽 갈색 평균으로 다시 칠함. `hemcorner.cjs` — 밑단 바깥 모서리 두 곳을 Catmull-Rom 곡선으로: 곡선 밖 투명, 안쪽 5.5px 선. shortsfix 뒤에 pinkside → hemcorner.
 - rudolph_knee: `furcorner.cjs` — 털 윗단 양 끝 8곳(앞 · 뒤)의 가로 네모를 지우고, 몸 다리 선 → 양말 옆선을 S 곡선(5.5px)으로, 그 안쪽에서 털 물결 시작점까지 짧은 선(4px, 네모 가운데 높이)으로 이음. kneefix 뒤에.
 - 색 바꾼 확대 시트 다시: `sheets/wear-C-recolor-1224/` crop · shorts · rudolph_knee · santa_dress.
+
+## 12/24 5차(관리자 색 확대 시트 검수: 원본 · 검정 · 하늘)
+- shorts · crop: `shadefix.cjs` — splitTone 이 어두운 갈색 그늘(최대 < 128)을 원래 색 그대로 fixed 로 보내서 검정 · 하늘에서 갈색이 남았음 → 갈색 그늘(r > g > b · r − b ≥ 20 · g − b ≥ 6)은 fixed 를 비우고 mask(회색 t)로. 색 고정은 호피 · 버클 · 리벳만: shorts 벨트 고리 · 벨트 가장자리 갈색 천은 `_print_orig` 에서 빼고(LOOP), 앞 리벳(작은 무채색 둥근 점 + 테)은 `_print_orig` 에 더함. crop 어깨 · 옆 가장자리 12px 안 밝은 띠는 gloss 알파와 mask 밝은 쪽을 0.3 배로. trimsplit 뒤에.
+- crop 호피 목 테: 4차의 처음 그림 폭 그대로(테 안쪽 선에서만 비움).
+- rudolph_knee: `facecut.cjs` — 무늬 층을 다리마다 진한 선(밝기 < 105)을 벽으로 둘레 칸 가장자리에서 바깥을 채워, 닿지 않은 곳(선 + 뿔 · 눈 안)만 원본으로 다시 만듦(바깥 분홍 테 빠짐). 선 없는 밝은 면(귀 안 · 주둥이, r ≥ 230 · g ≥ 185)은 덩어리째 넣고, 귀는 2px 불린 벽으로 닫힌 작은 칸 + 선까지 3px 키워 분홍 안쪽까지 색 고정.
+- clear_heels 뒤: `backgem.cjs` — 뒷끈 보석 = 둘레 15×15 평균 채도의 0.78 배보다 채도가 낮은 둥근 덩어리 + 2px(채도 < 0.34) → `_metal_orig` 무채색 은색. 덜 잡힌 그늘 보석 4개는 씨앗(SEED)으로. y 1402 아래 metal(굽 반짝이 흰 조각)은 지움.
+- knit_onepiece:
+  - `sleeveband.cjs`: 소매 바깥 띠(선 안 0 ~ 12px 목표색, 12 ~ 24px 원래 그림으로 서서히)를 안쪽 천 중간 색으로, 앞 · 뒤.
+  - `hipcurve.cjs`: 엉덩이 옆 y 762 ~ 829 가장자리를 가우스로 고른 곡선 + 선 6px + 안쪽 고른 면.
+  - `beltend2.cjs`: 벨트 줄마다 외곽선을 만나면 그 줄만 멈춰 선 밑까지, 색은 안쪽 2 ~ 12 열 평균(줄무늬 없음). 뒤에 `trimsplit knit_onepiece`.
+- `recolorview.cjs`: `C3=1` 이면 원본 · 검정 · 하늘 세 칸, `ONLY=front|back`. 시트 `sheets/wear-C-recolor-1224/` 에 crop · shorts · knit_onepiece · rudolph_knee · clear_heels 를 세 칸으로 다시.

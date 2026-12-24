@@ -1,0 +1,11 @@
+// 소매 바깥 띠 고른 면으로(12/24 5차 관리자: knit_onepiece 소매 바깥쪽 채운 자리가 찢어진 것처럼 거칠다(자홍 조각 · 점) → 고른 분홍 면, 꽈배기 선은 끝을 부드럽게, 앞 · 뒤)
+//   줄마다 소매 바깥 가장자리 e(왼 소매는 가장 왼 불투명 점, 오른 소매는 가장 오른)와 외곽선 굵기 T(밝기 < 90)를 재고,
+//   안쪽 T+22 ~ T+36 의 천 점(밝기 > 150) 중간 색(위아래 ±5줄 평균)을 그 줄 목표색으로, 선 안쪽 T ~ T+12 는 목표색으로 덮고 T+12 ~ T+24 는 원래 그림으로 서서히(꽈배기 선 끝이 흐려지며 사라짐)
+//   node sleeveband.cjs knit_onepiece,back_knit_onepiece   (fadeband 뒤에)
+const sharp = require('sharp'), path = require('path'); const L = require('./line.cjs'); const D = path.join(__dirname, 'doll'); const W = 1024;
+const Z = { y0: 552, y1: 752, X: 512 }, A = 12, B = 24;
+(async () => { for (const id of process.argv[2].split(',')) { const f = path.join(D, id + '_orig.png'); const o = await sharp(f).ensureAlpha().raw().toBuffer(); const src = Buffer.from(o); let n = 0;
+  for (const dir of [1, -1]) { const rows = []; for (let y = Z.y0 - 5; y < Z.y1 + 5; y++) { let e = dir > 0 ? 0 : W - 1; while ((dir > 0 ? e < Z.X : e > Z.X) && src[(y * W + e) * 4 + 3] <= 128) e += dir; if (dir > 0 ? e >= Z.X : e <= Z.X) { rows.push(null); continue; } let T = 0; while (T < 14 && L.lum(src, (y * W + e + T * dir) * 4) < 90) T++; const cs = [[], [], []]; for (let d = T + 22; d <= T + 36; d++) { const k = (y * W + e + d * dir) * 4; if (src[k + 3] > 200 && L.lum(src, k) > 150) for (let c = 0; c < 3; c++) cs[c].push(src[k + c]); } rows.push({ y, e, T, c: cs[0].length > 3 ? cs.map((a) => a.sort((p, q) => p - q)[a.length >> 1]) : null }); }
+    for (let i = 5; i < rows.length - 5; i++) { const r = rows[i]; if (!r) continue; const t = [0, 0, 0]; let m = 0; for (let j = i - 5; j <= i + 5; j++) if (rows[j] && rows[j].c) { for (let c = 0; c < 3; c++) t[c] += rows[j].c[c]; m++; } if (!m) continue; for (let c = 0; c < 3; c++) t[c] /= m; const fy = Math.min(1, Math.min(r.y - Z.y0 + 1, Z.y1 - r.y) / 6);
+      for (let d = r.T; d < r.T + B; d++) { const k = (r.y * W + r.e + d * dir) * 4; if (src[k + 3] < 100) continue; const w = (d < r.T + A ? 1 : 1 - (d - r.T - A) / (B - A)) * fy; for (let c = 0; c < 3; c++) o[k + c] = Math.round(t[c] * w + src[k + c] * (1 - w)); n++; } } }
+  await L.save(f, o); const { mask, gloss, fixed } = L.splitTone(o, L.baseColor(o)); for (const [s, b] of [['mask', mask], ['gloss', gloss], ['fixed', fixed]]) await L.save(path.join(D, id + '_' + s + '.png'), b); console.log(id, 'band px', n); } })();
