@@ -89,7 +89,7 @@ async function crop(file, outName) {
   for (const n of ['hair_back', 'hair_behind', 'hair_front']) await addTone(n, HAIR0, false);
   // 새 머리 (H1~H6 …, face/v2/README 짝 표): hair_front_<id> · hair_back_<id> (톤, 바탕 HAIR0) · hair_shade_<id> (그대로) + 뒷모습 back_hair_<id>
   //  검수 통과한 id 만 묶음: HAIR51_READY (기본 = 없음). 시험할 때만 HAIR51=all 또는 HAIR51=hime,wolf 로 실행
-  const HAIR51_READY = [], HAIR_K = { hime: 0.62 }; // 히메는 그림 선이 밝아 선 기준 62%
+  const HAIR51_READY = ['hime', 'high_pony', 'side_wave', 'two_side_up', 'wolf', 'mori_curl'], HAIR_K = { hime: 0.62 }; // 히메는 그림 선이 밝아 선 기준 62%
   const hairOk = (id) => process.env.HAIR51 === 'all' || HAIR51_READY.includes(id) || (process.env.HAIR51 || '').split(',').includes(id);
   const hairs = [];
   for (const fn of fs.readdirSync(D2).sort()) { const m = /^hair_front_([a-z0-9_]+)_orig\.png$/.exec(fn); if (!m || !hairOk(m[1])) continue;
@@ -115,13 +115,17 @@ async function crop(file, outName) {
     // 눈꺼풀 곡선 (12/24): 눈 뜬 칸(eyes_clip)의 윗 · 아래 가장자리 15점, 눈 앞머리 → 눈꼬리 (01-a 좌표). 게임이 얼굴 좌표로 바꿔 drawFace opts.eye.lids 로 넘김
     //  → 고른 속눈썹 · 아이라인 · 애교살이 51 눈 모양을 따라감 (옛 코드 눈 자리에 그려져 막대처럼 튀던 것)
     const cf = path.join(dir, 'eyes_clip.png');
+    const lf = path.join(dir, 'eyes_line_orig.png'), LD = fs.existsSync(lf) ? await raw(lf) : null;
     if (fs.existsSync(cf)) { const d = await raw(cf), A = (x, y) => d[(y * W + x) * 4 + 3];
       e.lids = [0, 1].map((side) => { let x0 = W, x1 = -1; for (let y = 200; y < 700; y++) for (let x = side ? 512 : 0; x < (side ? W : 512); x++) if (A(x, y) > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
         const up = [], lo = [];
         for (let k = 0; k <= 14; k++) { const t = k / 14, cx = (x0 + x1) / 2; let x = Math.round(side ? x0 + (x1 - x0) * t : x1 - (x1 - x0) * t), yu = -1, yl = -1;
           for (let n = 0; n < 40 && yu < 0; n++, x += x < cx ? 1 : -1) for (let y = 200; y < 700; y++) if (A(x, y) > 128) { if (yu < 0) yu = y; yl = y; } // 끝이 가늘어 빈 줄이면 안쪽으로 한 칸씩
           if (yu < 0) continue; up.push([x, yu]); lo.push([x, yl]); }
-        return { up, lo, box: [x0, x1] }; }); }
+        // ln = 굵은 윗선의 바깥 가장자리: 눈 뜬 칸 윗변에서 위로 선(알파 > 100)이 이어지는 끝 (그림 속눈썹에 붙어 길게 가지 않게 18px 까지) → 51 속눈썹 뿌리
+        const ln = up.map(([x, y]) => { let yy = y; if (LD) { let n = 0; while (n < 18 && yy > 1 && (LD[((yy - 1) * W + x) * 4 + 3] > 100 || A(x, yy - 1) > 128)) { yy--; n++; } } return [x, yy]; });
+        { const dd = ln.map((p, i) => up[i][1] - p[1]), med = [...dd].sort((p, q) => p - q)[dd.length >> 1]; ln.forEach((p, i) => { p[1] = up[i][1] - Math.min(dd[i], med + 3); }); } // 튀는 점(그림 속눈썹에 붙은 곳)은 가운데값 + 3px 까지
+        return { up, lo, ln, box: [x0, x1] }; }); }
     eyes[set] = e;
   }
   // ── 뒷모습 (12/24 3차): 바탕 → (옷 뒷그림) → 머리, face/doll2 의 back_* (01-a 틀, 신발 밑 1517) ──
@@ -147,15 +151,46 @@ async function crop(file, outName) {
     const name = m[1] ? 'back_hair_' + m[1] : 'back_hair', d = await raw(path.join(D2, f)), { mask, fixed } = splitTone(d, HAIR0, HAIR_K[m[1]]), e = { base: hexOf(HAIR0), mid: 1, files: {} };
     for (const [kk, buf] of [['mask', mask], ['fixed', fixed]]) { const r = await crop(buf, `${name}_${kk}.webp`); if (r) e.files[kk] = r.box; }
     back.hair[m[1] || 'default'] = e; }
+  // ── 옷 C1~C8 · 기본 옷 A (12/24): wear/A/doll · wear/C/doll 의 01-a 층 → 게임 id 별 (표 = wear/C/README.md · wear/A/README.md) ──
+  //  파일은 w_<그림 이름>_{orig,mask,gloss,fixed}.webp (bun 의 tee_* 와 안 겹치게 w_), 뒤 = wb_<그림 이름>_*, 색 고정 층(<그림>_<부분>_orig) = w_<그림>_<부분>_orig
+  //  검수 통과한 것만 묶음: WEAR51_READY (기본 = 없음). 시험할 때만 WEAR51=all 또는 WEAR51=jersey,tee 로 실행 (게임 id)
+  //  over = 신발 위에 덧신음(퍼 워머), accent = 마스크 회색이 이 값 이상인 점(저지 흰 줄)은 밝은 옷색일 때 핫핑크로 (게임 paperdoll51)
+  const WEAR51_READY = [];
+  const WEAR = [
+    ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
+    ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
+      denim_mini: 'bottom', leather_pleats: 'bottom', slip_dress: 'dress', black_onepiece: 'dress', long_boots: 'shoes', chunky_sneakers: 'shoes', loose_socks: 'legs', fur_warmer: 'legs' }).map(([id, kind]) => ['C', id, id, kind]),
+  ];
+  const WEAR_OVER = new Set(['fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['black_onepiece']); // 블랙 원피스 = 색 표에 없음 (원래 색만)
+  const wearOk = (id) => process.env.WEAR51 === 'all' || WEAR51_READY.includes(id) || (process.env.WEAR51 || '').split(',').includes(id);
+  const wear = {}, wl = {};
+  const wearLayer = async (dir, src, name) => { // src = 파일 앞이름(dir 안), name = 출력 앞이름
+    const e = { files: {} };
+    for (const k of ['orig', 'mask', 'gloss', 'fixed']) { const p = path.join(dir, `${src}_${k}.png`); if (!fs.existsSync(p)) continue; const r = await crop(p, `${name}_${k}.webp`); if (r) { e.files[k] = r.box; if (r.mid) e.mid = +r.mid.toFixed(4); } }
+    if (!Object.keys(e.files).length) return null;
+    wl[name] = e; return name;
+  };
+  for (const [grp, art, id, kind] of WEAR) {
+    if (!wearOk(id)) continue;
+    const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'); if (!fs.existsSync(path.join(dir, art + '_orig.png'))) continue;
+    const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p)).sort();
+    const w = { kind, layer: await wearLayer(dir, art, 'w_' + art), parts: [] };
+    for (const p of parts('')) { const n = await wearLayer(dir, `${art}_${p}`, `w_${art}_${p}`); if (n) w.parts.push(n); }
+    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(dir, 'back_' + art, 'wb_' + art); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); } }
+    if (WEAR_OVER.has(id)) w.over = true;
+    if (WEAR_ACCENT[id]) w.accent = WEAR_ACCENT[id];
+    if (WEAR_FIXED.has(id)) w.fixedColor = true;
+    wear[id] = w;
+  }
   const out = {
     note: '51 새 아바타 레이어 (bun/doll 에서 doll51-build.cjs 로 만듦 — 직접 고치지 말 것). 좌표 = 01-a 픽셀 (1024×1536). box = [x, y, w, h]',
     frame: { w: W, h: H }, ground: 1523, barefoot: 1425,
     order: meta.order.filter((n) => !FACEPARTS.has(n)), layers, line: meta.line,
     face, eyes, hairs, hair0: hexOf(HAIR0), skin0: hexOf(SKIN0), shapes: SHAPES,
-    back,
+    back, wear, wl,
   };
   out.v = verOf(OUT);
   fs.writeFileSync(path.join(OUT, 'layers51.json'), JSON.stringify(out));
   const size = fs.readdirSync(OUT).reduce((a, f) => a + fs.statSync(path.join(OUT, f)).size, 0);
-  console.log('ok', Object.keys(layers).length, 'layers', (size / 1024).toFixed(0) + 'KB');
+  console.log('ok', Object.keys(layers).length, 'layers', Object.keys(wear).length, 'wear', (size / 1024).toFixed(0) + 'KB');
 })();
