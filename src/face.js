@@ -490,10 +490,10 @@ const LASH51 = {
 };
 const LASH51_INK = 'rgb(34,4,17)';
 function lashes51(ctx, m) {
-  const P = LASH51[m.lashes.shape] || LASH51.basic;
+  const P = LASH51[m.lashes.shape] || LASH51.basic, LA = EYE_GEO?.lashArt || {}; // lashArt = paperdoll51 이 그림 속눈썹(12/24 a1788ff)으로 그린 부분 — 코드는 건너뜀 (colortip · 아래 single 만 코드)
   for (const [i, [, out]] of EYES.entries()) {
     const g = EYE_GEO[i], ln = g?.lids?.ln ? smooth3(g.lids.ln) : lidsOf(i).up;
-    for (let j = 0; j < P.n; j++) {
+    for (let j = 0; j < (LA.up ? 0 : P.n); j++) {
       const t = P.n === 1 ? 0.8 : P.t0 + (j / (P.n - 1)) * (0.98 - P.t0);
       const [rp, rn] = lidAt(ln, t, -1); // rn = 바깥(위) 법선
       let L = P.len * (1 + (P.tail - 1) * Math.pow(t, 1.6));
@@ -509,7 +509,7 @@ function lashes51(ctx, m) {
     }
     // 아래 속눈썹은 옛 그리기 그대로 (아랫눈꺼풀 곡선 lo 에서 아래로)
     const low = m.lashes.lower, lowN = { natural: 4, single: 1, dolllow: 6, drawn: 5 }[low] || (m.lashes.shape === 'doll' ? 5 : 0);
-    if (!lowN) continue;
+    if (!lowN || LA.low) continue;
     const { lo } = lidsOf(i);
     ctx.fillStyle = low === 'drawn' ? hexA('#6b4a3a', 0.85) : LASH51_INK;
     for (let j = 0; j < lowN; j++) {
