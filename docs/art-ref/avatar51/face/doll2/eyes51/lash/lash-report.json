@@ -102,16 +102,16 @@
    "cut_from_eye": 5
   },
   "lash_colortip_L_orig.png": {
-   "strands": 9,
-   "px": 1031,
+   "strands": 12,
+   "px": 1335,
    "on_eye_px": 0,
    "cut_from_eye": 0
   },
   "lash_colortip_R_orig.png": {
-   "strands": 9,
-   "px": 1029,
+   "strands": 12,
+   "px": 1327,
    "on_eye_px": 0,
-   "cut_from_eye": 1
+   "cut_from_eye": 0
   },
   "lashlow_natural_L_orig.png": {
    "strands": 7,
