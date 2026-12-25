@@ -27,6 +27,7 @@ const GTHEMES = [
   { id: 'garden_tropical', name: '🌺 트로피컬', coin: 3000, perk: '💧 물 주면 남은 시간 40%↓ (기본 30%) · 전용 씨앗 🌺 히비스커스' },
   { id: 'garden_neon', name: '💗 네온', coin: 20000, ruby: 49, perk: '트로피컬 혜택 전부 + 🌱 성장 10% 빨라짐 · 🧪 매일 영양제 1개(3개까지 모아 둠) · 전용 씨앗 💗 네온 로즈 · ✨ 반짝 꽃 10%' },
 ];
+const plain = (t) => t.replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, ''); // 기본 확인 창은 이모지를 그림으로 못 바꿔서 글자만
 const GT_TRY_MS = 60000;
 const gtThumb = (id) => `/garden/${GARDEN_THEME_DIR[id] ? GARDEN_THEME_DIR[id] + '/' : ''}garden-bg.webp`;
 const GT_ERR = { no_money: '💸 코인이 모자라요', owned: '이미 가진 테마예요 ✅', not_for_sale: '지금은 살 수 없는 테마예요', bad_pay: '결제 방법이 이상해요', not_owned: '아직 안 가진 테마예요', unknown: '모르는 테마예요', login: '서버에 연결되면 테마를 바꿀 수 있어요', no_ruby: '💎 루비가 모자라요', ruby: '💎 루비가 모자라요' };
@@ -52,7 +53,11 @@ async function call(fn, body = {}) {
 const GD_BULK_CSS = `
 .gd-big .gd-lb{white-space:nowrap;letter-spacing:-.3px}
 .gd-big.gd-dim{opacity:.45;filter:saturate(.4)}
+.gd-plant{display:grid;gap:8px}
+.gd-plant .gd-act{width:100%;box-sizing:border-box;font-size:16px;padding:6px 12px;min-height:43px}
+.gd-plant .gd-note{margin:0;font-size:12px;line-height:1.4;text-align:center;color:#8a5a7a}
 .gd-coin{width:18px;height:18px;vertical-align:-3px;margin:0 2px 0 4px}
+@media (max-height:640px) and (max-width:760px){.gd-plant{gap:6px}.gd-plant .gd-act{font-size:14px;padding:3px 10px;min-height:32px}}
 @media (max-width:360px){.gd-big .gd-lb{font-size:13px;letter-spacing:-.6px}}
 `;
 export class GardenUI {
@@ -66,9 +71,9 @@ export class GardenUI {
     const el = document.createElement('div');
     el.id = 'garden';
     el.className = 'hidden';
-    // 🌷 12/14 제작자 시안 4번 배치: 격자(garden2d 캔버스)가 메인 · 위 = 정보·납품·❔·✕ · 아래 = 큰 버튼 3개(씨앗·물주기·수확)
+    // 🌷 12/14 제작자 시안 4번 배치: 격자(garden2d 캔버스)가 메인 · 위 = 정보·납품·?·✕ · 아래 = 큰 버튼 3개(씨앗·물주기·수확)
     //   시트(심기·물·영양제·납품 고르기)는 필요할 때만: PC 오른쪽 · 폰 버튼 위 — 격자는 남은 곳에 맞춰 작아짐 (안 가림)
-    el.innerHTML = `<div class="gd-head"><span class="gd-coins"></span><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-theme" title="정원 테마">🎨</button><button class="gd-help" title="도움말">❔</button><button class="gd-x" title="닫기">✕</button></div>
+    el.innerHTML = `<div class="gd-head"><span class="gd-coins"></span><span class="gd-info"></span><button class="gd-sell">💐 납품</button><button class="gd-theme" title="정원 테마">🎨</button><button class="gd-help" title="도움말"><b>?</b></button><button class="gd-x" title="닫기">✕</button></div>
       <div class="gd-tip hidden"></div>
       <div class="gd-sheet hidden"><button class="gd-shx" title="닫기">✕</button><div class="gd-sbody"></div></div>
       <div class="gd-foot"><button class="gd-big gd-seed"><img class="ic" src="${gardenArt('btn-seed')}" alt=""><span class="gd-lb">씨앗</span></button><button class="gd-big gd-water"><img class="ic" src="${gardenArt('btn-water')}" alt=""><span class="gd-lb">물주기</span></button><button class="gd-big gd-all"><img class="ic" src="${gardenArt('btn-harvest')}" alt=""><span class="gd-lb">수확</span></button></div>`;
@@ -200,7 +205,7 @@ export class GardenUI {
       ? (t.rate > 0 ? `💐 지금 ${Math.round(t.rate * 100)}% · 오늘 ${t.base}/${t.end}` : '💐 오늘 납품 끝')
       : `💐 오늘 ${st.sell_left ?? R.sellCapPerDay}${st.sell_cap ? '/' + st.sell_cap : ''}💰 남음`;
     this.el.querySelector('.gd-coins').textContent = `💰 ${(this.game.state.coins || 0).toLocaleString()}`; // 방 카드 대신 (가든에선 숨김)
-    this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 🧺 ${bagN} · ${sellInfo}`;
+    this.el.querySelector('.gd-info').innerHTML = `칸 ${st.slots} · 🧪 ${st.boosts || 0} · 👜 ${bagN} · ${sellInfo}`;
     this.footCounts();
     this.renderSheet(); // 화분 그림은 garden2d 가 매 프레임 그림
   }
@@ -309,13 +314,15 @@ export class GardenUI {
       const c = GARDEN_CROPS[this.pick], emp = this.emptyPlots(), coins = this.game.state.coins || 0;
       const can = c.seed > 0 ? Math.min(emp.length, Math.floor(coins / c.seed)) : emp.length;
       const coin = '<img class="gd-coin" src="/ui/ui-coin.png" alt="코인">';
-      const all = can >= 2
-        ? `<button class="big gd-act" data-do="plantall">빈 화분 모두 ${can}칸 · ${coin}${(can * c.seed).toLocaleString()}</button>${can < emp.length ? `<small>코인이 ${can}칸치만 있어요 (빈 화분 ${emp.length}칸)</small>` : ''}`
-        : `<button class="big gd-act" disabled>빈 화분 모두 · 코인이 모자라요</button>`;
+      // 버튼은 모두 같은 폭, 코인 안내는 버튼 밑에 따로 한 줄. 빈 화분이 1개뿐이면 '모두' 버튼은 필요 없음 (코인이 모자란 것으로 잘못 보였음)
+      const many = emp.length >= 2;
+      const all = !many ? ''
+        : can >= 2 ? `<button class="big gd-act" data-do="plantall">빈 화분 모두 ${can}칸 · ${coin}${(can * c.seed).toLocaleString()}</button>`
+          : '<button class="big gd-act" disabled>빈 화분 모두</button>';
+      const note = can < 1 ? `코인이 모자라요 · 한 칸에 ${coin}${c.seed.toLocaleString()}`
+        : many && can < emp.length ? `코인이 ${can}칸치만 있어요 (빈 화분 ${emp.length}칸)` : '';
       sh.innerHTML = `<div class="gd-title">${cIc(this.pick)} ${c.name} 심기</div>
-        <div class="gd-row"><button class="soft gd-act" data-do="plant1">이 화분만 · ${coin}${c.seed.toLocaleString()}</button></div>
-        <div class="gd-row">${all}</div>
-        <div class="gd-row"><button class="soft gd-act gd-back" data-do="plantback">다른 씨앗 고르기</button></div>`;
+        <div class="gd-plant"><button class="soft gd-act" data-do="plant1">이 화분만 · ${coin}${c.seed.toLocaleString()}</button>${all}${note ? `<p class="gd-note">${note}</p>` : ''}<button class="soft gd-act gd-back" data-do="plantback">다른 씨앗 고르기</button></div>`;
       return;
     }
     if (!p) {
@@ -324,7 +331,7 @@ export class GardenUI {
       // 1분컷 데이지(계정당 1번)를 아직 안 썼으면 튜토리얼 단계와 상관없이 보여 줌 (관리자팀 12/5)
       const tutSeed = !st.tutorial?.seed;
       sh.innerHTML = `<div class="gd-title">🪴 ${i + 1}번 화분 · 뭐 심을까?</div><div class="gd-crops">` +
-        (tutSeed ? `<button class="gd-crop tut-glow" data-do="tutseed"><span class="ic">🌼</span>데이지<small>처음이라 1분컷 ✌️ · 0💰</small></button>` : '') +
+        (tutSeed ? `<button class="gd-crop tut-glow" data-do="tutseed"><span class="ic">🌼</span>데이지<small>처음이라 1분컷 ✨ · 0💰</small></button>` : '') +
         Object.entries(GARDEN_CROPS).filter(([, c]) => !c.tier || (st.gtier || 0) >= c.tier).map(([id, c]) => { // 테마 전용 씨앗은 가진 사람만
           const ok = open.has(id);
           return `<button class="gd-crop${ok ? '' : ' lock'}" data-do="plant" data-crop="${id}" ${ok ? '' : 'disabled'}><span class="ic">${ok ? cIc(id) : '🔒'}</span>${c.name}<small>${ok ? `${c.min >= 60 ? c.min / 60 + '시간' : c.min + '분'} · ${c.seed}💰 → ${c.sell}💰` : `수확 ${c.unlock}번이면 열려`}</small></button>`;
@@ -544,8 +551,8 @@ export class GardenUI {
     const t = GTHEMES.find((x) => x.id === id);
     if (!t || this.busy) return { ok: false };
     const ruby = this.ts?.ruby_price?.[id] || t.ruby;
-    const price = pay === 'ruby' ? `💎 ${ruby}` : `💰 ${t.coin.toLocaleString()}`;
-    if (!fromTrial && !confirm(`${t.name} 정원 테마를 ${price}에 살까요?\n${t.perk}`)) return { ok: false };
+    const price = pay === 'ruby' ? `루비 ${ruby}개` : `코인 ${t.coin.toLocaleString()}개`;
+    if (!fromTrial && !confirm(plain(`${t.name} 정원 테마를 ${price}에 살까요?\n${t.perk}`))) return { ok: false };
     this.busy = true;
     const r = await call('garden_buy_theme', { id, pay });
     this.busy = false;
@@ -578,7 +585,7 @@ export class GardenUI {
       ms: GT_TRY_MS,
       toast: (m) => this.game.toast(m),
       buyLabel: `💰 ${t.coin.toLocaleString()} 구매하기`,
-      onBuy: () => (confirm(`${t.name} 정원 테마를 💰 ${t.coin.toLocaleString()}에 살까요?`) ? this.buyTheme(id, 'coin', true) : Promise.resolve({ ok: false })),
+      onBuy: () => (confirm(plain(`${t.name} 정원 테마를 코인 ${t.coin.toLocaleString()}개에 살까요?`)) ? this.buyTheme(id, 'coin', true) : Promise.resolve({ ok: false })),
       onBought: () => this.isOpen && this.themeSheet(),
       onEnd: (why) => {
         this.applyTheme(this.ts?.theme || 'garden_rose');
@@ -598,7 +605,7 @@ export class GardenUI {
     this.themeOpen = false;
     this.showSheet(true);
     if (!bag.length) {
-      sh.innerHTML = '<p class="gd-hint">가방이 비었어. 다 핀 꽃을 ✂️ 수확해 와! 🧺</p>';
+      sh.innerHTML = '<p class="gd-hint">가방이 비었어. 다 핀 꽃을 ✂️ 수확해 와! 👜</p>';
       return;
     }
     const left = st.sell_left ?? R.sellCapPerDay; // 체감 구간이면 '오늘 더 팔 수 있는 기준값', 아니면 남은 코인
@@ -623,12 +630,12 @@ export class GardenUI {
     const lv = st.level || 0, cost = R.expand[lv], next = R.slots[lv + 1];
     if (cost == null || !next) return this.game.toast('🌷 ' + ERR.max);
     const up = this.capUp(lv);
-    if (!confirm(`정원을 ${next - st.slots}칸 넓힐까요? (${cost}💰)${up ? `\n하루 납품도 ${this.capOf(lv)} → ${this.capOf(lv + 1)}💰로 늘어나요` : ''}`)) return;
+    if (!confirm(`정원을 ${next - st.slots}칸 넓힐까요? (코인 ${cost}개)${up ? `\n하루 납품도 ${this.capOf(lv)} → ${this.capOf(lv + 1)}코인으로 늘어나요` : ''}`)) return;
     this.act('garden_expand', {}, () => this.game.toast(`🌷 정원이 ${this.st.slots}칸이 됐어!`));
   }
 
   help() {
-    this.game.toast('❔ 정원 사용법은 위 말풍선을 봐 주세요');
+    this.game.toast('정원 사용법은 위 말풍선을 봐 주세요');
     const cap = this.st?.sell_cap || R.sellCapPerDay;
     const t = this.tiers();
     const capTip = (t ? ` · 그다음 ${t.end - t.unit}어치는 ${t.tiers.slice(1).map(([, r]) => Math.round(r * 100) + '%').join('→')}로 더 팔 수 있어` : '')
@@ -668,7 +675,7 @@ export class GardenUI {
       } else if (this.remain(0) > 0 && !p0.watered) {
         this.tut = 'water';
         this.sel = 0;
-        this.showTip('원래는 2~3시간 걸리는데 처음이라 1분컷 ✌️\n물 주면 남은 시간 30% 줄어들어 💧 심을 때마다 한 번, 공짜!');
+        this.showTip('원래는 2~3시간 걸리는데 처음이라 1분컷 ✨\n물 주면 남은 시간 30% 줄어들어 💧 심을 때마다 한 번, 공짜!');
       } else if (this.remain(0) > 0) {
         this.tut = 'boost';
         this.sel = 0;
