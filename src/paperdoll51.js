@@ -16,8 +16,8 @@ export const CHEEK_SCALE = 0.84, CHEEK_DY = -3; // 블러셔 자리 (관리자�
 export const FACE_UP = { eye: 12, nose: 7, mouth: 1, cheek: 8 };
 // 턱이 기본(베이비)보다 긴 얼굴형: 길어진 만큼(px) 코 · 입도 조금씩 내림 (제작자 12/24 "길이 긴 애들은 코랑 입도 살짝씩 내려서")
 export const CHIN_LONG = { slim: 8, idol: 7, diva: 12, catwalk: 18, runway: 19 }, LONG_NOSE = 0.3, LONG_MOUTH = 0.55;
-const upOf = (n, shape) => upBase(n) - (CHIN_LONG[shape] || 0) * (n === 'nose' ? LONG_NOSE : n === 'mouth' || n === 'expr_laugh_mouth' ? LONG_MOUTH : 0);
-const upBase = (n) => (n === 'brows' ? FACE_UP.eye : n === 'nose' ? FACE_UP.nose : n === 'mouth' || n === 'expr_laugh_mouth' ? FACE_UP.mouth : n?.startsWith('blush_') ? FACE_UP.cheek : 0);
+const upOf = (n, shape) => upBase(n) - (CHIN_LONG[shape] || 0) * (n === 'nose' ? LONG_NOSE : n === 'mouth' || /^expr_[a-z]+_mouth$/.test(n) ? LONG_MOUTH : 0);
+const upBase = (n) => (n === 'brows' ? FACE_UP.eye : n === 'nose' ? FACE_UP.nose : n === 'mouth' || /^expr_[a-z]+_mouth$/.test(n) ? FACE_UP.mouth : n?.startsWith('blush_') ? FACE_UP.cheek : 0);
 const EYE_SCALE = 0.87; const EYE_PIVOT = [[456, 352], [568, 352]];
 
 // 새 그림이 있는 옷 id (01-a 기본 옷). 나머지는 같은 칸의 이 그림으로 대신 그림 (CONNECT-PLAN 3절 B, test 확인용)
@@ -155,8 +155,8 @@ async function tinted(L, name, color) {
 //  hair_back → 몸 · 옷 → neck_<얼굴형> → hair_behind → face_base_<얼굴형> → (화장 아래) → blush_<얼굴형> → hair_shade → nose → mouth → brows → 눈 → (화장 위) → hair_front → eyes_over
 // 저장 id → 새 그림 (저장 값은 안 바꿈). 얼굴형 id 짝은 관리자팀 확인 전 3팀 안 (동글 = 확정 그림)
 export const SHAPE51 = { round: 'default', oval: 'baby', vline: 'heart', long: 'slim', square: 'square', diva: 'diva', idol: 'idol', runway: 'runway', catwalk: 'catwalk' };
-// 표정: 게임 저장 id → 새 그림 (버튼 · id 는 그대로). 메롱(tongue) · 심쿵(heart) 은 게임에 표정 id 가 없어 그림만 빌드에 넣어 둠
-export const EXPR51 = { smile: 'laugh', wink: 'wink' };
+// 표정: 게임 저장 id → 새 그림 (버튼 · id 는 그대로). 메롱(tongue) · 심쿵(heart) 은 사진 찍기에서만 고름 (제작자 12/29, 저장 안 함)
+export const EXPR51 = { smile: 'laugh', wink: 'wink', heart: 'heart', tongue: 'tongue' };
 export const EYE51 = { normal: 'default', cat: 'cat', clear: 'dolly', big: 'bigglam', droopy: 'sleepy', small: 'foxy' }; // puppy 는 파일만 (아직 안 씀)
 // 반환: { steps: [{ k: 'body' | 'face' | 'eyes' | 'mk', … }], lift, mkp }
 //  body / face: { name, color | null, alpha } — 색 null = 원본(_orig) 그대로 · eyes: { set, lens | null } · mk: { stages, clip } (drawFace 화장)
@@ -187,7 +187,9 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   const lip = mkp.lip.shape !== 'none' && mkp.lip.color !== BARE_MAKEUP.lip.color ? mkp.lip.color : null;
   // 표정: 웃음(smile) = 감은 눈 둘(expr_laugh_eyes) + 활짝 입, 윙크 = 고른 눈 · 렌즈는 그림 왼쪽 눈만 + 오른쪽 감은 눈(expr_wink_eyes 오른쪽 반), 입은 기본
   const ex = EXPR51[expr] || null, hasEx = (n) => !!M?.face?.[n];
-  const laugh = ex === 'laugh' && hasEx('expr_laugh_eyes'), wink = ex === 'wink' && hasEx('expr_wink_eyes');
+  const laugh = ex === 'laugh' && hasEx('expr_laugh_eyes'), tongue = ex === 'tongue' && hasEx('expr_tongue_mouth'), wink = (ex === 'wink' || tongue) && hasEx('expr_wink_eyes'), heart = ex === 'heart' && hasEx('expr_heart_hearts');
+  // 심쿵 = 하트 눈(앞머리 위, 눈 · 눈 화장 안 그림) + 벌린 입 · 메롱 = 윙크 눈 + 혀 내민 입 (두 입은 색 고정)
+  const exMouth = laugh && hasEx('expr_laugh_mouth') ? 'expr_laugh_mouth' : heart && hasEx('expr_heart_mouth') ? 'expr_heart_mouth' : tongue ? 'expr_tongue_mouth' : null;
   // 새 머리 (H1~H6 …): 빌드에 hair_front_<hairStyle> 이 있으면 그 머리의 앞 · 뒷머리 안쪽 · 이마 그늘을 쓰고, 기본 hair_behind · hair_back 은 안 그림 (귀를 다 덮는 머리). 없으면 지금처럼 번헤어
   const nh = M?.face?.['hair_front_' + o.hairStyle] ? o.hairStyle : null, HN = (n) => (nh ? `${n}_${nh}` : n);
   const steps = nh && !M.face[HN('hair_back')] ? [] : [{ k: 'face', name: HN('hair_back'), color: hair }];
@@ -207,24 +209,24 @@ export function plan51(outfit = {}, { bare = false, expr } = {}, M = META_NOW) {
   steps.push({ k: 'face', name: 'neck_' + shape, color: skin }, ...(nkUnder ? nkStep : []), ...onk, ...(nkId && !nkEar && !nkTop && !nkUnder ? nkStep : []), ...(nh ? [] : [{ k: 'face', name: 'hair_behind', color: hair }]), { k: 'face', name: 'face_base_' + shape, color: skin, clip: true });
   steps.push({ k: 'mk', stages: ['shading', 'highlight'], clip: true, up: () => upOf('nose', shape) }, ...(blushCustom ? [{ k: 'mk', stages: ['blush'], clip: true, cheek: true }] : []), { k: 'mk', stages: ['shadow', 'drawShadow', 'aegyo'], clip: true, eye: true }); // 볼 · 섀도 등 — 얼굴 칸 안에만
   if (mkp.blush.shape !== 'none' && blushDefault) steps.push({ k: 'face', name: 'blush_' + shape, color: null });
-  steps.push({ k: 'face', name: HN('hair_shade'), color: null }, { k: 'face', name: 'nose', color: null }, laugh && hasEx('expr_laugh_mouth') ? { k: 'face', name: 'expr_laugh_mouth', color: lip } : { k: 'face', name: 'mouth', color: lip });
+  steps.push({ k: 'face', name: HN('hair_shade'), color: null }, { k: 'face', name: 'nose', color: null }, exMouth ? { k: 'face', name: exMouth, color: laugh ? lip : null } : { k: 'face', name: 'mouth', color: lip });
   if (browArt && B.shape !== 'none') steps.push({ k: 'face', name: 'brows', color: B.color !== BB.color && okHex(B.color) ? B.color : null, alpha: Math.max(0, Math.min(1, (B.amount ?? 100) / 100)) });
   steps.push({ k: 'mk', stages: [...(browMk ? ['brow'] : []), 'drawBrow'], clip: false, up: () => FACE_UP.eye });
   if (laugh) steps.push({ k: 'face', name: 'expr_laugh_eyes', color: null, eye: true });
-  else steps.push({ k: 'eyes', set, lens, half: wink ? 'L' : null });
+  else if (!heart) steps.push({ k: 'eyes', set, lens, half: wink ? 'L' : null });
   if (wink) steps.push({ k: 'face', name: 'expr_wink_eyes', color: null, eye: true, half: 'R' });
   // 🦋 속눈썹 그림 (12/24 a1788ff): 위 8종(colortip 838eda6 포함) · 아래 3종은 그림(M.lash), 그림 없는 것(아래 single)만 코드(face.js lashes51) — lashArt 로 코드가 그 부분을 건너뜀
   const LS = mkp.lashes, wantLash = LS.shape !== 'basic' || LS.lower !== 'nolower', lowId = LS.lower !== 'nolower' ? LS.lower : LS.shape === 'doll' ? 'dolllow' : null;
-  const LU = !laugh && wantLash && M?.lash?.up?.[LS.shape] ? LS.shape : null, LL = !laugh && lowId && M?.lash?.low?.[lowId] ? lowId : null;
+  const LU = !laugh && !heart && wantLash && M?.lash?.up?.[LS.shape] ? LS.shape : null, LL = !laugh && !heart && lowId && M?.lash?.low?.[lowId] ? lowId : null;
   const codeLash = wantLash && !(LU && (LL || !lowId));
-  const over = laugh ? ['point'] : [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(codeLash ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
+  const over = laugh || heart ? ['point'] : [...(mkp.liner.shape !== 'none' && mkp.liner.shape !== 'basic' ? ['liner'] : []), ...(codeLash ? ['lashes'] : []), ...(mkp.draw ? ['drawLiner'] : []), 'point'];
   steps.push({ k: 'mk', stages: over, clip: false, eye: true, half: wink ? 'L' : null, lashArt: { up: !!LU, low: !!LL } }, ...(LU || LL ? [{ k: 'lash', up: LU, low: LL, set, half: wink ? 'L' : null }] : []), { k: 'mk', stages: ['mole', 'sticker'], clip: false, up: () => FACE_UP.nose }); // 눈 위 화장 (라인 · 속눈썹 · 점 · 스티커)
   const shB = hw && SHOULDER51.get(o.hand.id);
   steps.push(...(shB ? [{ k: 'acc51', it: o.hand }] : []), { k: 'face', name: HN('hair_front'), color: hair }, ...(shB ? [{ k: 'acc51', it: o.hand, clipY: [shB, 1536] }] : []), ...(nkEar ? nkStep : [])); // 어깨 가방은 옷 · 팔 위, 앞머리(긴 머리 옆 가닥) 아래 // 귀걸이는 앞머리 위 (관리자팀 12/24: 산 귀걸이가 긴 머리 8종에서 가려지지 않게 — 머리 소품 귀걸이 2종과 같은 규칙, 모자 귀덮개 · 귀마개는 acc 칸이라 그 위)
   // 바깥 속눈썹 끝을 앞머리 위로 (관리자팀 12/24 — 머리가 볼에 붙으면서 바깥 속눈썹이 40px 가려짐): 머리 12종 · 눈 6종 모두.
   //  그리는 동안 눈선 · 속눈썹 그림 · 눈 화장(라인 · 코드 속눈썹)과 감은 눈 그림(expr_*_eyes: 웃음 둘 · 윙크 오른쪽)을 따로 모아 두었다가(eyeTop), 앞머리 뒤에 눈마다 바깥 1/4 칸만 다시 그림
   //  새 표정 눈(심쿵 · 메롱 등)도 expr_<이름>_eyes 면 같은 규칙. 하트 눈처럼 통째로 머리 위에 둘 것은 eyeAll: true 단계로 앞머리 뒤에 넣음
-  steps.push({ k: 'eyeTop' }, ...(nkTop ? nkStep : []));
+  steps.push({ k: 'eyeTop' }, ...(heart ? [{ k: 'face', name: 'expr_heart_hearts', color: null, eye: true }] : []), ...(nkTop ? nkStep : []));
   return { steps, lift: o.shoes?.id ? 0 : GROUND - BAREFOOT, mkp, shape, set, skin, hair };
 }
 // ── 몸 · 옷 층 (12/24 옷 C1~C8 · 기본 옷 A 연결) ─────────────────────────

@@ -14,6 +14,7 @@ import { TUT_DONE } from './tutorial.js';
 import { isOnline } from './eco.js';
 import { on } from './features.js';
 import { CENTER_NPCS, centerTalk, initCenterNpcs } from './centerNpc.js'; // 기획 47번 벨라·하나
+import { NPC_NAME_COLOR } from './util.js';
 
 const MK = {
   hime: { lens: '#8a5a9a', shadow: 'deep', shadowColor: '#9a7ab0', liner: 'gyaru', lashes: 'doll', blush: 'round', blushColor: '#ffb3c6', lip: 'glossy', lipColor: '#d0607a', glitter: 'on', sticker: 'star' },
@@ -204,7 +205,7 @@ function badgeTags(res) {
       const cx = x + 0.34 * nw * k + (room0 + Math.max(0, need - room0)) / 2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#c2185b';
+      ctx.fillStyle = NPC_NAME_COLOR;
       ctx.font = `${TAG_TOP}px ${font}`;
       ctx.fillText(text, cx, sub ? 70 : 86);
       if (sub) {

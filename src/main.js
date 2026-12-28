@@ -170,8 +170,8 @@ const SEED_COLOR = { strawberry: '#ff3d5a', carrot: '#ff9a3c', tulip: '#ff7fbf',
 const player = createAvatar({ ...state.look });
 const ROOM_AVATAR_SCALE = 0.68;
 // 🧍 방 밖(마을·캠프·빌리지…)에서 나·다른 유저 = NPC 와 같은 크기 AVATAR_SCALE (제작자 12/24) — 39e7fec(11/30)부터 1 이었음
-//   먼저 새 아바타(test ?a51=1)에서만. 정식 주소에도 켤 때는 이 한 줄을 true 로
-const TOWN_FULL_SIZE = A51;
+//   정식 주소에도 켬 (제작자 12/29 "모두 같은 크기로"). 끄려면 false
+const TOWN_FULL_SIZE = true;
 const TOWN_AVATAR_SCALE = TOWN_FULL_SIZE ? AVATAR_SCALE : 1;
 player.position.set(...state.pos);
 cur.clamp(player.position);
@@ -653,6 +653,8 @@ const game = {
     moveTarget = null;
     pickCloseDir(kind === 'face' ? 5.5 : 10); // 전신 보기는 세로 화면에서 멀리까지 물러남
     game.lookDraft = { ...DEFAULT_LOOK, ...state.look };
+    // 새 캐릭터(51): 처음 만들기는 히메컷으로 시작 (제작자 12/29). DEFAULT_LOOK 은 'long' 그대로 — 서버 eco_first_look 이 그 값일 때만 첫 모습을 받음 (schema-52)
+    if (A51 && kind === 'first' && !state.lookChosen && game.lookDraft.hairStyle === DEFAULT_LOOK.hairStyle) game.lookDraft.hairStyle = 'hime';
     game.ui.showCloset(true, kind);
     game.refreshAvatar();
   },

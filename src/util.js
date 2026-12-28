@@ -50,7 +50,8 @@ export function angleLerp(cur, target, k) {
   return cur + Math.atan2(Math.sin(target - cur), Math.cos(target - cur)) * k;
 }
 
-export function textSprite(text, sub = '', { scale = 1 } = {}) {
+export const NPC_NAME_COLOR = '#1f5fd6'; // NPC 이름 = 파란색 (제작자 12/29): 크기가 같아져서 이용자(분홍)와 색으로 구분
+export function textSprite(text, sub = '', { scale = 1, color = '#d63384' } = {}) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 160;
@@ -73,7 +74,7 @@ export function textSprite(text, sub = '', { scale = 1 } = {}) {
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#d63384';
+  ctx.fillStyle = color;
   ctx.font = `48px ${font}`;
   ctx.fillText(text, 256, y + (sub ? 40 : h / 2 + 2));
   if (sub) {

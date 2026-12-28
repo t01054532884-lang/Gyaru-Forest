@@ -317,7 +317,7 @@ export class UI {
       const row = section(title);
       row.classList.add('face-row', 'fr-' + key);
       for (const [id, v] of Object.entries(table)) {
-        if (v.retired && curOf(s.look) !== id) continue;
+        if (v.retired && curOf(s.look) !== id && !(A51 && id === 'updo' && kind === 'hair')) continue; // 올림머리: 새 캐릭터에선 살롱에서 다시 팖 (제작자 12/29 · 서버 가격 = schema-72). 처음 고르기는 서버가 안 받아서 뺌
         if (v.premium && (!A51 || kind === 'first')) continue; // 프리미엄 얼굴형: 새 아바타(test)의 뷰티클리닉에서만 (가진 사람도 옛 화면엔 안 보임)
         if (kind === 'first' && v.isNew && !v.first) continue; // 💇 처음 고르기엔 새 헤어 중 first 만
         const b = document.createElement('button');

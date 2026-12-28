@@ -8,6 +8,7 @@
 import { roomSnapshot } from './room2d.js';
 import { renderDoll, BIG } from './paperdoll.js';
 import { on } from './features.js';
+import { A51 } from './avatar51Flag.js';
 
 const W = 800, H = 1000;
 // 🖼️ 스티커 = 그림 (제작자 12/23: fillText 이모지 X) — 그림 세션 public/icons/ph-<id>.webp 가 오면 그걸, 없으면 지금 있는 그림
@@ -32,7 +33,7 @@ function loadArt(srcs) {
 const art = {}; // 불린 그림 (draw 에서 바로 씀)
 const artReady = () => Promise.all([...STICKERS.map((k) => loadArt(k.srcs).then((im) => (art[k.id] = im))), loadArt(LOGO_HEART).then((im) => (art.logo = im))]);
 const stickerSrc = (k) => art[k.id]?.src || k.srcs[1];
-const POSES = [['basic', '🙂 기본'], ['smile', '😊 웃음'], ['wink', '😉 윙크']];
+const POSES = [['basic', '🙂 기본'], ['smile', '😊 웃음'], ['wink', '😉 윙크'], ...(A51 ? [['heart', '💗 심쿵'], ['tongue', '😝 메롱']] : [])]; // 심쿵·메롱 = 새 캐릭터 그림만 있음 (제작자 12/29)
 const KEY = 'garu-roomshots-v1';
 
 export class PhotoMode {
