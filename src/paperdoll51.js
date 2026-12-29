@@ -242,6 +242,8 @@ export const HOT51 = '#ff3d9a', WAIST51 = 728; // 속옷 나누는 줄 (01-a y):
 const lumHex = (c) => { const [r, g, b] = hex(c); return 0.299 * r + 0.587 * g + 0.114 * b; };
 export const brightCloth = (c) => okHex(c) && lumHex(c) > 200;
 const OLD51 = { top: ['tee'], bottom: ['skirt'], legs: ['legwarmer', 'legwarmer_pearl'], shoes: ['shoes', 'shoes_buckle'] }, A51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform' };
+// 기본 니트 레그워머와 함께 신는 신발 (제작자 12/29): 이 3가지와 맨발에서만 보임 (워머가 신발 위). 다른 신발을 신으면 워머를 안 그림 (저장된 옷은 그대로 → 신발을 바꾸면 다시 보임)
+export const WARMER_SHOES51 = new Set(['maryjane_platform', 'chunky_sneakers', 'fur_ugg']);
 function bodySteps51(o, M, { top, bottom, C, show }) {
   const W51 = M?.wear || {};
   if (!Object.keys(W51).length) return LAYER_ORDER.filter((name) => !(name in show) || show[name]).map((name) => ({ k: 'body', name, color: okHex(C[name]) ? C[name] : null }));
@@ -262,12 +264,15 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     // w.shade: 옷색보다 한 단계 진한 색으로 칠하는 부품 (레그워머 리본 — 검정 · 아주 어두운 색은 한 단계 밝게)
     const sh = (p) => (w.shade?.includes(p) ? shade51(c || L?.base || W51[artId].def || '#fff3c4') : null);
     w.parts.forEach((p) => out.push({ k: 'body', name: p, ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), color: sh(p), tint: bright && p.endsWith('_print') && !PRINT_KEEP51.has(artId) ? HOT51 : null, leg: leg(kind), part: true, back: bOf(p), ...(kind === 'shoes' ? { shoe: true } : {}), ...on }));
-    for (const b of w.backParts || []) if (!w.parts.some((p) => p.slice(2) === b.slice(3))) out.push({ k: 'body', name: b, ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), color: null, leg: leg(kind), part: true, backOnly: true, back: b, ...on }); // 뒤에만 있는 부품 (앞에서는 안 그림)
+    for (const b of w.backParts || []) if (b !== w.skinBack && !w.parts.some((p) => p.slice(2) === b.slice(3))) out.push({ k: 'body', name: b, ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), color: null, leg: leg(kind), part: true, backOnly: true, back: b, ...on }); // 뒤에만 있는 부품 (앞에서는 안 그림)
   };
   const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
   const dress = o.dress && W51[o.dress.id]?.kind === 'dress' ? o.dress : null;
-  const legsIt = o.legs?.id ? o.legs : null, shoesIt = o.shoes?.id ? o.shoes : null;
+  const shoesIt = o.shoes?.id ? o.shoes : null, legsIt = o.legs?.id && !(o.legs.id === 'leg_warmer_knit' && shoesIt && !WARMER_SHOES51.has(shoesIt.id)) ? o.legs : null;
   const legsArt = legsIt && artOf('legs', legsIt), over = legsArt ? !!W51[legsArt].over : !!legsIt; // bun 레그워머는 지금처럼 신발 위
+  // 뒤에서 발뒤꿈치가 보이는 신발(투명 힐): 아킬레스건 · 둥근 뒤꿈치 그림을 피부색으로 맨다리 바로 위에 (양말 · 신발은 그 위)
+  const heel = shoesIt && W51[artOf('shoes', shoesIt)]?.skinBack;
+  if (heel) out.push({ k: 'body', name: heel, color: C.body, leg: true, part: true, backOnly: true, back: heel });
   if (legsIt && !over) put('legs', legsIt, legsArt);
   // 나나 털 레그워머(신발 칸): 새 그림은 털만 있고 발이 맨발로 보임 → 지금 상품(옛 인형)처럼 밑에 갈색 기본 부츠(#8a5a3c)를 먼저 그림
   const UNDER51 = { legwarmer: { id: 'boots', color: '#8a5a3c' } };
