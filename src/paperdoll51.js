@@ -3,6 +3,7 @@
 // 좌표: 그림은 01-a 픽셀(1024×1536, 바닥 1523). 화면에 그릴 때는 지금 인형 틀(발 (512, 1480))에 K 배로 맞춰 발 자리를 그대로 둠
 // 저장 데이터는 읽기만 함
 import { BIG, SMALL, faceToDoll, PATTERNS, renderDoll } from './paperdoll.js';
+import { WARMER_SHOES51 } from './avatar51Flag.js';
 import { drawFace, withDefault, faceArtReady, BARE_MAKEUP, DEFAULT_MAKEUP, nailArtReady, nailPiece } from './face.js';
 
 const DIR = '/doll51/';
@@ -243,7 +244,7 @@ const lumHex = (c) => { const [r, g, b] = hex(c); return 0.299 * r + 0.587 * g +
 export const brightCloth = (c) => okHex(c) && lumHex(c) > 200;
 const OLD51 = { top: ['tee'], bottom: ['skirt'], legs: ['legwarmer', 'legwarmer_pearl'], shoes: ['shoes', 'shoes_buckle'] }, A51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform' };
 // 기본 니트 레그워머와 함께 신는 신발 (제작자 12/29): 이 3가지와 맨발에서만 보임 (워머가 신발 위). 다른 신발을 신으면 워머를 안 그림 (저장된 옷은 그대로 → 신발을 바꾸면 다시 보임)
-export const WARMER_SHOES51 = new Set(['maryjane_platform', 'chunky_sneakers', 'fur_ugg']);
+// (값은 avatar51Flag.js — 옷가게가 이 파일을 통째로 불러오지 않게)
 function bodySteps51(o, M, { top, bottom, C, show }) {
   const W51 = M?.wear || {};
   if (!Object.keys(W51).length) return LAYER_ORDER.filter((name) => !(name in show) || show[name]).map((name) => ({ k: 'body', name, color: okHex(C[name]) ? C[name] : null }));

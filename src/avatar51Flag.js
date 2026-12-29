@@ -24,3 +24,5 @@ export const A51_TOP_GAIN = A51 ? 133 : 0;
 //   12/24 1팀 시트(a51-tags/402-bed-lie-off-on.png): 173 · 650 은 머리가 작아 베개보다 아래 · 상의가 조금만 보임
 //   → 머리 꼭대기 ↔ HEAD_Y 사이를 지금 인형과 같게 (196→330 = 134px → 63+134 = 197), 허리는 상의 밑단(650) 조금 아래 치마 위쪽 700 까지 보이게
 export const A51_HEAD_Y = A51 ? 197 : 330, A51_HIP_Y = A51 ? 700 : 905;
+// 기본 니트 레그워머를 함께 보여 주는 신발 (제작자 12/29, paperdoll51 · 옷가게가 같이 씀)
+export const WARMER_SHOES51 = new Set(['maryjane_platform', 'chunky_sneakers', 'fur_ugg']);

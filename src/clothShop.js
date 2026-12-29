@@ -10,8 +10,7 @@ import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
 import { isGyaruXmas, gyaruRow } from './gyaruXmas.js';
 import { renderDoll } from './paperdoll.js';
-import { A51 } from './avatar51Flag.js';
-import { WARMER_SHOES51 } from './paperdoll51.js';
+import { A51, WARMER_SHOES51 } from './avatar51Flag.js';
 import { RUBY_SETS, setQuote, clothRubyShown } from './rubySets.js';
 // 🎁 루비 세트 카드 (기획 49 7-3): 갸루 윈터 줄 · 루비 칸 맨 위 · 옷 루비 1.0.4 전엔 숨김 (개발 서버 ?rubybuy=1 로 미리 보기)
 const setsShown = () => (clothRubyShown() ? Object.entries(RUBY_SETS).filter(([, st]) => !st.gx || isGyaruXmas()) : []);
