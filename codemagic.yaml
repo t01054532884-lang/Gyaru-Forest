@@ -13,7 +13,7 @@ workflows:
     name: iOS TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
-    integrations:
+    integrations: &ios_integrations
       app_store_connect: ansimgil_asc # 드래곤 특공대와 같은 App Store Connect API 키 이름(다르면 Codemagic에 등록한 이름으로)
     environment:
       groups:
@@ -25,7 +25,7 @@ workflows:
         APP_STORE_APPLE_ID: 6845985772 # App Store Connect 갸루 빌리지 (12/11 생성)
       node: 22
       xcode: latest
-    scripts:
+    scripts: &ios_scripts
       - name: npm 설치
         script: npm ci
       - name: 화면 빌드(iOS판) + Capacitor 동기화
@@ -45,10 +45,32 @@ workflows:
           echo "build $NEXT"
       - name: ipa 빌드
         script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
-    artifacts:
+    artifacts: &ios_artifacts
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-    publishing:
+    publishing: &ios_publishing
       app_store_connect:
         auth: integration
         submit_to_testflight: false # 업로드만(내부 테스터는 바로 받음). 외부 테스트·심사 제출은 제작자가 App Store Connect에서 직접
+
+  # 내부 테스터 확인용 (12/30). 새 캐릭터(A51)를 켜고 실제 광고는 끔. 심사에 제출하지 않기 — 제출은 위 ios-testflight 빌드로만
+  ios-testflight-qa:
+    name: iOS TestFlight 테스트판 (새 캐릭터 켬 · 광고 끔 · 심사 제출 금지)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations: *ios_integrations
+    environment:
+      groups:
+        - garu
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.gyaruvillage.app
+      vars:
+        APP_STORE_APPLE_ID: 6845985772
+        VITE_A51_IOS: "1"
+        VITE_ADMOB_TEST: "1" # 시험 단위(VITE_ADMOB_TEST_UNIT_IOS)를 안 넣으면 광고 버튼이 안 보임
+      node: 22
+      xcode: latest
+    scripts: *ios_scripts
+    artifacts: *ios_artifacts
+    publishing: *ios_publishing
