@@ -1,0 +1,45 @@
+{
+ "tee": {
+  "base": "#fcecec",
+  "mid": 0.99
+ },
+ "back_tee": {
+  "base": "#fcecec",
+  "mid": 0.99
+ },
+ "skirt": {
+  "base": "#fcecec",
+  "mid": 0.99
+ },
+ "back_skirt": {
+  "base": "#fcecec",
+  "mid": 0.99
+ },
+ "knitwarmer": {
+  "base": "#fc94b4",
+  "mid": 0.93
+ },
+ "back_knitwarmer": {
+  "base": "#fc94b4",
+  "mid": 0.93
+ },
+ "shoes": {
+  "holes": [
+   5868,
+   5454
+  ],
+  "thinned_px": 2257,
+  "shoes_buckle": 1720,
+  "base": "#fc84ac",
+  "mid": 1
+ },
+ "back_shoes": {
+  "holes": [
+   6188,
+   5815
+  ],
+  "thinned_px": 2163,
+  "base": "#fc84ac",
+  "mid": 0.995
+ }
+}

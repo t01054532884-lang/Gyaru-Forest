@@ -250,8 +250,9 @@ async function crop(file, outName, enc) {
     'short_padding', 'ski_jacket', 'cable_knit', // a7850aa 합격
     'boots', 'buckle_boots', 'fur_ugg', 'platform', 'ugg_mini', 'knee_socks', // 신발 묶음
     'ribbon_loafer', 'legwarmer', 'xmas_fur_warmer', 'santa_crop', 'rudolph_knit', 'santa_cape', 'santa_dress', 'crop', 'rudolph_knee', 'clear_heels', 'knit_onepiece', 'shorts']; // crop · rudolph_knee · clear_heels · knit_onepiece = e3e10a4e 합격, shorts = 730bafdb 합격 (벨트 가장자리 정리) // santa_crop · rudolph_knit = 129298c9 합격, santa_cape = 6850379a 합격, santa_dress = ed5d4674 합격 (관리자팀 12/24) · clear_heels 는 검정 분홍 조각 고치는 중이라 뺌 // 7d9bcc7 합격 (나나 털 레그워머 = 신발 칸, 리본은 워머 색 따라감 · 하트만 고정 / 호피 퍼 워머 = 색 고정 · 신발 위) // 신발 묶음 합격 (_metal · _stripe = 고정 층) // a7850aa 합격 (안감 · 지퍼 · 퍼 깃 · 흰 줄 · 버클 · 고리 = metal 고정 층, 두 재킷 깃 = 목 폭 안에서 목이 위) // 95f0819 합격 (퍼 코트 = 깃 목 옆 · 털은 무늬 빼기, 체크 · 망사 = 색 고정, 눈꽃 타이츠 레이스 = fixed 검정)
+  // A2shape (12/29) = 티 · 치마 모양 고친 판 + 니트 워머(이름 knitwarmer) + 신발(뒤 버클). 그림 이름은 묶음끼리 겹치면 안 됨: A · C 둘 다 legwarmer 라 니트 워머 몸통이 덮어써졌음 → 아래에서 겹치면 멈춤
   const WEAR = [
-    ['A', 'tee', 'tee', 'top'], ['A', 'skirt', 'skirt', 'bottom'], ['A', 'legwarmer', 'leg_warmer_knit', 'legs'], ['A', 'shoes', 'maryjane_platform', 'shoes'],
+    ['A2shape', 'tee', 'tee', 'top'], ['A2shape', 'skirt', 'skirt', 'bottom'], ['A2shape', 'knitwarmer', 'leg_warmer_knit', 'legs'], ['A2shape', 'shoes', 'maryjane_platform', 'shoes'],
     ...Object.entries({ jersey: 'top', heart_tee: 'top', fur_collar_jacket: 'top', fur_bolero: 'top', zip_hoodie: 'top', knit_crop: 'top', corset_top: 'top', off_shoulder: 'top',
       denim_mini: 'bottom', leather_pleats: 'bottom', slip_dress: 'dress', black_onepiece: 'dress', long_boots: 'shoes', chunky_sneakers: 'shoes', loose_socks: 'legs', fur_warmer: 'legs' ,
       // C9~C16 (12/24 a1b0f6d)
@@ -268,11 +269,11 @@ async function crop(file, outName, enc) {
   ];
   const NECK_COL = new Set(['fur_collar_jacket', 'zip_hoodie', 'xmas_pink_coat', 'fur_coat', 'short_padding', 'ski_jacket']); // 'col' = 목 폭 안에서는 목이 위 (깃 안쪽 뒷면이 목을 가로로 끊음 — 관리자팀 12/24 2차), 니트 크롭은 목을 감싸서 전부 위
   const WEAR_OVERNECK = new Set(['fur_collar_jacket', 'zip_hoodie', 'knit_crop', 'xmas_pink_coat', 'fur_coat', 'short_padding', 'ski_jacket']); // 깃이 목 그림 위 (목 아래 끝이 깃 옆으로 살색 조각 — 관리자팀 12/24)
-  const WEAR_OVER = new Set(['fur_warmer', 'fur_warmer_lux', 'xmas_fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['xmas_fur_warmer', 'black_onepiece', 'leopard_tee', 'checker_mini', 'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', 'check_mini_winter', 'fishnet', 'santa_crop', 'santa_dress', 'santa_cape', 'rudolph_knit']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
+  const WEAR_OVER = new Set(['leg_warmer_knit', 'fur_warmer', 'fur_warmer_lux', 'xmas_fur_warmer']), WEAR_ACCENT = { jersey: 232 }, WEAR_FIXED = new Set(['xmas_fur_warmer', 'black_onepiece', 'leopard_tee', 'checker_mini', 'fur_warmer_lux', 'xmas_silver_crop', 'xmas_pink_coat', 'xmas_black_santa', 'check_mini_winter', 'fishnet', 'santa_crop', 'santa_dress', 'santa_cape', 'rudolph_knit']); // 블랙 원피스 · 호피 티 = 색 안 바뀜 (avatar.js fixedColor)
   const wearOk = (id) => process.env.WEAR51 === 'all' || WEAR51_READY.includes(id) || (process.env.WEAR51 || '').split(',').includes(id);
   const wear = {}, wl = {};
   // 용량 (관리자팀 12/24 "6MB 아래"): 색 바꾸는 옷 층은 _orig 를 안 묶음 — 색 안 고른 옷은 그림 기본색(base, fit-report)으로 색 바꿔 그림. 색 고정 옷 · 부분 층은 _orig 손실, 선은 거의 무손실, 마스크는 무손실
-  const fitRep = Object.assign({}, ...['A', 'C'].map((g) => { const p = path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll/fit-report.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {}; }));
+  const fitRep = Object.assign({}, ...['A', 'C', 'A2shape'].map((g) => { const p = path.join(ROOT, 'docs/art-ref/avatar51/wear', g, 'doll/fit-report.json'); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {}; }));
   // 털 마스크가 아직 없는 퍼 옷(FUR_AUTO): 그림 세션 furmask.cjs 와 같은 규칙으로 빌드가 만들어 씀 (그림 폴더에는 안 씀)
   //  털 = 원본 크림색(채도 < 0.28, 밝기 > 120) → 닫기 R=2 → 1200칸 미만 조각 버림 → 1px 넓힘, 값 = 옷 마스크 값
   const FUR_AUTO = new Set(['fur_coat']);
@@ -341,6 +342,7 @@ async function crop(file, outName, enc) {
     if (!Object.keys(e.files).length) return null;
     wl[name] = e; return name;
   };
+  { const seen = new Map(); for (const [grp, art] of WEAR) { if (seen.has(art)) throw new Error(`옷 그림 이름 겹침: ${art} (${seen.get(art)} · ${grp})`); seen.set(art, grp); } }
   for (const [grp, art, id, kind] of WEAR) {
     if (!wearOk(id)) continue;
     const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'); if (!fs.existsSync(path.join(dir, art + '_orig.png'))) continue;
@@ -351,7 +353,7 @@ async function crop(file, outName, enc) {
     const PART_SKIP = new Set(['legwarmer_ribbon']);
     for (const p of parts('')) { if (PART_SKIP.has(`${art}_${p}`)) continue; const n = await wearLayer(dir, `${art}_${p}`, `w_${art}_${p}`); if (n) w.parts.push(n); }
     if (METAL_AUTO.has(id) && await metalOf(dir, art)) { const n = await wearLayer(METAL_TMP, `${art}_fixauto`, `w_${art}_fixauto`); if (n) w.parts.push(n); }
-    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(TONE51[id] ? await toneDir(dir, 'back_' + art, TONE51[id]) : dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) w.backParts.push(n); }
+    if (fs.existsSync(path.join(dir, `back_${art}_orig.png`))) { w.back = await wearLayer(TONE51[id] ? await toneDir(dir, 'back_' + art, TONE51[id]) : dir, 'back_' + art, 'wb_' + art, WEAR_FIXED.has(id)); w.backParts = []; for (const p of parts('back_')) { const n = await wearLayer(dir, `back_${art}_${p}`, `wb_${art}_${p}`); if (n) { w.backParts.push(n); if (p === 'heel') { wl[n].mid = 1; w.skinBack = n; } } } // heel = 신발 밑에 까는 피부색 발뒤꿈치 (투명 힐): 회색 200 = 피부색
       if (METAL_AUTO.has(id) && await metalOf(dir, 'back_' + art)) { const n = await wearLayer(METAL_TMP, `back_${art}_fixauto`, `wb_${art}_fixauto`); if (n) w.backParts.push(n); } }
     if (WEAR_OVER.has(id)) w.over = true;
     if (WEAR_ACCENT[id]) w.accent = WEAR_ACCENT[id];

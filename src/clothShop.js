@@ -10,6 +10,8 @@ import { adButtonHtml } from './adReward.js';
 import { isWinter } from './winter.js';
 import { isGyaruXmas, gyaruRow } from './gyaruXmas.js';
 import { renderDoll } from './paperdoll.js';
+import { A51 } from './avatar51Flag.js';
+import { WARMER_SHOES51 } from './paperdoll51.js';
 import { RUBY_SETS, setQuote, clothRubyShown } from './rubySets.js';
 // 🎁 루비 세트 카드 (기획 49 7-3): 갸루 윈터 줄 · 루비 칸 맨 위 · 옷 루비 1.0.4 전엔 숨김 (개발 서버 ?rubybuy=1 로 미리 보기)
 const setsShown = () => (clothRubyShown() ? Object.entries(RUBY_SETS).filter(([, st]) => !st.gx || isGyaruXmas()) : []);
@@ -180,7 +182,7 @@ export class ClothShop {
     if (p && ['top', 'bottom'].includes(CLOTHES[p.id].kind)) o.dress = null; // 원피스 입은 채 상·하의 입어 보기
     if (this.setPick) for (const it of RUBY_SETS[this.setPick]?.items || []) if (CLOTHES[it.id]) o[CLOTHES[it.id].kind] = { id: it.id, color: it.color }; // 🎁 세트 통째로 입어 보기
     // 🧦 발목 레그워머는 부츠 속에 가려짐(paperdoll BOOT_SOCK_CUT) → 입어 볼 때만 낮은 신발로 (관리자팀 12/18 · 창 닫으면 원래 옷 그대로)
-    if (p && ANKLE_LEGS.has(p.id) && (!o.shoes?.id || COVER_SHOES.has(o.shoes.id))) o.shoes = { id: 'maryjane_platform', color: '#1c1018' };
+    if (p && ANKLE_LEGS.has(p.id) && (!o.shoes?.id || (A51 && p.id === 'leg_warmer_knit' ? !WARMER_SHOES51.has(o.shoes.id) : COVER_SHOES.has(o.shoes.id)))) o.shoes = { id: 'maryjane_platform', color: '#1c1018' };
     const token = (this.drawTok = (this.drawTok || 0) + 1);
     const tmp = document.createElement('canvas');
     tmp.width = this.cv.width;
