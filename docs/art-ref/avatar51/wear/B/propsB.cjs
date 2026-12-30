@@ -19,7 +19,7 @@ const P = {
   // 핀 4(B8): 옆머리 · 앞머리 가장자리
   hair_clips: prop('B8-pins4-filled.png', [280, 104, 1124, 756], 404, 214, 0.22),
   snow_pin: prop('B8-pins4-filled.png', [1360, 136, 2236, 700], 624, 212, 0.24),
-  star_clip: prop('B8-pins4.png', [344, 904, 1052, 1584], 628, 205, 0.18),
+  star_clip: prop('B8-star-clean.png', [344, 904, 1052, 1584], 628, 205, 0.18),
   heart: prop('B8-pins4.png', [1348, 944, 2208, 1512], 402, 222, 0.18),
   // 선글라스 2(B9 위, 머리 위): 테 + 렌즈 층(_lens, 반투명 · 다리 지움 · 색 고정, glasses.cjs)
   sunglasses: prop('B9-glasses-frame.png', [112, 296, 1140, 700], 512, 166, /* 12/24 검수: 38px 내려 앞머리 위에 얹힘 */ 0.29, { layer: { src: 'B9-glasses-lens.png', name: 'lens' } }),

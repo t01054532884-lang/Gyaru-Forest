@@ -1798,16 +1798,16 @@
   "recolor": "4배 SDF 눈꽃(선 2px · 은빛 4212칸 · 반짝이 119, 막대 둥근 끝)(12/24 2판)"
  },
  "star_clip": {
-  "thickened": 2819,
+  "thickened": 2534,
   "thinned": 0,
   "small": 0,
   "faint": 0,
-  "line_rgb": "73,19,40",
+  "line_rgb": "72,20,41",
   "small2": 0,
   "metal": 587,
-  "smooth": 731,
+  "smooth": 721,
   "base": "#f484a4",
-  "mid": 0.935
+  "mid": 0.99
  },
  "heart": {
   "thickened": 2180,
