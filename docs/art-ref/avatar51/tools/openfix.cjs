@@ -56,7 +56,7 @@ const JOBS = [['ugg_mini', '', { band: [1226, 1246] }], ['ugg_mini', 'back_', { 
       let r = 0, g = 0, b = 0, q = 0; for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { const c = at(Math.round(AX + K * (x + (u + 0.5) / N - 0.5)), Math.round(AY + K * (Math.max(y, Y1) + (v + 0.5) / N - 0.5))); if (c) { r += c[0] * c[3]; g += c[1] * c[3]; b += c[2] * c[3]; q += c[3]; } }
       if (!q) continue; const T = [r / q, g / q, b / q], al = Math.round((255 * w * q) / (N * N)), Lt = lumOf(...T);
       T.forEach((v, c) => { orig[i + c] = Math.round(v); }); orig[i + 3] = al;
-      const m = Lt > L0 + 1 ? Math.round(200 * (1.05 + 0.35 * Math.min(0.64, (Lt - L0) / (0.4 * (255 - L0))))) : 200; /* paperdoll51 ramp 의 밝은 쪽 거꾸로 */ mask[i] = mask[i + 1] = mask[i + 2] = m; mask[i + 3] = al;
+      const m = 200; /* 12/30 제작자: 밝은 쪽(하이라이트)은 어두운 피부에서 희끗한 얼룩이 되어 뺌 — 피부 기본색만, 음영은 fixed 그대로 */ mask[i] = mask[i + 1] = mask[i + 2] = m; mask[i + 3] = al;
       const t = Math.max(0, Math.min(1, (L0 - Lt) / (L0 - 32))); if (t > 0.01) { T.forEach((v, c) => { fixed[i + c] = Math.max(0, Math.min(255, Math.round((v - SK[c] * (1 - t)) / t))); }); fixed[i + 3] = Math.round(al * t); } }
     await save('back_clear_heels_heel', { orig, mask, fixed }); console.log('back_clear_heels_heel'); }
   // 하트 힐 앞: 왼발 좌표로 그리고 오른발은 거울
