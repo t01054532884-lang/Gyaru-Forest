@@ -5,6 +5,7 @@
 // thumbUrl(id, color) → Promise<dataURL> (같은 옷·색은 한 번만 만듦). 그림이 없으면 null → 부르는 쪽이 이모지로
 import { renderDoll } from './paperdoll.js';
 import { CLOTHES } from './avatar.js';
+import { A51 } from './avatar51Flag.js';
 
 const LAYER = { top: 'top', bottom: 'bottom', dress: 'dress', shoes: 'shoes', legs: 'legs', acc: 'acc', neck: 'neck', hand: 'hand' };
 const cache = new Map();
@@ -51,7 +52,7 @@ export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern 
     const p = (async () => {
       if (!baked) await bakedReady;
       const lc = col.toLowerCase();
-      if (!pattern && px <= BAKED_PX && baked.has(`${id}|${lc}`)) return bakedThumbSrc(id, lc);
+      if (!A51 && !pattern && px <= BAKED_PX && baked.has(`${id}|${lc}`)) return bakedThumbSrc(id, lc);
       return enqueue(() => make(id, c, col, px, pattern));
     })();
     cache.set(key, p);
@@ -62,6 +63,11 @@ export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern 
 export const makeThumb = (id, color, px = BAKED_PX) => { const c = CLOTHES[id]; return c ? make(id, c, c.fixedColor ? '#ffffff' : color || c.color || c.defColor || '#ffffff', px, null) : Promise.resolve(null); };
 
 async function make(id, c, col, px, pattern) {
+  if (A51) { // 새 캐릭터: 입는 그림에서 상품만
+    const p = await import('./paperdoll51.js').then((m) => m.product51(c.kind, { id, color: pattern ? '#ffffff' : col, pattern })).catch(() => null);
+    const u = p && cropThumb(p, p.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, p.width, p.height), px);
+    if (u) return u;
+  }
   const big = document.createElement('canvas');
   big.width = 512; // 큰 그림 1024×1536 의 절반 — 썸네일엔 충분
   big.height = 768;
@@ -73,6 +79,12 @@ async function make(id, c, col, px, pattern) {
   const img = g.getImageData(0, 0, big.width, big.height);
   if (CLEAN.has(c.kind)) cleanProduct(img, await bodyLines(big.width, big.height));
   if (MAIN_ONLY.has(id)) keepMain(img);
+  return cropThumb(big, img, px);
+}
+
+// 그림이 있는 칸만 잘라 정사각 썸네일로 (큰 캔버스는 바로 비움)
+function cropThumb(big, img, px) {
+  const g = big.getContext('2d', { willReadFrequently: true });
   const d = img.data;
   let x0 = big.width, y0 = big.height, x1 = -1, y1 = -1;
   for (let y = 0; y < big.height; y += 2) {

@@ -2,8 +2,8 @@
 // 1차 묶음: 정면 기본 그리기 · 피부 · 머리 · 옷 색 바꾸기 · 속옷 · 기본 옷 4종 입고 벗기 · 맨발 98px · 화장 자리 0.64배 · 새 그림 없는 머리 · 옷은 기본 것으로 대신(B) · 뒷모습은 통 그림
 // 좌표: 그림은 01-a 픽셀(1024×1536, 바닥 1523). 화면에 그릴 때는 지금 인형 틀(발 (512, 1480))에 K 배로 맞춰 발 자리를 그대로 둠
 // 저장 데이터는 읽기만 함
-import { BIG, SMALL, faceToDoll, PATTERNS, renderDoll } from './paperdoll.js';
 import { WARMER_SHOES51 } from './avatar51Flag.js';
+import { BIG, SMALL, faceToDoll, PATTERNS, renderDoll } from './paperdoll.js';
 import { drawFace, withDefault, faceArtReady, BARE_MAKEUP, DEFAULT_MAKEUP, nailArtReady, nailPiece } from './face.js';
 
 const DIR = '/doll51/';
@@ -757,6 +757,81 @@ const maskOf51 = (pieces, a, W, H) => { if (!pieces?.length) return null; const 
 const maskCut51 = (fn, mask, W, H) => (to) => { const t = mk(W, H), tg = t.getContext('2d'); fn(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(mask, 0, 0); to.drawImage(t, 0, 0); t.width = t.height = 0; };
 const sleeveCut51 = (fn, mask, W, H) => (to) => { const t = mk(W, H), tg = t.getContext('2d'); fn(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(mask, 0, 0); tg.drawImage(mask, 0, 0); to.drawImage(t, 0, 0); t.width = t.height = 0; };
 const accPut51 = (to, pieces, a, ox = 0, oy = 0) => { for (const { r, box } of pieces || []) r.cv ? to.drawImage(r.cv, ox + r.x * a, oy + r.y * a, r.cv.width * a, r.cv.height * a) : to.drawImage(r, ox + box[0] * a, oy + box[1] * a, box[2] * a, box[3] * a); };
+// 🛍️ 상점 · 가방 카드의 상품 그림 (제작자 12/30): 입은 모습을 그리는 층(bodySteps51 · accLoad51)에서 그 상품 층만 꺼내 그림 → 색 · 프린트 · 장식이 입었을 때와 같음
+//  몸 · 다리 · 머리는 안 그림. 새 그림이 없는 상품이면 null (부르는 쪽이 지금 상품 그림으로)
+//  상품만 떼어 놓으면 어색한 곳 손질: 신발 = 다리가 가리던 입구를 뒤쪽 선 · 안쪽 그늘로 닫음 (하트 힐은 뒷그림을 거울로 깔아 끈과 이음) · 어깨 가방 = 긴 끈을 줄임 · 귀걸이 · 장갑 = 두 짝을 가까이
+const PROD_UP = 90; // 모자 방울처럼 그림 틀 위로 나간 상품이 잘리지 않게 위 여백
+const PROD_STRAP = 0.42; // 어깨 가방 끈 길이 (입은 그림의 몇 배)
+export async function product51(kind, it) {
+  const M = await meta();
+  CL51 ||= (await import('./avatar.js')).CLOTHES;
+  const c = mk(1024, 1536 + PROD_UP), g = c.getContext('2d', { willReadFrequently: true });
+  g.translate(0, PROD_UP);
+  const loadL = (name, st) => { const L = M.wl?.[name]; if (!L) return null; // 층 하나 { r, box } (입은 그림의 load 와 같은 순서)
+    const p = st.pattern && L.files.mask ? patterned(L, name, st.pattern) : (st.color || !L.files.orig) && L.files.mask ? recolored(L, name, st.color || L.base, st.accent) : st.tint && L.files.orig ? tinted(L, name, st.tint) : L.files.orig ? img(name + '_orig.webp') : null;
+    return p && p.then((r) => (r ? { r, box: L.files.orig } : null)); };
+  const w = M.wear?.[it.id];
+  if (w?.kind === kind) {
+    const on = { [kind]: it }, all = bodySteps51(on, M, { top: on.top || null, bottom: on.bottom || null, C: {}, show: {} }).filter((st) => !BACK_IN_BODY.has(st.name) && st.name !== w.skinBack);
+    for (const st of all) if (!st.backOnly) accPut51(g, [await loadL(st.name, st)].filter(Boolean), 1);
+    if (it.id === 'heart_heels') { const b = []; for (const st of all) if (st.back) b.push(await loadL(st.back, st)); shoeInside51(c, b.filter(Boolean)); }
+    else if (OPEN51.has(it.id)) rim51(c, okHex(it.color) ? it.color : M.wl?.[w.layer]?.base || '#fff3c4');
+    return c;
+  }
+  if (!M.acc?.[it.id]?.layer) return null;
+  accPut51(g, await accLoad51(M, it, false, true), 1); // 손에 쥐는 상품의 손 아래 층 (가방 손잡이 등)
+  accPut51(g, await accLoad51(M, it, false), 1);
+  if (SHOULDER51.has(it.id)) { const y = SHOULDER51.get(it.id) + PROD_UP, t = mk(c.width, c.height), tg = t.getContext('2d', { willReadFrequently: true }), h = Math.round(y * PROD_STRAP);
+    tg.imageSmoothingQuality = 'high'; tg.drawImage(c, 0, 0, c.width, y, 0, y - h, c.width, h); tg.drawImage(c, 0, y, c.width, c.height - y, 0, y, c.width, c.height - y); c.width = c.height = 0; return t; }
+  if (CL51[it.id]?.ear || it.id === 'mittens') return pair51(c);
+  return c;
+}
+// 입구를 닫을 상품: 다리가 가리던 자리에 입구 양 끝 선만 뾰족하게 남는 것
+const OPEN51 = new Set(['chunky_sneakers', 'long_boots', 'boots', 'buckle_boots', 'fur_boots', 'fur_ugg', 'ugg_mini', 'ribbon_loafer', 'platform', 'legwarmer', 'leg_warmer_knit', 'knee_socks', 'rudolph_knee']);
+// 발마다: 입구 양 끝(위쪽 띠의 왼 · 오른쪽 맨 위 점)을 살짝 올라간 뒤쪽 선으로 잇고, 그 선 ~ 앞 테두리 사이를 옷색 그늘로 채움 (앞그림 아래에)
+function rim51(c, color) {
+  const W = c.width, H = c.height, g = c.getContext('2d', { willReadFrequently: true }), f = g.getImageData(0, 0, W, H).data;
+  const A = (x, y) => f[(y * W + x) * 4 + 3] > 150, [r, gr, b] = hex(color), dark = lumHex(color) < 70;
+  const inner = dark ? `rgb(${mix([r, gr, b], [0, 0, 0], 0.45).map(Math.round).join()})` : `rgb(${[r * 0.66, gr * 0.57, b * 0.62].map(Math.round).join()})`;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.lineCap = g.lineJoin = 'round';
+  for (const [x0, x1] of [[0, W >> 1], [W >> 1, W]]) {
+    let t0 = -1; for (let y = 0; y < H && t0 < 0; y++) for (let x = x0; x < x1; x++) if (A(x, y)) { t0 = y; break; }
+    if (t0 < 0) continue;
+    const top = new Int32Array(W).fill(-1); let l = -1, rr = -1;
+    for (let x = x0; x < x1; x++) for (let y = t0; y < t0 + 46; y++) if (A(x, y)) { top[x] = y; if (l < 0) l = x; rr = x; break; }
+    const mid = (l + rr) / 2, pick = (p, q) => { let bx = p; for (let x = p; x <= q; x++) if (top[x] >= 0 && (top[bx] < 0 || top[x] < top[bx])) bx = x; return bx; };
+    const xl = pick(l, Math.floor(mid - (rr - l) * 0.12)), xr = pick(Math.ceil(mid + (rr - l) * 0.12), rr), yl = top[xl] + 3, yr = top[xr] + 3, up = (xr - xl) * 0.16;
+    const arc = (x) => { const u = (x - xl) / (xr - xl); return yl + (yr - yl) * u - up * 2 * u * (1 - u); };
+    g.strokeStyle = '#3b1c26'; g.lineWidth = 5; g.beginPath(); for (let x = xl; x <= xr; x++) g.lineTo(x + 0.5, arc(x)); g.stroke();
+    g.fillStyle = inner;
+    for (let x = xl; x <= xr; x++) { const y0 = Math.round(arc(x)); let y = y0; while (y < y0 + 110 && !A(x, y)) y++; if (y < y0 + 110) g.fillRect(x, y0, 1, y - y0 + 3); }
+  }
+  g.restore();
+}
+// 하트 힐 안쪽: 뒷그림(거울)을 어둡게, 앞그림 아래에. 발마다 폭을 조금 줄여 발등 앞판 안으로 들어가게
+function shoeInside51(c, backs) {
+  const W = c.width, H = c.height, g = c.getContext('2d', { willReadFrequently: true }), f = g.getImageData(0, 0, W, H).data;
+  const t = mk(W, H), tg = t.getContext('2d', { willReadFrequently: true });
+  tg.setTransform(-1, 0, 0, 1, W, PROD_UP); accPut51(tg, backs, 1); tg.setTransform(1, 0, 0, 1, 0, 0);
+  tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(70,8,38,0.34)'; tg.fillRect(0, 0, W, H);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.imageSmoothingQuality = 'high';
+  for (const [x0, x1] of [[0, W >> 1], [W >> 1, W]]) {
+    let l = x1, r = -1, t0 = -1, b0 = -1; for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) if (f[(y * W + x) * 4 + 3] > 120) { if (t0 < 0) t0 = y; b0 = y; if (y < t0 + 20) { l = Math.min(l, x); r = Math.max(r, x); } }
+    if (t0 < 0) continue; const cx = (l + r) / 2, k = 0.86, h = Math.round((b0 - t0) * 0.62);
+    g.drawImage(t, x0, t0, x1 - x0, h, cx + (x0 - cx) * k, t0, (x1 - x0) * k, h);
+  }
+  g.restore(); t.width = t.height = 0;
+}
+// 두 짝(그림 왼 · 오른 반)을 한 짝 폭의 0.45 배 틈만 두고 가까이
+function pair51(c) {
+  const W = c.width, H = c.height, m = W >> 1, d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const box = [[0, m], [m, W]].map(([x0, x1]) => { let l = x1, r = -1; for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (x < l) l = x; if (x > r) r = x; } return [l, r]; });
+  if (box[0][1] < 0 || box[1][1] < 0) return c;
+  const gap = Math.round((box[0][1] - box[0][0]) * 0.45), mv = Math.floor((box[1][0] - box[0][1] - gap) / 2); if (mv <= 0) return c;
+  const t = mk(W, H), tg = t.getContext('2d', { willReadFrequently: true });
+  tg.drawImage(c, 0, 0, m, H, mv, 0, m, H); tg.drawImage(c, m, 0, W - m, H, m - mv, 0, W - m, H); c.width = c.height = 0; return t;
+}
+
 // 목걸이를 옷 아래에 둘 상의: 깃이 열린 겉옷(overNeck 'col' — 퍼 깃 재킷 · 후디 · 핑크 코트 · 퍼 코트). 목까지 닫혀 옷 아래면 안 보이는 옷(패딩 · 스키 재킷)은 NECK_TOP51 로 위에
 // 머플러 3종 (그림 d836b3e2, 관리자팀 12/24): 앞은 옷 · 앞머리 · 옆머리 위 맨 위, 뒤(back_)는 뒷머리 아래 (뒤 목걸이와 같은 자리)
 const MUFF51 = new Set(['check_scarf', 'fur_muffler', 'fur_scarf']);
