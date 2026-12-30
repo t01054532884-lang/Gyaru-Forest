@@ -346,7 +346,7 @@ async function crop(file, outName, enc) {
   for (const [grp, art, id, kind] of WEAR) {
     if (!wearOk(id)) continue;
     const dir = path.join(ROOT, 'docs/art-ref/avatar51/wear', grp, 'doll'); if (!fs.existsSync(path.join(dir, art + '_orig.png'))) continue;
-    const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p)).sort();
+    const parts = (pre) => fs.readdirSync(dir).filter((fn) => fn.startsWith(pre + art + '_') && fn.endsWith('_orig.png') && !fn.includes('pre1224')).map((fn) => fn.slice((pre + art + '_').length, -'_orig.png'.length)).filter((p) => /^[a-z]+$/.test(p) && !['orig', 'mask', 'gloss', 'fixed'].includes(p) && !WEAR51_READY.includes(`${art}_${p}`)).sort(); // 이름이 이어지는 다른 옷은 부품이 아님 (12/31: 퍼 레그워머 fur_warmer 위에 롱 퍼 럭스 fur_warmer_lux 가 통째로 덮였음)
     const w = { kind, layer: await wearLayer(TONE51[id] ? await toneDir(dir, art, TONE51[id]) : dir, art, 'w_' + art, WEAR_FIXED.has(id)), parts: [] };
     for (const p of SHADE51[id] || []) { const wallP = METAL_AUTO.has(id) && await metalOf(dir, art) ? path.join(METAL_TMP, `${art}_fixauto_orig.png`) : null; const td = await shadeOf(dir, `${art}_${p}`, art, wallP); const n = td && await wearLayer(td, `${art}_${p}m`, `w_${art}_${p}m`); if (n) { w.parts.push(n); (w.shade ||= []).push(n); } }
     // PART_SKIP: 그림 부품 층을 쓰지 않음 — 나나 털 레그워머 리본은 지금 상품 규칙(워머 하나 = 한 색)대로 워머 색을 따라감 (마스크에 리본이 들어 있음)

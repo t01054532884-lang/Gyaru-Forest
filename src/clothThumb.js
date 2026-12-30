@@ -17,12 +17,15 @@ const MAIN_ONLY = new Set(['fur_clutch']);
 //   ② 없으면 지금처럼 만들되, 한 번에 하나씩(폰 메모리) · 가장 최근에 부른 묶음(지금 보는 탭)부터 · 묶음 안은 부른 순서대로
 const BAKED_PX = 128;
 let baked = null; // Set('id|#hex')
+let baked51 = null; // 새 캐릭터(A51) 상품 그림 목록 — public/doll/th51 (지금 캐릭터 그림 th 와 따로)
 const noBake = import.meta.env?.DEV && typeof location !== 'undefined' && /[?&]nobake/.test(location.search); // 개발: 굽기 전 속도 비교용
-const bakedReady = (typeof fetch === 'undefined' || noBake ? Promise.resolve() : fetch('/doll/th/index.json', { cache: 'no-cache' })
+const bakedList = (dir) => (typeof fetch === 'undefined' || noBake ? Promise.resolve(new Set()) : fetch(`${dir}/index.json`, { cache: 'no-cache' })
   .then((r) => (r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null))
-  .then((j) => { baked = new Set(j?.keys || []); })
-  .catch(() => {})).then(() => { baked ||= new Set(); });
-export const bakedThumbSrc = (id, col) => `/doll/th/${id}-${col.slice(1)}.webp`;
+  .then((j) => new Set(j?.keys || []))
+  .catch(() => new Set()));
+const bakedReady = bakedList('/doll/th').then((s) => { baked = s; });
+const bakedReady51 = A51 ? bakedList('/doll/th51').then((s) => { baked51 = s; }) : null;
+export const bakedThumbSrc = (id, col) => `/doll/${A51 ? 'th51' : 'th'}/${id}-${col.slice(1)}.webp`;
 export const bakedHas = (key) => !!baked?.has(key); // 목록을 아직 못 받았으면 false (헤어 미리보기 등)
 
 const jobs = []; // { gen, run, resolve }
@@ -50,9 +53,9 @@ export function thumbUrl(id, color, px = 128, pattern = null) { // 🐆 pattern 
   const key = `${id}|${col}|${px}|${pattern || ""}`;
   if (!cache.has(key)) {
     const p = (async () => {
-      if (!baked) await bakedReady;
+      if (A51 ? !baked51 : !baked) await (A51 ? bakedReady51 : bakedReady);
       const lc = col.toLowerCase();
-      if (!A51 && !pattern && px <= BAKED_PX && baked.has(`${id}|${lc}`)) return bakedThumbSrc(id, lc);
+      if (!pattern && px <= BAKED_PX && (A51 ? baked51 : baked).has(`${id}|${lc}`)) return bakedThumbSrc(id, lc);
       return enqueue(() => make(id, c, col, px, pattern));
     })();
     cache.set(key, p);

@@ -2,7 +2,7 @@
 // 1차 묶음: 정면 기본 그리기 · 피부 · 머리 · 옷 색 바꾸기 · 속옷 · 기본 옷 4종 입고 벗기 · 맨발 98px · 화장 자리 0.64배 · 새 그림 없는 머리 · 옷은 기본 것으로 대신(B) · 뒷모습은 통 그림
 // 좌표: 그림은 01-a 픽셀(1024×1536, 바닥 1523). 화면에 그릴 때는 지금 인형 틀(발 (512, 1480))에 K 배로 맞춰 발 자리를 그대로 둠
 // 저장 데이터는 읽기만 함
-import { WARMER_SHOES51 } from './avatar51Flag.js';
+import { legsWith51 } from './avatar51Flag.js';
 import { BIG, SMALL, faceToDoll, PATTERNS, renderDoll } from './paperdoll.js';
 import { drawFace, withDefault, faceArtReady, BARE_MAKEUP, DEFAULT_MAKEUP, nailArtReady, nailPiece } from './face.js';
 
@@ -245,6 +245,15 @@ export const brightCloth = (c) => okHex(c) && lumHex(c) > 200;
 const OLD51 = { top: ['tee'], bottom: ['skirt'], legs: ['legwarmer', 'legwarmer_pearl'], shoes: ['shoes', 'shoes_buckle'] }, A51 = { top: 'tee', bottom: 'skirt', legs: 'leg_warmer_knit', shoes: 'maryjane_platform' };
 // 기본 니트 레그워머와 함께 신는 신발 (제작자 12/29): 이 3가지와 맨발에서만 보임 (워머가 신발 위). 다른 신발을 신으면 워머를 안 그림 (저장된 옷은 그대로 → 신발을 바꾸면 다시 보임)
 // (값은 avatar51Flag.js — 옷가게가 이 파일을 통째로 불러오지 않게)
+// 레그워머 · 루즈삭스 길이 (제작자 12/31 "살 보이는 것도 안 돼, 루즈하게 발등까지 덮는 아이템을 너무 짧게 해놨어, 체형 커버도 안 돼")
+//  from 아래를 밑단이 발등(hem)에 오게 늘임. 밑단 띠(BAND)는 1:1 로 두어 테두리 굵기를 지키고, 내려갈수록 바깥쪽으로 넓힘(flare). 리본 · 보석 부품은 안 늘임. 신발 · 다리는 자르지 않고 위에 덮음
+const DRAPE51 = { leg_warmer_knit: [1206, 1320], xmas_fur_warmer: [1080, 1320], fur_warmer: [1080, 1320], fur_warmer_lux: [1080, 1320], loose_socks: [1110, 1502] }; // [from, 그림의 밑단 끝] (니트는 리본 방울이 옷 그림에 있어 방울 아래부터)
+const HEM51 = { maryjane_platform: 1374, heart_heels: 1412, clear_heels: 1406 }, HEM_SHOE = 1390, HEM_BARE = 1352, BAND = 26, FLARE = 0.1, PIV = 507;
+const drapeOf51 = (id, shoes) => { const d = DRAPE51[id]; return !d ? null : { from: d[0], end: d[1], hem: shoes ? HEM51[shoes] || HEM_SHOE : id === 'loose_socks' ? 1400 : HEM_BARE }; };
+const drapeDraw51 = (fn, D, a, W, H) => (to) => { const t = mk(W, H), y0 = Math.round(D.from * a), y1 = Math.round(D.hem * a), e = D.end * a, b = BAND * a, mid = Math.round(512 * a), r = (e - b - y0) / (y1 - b - y0); fn(t.getContext('2d')); to.drawImage(t, 0, 0, W, y0, 0, 0, W, y0);
+  for (let y = y0; y < y1; y++) { const inB = y >= y1 - b, sy = inB ? e - (y1 - y) : y0 + (y - y0) * r, sh = Math.min(inB ? 1 : r, H - sy), u = (y - y0) / (y1 - y0), k = 1 + FLARE * u * u * (3 - 2 * u), p = PIV * a, q = (1024 - PIV) * a;
+    to.drawImage(t, 0, sy, mid, sh, p - p * k, y, mid * k, 1); to.drawImage(t, mid, sy, W - mid, sh, q - (q - mid) * k, y, (W - mid) * k, 1); }
+  t.width = t.height = 0; };
 function bodySteps51(o, M, { top, bottom, C, show }) {
   const W51 = M?.wear || {};
   if (!Object.keys(W51).length) return LAYER_ORDER.filter((name) => !(name in show) || show[name]).map((name) => ({ k: 'body', name, color: okHex(C[name]) ? C[name] : null }));
@@ -259,7 +268,7 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
     if (!artId) { for (const name of OLD51[kind] || []) out.push({ k: 'body', name, color: name.includes('_') ? null : color || C[name] || null, leg: leg(kind) }); return; }
     const w = W51[artId], L = M.wl?.[w.layer], c = w.fixedColor ? null : color || (L && !L.files.orig ? L.base || null : null), bright = brightCloth(c); // 색 안 고른 옷 = 그림 기본색 (색 바꾸는 옷은 _orig 를 안 묶음)
     const on = w.overNeck ? { overNeck: w.overNeck, wearId: artId } : {}, pat = !w.fixedColor && artId === it?.id && PATTERNS.includes(it?.pattern) ? it.pattern : null; // 무늬 옷 = 흰색 + pattern (그림이 대신 그려지는 옷엔 안 입힘 — 지금 인형도 실제 그림 옷만)
-    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), back: w.back || null, ...(kind === 'shoes' ? { shoe: true } : {}), ...(kind === 'legs' && w.over ? { cover: true } : {}), accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
+    out.push({ k: 'body', name: w.layer, color: c, leg: leg(kind), ...(kind === 'top' || kind === 'dress' ? { sleeve: true } : {}), back: w.back || null, ...(kind === 'shoes' ? { shoe: true } : {}), ...(kind === 'legs' ? { drape: drapeOf51(artId, o.shoes?.id) } : {}), accent: bright && w.accent && !pat ? w.accent : 0, ...(pat ? { pattern: pat } : {}), ...on });
     // 부품 앞 · 뒤는 이름으로 짝지음 (w_X ↔ wb_X). 번호로 짝지으면 앞 · 뒤 부품 수가 다를 때(어그 미니: 뒤에만 큐빅) 엉뚱한 뒷그림이 붙거나 빠졌음
     const bOf = (p) => w.backParts?.find((b) => b.slice(3) === p.slice(2)) || null;
     // w.shade: 옷색보다 한 단계 진한 색으로 칠하는 부품 (레그워머 리본 — 검정 · 아주 어두운 색은 한 단계 밝게)
@@ -269,8 +278,8 @@ function bodySteps51(o, M, { top, bottom, C, show }) {
   };
   const artOf = (kind, it) => (it?.id && W51[it.id]?.kind === kind ? it.id : W51[A51[kind]] ? A51[kind] : null);
   const dress = o.dress && W51[o.dress.id]?.kind === 'dress' ? o.dress : null;
-  const shoesIt = o.shoes?.id ? o.shoes : null, legsIt = o.legs?.id && !(o.legs.id === 'leg_warmer_knit' && shoesIt && !WARMER_SHOES51.has(shoesIt.id)) ? o.legs : null;
-  const legsArt = legsIt && artOf('legs', legsIt), over = legsArt ? !!W51[legsArt].over : !!legsIt; // bun 레그워머는 지금처럼 신발 위
+  const shoesIt = o.shoes?.id ? o.shoes : null, legsIt = o.legs?.id && legsWith51(o.legs.id, shoesIt?.id) ? o.legs : null;
+  const legsArt = legsIt && artOf('legs', legsIt), over = legsArt ? !!W51[legsArt].over || (legsArt === 'loose_socks' && !!shoesIt) : !!legsIt; // bun 레그워머는 지금처럼 신발 위
   // 뒤에서 발뒤꿈치가 보이는 신발(투명 힐): 아킬레스건 · 둥근 뒤꿈치 그림을 피부색으로 맨다리 바로 위에 (양말 · 신발은 그 위)
   const heel = shoesIt && W51[artOf('shoes', shoesIt)]?.skinBack;
   if (heel) out.push({ k: 'body', name: heel, color: C.body, leg: true, part: true, backOnly: true, back: heel });
@@ -465,28 +474,6 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
   // 걷는 장: 다리 레이어는 따로 그린 뒤 legWarp 로 (서 있는 장은 바로 g 에)
   const legDraw = (fn, bottom, w = WALK.front) => { if (!offs) return fn(g); const t = mk(art.width, art.height); fn(t.getContext('2d')); legWarp(g, t, a, w, bottom, offs); t.width = t.height = 0; };
   const drawR = (r, box, to) => (r.cv ? to.drawImage(r.cv, r.x * a, r.y * a, r.cv.width * a, r.cv.height * a) : put(r, box, to));
-  // 신발 위 워머(cover): 신발 그림을 워머 밑단 위로는 지움 (부츠 목 · 털 깃이 워머 옆 · 위로 비치지 않게, 관리자팀 12/24)
-  //  워머가 있는 세로 줄: 워머 맨 아래 점 위 10px 부터 위를 지움 (틈 없이 겹치게)
-  //  워머 밖 줄(옆 · 두 발 사이): 같은 다리 쪽 가장 가까운 워머 줄의 밑단 높이에서 자르고, 멀어질수록 조금씩 내려 모서리를 둥글게 → 잘린 자리는 외곽선으로 닫음 (cutDraw)
-  const LINE51 = '#3b1c26';
-  const cutOf = (r, box) => { if (!r) return null; const c = mk(art.width, art.height), cg = c.getContext('2d', { willReadFrequently: true }); drawR(r, box, cg);
-    const w = c.width, h = c.height, d = cg.getImageData(0, 0, w, h).data, yb = new Int32Array(w).fill(-1), mid = Math.round(512 * a), R = 5 * a, edge = [];
-    for (let x = 0; x < w; x++) for (let y = h - 1; y >= 0; y--) if (d[(y * w + x) * 4 + 3] > 60) { yb[x] = y; break; }
-    cg.clearRect(0, 0, w, h); cg.fillStyle = '#000';
-    // 옆으로 불룩한 털처럼 다리 쪽 밑단(그 다리 줄들의 가운데값)보다 14px 넘게 위에서 끝나는 줄도 워머 밖 줄로 봄 (거기서 신발 선이 가시처럼 솟았음)
-    for (const [x0, x1] of [[0, mid], [mid, w]]) { const v = []; for (let x = x0; x < x1; x++) if (yb[x] >= 0) v.push(yb[x]); if (!v.length) continue; v.sort((p, q) => p - q); const hm = v[v.length >> 1]; for (let x = x0; x < x1; x++) if (yb[x] >= 0 && yb[x] < hm - 14 * a) yb[x] = -1; }
-    for (const [x0, x1] of [[0, mid], [mid, w]]) { const xs = []; for (let x = x0; x < x1; x++) if (yb[x] >= 0) xs.push(x); if (!xs.length) continue;
-      for (let x = x0, k = 0; x < x1; x++) { while (k < xs.length - 1 && Math.abs(xs[k + 1] - x) <= Math.abs(xs[k] - x)) k++;
-        let y; if (yb[x] >= 0) y = yb[x] - Math.round(10 * a); else { const dd = Math.min(Math.abs(x - xs[k]), 3 * R); y = yb[xs[k]] + Math.round((dd * dd) / (2 * R)); edge.push([x, y]); }
-        if (y > 0) cg.fillRect(x, 0, 1, y); } }
-    c.edge = edge; return c; };
-  // 자른 뒤: 워머 밖 줄에서 잘린 자리 바로 밑에 신발이 남아 있으면 그 자리를 따라 외곽선 (둥근 끝)
-  const cutDraw = (fn, cut) => (to) => { const t = mk(art.width, art.height), tg = t.getContext('2d', { willReadFrequently: true }); fn(tg); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(cut, 0, 0); tg.globalCompositeOperation = 'source-over';
-    const E = cut.edge || []; if (E.length) { const ys = E.map((e) => e[1]), y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(t.height - 1, Math.max(...ys) + 3), dd = tg.getImageData(0, y0, t.width, y1 - y0 + 1).data, on = (x, y) => y >= y0 && y <= y1 && dd[((y - y0) * t.width + x) * 4 + 3] > 120;
-      tg.strokeStyle = LINE51; tg.lineWidth = Math.max(1.5, 3.2 * a); tg.lineCap = tg.lineJoin = 'round'; let run = null;
-      const flush = () => { if (run && run.length > 1) { tg.beginPath(); run.forEach(([x, y], i) => (i ? tg.lineTo(x + 0.5, y + 0.5) : tg.moveTo(x + 0.5, y + 0.5))); tg.stroke(); } else if (run && run.length === 1) { tg.beginPath(); tg.arc(run[0][0] + 0.5, run[0][1] + 0.5, tg.lineWidth / 2, 0, 7); tg.fillStyle = LINE51; tg.fill(); } run = null; };
-      let px = -9; for (const [x, y] of E) { const hit = on(x, y + 1) || on(x, y + 2); if (!hit || x !== px + 1) flush(); if (hit) (run ||= []).push([x, y]); px = x; } flush(); }
-    to.drawImage(t, 0, 0); t.width = t.height = 0; };
   if (back && M.back.file) { // 옛 layers51.json (통 그림 한 장)
     const im = await img(M.back.file); if (im) legDraw((to) => put(im, M.back.box, to), M.back.sole, WALK.back);
   } else if (back) {
@@ -508,8 +495,8 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       HE ? recolored(HE, hn, P.hair) : null,
       ...wear.map(wearLoad),
     ]);
-    const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]), wci = wear.findIndex((st) => st.cover), wcut = wci >= 0 ? cutOf(wr[wci], wbox(wear[wci])) : null;
-    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); if (heB) erasePut51(to, heB, a); wear.forEach((st, i) => { if (!wr[i]) return; let one = (t2) => drawR(wr[i], wbox(st), t2); if (st.sleeve && gMaskB) one = sleeveCut51(one, gMaskB, art.width, art.height); st.shoe && wcut ? cutDraw(one, wcut)(to) : one(to); }); }, GROUND - lift, WALK.back);
+    const wbox = (st) => (st.back ? M.wl[st.back].files.orig : B.wear[st.name]);
+    legDraw((to) => { if (skin) drawR(skin, null, to); if (rest) put(rest, BE.files.rest, to); if (heB) erasePut51(to, heB, a); wear.forEach((st, i) => { if (!wr[i]) return; let one = (t2) => drawR(wr[i], wbox(st), t2); if (st.drape) one = drapeDraw51(one, st.drape, a, art.width, art.height); if (st.sleeve && gMaskB) one = sleeveCut51(one, gMaskB, art.width, art.height); one(to); }); }, GROUND - lift, WALK.back);
     if (awB && heB) accPut51(g, awB, a); // 장갑: 손 지운 뒤에 (먼저 그리면 엄지 자리와 같이 지워져 구멍)
     const shR = hwB && SHOULDER51.has(outfit.hand.id) ? await accLoad51(M, outfit.hand, true) : null; // 뒤 어깨 가방: 끈 · 몸통 모두 뒷머리 아래 (관리자팀 12/24 — 긴 머리면 뒤에서 가려지는 게 자연스러움, 머플러와 같은 기준)
     if (shR) accPut51(g, shR, a);
@@ -556,7 +543,6 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
         if (rr < 0) continue; const q = Math.round((rr - l) * 0.25);
         g.save(); g.beginPath(); g.rect(x0 ? rr - q : x0, y0 + t - 2, x0 ? x1 - (rr - q) : l - x0 + q, b - t + 4); g.clip(); g.drawImage(eyeTop, 0, 0); g.restore(); }
       eyeTop.width = eyeTop.height = 0; eyeTop = null; };
-    const cci = P.steps.findIndex((st) => st.cover), ccut = cci >= 0 ? cutOf(res[cci], layerOf(P.steps[cci]).files.orig) : null;
     // 목 폭 기둥 (overNeck 'col'): 목 그림 줄마다 왼 · 오른 끝을 위에서 아래로 좁아지기만 하게 → 아래쪽 어깨로 퍼지는 부분은 빠짐. 그 안의 목 피부 = 옷깃을 지우는 자리
     const neckColOf = () => {
       if (neckCol || !neckC) return neckCol;
@@ -603,7 +589,7 @@ export async function renderDoll51(canvas, outfit, { size = 'big', dir = 'front'
       const box = layerOf(st).files.orig;
       const up = st.k === 'face' ? upOf(st.name, P.shape) * a : 0;
       let draw = (to) => { if (st.clipY) { to.save(); to.beginPath(); to.rect(0, st.clipY[0] * a, art.width, (st.clipY[1] - st.clipY[0]) * a); to.clip(); drawR(r, box, to); to.restore(); return; } if (!up) return drawR(r, box, to); to.save(); to.translate(0, -up); drawR(r, box, to); to.restore(); };
-      if (st.shoe && ccut) draw = cutDraw(draw, ccut);
+      if (st.drape) draw = drapeDraw51(draw, st.drape, a, art.width, art.height);
       if (st.sleeve && gloveR) draw = sleeveCut51(draw, gloveR, art.width, art.height);
       if (twMask && st.k === 'face' && st.name.startsWith('hair')) draw = maskCut51(draw, twMask, art.width, art.height); // 수건 위로 삐져나온 머리만 (얼굴 · 귀 · 귀걸이는 안 지움)
       if (st.alpha != null && st.alpha < 1) g.globalAlpha = st.alpha;
@@ -761,6 +747,7 @@ const accPut51 = (to, pieces, a, ox = 0, oy = 0) => { for (const { r, box } of p
 //  몸 · 다리 · 머리는 안 그림. 새 그림이 없는 상품이면 null (부르는 쪽이 지금 상품 그림으로)
 //  상품만 떼어 놓으면 어색한 곳 손질: 신발 = 다리가 가리던 입구를 뒤쪽 선 · 안쪽 그늘로 닫음 (하트 힐은 뒷그림을 거울로 깔아 끈과 이음) · 어깨 가방 = 긴 끈을 줄임 · 귀걸이 · 장갑 = 두 짝을 가까이
 const PROD_UP = 90; // 모자 방울처럼 그림 틀 위로 나간 상품이 잘리지 않게 위 여백
+const PAIR51 = new Set(['mittens', 'gem_earring', 'xmas_ornament_ear']); // 두 짝을 붙일 상품 중 ear 표시가 없는 것 (귀걸이 2개는 머리 장식 acc 칸)
 const PROD_STRAP = 0.42; // 어깨 가방 끈 길이 (입은 그림의 몇 배)
 export async function product51(kind, it) {
   const M = await meta();
@@ -783,11 +770,11 @@ export async function product51(kind, it) {
   accPut51(g, await accLoad51(M, it, false), 1);
   if (SHOULDER51.has(it.id)) { const y = SHOULDER51.get(it.id) + PROD_UP, t = mk(c.width, c.height), tg = t.getContext('2d', { willReadFrequently: true }), h = Math.round(y * PROD_STRAP);
     tg.imageSmoothingQuality = 'high'; tg.drawImage(c, 0, 0, c.width, y, 0, y - h, c.width, h); tg.drawImage(c, 0, y, c.width, c.height - y, 0, y, c.width, c.height - y); c.width = c.height = 0; return t; }
-  if (CL51[it.id]?.ear || it.id === 'mittens') return pair51(c);
+  if (CL51[it.id]?.ear || PAIR51.has(it.id)) return pair51(c);
   return c;
 }
 // 입구를 닫을 상품: 다리가 가리던 자리에 입구 양 끝 선만 뾰족하게 남는 것
-const OPEN51 = new Set(['chunky_sneakers', 'long_boots', 'boots', 'buckle_boots', 'fur_boots', 'fur_ugg', 'ugg_mini', 'ribbon_loafer', 'platform', 'legwarmer', 'leg_warmer_knit', 'knee_socks', 'rudolph_knee']);
+const OPEN51 = new Set(['chunky_sneakers', 'long_boots', 'boots', 'buckle_boots', 'fur_boots', 'fur_ugg', 'ugg_mini', 'ribbon_loafer', 'platform', 'legwarmer', 'leg_warmer_knit', 'knee_socks', 'rudolph_knee', 'loose_socks', 'xmas_fur_warmer', 'fur_warmer', 'fur_warmer_lux']);
 // 발마다: 입구 양 끝(위쪽 띠의 왼 · 오른쪽 맨 위 점)을 살짝 올라간 뒤쪽 선으로 잇고, 그 선 ~ 앞 테두리 사이를 옷색 그늘로 채움 (앞그림 아래에)
 function rim51(c, color) {
   const W = c.width, H = c.height, g = c.getContext('2d', { willReadFrequently: true }), f = g.getImageData(0, 0, W, H).data;

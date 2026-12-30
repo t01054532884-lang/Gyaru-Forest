@@ -26,3 +26,9 @@ export const A51_TOP_GAIN = A51 ? 133 : 0;
 export const A51_HEAD_Y = A51 ? 197 : 330, A51_HIP_Y = A51 ? 700 : 905;
 // 기본 니트 레그워머를 함께 보여 주는 신발 (제작자 12/29, paperdoll51 · 옷가게가 같이 씀)
 export const WARMER_SHOES51 = new Set(['maryjane_platform', 'chunky_sneakers', 'fur_ugg']);
+// 위 규칙을 따르는 레그워머 (12/31: 니트에만 있던 것을 털 레그워머 3종에도)
+export const WARMERS51 = new Set(['leg_warmer_knit', 'xmas_fur_warmer', 'fur_warmer', 'fur_warmer_lux']);
+// 루즈삭스를 함께 보여 주는 신발 (12/31): 낮은 신발 위에 덮임. 부츠를 신으면 레그워머처럼 숨김
+export const SOCK_SHOES51 = new Set([...WARMER_SHOES51, 'heart_heels', 'ribbon_loafer', 'clear_heels']);
+// 이 다리 옷이 이 신발과 함께 보이는지
+export const legsWith51 = (legs, shoes) => !shoes || (WARMERS51.has(legs) ? WARMER_SHOES51.has(shoes) : legs === 'loose_socks' ? SOCK_SHOES51.has(shoes) : true);

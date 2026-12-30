@@ -4,6 +4,8 @@
 //     public/doll/th/<id>-<색 hex>.webp (128px) + public/doll/th/index.json 으로 저장
 //   - 색 = 상점 카드 기본 색 (avatar.js shopColor · 색 고정 옷은 #ffffff). 다른 색·무늬는 화면이 그때그때 만듦
 //   - id 를 주면 그 옷만 다시 구움 (옷 그림을 고친 뒤). 안 주면 전부 (지운 옷 파일도 정리)
+//   - 맨 앞에 a51 을 붙이면 새 캐릭터(?a51=1) 상품 그림을 public/doll/th51 에 구움 (옷만 · 헤어 미리보기는 없음):
+//     node server/tools/bake-cloth-thumbs.mjs a51 [개발 서버 주소] [id ...]
 //   - 끝나면 장수와 전체 용량을 찍음 → README(public/doll/th/README.md)에 적기
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -13,8 +15,9 @@ import { createRequire } from 'node:module';
 const sharp = createRequire(import.meta.url)('../node_modules/sharp');
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const OUT = path.join(root, 'public/doll/th');
-const [base = 'http://localhost:5190', ...only] = process.argv.slice(2);
+const argv = process.argv.slice(2), N51 = argv[0] === 'a51'; if (N51) argv.shift();
+const OUT = path.join(root, N51 ? 'public/doll/th51' : 'public/doll/th');
+const [base = 'http://localhost:5190', ...only] = argv;
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9400 + Math.floor(Math.random() * 500);
 const dir = path.join(process.env.TEMP || '/tmp', 'garu-bake-' + Date.now());
@@ -35,12 +38,13 @@ try {
   ws = new WebSocket(tgt.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d.result || d); pend.delete(d.id); } };
-  await send('Page.navigate', { url: base + '/?skip=1' });
+  await send('Page.navigate', { url: base + '/?skip=1' + (N51 ? '&a51=1' : '') });
   await sleep(8000);
+  if (N51 !== await evalJs(`return (await import('/src/avatar51Flag.js')).A51;`)) throw new Error('새 캐릭터 켜짐이 폴더와 다름 — 그림을 섞지 않게 멈춤');
   const list = await evalJs(`
     const { CLOTHES, shopColor } = await import('/src/avatar.js');
     return Object.entries(CLOTHES).map(([id, c]) => [id, (c.fixedColor ? '#ffffff' : shopColor(c, id)).toLowerCase()]); /* 상점 카드 기본 색과 같게 */`);
-  const doHair = !only.length || only.includes('hair'); // 'hair' = 헤어 미리보기만
+  const doHair = !N51 && (!only.length || only.includes('hair')); // 'hair' = 헤어 미리보기만
   const want = only.length ? list.filter(([i]) => only.includes(i)) : list;
   const keys = new Set(only.length && fs.existsSync(path.join(OUT, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'index.json'), 'utf8')).keys : []);
   let n = 0, miss = [];
